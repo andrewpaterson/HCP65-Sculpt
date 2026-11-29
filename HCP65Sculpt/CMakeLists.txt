@@ -9,7 +9,7 @@
 #
 # From the folder the HCP65-Sculpt repository and CommonLibraries are in:
 #
-#   cmake -S HCP65-Sculpt/HCP65Sculpt -B build/HCP65Sculpt -G Ninja -DCMAKE_BUILD_TYPE=Release
+#   cmake -S HCP65-Sculpt/HCP65Sculpt -B build/HCP65Sculpt -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/HCP65Sculpt
 #   cd HCP65-Sculpt/HCP65Sculpt/HCP65Sculpt && ../../../build/HCP65Sculpt/HCP65Sculpt
 #

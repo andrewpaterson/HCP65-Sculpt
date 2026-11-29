@@ -60,7 +60,7 @@ its own and on a pool of threads ([Objects and Threads](../libraries/standardlib
 It needs CommonLibraries checked out beside it. From the folder both are in:
 
 ```text
-cmake -S HCP65-Sculpt/HCP65Sculpt -B build/HCP65Sculpt -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S HCP65-Sculpt/HCP65Sculpt -B build/HCP65Sculpt -DCMAKE_BUILD_TYPE=Release
 cmake --build build/HCP65Sculpt
 cd HCP65-Sculpt/HCP65Sculpt/HCP65Sculpt && ../../../build/HCP65Sculpt/HCP65Sculpt
 ```
