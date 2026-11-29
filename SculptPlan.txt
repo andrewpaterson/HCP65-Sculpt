@@ -274,7 +274,8 @@ Around it
       TestSculptLib.sln, TestSceneViewLib.sln, and the new files in the libraries' projects), made from the existing
       ones.
 
-Outstanding (2026-11-17, when the work was left for something else; pick up from here)
+Outstanding (2026-11-17, when the work was left for something else; pick up from here.  Checked again 2026-11-29:
+2 to 7 are still open.)
   1. The bake was slow, and it was what made Sculpt feel slow (question 5).  Measured on the starting marble, a
      1080 by 400 view, a GTX 1050 Ti and 24 cores: every change to a material baked coarsely for about 100 ms on the
      window's thread (about 9 changes a second while a number is dragged), and 330 ms after the last change the whole
@@ -308,10 +309,10 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   4. The normals aren't shown in the view (step 19).
   5. A Sculpt file doesn't keep the view; opening a file and dropping spheres aren't undone.
   6. By hand, not yet tried: Shift held with a click, Open, Save, Save As and Export Material's file choosers.
-  7. Build with Visual Studio: HCP65Sculpt.sln, TestSculptLib.sln, TestSceneViewLib.sln.
+  7. Build with Visual Studio: HCP65Sculpt.sln, TestSculptLib.sln, TestSceneViewLib.sln.  (Not yet: ConfigurationsPlan's
+     V2 of 2026-11-28 built HCP65Sculpt with g++ only.)
   8. The node editor's zoom: not wanted for now (question 2).
-  9. Nothing is pushed: CommonLibraries, HCP65-Sculpt and WindowInputTester have commits of this work to push when
-     the user says.
+  9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
 
 Questions for the user (kept as they come up; work carries on with the answer assumed in brackets)
   1. Sculpt can only be tried by hand on a screen.  Tests draw it into images with no screen (WinRefLib), which is how
