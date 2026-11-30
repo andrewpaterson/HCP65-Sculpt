@@ -123,8 +123,7 @@ bool SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>
 	}
 	pFontColours = OMalloc<CFontColours>(pWhite);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, pFontColours);
-	psLook->pcTheme = &pTheme;
-	psLook->pcDimFont = &pFontColours->GetFont(pTheme->GetColour(TC_Icon));
+	psLook->Init(&pTheme, &pFontColours->GetFont(pTheme->GetColour(TC_Icon)));
 	return true;
 }
 

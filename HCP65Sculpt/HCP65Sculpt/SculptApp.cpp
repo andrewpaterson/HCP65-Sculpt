@@ -98,8 +98,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mpFontColours = OMalloc<CFontColours>(pWhite);
 		mpTheme = CJewelTheme::CreateDarkTheme(mpWindow, mpFontColours);
 		pBackground->SetColour(mpTheme->GetColour(TC_Panel));
-		msDialogLook.pcTheme = &mpTheme;
-		msDialogLook.pcDimFont = &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon));
+		msDialogLook.Init(&mpTheme, &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
 
 		mpPage = OMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours);
 		mpPage->SetJobs(&gcSculptJobs);
