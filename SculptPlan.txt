@@ -374,8 +374,8 @@ Showing the normals (Outstanding 4, step 19; planned with the user 2026-12-06: "
       Sculpt: the Show, and the material unlit for it.  Tests: a sphere's top texel about (128, 128, 255); the colour
       the same as the view turns; TestSupportLib, both renderers' tests, TestSculptLib.
   Either way: step 19's and design.md's notes about the renderers are put right, and Outstanding 4 marked.
-  Order: N1, then N2 (the user, 2026-12-06).  Questions 17 and 18 are N2's, still to answer.  Not built until the user
-  says.
+  Order: N1, then N2 (the user, 2026-12-06).  N2's normals are in the mesh's space (question 17); question 18 is
+  still to answer.  Not built until the user says.
 
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
@@ -716,7 +716,8 @@ Questions for the user (kept as they come up; work carries on with the answer as
   17. Showing the normals (N2): in which space?  The mesh's (Blender's bake calls it Object space): what the bake and
      the renderers use, no tangents needed, x, y and z read straight off the shape.  Or tangent space, Blender's
      default normal map (mostly purple-blue, each texel's normal against its surface): tangents worked out for each
-     chart of the unwrap, and harder to read on a whole shape.  [Proposed: the mesh's.]
+     chart of the unwrap, and harder to read on a whole shape.  [Proposed: the mesh's.  Answered 2026-12-06: the
+     mesh's.]
   18. Showing the normals (N2): drawing a material unlit is new in both renderers, and the larger part of N2.  Worth
      it now?  [Proposed: yes: it's what any later flat-colour view would use too.]
 
