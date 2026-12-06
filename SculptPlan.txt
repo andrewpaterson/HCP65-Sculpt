@@ -202,6 +202,53 @@ Walking through the 3D view, as 3D Studio Max's Walkthrough (raised by the user 
   TestSculptLib passes.  Tried in Xephyr with real keys and pointer: the up arrow starts it, W held walks, the
   left drag looks about, Shift+up climbs, a right click and Esc end it, and Shift+Z undoes the whole walk.
 
+Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 2026-12-06: all keys, held ones too)
+  What there is.  The IDE's keys are commands (WindowLib's CCommand, in a CCommandSet given to the window): each has
+  a name ("View.ZoomExtents"), a caption, keys bound in a context, and a function run when its keys are pressed.
+  Settings' Keymap (CKeymapPage, in a CSettingsDialog) lists them by group, and Add Shortcut (CKeyCaptureDialog)
+  captures new keys and says what they clash with.  The user's changes are kept in a keymap file of theirs, only for
+  the commands they differ on (CCommandSet::ReadKeys, WriteKeys).  A key is read in the context of the component
+  it's for (CComponent::GetKeyContext; a text area's is Editor), so the same key can mean different things in
+  different places.  Sculpt has none of this: the view's keys are a fixed table in CSceneView (gasSceneViewWalkKeys
+  and its input actions), the page's are its input actions.
+  What's missing.  A command runs once, when its keys go down.  Walking needs to know when a key goes down and when
+  it comes up: W walks for as long as it's held.  WindowLib already tells a chord's release (a chord row's
+  eReleased, kept by AddPressed until the key is let go), which a held command can use.
+  The steps:
+  K1  WindowLib: a held command.  CCommandSet::AddHeld(name, caption, keys, icon, object, function(bool bDown)): its
+      keys give CIC_Command when they go down, as now, and a new CIC_CommandReleased when they come up, which runs
+      it again with bDown false.  ReleaseAll, the window losing focus and the keys being rebound run it with false
+      for any still down, so nothing walks on by itself.  Keys held don't repeat for it (it is told it's held, not
+      pressed again).  The keymap page lists it as any other command.  To check first: whether a mouse button
+      ("Button 2", which falls while walking) can be bound to a command, as the bindings are given to keyboards;
+      if it can't, binding to a mouse is added here, or the right button stays fixed (to be decided then, and said).
+      Tested in TestWindowLib: down and up, a chord's (Shift+Cursor Up) up when Shift is let go first, ReleaseAll.
+  K2  SceneViewLib: the view's keys as commands.  CSceneView::AddCommands(CCommandSet*) adds them, named View.* and
+      Walk.*, with today's keys as their defaults, so nothing changes until the user changes them.  Two contexts,
+      as one key means two things: "View" (Z fits, Home resets, Shift+Z and Shift+Y undo and redo, the up arrow
+      starts walking) and "Walking" (W, A, S, D and the arrows walk, Space and Shift+up rise, C, Shift+down and the
+      right button fall, Q and E roll, Z slower, ] and [ step, Alt+[ resets the step, Shift+Space levels, Esc ends
+      it).  The view's GetKeyContext says Walking while it walks and View otherwise.  The walking keys are held
+      commands (K1); the rest are pressed once.  CSceneView's key table and input actions for these keys go; its
+      mouse (the drags, the wheel, the left click) stays as it is: the keymap is for keys, not drags.  An
+      application without a command set (TestSceneViewLib's, the tester's scene tab) gets the default keys as now,
+      from a set the view makes for itself.
+  K3  Sculpt: a command set for the window, with the view's commands (K2) and the page's own (R switches the
+      renderer, Delete clears, and the menu's: Open, Save, Undo and the rest), and a Settings dialog with the Keymap
+      page, opened from the menu (Edit > Preferences, as Blender's, or Settings, as the IDE's).  Its groups: View,
+      Walk, File, Edit, Material.  The keymap file is kept where Sculpt keeps the user's other settings (to be
+      found: if Sculpt has no such place yet, one is made beside its window settings, as the IDE's).
+  K4  The line of help and the status read the keys from the commands (CCommand::AppendKeysText), so they say the
+      user's keys, not today's.  The status's ", walking (W, A, S, D ...)" too.
+  K5  Tests: TestSceneViewLib (the commands' default keys do what the table did, in both contexts; a key changed
+      does the new thing and the old key nothing; the held keys walk while held and stop when let go), TestSculptLib
+      (the Settings dialog opens with the Keymap page; a changed key is saved and read back).  Tried in Xephyr with
+      real keys: a walking key changed in Settings walks, and is kept after Sculpt is opened again.
+  K6  The design pages: SceneViewLib's (the commands and contexts), WindowLib's input page (held commands) and
+      Sculpt's (Settings, the keymap file).
+  Order and cost.  K1 is WindowLib's, which every application uses: done first, on its own, with its tests.  K2 to
+  K4 follow in one piece, as the view's keys can't half move.  Not built yet: waiting to be told to build.
+
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
   socket for each.  Ours carries a whole sample (colour, height, shine, gloss, glow), and an operator reads the lot.  So
@@ -440,7 +487,7 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
   11. Done 2026-12-06: walking through the 3D view as Max's Walkthrough ("Walking through the 3D view").
-  12. Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
+  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K6), not built.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
       input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
       CCommandSet (Add Shortcut is CKeyCaptureDialog), the user's keys kept in a file of theirs.  Sculpt could use the
       same (question 15).
