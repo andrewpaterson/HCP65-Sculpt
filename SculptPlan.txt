@@ -144,6 +144,43 @@ Navigating the 3D view, as 3D Studio Max's (the user's decision of 2026-12-06; b
   bounds were found again, fitted the bounds of the scene as set (before the first bake) and came far too close:
   hence the bounds found again.  Seen there too: Sculpt doesn't end on SIGTERM (kill -9 ends it).
 
+Walking through the 3D view, as 3D Studio Max's Walkthrough (raised by the user 2026-12-06; planned, not built)
+  From Autodesk's 3ds Max 2025 help, "Using Walkthrough Navigation" (help.autodesk.com/cloudhelp/2025/ENU,
+  GUID-5B06CB73), read 2026-12-06.  Max moves the eye as if walking, where Orbit turns the view about a point.
+  "This feature is available for Perspective and Camera viewports", which Sculpt's view always is.
+  What Max does (its own words in quotes), and what Sculpt would do:
+  Starting it       "Pressing the up-arrow key or clicking [Walk Through button]."  Sculpt: the up arrow in the
+                    view; there's no toolbar, so no button.  The line of help says "walking" while it's on.
+  Moving            Forward W or Up arrow, back S or Down arrow, left A or Left arrow, right D or Right arrow, up E
+                    or Shift+Up arrow, down C or Shift+Down arrow.  "Holding a key gives continuous motion."
+                    Sculpt: the same keys, the eye and the target moving together, a step a frame while a key is
+                    held (the view posts its next frame while one is, as CSceneCanvasDraw does while it plays).
+                    Up and down are along the world's y, forward and back level, as walking is.
+  Looking           "To turn in any direction, drag the mouse in that direction."  The help read doesn't name the
+                    button (Question 13).  Spacebar locks the vertical rotation; Shift+Spacebar levels the view
+                    ("removes any tilt or roll").  Sculpt: the drag turns the view about the eye (where Orbit turns
+                    it about the target): STurntable gets a Look that moves the target round the eye, keeping the
+                    distance; Shift+Spacebar sets the pitch to 0; Spacebar held keeps the turn to yaw.
+  Speed             Q and Z toggle faster and slower ("pressing the key a second time restores the default motion
+                    rate"); ] and [ make the step larger and smaller, Alt+[ resets it.  Sculpt: the same keys while
+                    walking (Z isn't Zoom Extents then).  The step starts as a fiftieth of the scene's radius a frame,
+                    times 4 with Q, a quarter with Z; ] and [ double and halve it.  Not kept in the file (Max saves
+                    the step in its file): Sculpt's file doesn't keep the view either (Outstanding, 5).
+  Ending it         "Right-click", or turning on another navigation tool.  Sculpt: a right click or Esc (the help
+                    read doesn't mention Esc; Max's other navigation modes end on it).  The up arrow doesn't end it,
+                    as it walks forward once walking is on.
+  Undoing           Shift+Z and Shift+Y work while walking in Max's perspective views.  Sculpt: the whole walk, from
+                    starting it to ending it, is one change for undoing (KeepView when it starts).
+  While walking     "You cannot select objects with the mouse while walkthrough navigation is active."  Sculpt: the
+                    left button doesn't drop spheres while walking.  The middle button's pan, orbit and zoom and the
+                    wheel go on working, as Max's other navigation does.
+  Not taken         Lock Horizontal Rotation, Invert Vertical Rotation and the rotation sensitivity (no default keys
+                    in Max); the Walk Through button.
+  The code          SceneViewLib's CSceneView, with SVB_Max: a walking state, the keys above while it's on, a timer
+                    posted while a movement key is held; STurntable's Walk (forward, right, up by a step) and Look,
+                    tested in TestSceneViewLib as the rest is.
+  To settle with the user before it's built (Questions 13 and 14).
+
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
   socket for each.  Ours carries a whole sample (colour, height, shine, gloss, glow), and an operator reads the lot.  So
@@ -381,6 +418,8 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   8. The node editor's zoom: not wanted for now (question 2).
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
+  11. Walking through the 3D view as Max's Walkthrough (raised by the user 2026-12-06): planned in "Walking through
+     the 3D view"; Questions 13 and 14 to settle, then built when the user says.
 
 Questions for the user (kept as they come up; work carries on with the answer assumed in brackets)
   1. Sculpt can only be tried by hand on a screen.  Tests draw it into images with no screen (WinRefLib), which is how
@@ -428,6 +467,9 @@ Questions for the user (kept as they come up; work carries on with the answer as
      yes.  Answered 2026-12-06: yes.]
   12. Once Sculpt uses Max's navigation, nothing uses SVB_MiddleTurns (Blender's).  Remove it from SceneViewLib?
      [Answered 2026-12-06: yes.  Removed.]
+  13. Walking (Max's Walkthrough): which drag looks around?  Max's help says only "drag the mouse".  [Proposed: the
+     left button's drag, as nothing else may use the left button while walking.]
+  14. Walking: should it be built now?  [Proposed: yes, once 13 is settled.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
