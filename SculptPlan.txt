@@ -25,6 +25,11 @@ The user's decisions (2026-11-17)
   The configuration is per node: the graph itself, each node naming its operator and holding its settings (not the
   name of a Make function with a seed).
 
+The user's decision (2026-12-06)
+  Navigating the 3D view is to be made like 3D Studio Max's, in place of Blender's (below, "The 3D view").  The rest
+  stays taken from Blender.  Which of Max's controls, and what becomes of the left button's dropping of spheres, are
+  to be planned with the user before it's built (Outstanding, 10).
+
 What it's for: the materials' colours and sizes are first guesses, and changing one means changing SolidMaterials.cpp,
 building and running the tests for the gallery.  Sculpt is a shape and a material on it, the graph and its numbers
 changed and seen at once.  It's where the isosurface tab's dropping of spheres goes too.
@@ -49,6 +54,7 @@ Taken from Blender (its Shading workspace and Shader Editor; each is what Blende
   The 3D view       The middle button's drag turns the view, with Shift it pans, the wheel zooms, Home frames
                     everything.  The left button is for the thing being worked on (here, dropping a sphere), not for
                     the view.  CSceneView's buttons are therefore told to it: the tester's scene tab keeps its own.
+                    To be replaced by 3D Studio Max's navigation (the user's decision of 2026-12-06).
   The preview       A material is looked at on a simple shape chosen from a few: sphere, box (Blender's cube), and
                     ours besides: the two met, and what's been sculpted.
   A node            A box with its name in a header, its output socket on the right at the top, its settings in the
@@ -316,6 +322,8 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
      V2 of 2026-11-28 built HCP65Sculpt with g++ only.)
   8. The node editor's zoom: not wanted for now (question 2).
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
+  10. Navigating the 3D view like 3D Studio Max (the user's decision of 2026-12-06): to be planned with the user, then
+     built.
 
 Questions for the user (kept as they come up; work carries on with the answer assumed in brackets)
   1. Sculpt can only be tried by hand on a screen.  Tests draw it into images with no screen (WinRefLib), which is how
