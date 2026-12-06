@@ -124,8 +124,10 @@ Walk.*, SceneViewLib's) and the page's Shape.Clear (Delete and X in the 3D View 
 ([`CSculptApp::PreferencesCommand`]). Its OK binds the keys and writes those the user changed to
 %APPDATA%\HCP65Sculpt\Keymap.xml on Windows or ~/.config/HCP65Sculpt/Keymap.xml on Linux, Sculpt's own, not the
 IDE's; HCP65_SCULPT_KEYMAP names another file. The file is read as Sculpt starts ([`CSculptApp::BindKeys`]); one that
-can't be read is logged and the defaults kept. New's and Add's menu items aren't commands. The help line still says
-the default keys (SculptPlan K4).
+can't be read is logged and the defaults kept. The groups and the file's place are SculptLib's
+([`GetSculptKeymapGroups`], [`GetSculptKeymapFile`]), so the tests reach them. New's and Add's menu items aren't
+commands. The line of help over the view says the keys the commands have now, made again at start and after
+Preferences' OK ([`CSculptPage::KeysChanged`], from [`CSceneView::AppendHelp`]), and so does the status while walking.
 
 With a graph kept for every change there are too many objects to validate them all at each change, so the tests'
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
@@ -302,5 +304,4 @@ the baker and cooking on its thread followed on 2026-11-19.
 - Not built with Visual Studio: HCP65Sculpt.sln, TestSculptLib.sln and TestSceneViewLib.sln are there, made from
   the existing ones.
 - The node editor doesn't zoom (decided above, for now).
-- The help line and the status say the default keys, not the user's; a mouse button or a game controller can't be a
-  command's key (SculptPlan K4, K7, K8).
+- A mouse button or a game controller can't be a command's key (SculptPlan K7, K8).

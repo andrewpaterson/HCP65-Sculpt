@@ -308,6 +308,10 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       with K3 and K4: a walking key changed in Preferences walks and is kept after Sculpt is opened again.
   K6  The design pages: SceneViewLib's (the commands and contexts), WindowLib's input page (held commands) and
       Sculpt's (Settings, the keymap file).
+      Built 2026-12-06.  WindowLib's input page got held commands with K1 and AppendAllKeysText now; SupportLib's
+      scenes page (where SceneViewLib's view is described) the commands and contexts with K2 and the help now;
+      Sculpt's design page a Keys section with K3, now saying the help line follows the keys and where the groups and
+      the file are.  K7 and K8 update them as they're built.
   K7  WindowLib: mouse buttons as a command's keys (Question 16, answered 2026-12-06).  Today BindGlobalKeys and
       BindContextKeys give bindings to keyboards only, and a mouse's buttons give fixed commands (ComponentInputDevice:
       Button 1 activates, Button 2 is the context menu, Button 3 drags to scroll).  To do: ParseKeys reads "Button 2"
