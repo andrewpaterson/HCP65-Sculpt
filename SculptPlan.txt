@@ -86,6 +86,50 @@ Taken from Blender (its Shading workspace and Shader Editor; each is what Blende
   Saving            Everything in one file: the shape, the graph, where its nodes are, the view.  File's New, Open,
                     Save, Save As.
 
+Navigating the 3D view, as 3D Studio Max's (the user's decision of 2026-12-06; planned, not built)
+  From Autodesk's 3ds Max help, read 2026-12-06: "Zooming, Panning, and Orbiting Views" and "Orbit, Orbit Selected,
+  Orbit Sub-Object, and Orbit Point of Interest" (2025), "Mouse Panel" and "Interaction Mode Preferences" (2023), and
+  "Zoom" and "Zoom Extents" (2016, as no newer copy was read), all on help.autodesk.com/cloudhelp/<year>/ENU.  Max's
+  default interaction mode is "3ds Max"; its "Maya" mode (Alt with the left, middle and right buttons) isn't taken.
+  What Max does (its own words in quotes), and what Sculpt would do:
+  Pan               "Dragging with the middle mouse button held down while any tool is active."  Sculpt: the
+                    middle button's drag pans, with no key held (Blender's turned the view).
+  Orbit             "Holding down Alt while you drag in a viewport using the middle mouse button."  Max's Orbit "uses
+                    the view center as the center of rotation", which is the turntable's target.  Shift held
+                    "constrains rotation to the first axis used".  Sculpt: Alt with the middle button's drag turns the
+                    view about its target; Shift held keeps it to yaw or to pitch, whichever moved first.
+  Zoom, the wheel   "Roll your mouse scroll wheel."  "Zoom About Mouse Point (Perspective): When on, viewports zoom
+                    about the point where you click the mouse.  When off, viewports zoom about the center of the view
+                    ... Default=on."  Sculpt: the wheel zooms towards the point under the pointer.  The turntable's
+                    Zoom only moves the eye towards its target now: the target must move too, along the ray through
+                    the pointer (STurntable gets a zoom about a screen point, tested in TestSceneViewLib).
+  Zoom, dragged     "To zoom with a three-button mouse, hold down Ctrl+Alt and drag the middle mouse button."  "Zoom
+                    In Mouse Action Direction ... Default=up."  Ctrl held while dragging zooms faster, Alt slower.
+                    Sculpt: Ctrl+Alt with the middle button's drag zooms, up nearer, about the view's centre.
+  Zoom Extents      "Keyboard shortcut > Z (3ds Max mode)": Zoom Extents Selected, which with nothing selected acts as
+                    Zoom Extents, fitting the visible objects.  Shift+Ctrl+Z is Zoom Extents All (every viewport).
+                    Sculpt has one view and nothing selected in it: Z frames the whole shape, as Home does now.
+  Undoing the view  "Undo Viewport Operation Shift+Z", "Redo Viewport Operation Shift+Y" (the 2023 table).  The help
+                    read doesn't say which operations they cover.  Sculpt: a history of the view's turntables, apart
+                    from the material's undo (Control+Z), each drag or run of wheel steps one entry.
+  The left button   Max's left button is the active tool's (selecting, moving); the help read says nothing more of
+                    it for navigation.  Sculpt: unchanged, it drops a sphere on a sculpted shape.
+  The right button  Max's opens a menu (the quad menu) anywhere, and ends a navigation mode.  Sculpt has no menu
+                    there: unchanged, nothing.
+  Not taken         Max's navigation modes, buttons that stay on until a right click or Esc (Orbit Ctrl+R, Pan Ctrl+P,
+                    Zoom Alt+Z; [ and ] zoom in and out); Orbit Selected, Orbit Sub-Object and Orbit Point of
+                    Interest (Sculpt has no selection in the view); Maximize Viewport (Alt+W); Field of View; the
+                    ViewCube and SteeringWheels; "Use Middle Mouse Button for Stroke" and the other Mouse panel
+                    settings, as there are no preferences.  Each can be asked for.
+  The code          SceneViewLib's CSceneView gets a third way of buttons, SVB_Max, beside SVB_LeftTurns (the
+                    tester's scene tab, unchanged) and SVB_MiddleTurns (Blender's, which Sculpt uses now); Sculpt's
+                    page asks for SVB_Max.  The R key (switching renderer) stays.
+  To settle with the user before it's built (Questions, 10 to 12):
+    Whether Home still frames the shape beside Z.  [Proposed: yes, as Z alone is easy to miss.]
+    Whether the view's own undo (Shift+Z, Shift+Y) is wanted now.  [Proposed: yes; it is small.]
+    Whether SVB_MiddleTurns (Blender's) is kept in SceneViewLib once Sculpt no longer uses it.  [Proposed: no,
+    removed, as nothing else uses it.]
+
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
   socket for each.  Ours carries a whole sample (colour, height, shine, gloss, glow), and an operator reads the lot.  So
@@ -322,8 +366,8 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
      V2 of 2026-11-28 built HCP65Sculpt with g++ only.)
   8. The node editor's zoom: not wanted for now (question 2).
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
-  10. Navigating the 3D view like 3D Studio Max (the user's decision of 2026-12-06): to be planned with the user, then
-     built.
+  10. Navigating the 3D view like 3D Studio Max (the user's decision of 2026-12-06): planned in "Navigating the 3D
+     view, as 3D Studio Max's" from Max's help; Questions 10 to 12 to settle, then built when the user says.
 
 Questions for the user (kept as they come up; work carries on with the answer assumed in brackets)
   1. Sculpt can only be tried by hand on a screen.  Tests draw it into images with no screen (WinRefLib), which is how
@@ -364,6 +408,13 @@ Questions for the user (kept as they come up; work carries on with the answer as
      cooks the mesh (CSculptBake::mpCooked) and the page gives it to the view (CSceneCanvasDraw::SetCooked); with
      Vulkan only the copy to the graphics card is left to the window's thread.  A sphere's mesh is too small for it
      to show yet: the longest frame is as it was, 14 to 16 ms.]
+
+  10. With Max's navigation (Navigating the 3D view, as 3D Studio Max's), does Home still frame the shape, beside Z?
+     [Proposed: yes.]
+  11. Is the view's own undo and redo (Shift+Z, Shift+Y, as Max's), apart from the material's, wanted now?  [Proposed:
+     yes.]
+  12. Once Sculpt uses Max's navigation, nothing uses SVB_MiddleTurns (Blender's).  Remove it from SceneViewLib?
+     [Proposed: yes.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
