@@ -500,7 +500,8 @@ Questions for the user (kept as they come up; work carries on with the answer as
      The walking keys are held, not pressed once (W held walks until it's let go), and a command runs once per press:
      CSceneView would need its own commands for "held" keys, or those keys would stay fixed.  [Proposed: yes, with
      the keys pressed once first; the held walking keys stay fixed until it's settled how a held key is a command.
-     Not yet answered.]
+     Answered 2026-12-06: all keys, the held walking keys too: a kind of command for a held key, in WindowLib and
+     SceneViewLib.  Not yet built.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
