@@ -18,9 +18,10 @@ the point under the pointer ([`STurntable::ZoomAbout`]). Z fits the shape to the
 Zoom Extents ([`CSceneCanvasDraw::ZoomExtents`]), and Home puts the view back where it started. Each drag, run of
 the wheel, Z and Home can be undone with Shift+Z and redone with Shift+Y, apart from the material's undo
 ([`CSceneCanvasDraw::KeepView`]). The up arrow starts walking, as Max's Walkthrough: W, A, S, D (or the arrows) walk
-level, E and C (or Shift+up and Shift+down) climb and drop, a step every frame while a key is held; the left button's
-drag looks about from the eye ([`STurntable::Look`]); Q and Z walk faster and slower, ] and [ change the step;
-a right click or Esc ends it, and the walk is one change for undoing. R switches between Vulkan and the
+level; Space (or Shift+up) rises and the right button (or C, or Shift+down) falls; Q rolls left and E right
+([`STurntable::Roll`]); a step every frame while a key or the right button is held. The left button's drag looks
+about from the eye ([`STurntable::Look`]) and Shift+Space looks level and unrolled; Z walks slower, ] and [ change
+the step; Esc ends it, and the walk is one change for undoing. R switches between Vulkan and the
 rasteriser. Otherwise the left button is for what is being worked on, not for the view: a click drops a sphere a
 unit in radius where the pointer is, on the plane of the screen through what the view turns about
 ([`CSculptPage::Clicked`]). The spheres dropped are joined by a smooth

@@ -188,6 +188,13 @@ Walking through the 3D view, as 3D Studio Max's Walkthrough (raised by the user 
     The step is found from the scene's bounds found again if it changed, as Z's are: at first it was the bounds
     of the scene as set (before the first bake), and walking crawled.
     A key let go ends its walking; the up or down arrow let go also ends its Shift walking up or down.
+  The keys changed (the user, 2026-12-06): Space rises and the right button falls, where Space kept looking about
+  across and a right click ended the walk, so only Esc ends it; Q rolls left and E right, where Q walked faster and
+  E rose.  C and Shift+down still fall and Shift+up rises; Z still walks slower, and nothing walks faster but ].
+  Rolling is the view's (STurntable's fRoll, turning its x and y about the way it looks): it stays after the walk,
+  until Shift+Space (Level, which unrolls too), Home or Shift+Z; orbiting while rolled turns about the world's y as
+  before.  A roll step is SCENE_VIEW_WALK_ROLL radians by the look speed.  Tried in Xephyr: Space rises, the right
+  button falls and the walk goes on, Q rolls, Esc ends it.
   The look speed is a setting (the user, 2026-12-06): the panel's View, Look speed, 0.1 to 4 times what orbiting
   turns for a drag, 1 to start (CSceneView::SetLookSpeed; Max's Rotation Sensitivity).  It bakes nothing (the
   panel's view change event, not its change event) and isn't kept in the file, as the view isn't (Outstanding, 5).
