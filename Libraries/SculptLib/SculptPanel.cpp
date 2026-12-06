@@ -44,6 +44,7 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	CGridContainer::Init(pWindow);
 	miNumRows = 0;
 	mcChanged.Init();
+	mcViewChanged.Init();
 
 	AddHeading(pTheme, "Shape");
 	mpShape = OMalloc<CComboBox>(pWindow, pTheme);
@@ -76,6 +77,10 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	SetBake(MESH_BAKE_SAMPLES, 1.0f, &sLight);
 
+	AddHeading(pTheme, "View");
+	mpLookSpeed = AddNumber(pTheme, "Look speed", SCULPT_LOOK_SPEED_MINIMUM, SCULPT_LOOK_SPEED_MAXIMUM);
+	mpLookSpeed->SetValue(1.0);
+
 	//What room is left is under the rows, not shared out between them.
 	AddComponent(OMalloc<CLabel>(pWindow, pTheme->GetFont(), ""), 0, miNumRows, 1, 1, 1, 1);
 
@@ -102,8 +107,10 @@ void CSculptPanel::Class(void)
 	M_Pointer(mapLight[0]);
 	M_Pointer(mapLight[1]);
 	M_Pointer(mapLight[2]);
+	M_Pointer(mpLookSpeed);
 	U_Int32(miNumRows);
 	U_Unknown(CComponentEvent<CSculptPanel>, mcChanged);
+	U_Unknown(CComponentEvent<CSculptPanel>, mcViewChanged);
 }
 
 
@@ -113,6 +120,7 @@ void CSculptPanel::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPanel::Free(void)
 {
+	mcViewChanged.Kill();
 	mcChanged.Kill();
 	CGridContainer::Free();
 }
@@ -164,6 +172,9 @@ void CSculptPanel::SetShow(ESculptShow eShow) { mpShow->Select(eShow); }
 int32 CSculptPanel::GetSamples(void) { return (int32)mpSamples->GetValue(); }
 float32 CSculptPanel::GetRelief(void) { return (float32)mpRelief->GetValue(); }
 CComponentEvent<CSculptPanel>* CSculptPanel::GetChangeEvent(void) { return &mcChanged; }
+float32 CSculptPanel::GetLookSpeed(void) { return (float32)mpLookSpeed->GetValue(); }
+void CSculptPanel::SetLookSpeed(float32 fSpeed) { mpLookSpeed->SetValue(fSpeed); }
+CComponentEvent<CSculptPanel>* CSculptPanel::GetViewChangeEvent(void) { return &mcViewChanged; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -209,6 +220,13 @@ void CSculptPanel::Chosen(CComboBox* pcChoice)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPanel::NumberChanged(CNumberField* pcNumber)
 {
-	mcChanged.Call(this);
+	if (pcNumber == &mpLookSpeed)
+	{
+		mcViewChanged.Call(this);
+	}
+	else
+	{
+		mcChanged.Call(this);
+	}
 }
 

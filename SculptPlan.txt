@@ -188,6 +188,9 @@ Walking through the 3D view, as 3D Studio Max's Walkthrough (raised by the user 
     The step is found from the scene's bounds found again if it changed, as Z's are: at first it was the bounds
     of the scene as set (before the first bake), and walking crawled.
     A key let go ends its walking; the up or down arrow let go also ends its Shift walking up or down.
+  The look speed is a setting (the user, 2026-12-06): the panel's View, Look speed, 0.1 to 4 times what orbiting
+  turns for a drag, 1 to start (CSceneView::SetLookSpeed; Max's Rotation Sensitivity).  It bakes nothing (the
+  panel's view change event, not its change event) and isn't kept in the file, as the view isn't (Outstanding, 5).
   Tests: TestSceneViewLib's TestTurntableLookAndWalk and TestSceneViewWalk (179 pass, Release and Debug x64);
   TestSculptLib passes.  Tried in Xephyr with real keys and pointer: the up arrow starts it, W held walks, the
   left drag looks about, Shift+up climbs, a right click and Esc end it, and Shift+Z undoes the whole walk.

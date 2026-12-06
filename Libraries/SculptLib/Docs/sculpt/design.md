@@ -33,6 +33,7 @@ The panel chooses what the material is looked at on, what of it is shown and how
 | Shape | a sphere (the start), a box, the two met (the box turned so its sides aren't square to the texture's axes), or the spheres dropped; clicks drop nothing on the others |
 | Show | the bake (colour shaded by its height's relief), the colour alone (no relief), or the height, shine, gloss or glow as greys |
 | Bake | the most samples each way in a texel, how strongly the height shades it, and the light's direction |
+| View | the look speed: how fast the left button's drag looks about while walking, 0.1 to 4 times what orbiting turns (1 to start); it bakes nothing and isn't kept in the file |
 
 A channel is shown by baking a [`CSolidChannel`] of the material; the colour alone is the material baked with no
 relief. The materials are made with z up (bricks' courses, wood's grain, moss on what faces up) and the view turns

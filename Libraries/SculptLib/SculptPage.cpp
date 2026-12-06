@@ -78,6 +78,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpSplit->SetShare(SCULPT_VIEW_SHARE);
 	mpPanel = OMalloc<CSculptPanel>(pWindow, psLook->pcTheme);
 	mpPanel->GetChangeEvent()->Add(this, &CSculptPage::PanelChanged);
+	mpPanel->GetViewChangeEvent()->Add(this, &CSculptPage::ViewChanged);
+	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
 
 	AddComponent(mpStatus, 0, 0, 2, 1, 1, 0);
 	AddComponent(mpHelp, 0, 1, 2, 1, 1, 0);
@@ -601,6 +603,17 @@ void CSculptPage::MaterialChanged(void)
 void CSculptPage::PanelChanged(void)
 {
 	Rebake(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The panel's view settings changed: they bake nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ViewChanged(void)
+{
+	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
 }
 
 

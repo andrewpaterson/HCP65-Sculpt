@@ -29,7 +29,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/WindowTheme.h"
 
 
-#define SCULPT_PANEL_WIDTH	200
+#define SCULPT_PANEL_WIDTH			200
+#define SCULPT_LOOK_SPEED_MINIMUM	0.1		//The look speed's range: of what orbiting turns for a drag.
+#define SCULPT_LOOK_SPEED_MAXIMUM	4.0
 
 
 //What the material is looked at on.
@@ -60,7 +62,9 @@ enum ESculptShow
 
 //The settings beside Sculpt's view that aren't the material's: the shape it's looked at on, what of it is shown, and
 //how it's baked (the most samples each way in a texel, how strongly its height shades it, and where the light that
-//shades it is).  Its change event is called when any is changed with it.
+//shades it is).  Its change event is called when any of those is changed with it.  Under View is how fast looking
+//about turns while walking (CSceneView::SetLookSpeed), whose change calls the view change event instead: it bakes
+//nothing.
 class CSculptPanel : public CGridContainer
 {
 CONSTRUCTABLE(CSculptPanel);
@@ -71,8 +75,10 @@ protected:
 	Ptr<CNumberField>				mpSamples;
 	Ptr<CNumberField>				mpRelief;
 	Ptr<CNumberField>				mapLight[3];
+	Ptr<CNumberField>				mpLookSpeed;
 	int32							miNumRows;
 	CComponentEvent<CSculptPanel>	mcChanged;
+	CComponentEvent<CSculptPanel>	mcViewChanged;
 
 public:
 	void							Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
@@ -88,6 +94,9 @@ public:
 	void							GetLight(SFloat32Vec3* psLight);
 	void							SetBake(int32 iSamples, float32 fRelief, SFloat32Vec3* psLight);
 	CComponentEvent<CSculptPanel>*	GetChangeEvent(void);
+	float32							GetLookSpeed(void);
+	void							SetLookSpeed(float32 fSpeed);
+	CComponentEvent<CSculptPanel>*	GetViewChangeEvent(void);
 
 	void							Chosen(CComboBox* pcChoice);
 	void							NumberChanged(CNumberField* pcNumber);

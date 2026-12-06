@@ -134,6 +134,15 @@ void TestSculptPageSpheres(void)
 		AssertTrue(pPage->GetBake()->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
 		AssertFalse(pPage->DropSphere(10, 10));  //Nothing's dropped on a sphere.
 
+		//The panel's look speed is the view's.
+		AssertFloat(1.0f, pPage->GetPanel()->GetLookSpeed(), 6);
+		AssertFloat(1.0f, pView->GetLookSpeed(), 6);
+		pPage->GetPanel()->SetLookSpeed(2.5f);
+		pPage->ViewChanged();
+		AssertFloat(2.5f, pView->GetLookSpeed(), 6);
+		pPage->GetPanel()->SetLookSpeed(1.0f);
+		pPage->ViewChanged();
+
 		//A box, and a sphere and a box, are shapes; a channel shown is a grey of it, with no relief; the colour alone
 		//is the material with no relief.
 		pPage->GetPanel()->SetShape(SS_Box);

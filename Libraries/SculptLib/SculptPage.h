@@ -116,6 +116,7 @@ public:
 	void				ShowBaked(void);
 	Ptr<CShape>			GetShape(void);
 	void				PanelChanged(void);
+	void				ViewChanged(void);
 	void				SetMaterial(Ptr<CSolidTexture> pSurface);
 	void				WeatherMaterial(void);
 	bool				Save(const char* szFilename);
