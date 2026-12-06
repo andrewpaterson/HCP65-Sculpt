@@ -242,7 +242,19 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       it).  The view's GetKeyContext says Walking while it walks and View otherwise.  The walking keys are held
       commands (K1); the rest are pressed once.  CSceneView's key table and input actions for these keys go; its
       mouse (the drags, the wheel, the left click) stays as it is: the keymap is for keys, not drags.  The right
-      button falls as it does today, outside the keymap, until K7 lets a mouse button be a command's key.  An
+      button falls as it does today, outside the keymap, until K7 lets a mouse button be a command's key.
+      Built 2026-12-06 (CommonLibraries, "SceneViewLib: the view's keys are commands").  Where it differs from the
+      above: the contexts are "3D View" (SCENE_VIEW_CONTEXT; "View" alone would say little in a keymap's Where) and
+      "Walking" inside it, both typing contexts so W and Z can be bound in them.  R (View.SwitchRenderer) is the
+      view's, not the page's.  Only SVB_Max views have commands, and one to a set, as each command runs the view
+      that added it: the tester's SVB_LeftTurns view, which can be in several tabs, keeps R and Home as input
+      actions.  A program with no keymap uses CSceneView::UseWindowCommands (the window's set, made if it has none,
+      bound with the window's input), which Sculpt does until K3.  Two keys of one command (W and the up arrow) are
+      one held command: letting go of either stops it.  Keys now reach the view while the pointer is over it and
+      what has the focus doesn't take typing (CFocus::FindKeyComponent), not only while it has the focus.  Walking
+      is let go when the window loses the keys (K1).  Tests: TestSceneViewLib 243 pass (Debug and Release x64),
+      TestSceneViewKeys driving them with a keyboard; TestSculptLib 554 pass.  Tried in Sculpt in Xephyr: Z fits,
+      the up arrow walks, W held walks, Q rolls, Esc ends, Shift+Z undoes the walk, the right button falls.  An
       application without a command set (TestSceneViewLib's, the tester's scene tab) gets the default keys as now,
       from a set the view makes for itself.
   K3  Sculpt: a command set for the window, with the view's commands (K2) and the page's own (R switches the
@@ -520,7 +532,7 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
   11. Done 2026-12-06: walking through the 3D view as Max's Walkthrough ("Walking through the 3D view").
-  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K8); K1 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
+  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K8); K1 and K2 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
       input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
       CCommandSet (Add Shortcut is CKeyCaptureDialog), the user's keys kept in a file of theirs.  Sculpt could use the
       same (question 15).

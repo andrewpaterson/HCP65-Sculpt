@@ -22,7 +22,10 @@ level; Space (or Shift+up) rises and the right button (or C, or Shift+down) fall
 ([`STurntable::Roll`]); a step every frame while a key or the right button is held. The left button's drag looks
 about from the eye ([`STurntable::Look`]) and Shift+Space looks level and unrolled; Z walks slower, ] and [ change
 the step; Esc ends it, and the walk is one change for undoing. R switches between Vulkan and the
-rasteriser. Otherwise the left button is for what is being worked on, not for the view: a click drops a sphere a
+rasteriser. These keys are the view's commands ([`CSceneView::UseWindowCommands`], in the window's set), read in its
+contexts, "3D View" and "Walking", so they reach the view while it has the focus, or while the pointer is over it and
+what has the focus doesn't take typing; the right button's falling isn't one (a mouse button can't be a command's
+key yet). Changing them in a keymap is to come (SculptPlan K3). Otherwise the left button is for what is being worked on, not for the view: a click drops a sphere a
 unit in radius where the pointer is, on the plane of the screen through what the view turns about
 ([`CSculptPage::Clicked`]). The spheres dropped are joined by a smooth
 union ([`CShapeSmoothUnion`], blending half a unit), and Delete or X takes them all away.

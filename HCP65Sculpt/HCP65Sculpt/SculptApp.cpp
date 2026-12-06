@@ -125,6 +125,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mcComponentInput.AddKeyboards();
 		mcComponentInput.AddMice();
 		mpWindow->SetComponentInput(&mcComponentInput);
+		mpPage->GetView()->UseWindowCommands();  //The view's keys, as commands; Sculpt's own keymap is to come (SculptPlan K3).
 
 		mpWindow->SetWindowSize(1280, 800);
 		mpPage->GetView()->FocusView();
