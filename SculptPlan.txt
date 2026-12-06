@@ -263,6 +263,25 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       Walk, File, Edit, Material.  Sculpt has no place for the user's settings yet, so one is made as the IDE's
       (the user, 2026-12-06): %APPDATA%\HCP65Sculpt\Keymap.xml on Windows, ~/.config/HCP65Sculpt/Keymap.xml on Linux
       (the IDE's is IDEApp.cpp's user file, in HCP65IDE; Sculpt gets its own, not shared with the IDE's).
+      Built 2026-12-06.  CSculptApp's MakeCommands makes the window's set: File.Open (Control+O), File.Save
+      (Control+S), File.SaveAs (Control+Shift+S), File.ExportMaterial, File.Weather, File.Exit (Control+Q), the keys
+      taken from Blender; Edit.Undo (Control+Z) and Edit.Redo (Control+Shift+Z), whose keys give the standard Undo
+      and Redo, so a field being typed in undoes its own typing and the page the graph; Edit.Preferences ("Edit >
+      Preferences...", as Blender's, with no key); then CSculptPage::AddCommands, the view's (K2) and Shape.Clear
+      (Delete and X in the 3D View context, which was the page's input action).  The menus are made from the
+      commands, so they show the user's keys; New's and Add's items stay as they were.  Where it differs from the
+      above: the groups are File, Edit, View (3D View), Walk (Walking) and Shape; there's no Material group, as
+      nothing the material does has a key.  R is the view's (K2).  The keymap file is GetSculptKeymapFile's, as the
+      IDE's GetIDEUserFile; HCP65_SCULPT_KEYMAP names another (for tests and trying it).  A file that can't be read
+      is logged and the defaults kept; one that can't be written is reported when the dialog's OK is pressed.  With
+      nothing focussed, Undo's keys come to the window's content, not the page, so the content takes them too (they
+      did nothing before).  Found while trying it: the Add menu on the menu bar added nothing, as a submenu's item
+      click event isn't called when it's opened from another menu; each Add item now listens to its own click
+      (its own commit, with a test).  Tests: TestSculptLib 562 pass (Release x64).  Tried in Sculpt in Xephyr: the
+      Edit menu shows Ctrl+Z and Ctrl+Shift+Z; Preferences shows the Keymap page with all five groups; I added to
+      Walk Forward is written to ~/.config/HCP65Sculpt/Keymap.xml, walks, and still walks after Sculpt is opened
+      again; Control+Q exits; Add > Texture > Checker Texture adds a node, Control+Z takes it away and
+      Control+Shift+Z puts it back, with the pointer over the view.
   K4  The line of help and the status read the keys from the commands (CCommand::AppendKeysText), so they say the
       user's keys, not today's.  The status's ", walking (W, A, S, D ...)" too.
   K5  Tests: TestSceneViewLib (the commands' default keys do what the table did, in both contexts; a key changed
@@ -292,7 +311,8 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       (none is known on this machine: to ask).
   Order and cost.  K1 is WindowLib's, which every application uses: done first, on its own, with its tests.  K2 to
   K4 follow in one piece, as the view's keys can't half move.  K7 can come before or after them; K8 is the largest
-  (a new Linux input source) and comes last.  K2 to K8 not built yet: waiting to be told to build.
+  (a new Linux input source) and comes last.  K1 to K3 built 2026-12-06; K4 to K8 not built yet: waiting to be told
+  to build.
 
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
@@ -532,7 +552,7 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
   11. Done 2026-12-06: walking through the 3D view as Max's Walkthrough ("Walking through the 3D view").
-  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K8); K1 and K2 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
+  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K8); K1 to K3 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
       input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
       CCommandSet (Add Shortcut is CKeyCaptureDialog), the user's keys kept in a file of theirs.  Sculpt could use the
       same (question 15).

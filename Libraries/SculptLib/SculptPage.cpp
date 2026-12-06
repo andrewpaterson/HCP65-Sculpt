@@ -64,8 +64,6 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpView = OMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
 	mpView->GetDraw()->UseVulkan(bVulkan);
 	mpView->GetClickEvent()->Add(this, &CSculptPage::Clicked);
-	mpView->AddInputAction(IAF_KeyDown, "Delete", this, &CSculptPage::DeleteAction);
-	mpView->AddInputAction(IAF_KeyDown, "X", this, &CSculptPage::DeleteAction);
 
 	mpEditor = OMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
 	mpNodes = OMalloc<CSculptNodes>(mpEditor);
@@ -743,10 +741,20 @@ void CSculptPage::Clicked(CSceneView* pcView)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The page's commands and its view's (CSceneView::AddCommands) are added
+// to pCommands: Shape.Clear takes the spheres away (Delete or X, as
+// Blender's, over the view).  Bind the set's keys after, in a component
+// input with the view's contexts (CSceneView::AddContexts).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::DeleteAction(SComponentInputEvent* psEvent)
+void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	Clear();
+	Ptr<CCommand>	pClear;
+
+	mpView->AddCommands(pCommands);
+	pClear = pCommands->Add("Shape.Clear", "Clear Spheres", NULL, Ptr<CImageCel>(), this, &CSculptPage::Clear);
+	pClear->SetContext(SCENE_VIEW_CONTEXT);
+	pClear->AddDefaultKeys("Delete");
+	pClear->AddDefaultKeys("X");
 }
 

@@ -93,7 +93,8 @@ static SComponentInputEvent TestSculptPageEvent(int32 x, int32 y)
 // A sphere can't be dropped before the view's drawn (there's no plane
 // of the screen yet).  Dropped in the middle it's drawn there, with the
 // background at the view's corners.  A click on the view drops another,
-// and Delete takes them away.  The page's material is marble, its graph
+// and Delete (Shape.Clear, a command of the page's, over the view, with
+// the view's commands) takes them away.  The page's material is marble, its graph
 // in the node editor under the view, until it's given another.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -108,6 +109,7 @@ void TestSculptPageSpheres(void)
 		Ptr<CSculptPage>			pPage;
 		Ptr<CSceneView>				pView;
 		Ptr<CImage>					pImage;
+		Ptr<CCommandSet>			pCommands;
 		SFloat32Vec3				sLight;
 		SDialogLook					sLook;
 		STestSculptPage				sTest;
@@ -230,7 +232,12 @@ void TestSculptPageSpheres(void)
 		pView->ReleaseAction(&sEvent);
 		AssertInt(2, pPage->NumSpheres());
 
-		pPage->DeleteAction(&sEvent);
+		pCommands = OMalloc<CCommandSet>();
+		pPage->AddCommands(pCommands);
+		AssertTrue(pCommands->Find("Walk.Forward").IsNotNull());
+		AssertString("Shape.Clear", pCommands->FindKeys("X", SCENE_VIEW_CONTEXT)->GetName());
+		AssertString("Shape.Clear", pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT)->GetName());
+		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
 
 		//Another material: its graph is in the editor.
@@ -270,6 +277,7 @@ void TestSculptPageSpheres(void)
 		AssertTrue(pPage->IsCoarse());
 
 		pImage = NULL;
+		pCommands = NULL;
 		pView = NULL;
 		pPage = NULL;
 		sLook.Kill();

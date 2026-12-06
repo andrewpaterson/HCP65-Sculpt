@@ -22,10 +22,10 @@ level; Space (or Shift+up) rises and the right button (or C, or Shift+down) fall
 ([`STurntable::Roll`]); a step every frame while a key or the right button is held. The left button's drag looks
 about from the eye ([`STurntable::Look`]) and Shift+Space looks level and unrolled; Z walks slower, ] and [ change
 the step; Esc ends it, and the walk is one change for undoing. R switches between Vulkan and the
-rasteriser. These keys are the view's commands ([`CSceneView::UseWindowCommands`], in the window's set), read in its
-contexts, "3D View" and "Walking", so they reach the view while it has the focus, or while the pointer is over it and
-what has the focus doesn't take typing; the right button's falling isn't one (a mouse button can't be a command's
-key yet). Changing them in a keymap is to come (SculptPlan K3). Otherwise the left button is for what is being worked on, not for the view: a click drops a sphere a
+rasteriser. These keys are the view's commands, read in its contexts, "3D View" and "Walking", so they reach the
+view while it has the focus, or while the pointer is over it and what has the focus doesn't take typing; the right
+button's falling isn't one (a mouse button can't be a command's key yet, SculptPlan K7). They can be changed (see
+[Keys](#keys)). Otherwise the left button is for what is being worked on, not for the view: a click drops a sphere a
 unit in radius where the pointer is, on the plane of the screen through what the view turns about
 ([`CSculptPage::Clicked`]). The spheres dropped are joined by a smooth
 union ([`CShapeSmoothUnion`], blending half a unit), and Delete or X takes them all away.
@@ -109,8 +109,23 @@ or putting channels from several textures together, is [`CSolidChannel`] and [`C
 Undo keeps the graph, not the changes: [`CSculptNodes`] keeps a copy ([`CSculptGraph::Copy`]) after every change,
 the first the graph as given. Undo shows a copy of the one before, so the graph is then another object; redo the
 one after; a change after an undo forgets what was undone. Settings changed within half a second of each other are
-one step, so a drag is one. Control+Z and Control+Shift+Z in the editor, and the Edit menu. Dropping and clearing
-spheres and opening a file aren't undone.
+one step, so a drag is one. Control+Z and Control+Shift+Z, and the Edit menu: the keys give the standard Undo and
+Redo, so a field being typed in undoes its own typing, and the page, or with nothing focussed the window's content,
+undoes the graph. Dropping and clearing spheres and opening a file aren't undone.
+
+## Keys
+
+Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from
+them, so they show the user's keys: File's Open, Save, Save As, Export Material, Weather and Exit (Control+O,
+Control+S, Control+Shift+S and Control+Q, as Blender's), Edit's Undo, Redo and Preferences, the view's (View.* and
+Walk.*, SceneViewLib's) and the page's Shape.Clear (Delete and X in the 3D View context,
+[`CSculptPage::AddCommands`]). Edit > Preferences... opens a settings dialog with WindowLib's Keymap page, the HCP65 IDE's
+([`CKeymapPage`]), its groups File, Edit, View (3D View), Walk (Walking) and Shape
+([`CSculptApp::PreferencesCommand`]). Its OK binds the keys and writes those the user changed to
+%APPDATA%\HCP65Sculpt\Keymap.xml on Windows or ~/.config/HCP65Sculpt/Keymap.xml on Linux, Sculpt's own, not the
+IDE's; HCP65_SCULPT_KEYMAP names another file. The file is read as Sculpt starts ([`CSculptApp::BindKeys`]); one that
+can't be read is logged and the defaults kept. New's and Add's menu items aren't commands. The help line still says
+the default keys (SculptPlan K4).
 
 With a graph kept for every change there are too many objects to validate them all at each change, so the tests'
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
@@ -287,3 +302,5 @@ the baker and cooking on its thread followed on 2026-11-19.
 - Not built with Visual Studio: HCP65Sculpt.sln, TestSculptLib.sln and TestSceneViewLib.sln are there, made from
   the existing ones.
 - The node editor doesn't zoom (decided above, for now).
+- The help line and the status say the default keys, not the user's; a mouse button or a game controller can't be a
+  command's key (SculptPlan K4, K7, K8).

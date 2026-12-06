@@ -25,6 +25,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/FontColours.h"
 #include "InputLib/Input.h"
 #include "InputLib/NativeInput.h"
+#include "WindowLib/CommandSet.h"
 #include "WindowLib/ComponentInput.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/FileChooser.h"
@@ -38,24 +39,18 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_SNAPSHOT_TICKS	10	//Ticks before HCP65_SCULPT_SNAPSHOT's image is saved, so everything has been laid out and drawn.
+#define SCULPT_USER_DIRECTORY	"HCP65Sculpt"	//The user's own files' folder, in %APPDATA% or ~/.config.
+#define SCULPT_KEYMAP_FILE		"Keymap.xml"	//In it: the keys the user changed (Edit, Preferences, Keymap).
 
 
-//What a menu item asked for that the window's tick does, as each shows a dialog.
-enum ESculptAsked
-{
-	SA_Nothing,
-	SA_Open,		//Asks for a Sculpt file, or a material's, and opens it.
-	SA_Save,		//Saves to the file last opened or saved to; asks for one if there's none.
-	SA_SaveAs,		//Asks for a file and saves to it.
-	SA_Export,		//Asks for a file and writes the material alone to it, as another program reads it.
-};
-
-
-//HCP65 Sculpt: its window (a menu bar over its page, SculptLib's CSculptPage), the menu's items and the input that drives it.  main makes it, adds
-//it to the root, runs it and removes it from the root.
+//HCP65 Sculpt: its window (a menu bar over its page, SculptLib's CSculptPage), its commands and the input that drives it.
+//main makes it, adds it to the root, runs it and removes it from the root.
 //
-//What a menu item asks for is done from the window's tick (Tick), not from the click, as a dialog reads the input itself:
-//File's Open, Save, Save As and Export Material, which ask for a file.
+//What it does is commands (WindowLib's CCommandSet, the window's): File's and Edit's, which the menus are made from, and
+//the page's and its view's (CSculptPage::AddCommands).  Their keys can be changed in Edit, Preferences, Keymap (WindowLib's
+//CKeymapPage, as the HCP65 IDE's), kept in the user's keymap file: %APPDATA%\HCP65Sculpt\Keymap.xml, or
+//~/.config/HCP65Sculpt/Keymap.xml on Linux, only for the commands changed; HCP65_SCULPT_KEYMAP if it is set.  A command that
+//shows a dialog is posted (CCommandSet::AddPosted), done at the window's next tick, as a dialog reads the input itself.
 //
 //The page's bakes are made on a thread of their own (SculptLib's CSculptBaker), so the window is drawn, and answers,
 //without waiting for one: the objects' locking is on while the app runs.  The baker is stopped when the window closes.
@@ -73,20 +68,13 @@ protected:
 	Ptr<CWindowTheme>			mpTheme;  //msDialogLook's theme.
 	Ptr<CGridContainer>			mpMain;  //The menu bar over the page.
 	Ptr<CMenuBar>				mpMenuBar;
-	Ptr<CMenuItem>				mpExit;
-	Ptr<CMenuItem>				mpOpen;
-	Ptr<CMenuItem>				mpSave;
-	Ptr<CMenuItem>				mpSaveAs;
-	Ptr<CMenuItem>				mpExport;
+	Ptr<CCommandSet>			mpCommands;  //The window's.
+	CChars						mszKeymapFile;  //Where the user's keys are kept, empty for nowhere.
 	Ptr<CImageCel>				mpFolderIcon;  //The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
 	Ptr<CFileChooser>			mpChooser;  //While Open's, Save As's or Export's is shown.
 	CChars						mszFile;  //The Sculpt file last opened or saved to, empty if none has been.
-	ESculptAsked				meAsked;  //What to do at the next tick.
 	Ptr<CMenuContainer>			mpNewMenu;  //A material to start from: its items are in SculptMaterials.h's order.
-	Ptr<CMenuItem>				mpWeather;
-	Ptr<CMenuItem>				mpUndo;
-	Ptr<CMenuItem>				mpRedo;
 	Ptr<CSculptPage>			mpPage;
 	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes for the page; NULL if the page bakes itself.
 	SDialogLook					msDialogLook;
@@ -95,7 +83,7 @@ protected:
 	CComponentInput				mcComponentInput;
 	bool						mbValid;
 	bool						mbInputs;  //The menu's listener and the component input are set up.
-	bool						mbExit;  //File's Exit was clicked: the window stops at the next tick.
+	bool						mbExit;  //File's Exit was run: the window stops at the next tick.
 	int32						miSnapshotTicks;  //Ticks until the snapshot is saved, -1 once it has been or if none is asked for.
 
 public:
@@ -110,13 +98,24 @@ public:
 
 	bool	Run(void);
 	void	Tick(Ptr<CWindow> pWindow);
-	void	MenuItemClicked(CMenuItem* pcItem);
 	void	NewMenuItemClicked(CMenuItem* pcItem);
 
+	void	OpenCommand(void);
+	void	SaveCommand(void);
+	void	SaveAsCommand(void);
+	void	ExportCommand(void);
+	void	WeatherCommand(void);
+	void	ExitCommand(void);
+	void	UndoCommand(void);
+	void	RedoCommand(void);
+	void	PreferencesCommand(void);
+
 protected:
+	void	MakeIcons(void);
+	void	MakeCommands(void);
+	void	BindKeys(void);
 	void	MakeMenus(void);
 	void	Snapshot(Ptr<CWindow> pWindow);
-	void	DoAsked(void);
 	bool	ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
 	void	Report(const char* szMessage, const char* szFilename);
 };

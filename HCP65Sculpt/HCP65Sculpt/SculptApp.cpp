@@ -34,7 +34,9 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ClearCanvasDraw.h"
 #include "WindowLib/JewelImageGenerator.h"
 #include "WindowLib/JewelTheme.h"
+#include "WindowLib/KeymapPage.h"
 #include "WindowLib/MessageDialog.h"
+#include "WindowLib/SettingsDialog.h"
 #include "SculptLib/SculptMaterials.h"
 #include "SculptTick.h"
 #include "SculptApp.h"
@@ -43,12 +45,66 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SNAPSHOT_VARIABLE	"HCP65_SCULPT_SNAPSHOT"
 #define SCULPT_EXIT_VARIABLE		"HCP65_SCULPT_EXIT"
 #define SCULPT_NO_BAKER_VARIABLE	"HCP65_SCULPT_NO_BAKER"
+#define SCULPT_KEYMAP_VARIABLE		"HCP65_SCULPT_KEYMAP"
+
+
+//The keymap's groups, in the order Preferences' Keymap shows them: the part of a command's name before its dot, and
+//what's shown.
+static SKeymapGroup	gasSculptKeymapGroups[] =
+{
+	{ "File", "File" },
+	{ "Edit", "Edit" },
+	{ "View", "3D View" },
+	{ "Walk", "Walking" },
+	{ "Shape", "Shape" },
+};
 
 
 //The threads a page's bake shares its rows among, one for each the hardware runs at once.  They never touch an
 //object's count: the thread that bakes (the baker's, or the window's) holds everything they read, and waits for them
 //(SupportLib's MeshBake.h).
 static CWorkerThreadJobs	gcSculptJobs;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The user's keymap file: HCP65_SCULPT_KEYMAP if it is set, else
+// SCULPT_KEYMAP_FILE in %APPDATA%\HCP65Sculpt, or ~/.config/HCP65Sculpt
+// on Linux.  Empty if there's no such place.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetSculptKeymapFile(CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	const char*	szBase;
+
+	pszDest->Init();
+	if (getenv(SCULPT_KEYMAP_VARIABLE) != NULL)
+	{
+		pszDest->Set(getenv(SCULPT_KEYMAP_VARIABLE));
+		return;
+	}
+#ifdef _WIN32
+	szBase = getenv("APPDATA");
+	if (szBase != NULL)
+	{
+		pszDest->Set(szBase);
+	}
+#else
+	szBase = getenv("HOME");
+	if (szBase != NULL)
+	{
+		pszDest->Set(szBase);
+		cFileUtil.AppendToPath(pszDest, ".config");
+	}
+#endif
+	if (pszDest->Empty())
+	{
+		return;
+	}
+	cFileUtil.AppendToPath(pszDest, SCULPT_USER_DIRECTORY);
+	cFileUtil.AppendToPath(pszDest, SCULPT_KEYMAP_FILE);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -65,7 +121,7 @@ void CSculptApp::Init(void)
 	mbInputs = false;
 	mbExit = false;
 	mszFile.Init();
-	meAsked = SA_Nothing;
+	GetSculptKeymapFile(&mszKeymapFile);
 	miSnapshotTicks = (getenv(SCULPT_SNAPSHOT_VARIABLE) != NULL) ? SCULPT_SNAPSHOT_TICKS : -1;
 
 	PostInit();
@@ -110,10 +166,14 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 				mpPage->SetBaker(mpBaker);
 			}
 		}
+		MakeIcons();
+		MakeCommands();
 		MakeMenus();
 		mpMain = OMalloc<CGridContainer>(mpWindow);
 		mpMain->AddComponent(mpMenuBar, 0, 0, 1, 1, 1, 0);
 		mpMain->AddComponent(mpPage, 0, 1, 1, 1, 1, 1);
+		mpMain->AddInputAction(CIC_Undo, &mpPage->GetNodes(), &CSculptNodes::UndoCommand);  //With nothing focussed Undo's keys come to the content, not the page.
+		mpMain->AddInputAction(CIC_Redo, &mpPage->GetNodes(), &CSculptNodes::RedoCommand);
 		mpWindow->SetContainer(mpMain);
 
 		mpInput = OMalloc<CInput>((CNativeInput*)NULL);
@@ -125,7 +185,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mcComponentInput.AddKeyboards();
 		mcComponentInput.AddMice();
 		mpWindow->SetComponentInput(&mcComponentInput);
-		mpPage->GetView()->UseWindowCommands();  //The view's keys, as commands; Sculpt's own keymap is to come (SculptPlan K3).
+		BindKeys();
 
 		mpWindow->SetWindowSize(1280, 800);
 		mpPage->GetView()->FocusView();
@@ -153,23 +213,92 @@ bool CSculptApp::OpenFile(const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The file chooser's icons, and Open's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::MakeIcons(void)
+{
+	CColourFormatHelper	cFormat;
+
+	mpWindow->GetColourFormat(&cFormat);
+	mpFolderIcon = CJewelImageGenerator::CreateFolder(mpTheme->GetColour(TC_Icon), &cFormat);
+	mpFileIcon = CJewelImageGenerator::CreateFile(mpTheme->GetColour(TC_Icon), &cFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The window's commands: File's and Edit's, with Blender's keys, and the
+// page's and its view's.  Those that show a dialog are posted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::MakeCommands(void)
+{
+	Ptr<CCommand>	pCommand;
+
+	mpCommands = OMalloc<CCommandSet>();
+	mpCommands->SetPostWindow(mpWindow);
+	mpWindow->SetCommands(mpCommands);
+
+	mpCommands->AddPosted("File.Open", "Open...", "Control+O", mpFileIcon, this, &CSculptApp::OpenCommand);
+	mpCommands->AddPosted("File.Save", "Save", "Control+S", Ptr<CImageCel>(), this, &CSculptApp::SaveCommand);
+	mpCommands->AddPosted("File.SaveAs", "Save As...", "Control+Shift+S", Ptr<CImageCel>(), this, &CSculptApp::SaveAsCommand);
+	mpCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportCommand);
+	mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
+	mpCommands->Add("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
+
+	//Undo and Redo's keys give the standard commands, which the page takes (the node editor and a field their own).
+	pCommand = mpCommands->Add("Edit.Undo", "Undo", "Control+Z", Ptr<CImageCel>(), this, &CSculptApp::UndoCommand);
+	pCommand->SetStandardCommand(CIC_Undo);
+	pCommand->SetGivesStandard(true);
+	pCommand = mpCommands->Add("Edit.Redo", "Redo", "Control+Shift+Z", Ptr<CImageCel>(), this, &CSculptApp::RedoCommand);
+	pCommand->SetStandardCommand(CIC_Redo);
+	pCommand->SetGivesStandard(true);
+	mpCommands->AddPosted("Edit.Preferences", "Preferences...", NULL, Ptr<CImageCel>(), this, &CSculptApp::PreferencesCommand);
+
+	mpPage->AddCommands(mpCommands);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The commands' keys, the user's where they changed them, bound in the
+// component input with the view's contexts.  A keymap file that can't be
+// read is logged, and the commands keep their own keys.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::BindKeys(void)
+{
+	CFileUtil	cFileUtil;
+
+	CSceneView::AddContexts(&mcComponentInput);
+	if (!mszKeymapFile.Empty() && cFileUtil.Exists(mszKeymapFile.Text()))
+	{
+		if (!mpCommands->ReadKeys(mszKeymapFile.Text()))
+		{
+			gcLogger.Warning2(__METHOD__, " Keymap [", mszKeymapFile.Text(), "] couldn't be read: the default keys are used.", NULL);
+		}
+	}
+	mpCommands->BindKeys(&mcComponentInput);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The menu bar along the top: File has New (a material to start from),
 // Open, Save and Save As (a Sculpt file), Export Material (the material
 // alone, for another program), Weather (the material there is, weathered
-// on the shape shown) and Exit; Edit has Undo and Redo of the material's graph; and Add the nodes
-// that can be added to it (the page's nodes make it and take its clicks).
+// on the shape shown) and Exit; Edit has Undo and Redo of the material's
+// graph, and Preferences; and Add the nodes that can be added to it (the
+// page's nodes make it and take its clicks).  Its items are the commands'
+// (MakeCommands), but New's and Add's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::MakeMenus(void)
 {
 	Ptr<CMenuContainer>	pFileMenu;
 	Ptr<CMenuContainer>	pEditMenu;
-	CColourFormatHelper	cFormat;
 	size				i;
-
-	mpWindow->GetColourFormat(&cFormat);
-	mpFolderIcon = CJewelImageGenerator::CreateFolder(mpTheme->GetColour(TC_Icon), &cFormat);
-	mpFileIcon = CJewelImageGenerator::CreateFile(mpTheme->GetColour(TC_Icon), &cFormat);
 
 	mpMenuBar = OMalloc<CMenuBar>(mpWindow, mpTheme);
 	mpMenuBar->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -182,20 +311,21 @@ void CSculptApp::MakeMenus(void)
 	}
 	mpNewMenu->GetItemClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
 	pFileMenu->AddItem("New", NULL, mpNewMenu);
-	mpOpen = pFileMenu->AddItem("Open...", mpFileIcon);
-	mpSave = pFileMenu->AddItem("Save");
-	mpSaveAs = pFileMenu->AddItem("Save As...");
-	mpExport = pFileMenu->AddItem("Export Material...");
+	pFileMenu->AddItem(mpCommands->Find("File.Open"));
+	pFileMenu->AddItem(mpCommands->Find("File.Save"));
+	pFileMenu->AddItem(mpCommands->Find("File.SaveAs"));
+	pFileMenu->AddItem(mpCommands->Find("File.ExportMaterial"));
 	pFileMenu->AddSeparator();
-	mpWeather = pFileMenu->AddItem("Weather");
+	pFileMenu->AddItem(mpCommands->Find("File.Weather"));
 	pFileMenu->AddSeparator();
-	mpExit = pFileMenu->AddItem("Exit");
+	pFileMenu->AddItem(mpCommands->Find("File.Exit"));
 	pEditMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Edit", pEditMenu);
-	mpUndo = pEditMenu->AddItem("Undo");
-	mpRedo = pEditMenu->AddItem("Redo");
+	pEditMenu->AddItem(mpCommands->Find("Edit.Undo"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
+	pEditMenu->AddSeparator();
+	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
 	mpMenuBar->AddMenu("Add", mpPage->GetNodes()->MakeAddMenu());
-	mpMenuBar->GetItemClickEvent()->Add(this, &CSculptApp::MenuItemClicked);
 }
 
 
@@ -210,20 +340,13 @@ void CSculptApp::Class(void)
 	M_Pointer(mpTheme);
 	M_Pointer(mpMain);
 	M_Pointer(mpMenuBar);
-	M_Pointer(mpExit);
-	M_Pointer(mpOpen);
-	M_Pointer(mpSave);
-	M_Pointer(mpSaveAs);
-	M_Pointer(mpExport);
+	M_Pointer(mpCommands);
+	U_String(mszKeymapFile);
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpChooser);
 	U_String(mszFile);
-	U_Enum(meAsked);
 	M_Pointer(mpNewMenu);
-	M_Pointer(mpWeather);
-	M_Pointer(mpUndo);
-	M_Pointer(mpRedo);
 	M_Pointer(mpPage);
 	M_Pointer(mpBaker);
 	U_Data(SDialogLook, msDialogLook);
@@ -251,6 +374,7 @@ void CSculptApp::Free(void)
 	}
 	msDialogLook.Kill();
 	mszFile.Kill();
+	mszKeymapFile.Kill();
 }
 
 
@@ -297,7 +421,6 @@ bool CSculptApp::Run(void)
 
 	if (mbInputs)
 	{
-		mpMenuBar->GetItemClickEvent()->Remove(this);
 		mpNewMenu->GetItemClickEvent()->Remove(this);
 		mpWindow->SetComponentInput(NULL);
 	}
@@ -307,7 +430,7 @@ bool CSculptApp::Run(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window's tick: what the menu asked for is done here.
+// The window's tick: the snapshot, and Exit.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::Tick(Ptr<CWindow> pWindow)
@@ -316,7 +439,6 @@ void CSculptApp::Tick(Ptr<CWindow> pWindow)
 	{
 		Snapshot(pWindow);
 	}
-	DoAsked();
 	if (mbExit)
 	{
 		pWindow->Stop();
@@ -326,48 +448,53 @@ void CSculptApp::Tick(Ptr<CWindow> pWindow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a menu item asked for is done, once.  A file that can't be read
-// or written is said.
+// File's Open (posted): asks for a Sculpt file, or a material's, and
+// opens it.  One that can't be read is said.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptApp::DoAsked(void)
+void CSculptApp::OpenCommand(void)
 {
-	ESculptAsked	eAsked;
-	CChars			szChosen;
-
-	eAsked = meAsked;
-	meAsked = SA_Nothing;
-	if (eAsked == SA_Nothing)
-	{
-		return;
-	}
+	CChars	szChosen;
 
 	szChosen.Init();
-	if (eAsked == SA_Open)
+	if (ChooseFile("Open", false, mszFile.Text(), &szChosen) && !OpenFile(szChosen.Text()))
 	{
-		if (ChooseFile("Open", false, mszFile.Text(), &szChosen))
-		{
-			if (!OpenFile(szChosen.Text()))
-			{
-				Report("Couldn't open it: it isn't a Sculpt file or a material's.", szChosen.Text());
-			}
-		}
+		Report("Couldn't open it: it isn't a Sculpt file or a material's.", szChosen.Text());
 	}
-	else if (eAsked == SA_Export)
+	szChosen.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File's Save (posted): to the file last opened or saved to, or as Save
+// As if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::SaveCommand(void)
+{
+	if (mszFile.Empty())
 	{
-		if (ChooseFile("Export Material", true, mszFile.Text(), &szChosen) && !mpPage->ExportMaterial(szChosen.Text()))
-		{
-			Report("Couldn't write the material.", szChosen.Text());
-		}
+		SaveAsCommand();
 	}
-	else if ((eAsked == SA_Save) && !mszFile.Empty())
+	else if (!mpPage->Save(mszFile.Text()))
 	{
-		if (!mpPage->Save(mszFile.Text()))
-		{
-			Report("Couldn't save.", mszFile.Text());
-		}
+		Report("Couldn't save.", mszFile.Text());
 	}
-	else if (ChooseFile("Save As", true, mszFile.Text(), &szChosen))
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File's Save As (posted): asks for a file and saves to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::SaveAsCommand(void)
+{
+	CChars	szChosen;
+
+	szChosen.Init();
+	if (ChooseFile("Save As", true, mszFile.Text(), &szChosen))
 	{
 		if (mpPage->Save(szChosen.Text()))
 		{
@@ -379,6 +506,68 @@ void CSculptApp::DoAsked(void)
 		}
 	}
 	szChosen.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File's Export Material (posted): asks for a file and writes the
+// material alone to it, as another program reads it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::ExportCommand(void)
+{
+	CChars	szChosen;
+
+	szChosen.Init();
+	if (ChooseFile("Export Material", true, mszFile.Text(), &szChosen) && !mpPage->ExportMaterial(szChosen.Text()))
+	{
+		Report("Couldn't write the material.", szChosen.Text());
+	}
+	szChosen.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File's Weather, Exit (at the next tick), and Edit's Undo and Redo of
+// the material's graph.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::WeatherCommand(void) { mpPage->WeatherMaterial(); }
+void CSculptApp::ExitCommand(void) { mbExit = true; }
+void CSculptApp::UndoCommand(void) { mpPage->GetNodes()->Undo(); }
+void CSculptApp::RedoCommand(void) { mpPage->GetNodes()->Redo(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Edit's Preferences (posted): the Keymap, as the HCP65 IDE's Settings
+// has it.  What OK keeps is bound now and written to the user's keymap
+// file for next time; one that can't be written is said.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::PreferencesCommand(void)
+{
+	Ptr<CSettingsDialog>	pDialog;
+	Ptr<CKeymapPage>		pKeymap;
+	bool					bOK;
+
+	pDialog = OMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
+	pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, &mcComponentInput, gasSculptKeymapGroups, sizeof(gasSculptKeymapGroups) / sizeof(gasSculptKeymapGroups[0]));
+	pDialog->AddPage(pKeymap);
+	bOK = pDialog->Show();
+	pKeymap = NULL;
+	pDialog = NULL;
+
+	if (bOK)
+	{
+		mpCommands->BindKeys(&mcComponentInput);
+		if (!mszKeymapFile.Empty() && !mpCommands->WriteKeys(mszKeymapFile.Text()))
+		{
+			Report("The keys are changed, but couldn't be kept for next time.", mszKeymapFile.Text());
+		}
+	}
 }
 
 
@@ -460,48 +649,6 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 		mbExit = mbExit || (getenv(SCULPT_EXIT_VARIABLE) != NULL);
 	}
 	miSnapshotTicks--;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Exit and the file items only ask: the window's tick does them.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::MenuItemClicked(CMenuItem* pcItem)
-{
-	if (&mpExit == pcItem)
-	{
-		mbExit = true;
-	}
-	else if (&mpOpen == pcItem)
-	{
-		meAsked = SA_Open;
-	}
-	else if (&mpSave == pcItem)
-	{
-		meAsked = SA_Save;
-	}
-	else if (&mpSaveAs == pcItem)
-	{
-		meAsked = SA_SaveAs;
-	}
-	else if (&mpExport == pcItem)
-	{
-		meAsked = SA_Export;
-	}
-	else if (&mpWeather == pcItem)
-	{
-		mpPage->WeatherMaterial();
-	}
-	else if (&mpUndo == pcItem)
-	{
-		mpPage->GetNodes()->Undo();
-	}
-	else if (&mpRedo == pcItem)
-	{
-		mpPage->GetNodes()->Redo();
-	}
 }
 
 

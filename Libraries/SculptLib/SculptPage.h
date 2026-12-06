@@ -130,7 +130,7 @@ public:
 	int32				NumSpheres(void) const;
 
 	void				Clicked(CSceneView* pcView);
-	void				DeleteAction(SComponentInputEvent* psEvent);
+	void				AddCommands(Ptr<CCommandSet> pCommands);
 
 protected:
 	void				MakeScene(void);
