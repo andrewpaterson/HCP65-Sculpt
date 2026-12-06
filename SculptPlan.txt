@@ -223,6 +223,17 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       ("Button 2", which falls while walking) can be bound to a command, as the bindings are given to keyboards;
       if it can't, binding to a mouse is added here, or the right button stays fixed (to be decided then, and said).
       Tested in TestWindowLib: down and up, a chord's (Shift+Cursor Up) up when Shift is let go first, ReleaseAll.
+      Built 2026-12-06 (CommonLibraries, "WindowLib: held commands").  CCommandSet::AddHeld; the function is given
+      the command and whether its keys are down.  The release isn't a new kind of binding: any key whose press ran
+      an application's command (CIC_Command) remembers the keys and context with the pressed key, and letting it go
+      gives CIC_CommandReleased for them, which the focus gives the command set (ReleaseKeys); a command that isn't
+      held ignores it.  Let go too when the window loses the keys (CComponentInput::ReleaseAll calls
+      CWindow::ReleaseHeldCommands, for the window's set and its owners'), when its keys are bound again and when
+      the window is given another set.  Enabled is asked as the keys go down only.  Run by name it's pressed and
+      let go.  WindowLib's input page says so.  TestKeymapHeldCommands; TestWindowLib passes (Debug x64).
+      The mouse: a mouse button can't be a command's key.  Bindings are given to keyboards only (BindGlobalKeys and
+      BindContextKeys pass over mice), so "Button 2" (the right button, which falls while walking) can't be bound.
+      Question 16.
   K2  SceneViewLib: the view's keys as commands.  CSceneView::AddCommands(CCommandSet*) adds them, named View.* and
       Walk.*, with today's keys as their defaults, so nothing changes until the user changes them.  Two contexts,
       as one key means two things: "View" (Z fits, Home resets, Shift+Z and Shift+Y undo and redo, the up arrow
@@ -488,7 +499,7 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
   11. Done 2026-12-06: walking through the 3D view as Max's Walkthrough ("Walking through the 3D view").
-  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K6), not built.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
+  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K6); K1 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
       input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
       CCommandSet (Add Shortcut is CKeyCaptureDialog), the user's keys kept in a file of theirs.  Sculpt could use the
       same (question 15).
@@ -550,6 +561,11 @@ Questions for the user (kept as they come up; work carries on with the answer as
      the keys pressed once first; the held walking keys stay fixed until it's settled how a held key is a command.
      Answered 2026-12-06: all keys, the held walking keys too: a kind of command for a held key, in WindowLib and
      SceneViewLib.  Not yet built.]
+  16. The right button falls while walking, but a mouse button can't be given to a command (K1 found bindings go to
+     keyboards only).  Should the right button stay fixed, as the view's drags and wheel do, with C and Shift+down
+     (which can be changed) falling too?  Or should WindowLib learn to bind mouse buttons, so it can be changed in
+     the keymap?  That touches every window's mouse (the right button is the context menu everywhere else), a
+     larger change.  [Proposed: stays fixed.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
