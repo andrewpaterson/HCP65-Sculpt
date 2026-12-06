@@ -241,7 +241,8 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       right button fall, Q and E roll, Z slower, ] and [ step, Alt+[ resets the step, Shift+Space levels, Esc ends
       it).  The view's GetKeyContext says Walking while it walks and View otherwise.  The walking keys are held
       commands (K1); the rest are pressed once.  CSceneView's key table and input actions for these keys go; its
-      mouse (the drags, the wheel, the left click) stays as it is: the keymap is for keys, not drags.  An
+      mouse (the drags, the wheel, the left click) stays as it is: the keymap is for keys, not drags.  The right
+      button falls as it does today, outside the keymap, until K7 lets a mouse button be a command's key.  An
       application without a command set (TestSceneViewLib's, the tester's scene tab) gets the default keys as now,
       from a set the view makes for itself.
   K3  Sculpt: a command set for the window, with the view's commands (K2) and the page's own (R switches the
