@@ -12,6 +12,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="SculptKeys.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="SculptPage.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -50,6 +53,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="SculptKeys.h">
+      <Filter>Source</Filter>
+    </ClInclude>
     <ClInclude Include="SculptPage.h">
       <Filter>Source</Filter>
     </ClInclude>

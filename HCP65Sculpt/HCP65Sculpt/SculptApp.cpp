@@ -37,6 +37,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/KeymapPage.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/SettingsDialog.h"
+#include "SculptLib/SculptKeys.h"
 #include "SculptLib/SculptMaterials.h"
 #include "SculptTick.h"
 #include "SculptApp.h"
@@ -45,66 +46,12 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SNAPSHOT_VARIABLE	"HCP65_SCULPT_SNAPSHOT"
 #define SCULPT_EXIT_VARIABLE		"HCP65_SCULPT_EXIT"
 #define SCULPT_NO_BAKER_VARIABLE	"HCP65_SCULPT_NO_BAKER"
-#define SCULPT_KEYMAP_VARIABLE		"HCP65_SCULPT_KEYMAP"
-
-
-//The keymap's groups, in the order Preferences' Keymap shows them: the part of a command's name before its dot, and
-//what's shown.
-static SKeymapGroup	gasSculptKeymapGroups[] =
-{
-	{ "File", "File" },
-	{ "Edit", "Edit" },
-	{ "View", "3D View" },
-	{ "Walk", "Walking" },
-	{ "Shape", "Shape" },
-};
 
 
 //The threads a page's bake shares its rows among, one for each the hardware runs at once.  They never touch an
 //object's count: the thread that bakes (the baker's, or the window's) holds everything they read, and waits for them
 //(SupportLib's MeshBake.h).
 static CWorkerThreadJobs	gcSculptJobs;
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The user's keymap file: HCP65_SCULPT_KEYMAP if it is set, else
-// SCULPT_KEYMAP_FILE in %APPDATA%\HCP65Sculpt, or ~/.config/HCP65Sculpt
-// on Linux.  Empty if there's no such place.
-//
-//////////////////////////////////////////////////////////////////////////
-static void GetSculptKeymapFile(CChars* pszDest)
-{
-	CFileUtil	cFileUtil;
-	const char*	szBase;
-
-	pszDest->Init();
-	if (getenv(SCULPT_KEYMAP_VARIABLE) != NULL)
-	{
-		pszDest->Set(getenv(SCULPT_KEYMAP_VARIABLE));
-		return;
-	}
-#ifdef _WIN32
-	szBase = getenv("APPDATA");
-	if (szBase != NULL)
-	{
-		pszDest->Set(szBase);
-	}
-#else
-	szBase = getenv("HOME");
-	if (szBase != NULL)
-	{
-		pszDest->Set(szBase);
-		cFileUtil.AppendToPath(pszDest, ".config");
-	}
-#endif
-	if (pszDest->Empty())
-	{
-		return;
-	}
-	cFileUtil.AppendToPath(pszDest, SCULPT_USER_DIRECTORY);
-	cFileUtil.AppendToPath(pszDest, SCULPT_KEYMAP_FILE);
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -553,9 +500,12 @@ void CSculptApp::PreferencesCommand(void)
 	Ptr<CSettingsDialog>	pDialog;
 	Ptr<CKeymapPage>		pKeymap;
 	bool					bOK;
+	SKeymapGroup*			asGroups;
+	size					uiNumGroups;
 
 	pDialog = OMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
-	pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, &mcComponentInput, gasSculptKeymapGroups, sizeof(gasSculptKeymapGroups) / sizeof(gasSculptKeymapGroups[0]));
+	asGroups = GetSculptKeymapGroups(&uiNumGroups);
+	pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, &mcComponentInput, asGroups, uiNumGroups);
 	pDialog->AddPage(pKeymap);
 	bOK = pDialog->Show();
 	pKeymap = NULL;

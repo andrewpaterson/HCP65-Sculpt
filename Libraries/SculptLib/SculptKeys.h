@@ -1,0 +1,39 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __SCULPT_KEYS_H__
+#define __SCULPT_KEYS_H__
+#include "BaseLib/Chars.h"
+#include "WindowLib/KeymapPage.h"
+
+
+#define SCULPT_KEYMAP_VARIABLE	"HCP65_SCULPT_KEYMAP"	//Names the keymap file in place of the user's, for tests and trying it.
+#define SCULPT_USER_DIRECTORY	"HCP65Sculpt"	//The user's settings' folder, in %APPDATA% or ~/.config.
+#define SCULPT_KEYMAP_FILE		"Keymap.xml"
+
+
+//Sculpt's keymap: the groups its Preferences' Keymap page shows the commands in (File, Edit, the view's View and Walk,
+//the page's Shape), and the file the keys the user changed are kept in, Sculpt's own, not the HCP65 IDE's.
+SKeymapGroup*	GetSculptKeymapGroups(size* puiNumGroups);
+void			GetSculptKeymapFile(CChars* pszDest);
+
+
+#endif // __SCULPT_KEYS_H__
+

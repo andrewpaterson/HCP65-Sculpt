@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="SculptKeys.cpp" />
     <ClCompile Include="SculptPage.cpp" />
     <ClCompile Include="SolidShow.cpp" />
     <ClCompile Include="SculptGraph.cpp" />
@@ -33,6 +34,7 @@
     <ClCompile Include="SculptDocument.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="SculptKeys.h" />
     <ClInclude Include="SculptPage.h" />
     <ClInclude Include="SolidShow.h" />
     <ClInclude Include="SculptGraph.h" />

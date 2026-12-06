@@ -39,8 +39,6 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_SNAPSHOT_TICKS	10	//Ticks before HCP65_SCULPT_SNAPSHOT's image is saved, so everything has been laid out and drawn.
-#define SCULPT_USER_DIRECTORY	"HCP65Sculpt"	//The user's own files' folder, in %APPDATA% or ~/.config.
-#define SCULPT_KEYMAP_FILE		"Keymap.xml"	//In it: the keys the user changed (Edit, Preferences, Keymap).
 
 
 //HCP65 Sculpt: its window (a menu bar over its page, SculptLib's CSculptPage), its commands and the input that drives it.

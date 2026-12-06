@@ -297,6 +297,15 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       does the new thing and the old key nothing; the held keys walk while held and stop when let go), TestSculptLib
       (the Settings dialog opens with the Keymap page; a changed key is saved and read back).  Tried in Xephyr with
       real keys: a walking key changed in Settings walks, and is kept after Sculpt is opened again.
+      Built 2026-12-06.  TestSceneViewLib's were built with K2 and K4 (TestSceneViewKeys: the default keys in both
+      contexts, W walking while held and stopping when let go or when the window loses the keys, Walk Forward changed
+      to I walking while W does nothing).  TestSculptLib's TestSculptPageKeymap: every command of the page's set is in
+      one of Sculpt's groups; a CKeymapPage over the set (not shown: ApplyEdits, as the IDE's checks drive it) gives
+      Zoom Extents F, which a keyboard's F then runs and the help says; the keys are written to a keymap file, reset,
+      and read back; the file is Sculpt's own place, or HCP65_SCULPT_KEYMAP's.  For it the groups and the file's place
+      moved from the app to SculptLib (SculptKeys.h: GetSculptKeymapGroups, GetSculptKeymapFile).  The dialog itself
+      isn't opened by a test, as Show is modal.  TestSculptLib 605 pass (Release x64).  The Xephyr tries were made
+      with K3 and K4: a walking key changed in Preferences walks and is kept after Sculpt is opened again.
   K6  The design pages: SceneViewLib's (the commands and contexts), WindowLib's input page (held commands) and
       Sculpt's (Settings, the keymap file).
   K7  WindowLib: mouse buttons as a command's keys (Question 16, answered 2026-12-06).  Today BindGlobalKeys and

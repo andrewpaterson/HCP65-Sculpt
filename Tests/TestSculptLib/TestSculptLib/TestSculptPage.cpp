@@ -26,12 +26,17 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
+#include "InputLib/Input.h"
 #include "WindowLib/Canvas.h"
+#include "WindowLib/KeymapPage.h"
+#include "WindowLib/SettingsDialog.h"
+#include "WindowLib/WindowInputSource.h"
 #include "ProceduralLib/SolidChannel.h"
 #include "ProceduralLib/SolidFlat.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "ThreadLib/WorkerThreadJobs.h"
+#include "SculptLib/SculptKeys.h"
 #include "SculptLib/SculptMaterials.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptTestWindow.h"
@@ -654,6 +659,184 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The page's line of help has szText in it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptPageHelpSays(Ptr<CSculptPage> pPage, const char* szText)
+{
+	CChars	szHelp;
+
+	szHelp.Fake(pPage->GetHelp());
+	return szHelp.Contains(szText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Sculpt's keymap, with the page's commands and a keyboard: every command
+// is in one of Sculpt's groups; Preferences' Keymap page gives Zoom
+// Extents F, which then fits and the help says; the keys are written to a
+// keymap file and read back after they were reset; and the file is where
+// Sculpt keeps it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageKeymap(void)
+{
+	CFileUtil	cFileUtil;
+	char		szDirectory[] = "Output" _FS_ "SculptKeymap";
+	char		szFile[] = "Output" _FS_ "SculptKeymap" _FS_ "Keymap.xml";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSceneView>				pView;
+		Ptr<CCommandSet>			pCommands;
+		Ptr<CCommand>				pCommand;
+		Ptr<CSettingsDialog>		pDialog;
+		Ptr<CKeymapPage>			pKeymap;
+		Ptr<CInput>					pInput;
+		Ptr<CWindowInputSource>		pInputSource;
+		CComponentInput				cInput;
+		CProgramInput*				pcProgram;
+		CProgramDeviceDetail*		pcKeyboard;
+		SDialogLook					sLook;
+		STestSculptPage				sTest;
+		SKeymapGroup*				asGroups;
+		size						uiNumGroups;
+		size						uiUndos;
+		size						i;
+		size						j;
+		bool						bGrouped;
+		CChars						szName;
+		CChars						szLook;
+		CChars						szPlace;
+		const char*					aszKeys[] = { "F", "Z", "X", "Delete" };
+
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, &sTest);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pView = pPage->GetView();
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+
+		pInput = OMalloc<CInput>((CNativeInput*)NULL);
+		ORoot()->Add(pInput);
+		pcProgram = pInput->GetProgramInput();
+		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
+		pcKeyboard = pcProgram->macPDeviceDetails.Get(0);
+		for (i = 0; i < sizeof(aszKeys) / sizeof(aszKeys[0]); i++)
+		{
+			pcKeyboard->AddSource((char*)aszKeys[i]);
+		}
+		pInput->AddProgramInput();
+		pInputSource = OMalloc<CWindowInputSource>(pInput);
+		cInput.Init(&pInputSource, &pWindow);
+		AssertTrue(cInput.AddKeyboard(pInput->GetDevices()->GetDevice(pcKeyboard->miUniqueID)));
+		pWindow->SetComponentInput(&cInput);
+
+		pCommands = OMalloc<CCommandSet>();
+		pWindow->SetCommands(pCommands);
+		pPage->AddCommands(pCommands);
+		AssertTrue(CSceneView::AddContexts(&cInput));
+		AssertTrue(pCommands->BindKeys(&cInput));
+		pPage->KeysChanged();
+
+		//Every command is in one of Sculpt's groups: the part of its name before the dot.
+		asGroups = GetSculptKeymapGroups(&uiNumGroups);
+		AssertSize(5, uiNumGroups);
+		AssertTrue(pCommands->NumCommands() > 20);
+		for (i = 0; i < pCommands->NumCommands(); i++)
+		{
+			pCommand = pCommands->GetCommand(i);
+			bGrouped = false;
+			for (j = 0; j < uiNumGroups; j++)
+			{
+				szName.Init(asGroups[j].szPrefix);
+				szName.Append('.');
+				szLook.Fake(pCommand->GetName());
+				bGrouped |= szLook.StartsWith(szName.Text());
+				szName.Kill();
+			}
+			AssertTrue(bGrouped);
+		}
+		pCommand = NULL;
+
+		//Preferences' Keymap gives Zoom Extents F, as a user does; once kept and bound, F fits and the help says so.
+		pDialog = OMalloc<CSettingsDialog>(pWindow, &sLook);
+		pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), pCommands, &cInput, asGroups, uiNumGroups);
+		pDialog->AddPage(pKeymap);
+		pKeymap->ApplyEdits("select:View.ZoomExtents;add:F");
+		pKeymap->Keep();
+		pKeymap = NULL;
+		pDialog = NULL;
+		AssertTrue(pCommands->BindKeys(&cInput));
+		pPage->KeysChanged();
+		AssertString("View.ZoomExtents", pCommands->FindKeys("F", SCENE_VIEW_CONTEXT)->GetName());
+		AssertTrue(TestSculptPageHelpSays(pPage, "Z or F fits"));
+		pView->FocusView();
+		uiUndos = pView->GetDraw()->NumViewUndos();
+		pcKeyboard->AddEvent((char*)"F", 1.0f);
+		cInput.Update();
+		pcKeyboard->AddEvent((char*)"F", 0.0f);
+		cInput.Update();
+		AssertSize(uiUndos + 1, pView->GetDraw()->NumViewUndos());
+
+		//Written to a keymap file; reset, F is nothing; read back, F is Zoom Extents's again.
+		AssertTrue(pCommands->WriteKeys(szFile));
+		pCommands->ResetKeys();
+		AssertTrue(pCommands->BindKeys(&cInput));
+		pPage->KeysChanged();
+		AssertTrue(pCommands->FindKeys("F", SCENE_VIEW_CONTEXT).IsNull());
+		AssertTrue(TestSculptPageHelpSays(pPage, "  Z fits"));
+		AssertTrue(pCommands->ReadKeys(szFile));
+		AssertTrue(pCommands->BindKeys(&cInput));
+		pPage->KeysChanged();
+		AssertString("View.ZoomExtents", pCommands->FindKeys("F", SCENE_VIEW_CONTEXT)->GetName());
+		AssertTrue(TestSculptPageHelpSays(pPage, "Z or F fits"));
+
+		//Sculpt's own file, in the user's settings, unless HCP65_SCULPT_KEYMAP names another.
+		GetSculptKeymapFile(&szPlace);
+		if (getenv(SCULPT_KEYMAP_VARIABLE) == NULL)
+		{
+			AssertTrue(szPlace.EndsWith(SCULPT_USER_DIRECTORY _FS_ SCULPT_KEYMAP_FILE));
+		}
+		else
+		{
+			AssertString(getenv(SCULPT_KEYMAP_VARIABLE), szPlace.Text());
+		}
+		szPlace.Kill();
+
+		pWindow->SetComponentInput(NULL);
+		pWindow->SetCommands(NULL);
+		pCommands = NULL;
+		cInput.Kill();
+		pInputSource = NULL;
+		ORoot()->Remove(pInput);
+		pInput = NULL;
+		pView = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPage(void)
@@ -661,6 +844,7 @@ void TestSculptPage(void)
 	BeginTests();
 
 	TestSculptPageSpheres();
+	TestSculptPageKeymap();
 	TestSculptPageFile();
 	TestSculptPageRebaked(false, false);
 	TestSculptPageRebaked(false, true);
