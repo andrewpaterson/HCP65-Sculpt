@@ -545,13 +545,13 @@ Around it
       A Sculpt file doesn't keep the view or the history for undo; opening a file, and dropping spheres, aren't undone.
       Sculpt has been used with a real pointer and keys only a little (question 1: menus, number drags, link drags
       and the colour picker, in Xephyr).  Shift held with a click, and the file choosers of the app itself, are
-      untested by hand.
+      untested by hand (tried 2026-12-06: Outstanding, 6).
       None of it has been built with Visual Studio.  The projects and solutions are there (HCP65Sculpt.sln,
       TestSculptLib.sln, TestSceneViewLib.sln, and the new files in the libraries' projects), made from the existing
       ones.
 
 Outstanding (2026-11-17, when the work was left for something else; pick up from here.  Checked again 2026-11-29;
-2, 5, 7, 10, 11 and 12 done 2026-12-06.)
+2, 5, 6, 7, 10, 11 and 12 done 2026-12-06.)
   1. The bake was slow, and it was what made Sculpt feel slow (question 5).  Measured on the starting marble, a
      1080 by 400 view, a GTX 1050 Ti and 24 cores: every change to a material baked coarsely for about 100 ms on the
      window's thread (about 9 changes a second while a number is dragged), and 330 ms after the last change the whole
@@ -595,7 +595,15 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
      (CSculptSpheres; shapes are never changed once made, so the steps share them).  Weather is a change to the graph
      (CSculptNodes::ChangeGraph) where it was a new material.  Opening a file and New aren't undone and start the
      history again: taken from Blender, whose undo starts again with each file opened or new.
-  6. By hand, not yet tried: Shift held with a click, Open, Save, Save As and Export Material's file choosers.
+  6. Done 2026-12-06, in Xephyr: Shift held with a click, and Open, Save, Save As and Export Material's file choosers.
+     It found two faults, both mended with tests.  Shift and the left button never reached the node editor: a
+     window gives that as CIC_StartDragSelect, not a press, so Shift+click couldn't add a node to the selection
+     (WindowLib's CNodeEditor::StartDragSelect).  And no file could be opened in the app: Open added Sculpt's
+     constructors as it read, which isn't allowed once objects are shared between threads, as they are with the
+     baker (since 2026-11-19), so the page adds them as it's made.  A file named on the command line failed the same
+     way.  Otherwise: Save As adds .DRG; Save writes the same file without asking; Export Material's and Open's
+     choosers start in the open file's folder with its name; the file opened brings back its view, which Shift+Z
+     undoes; the exported material opens as a graph.
   7. Done 2026-12-06: HCP65Sculpt.sln, TestSculptLib.sln and TestSceneViewLib.sln build with Visual Studio 2019
      (MSVC under Wine, Release, MSVC-x64) with no errors or warnings, and the tests pass run under Wine (TestSculptLib
      613, TestSceneViewLib 259, from the commits before item 5).  Nothing in the sources needed changing.  They need

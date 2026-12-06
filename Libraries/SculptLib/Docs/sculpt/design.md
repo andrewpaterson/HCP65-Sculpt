@@ -147,7 +147,9 @@ panel's settings and the view, written as the named object of a chunk file of ob
 as every object file). Reading an object needs every field its class names, so the view is a subclass's, of
 [`CSculptDocument`]: a file written before the view was kept holds one of those, which still opens and leaves the
 view as it is. The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for
-undo. File's Open, Save, Save As and
+undo. The classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running,
+objects are shared between threads and no constructor may be added. Open's and Export Material's choosers start in
+the open file's folder, with its name. File's Open, Save, Save As and
 Export Material each ask for a file from the window's tick, not from the click, as a dialog reads the input itself.
 
 Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
@@ -291,6 +293,11 @@ the baker and cooking on its thread followed on 2026-11-19.
   the window's undo command ([`CWindow::InputCommand`]), never as a Z key, so undo is bound to the command, and a
   test calling the action itself hides this; and Vulkan lost the device on a whole bake whose size wasn't a power
   of two, as a GPU halves mip levels rounding down and ours rounded up ([`CTextureLevels::Init`]'s round down).
+  Tried again 2026-12-06 (Shift+click and the file choosers), it found two more: Shift and the left button reach a
+  component as [`CIC_StartDragSelect`], not a press, so the node editor takes that too
+  ([`CNodeEditor::StartDragSelect`]); and no file opened while the baker ran, as Sculpt's constructors were added
+  as a file was read, which isn't allowed once objects are shared between threads; the page adds them as it's
+  made.
 - **The bake on threads** (the user, 2026-11-17, by asking for the thread safety plan's step 17). The cost is
   threads in SupportLib's bake with no [`Ptr`] copied on them.
 - **The baker on by default** (the user, 2026-11-19), with the objects' locking on while the app runs (a pointer's
@@ -309,8 +316,6 @@ the baker and cooking on its thread followed on 2026-11-19.
   in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.
 - The normals aren't shown. The bake can make a normal image, but neither renderer draws one, and showing it as
   colours means baking normals where the colours go, which the bake can't be asked for.
-- Not yet tried by hand: Shift held with a click (a test has no keyboard to hold it), and the app's file choosers
-  (Open, Save, Save As, Export Material).
 - The node editor doesn't zoom (decided above, for now).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.

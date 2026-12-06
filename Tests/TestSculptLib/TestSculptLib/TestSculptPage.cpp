@@ -452,7 +452,9 @@ void TestSculptPageFile(void)
 		sView.fYaw = 0.0f;
 		pPage->GetView()->GetDraw()->SetView(&sView);
 		uiViewUndos = pPage->GetView()->GetDraw()->NumViewUndos();
+		AssertTrue(ObjectsLocking(true));  //As the app opens it, with a baker.
 		AssertTrue(pPage->Open(szFile));
+		AssertTrue(ObjectsLocking(false));
 		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
 		pGraph = pPage->GetNodes()->GetGraph();
 		AssertSize(uiNodes, pGraph->NumNodes());

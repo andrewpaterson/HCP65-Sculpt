@@ -52,6 +52,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	CGridContainer::Init(pWindow);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
+	AddSculptConstructors();  //For Open: they can't be added once objects are shared between threads, as a baker's are.
 	miSpheres = 0;
 	mbInScene = false;
 	mbCoarse = false;
@@ -559,7 +560,6 @@ bool CSculptPage::Open(const char* szFilename)
 	Ptr<CSculptViewDocument>	pViewed;
 	Ptr<CSolidTexture>			pSurface;
 
-	AddSculptConstructors();
 	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME)));
 	if (pDocument.IsNull() || pDocument->mpGraph.IsNull())
 	{
