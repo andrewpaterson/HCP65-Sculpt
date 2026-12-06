@@ -280,6 +280,7 @@ void CSculptApp::BindKeys(void)
 		}
 	}
 	mpCommands->BindKeys(&mcComponentInput);
+	mpPage->KeysChanged();
 }
 
 
@@ -563,6 +564,7 @@ void CSculptApp::PreferencesCommand(void)
 	if (bOK)
 	{
 		mpCommands->BindKeys(&mcComponentInput);
+		mpPage->KeysChanged();
 		if (!mszKeymapFile.Empty() && !mpCommands->WriteKeys(mszKeymapFile.Text()))
 		{
 			Report("The keys are changed, but couldn't be kept for next time.", mszKeymapFile.Text());

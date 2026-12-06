@@ -284,6 +284,15 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       Control+Shift+Z puts it back, with the pointer over the view.
   K4  The line of help and the status read the keys from the commands (CCommand::AppendKeysText), so they say the
       user's keys, not today's.  The status's ", walking (W, A, S, D ...)" too.
+      Built 2026-12-06.  WindowLib's CCommand::AppendAllKeysText writes all of a command's keys ("W or Up"), not
+      only the first as AppendKeysText does.  CSceneView::AppendHelp is the view's part of the line ("Z fits, Shift+Z
+      undoes, ..."), AppendWalkingHelp the status's while walking, Escape first after the walking keys as the end of
+      the line may not show; a command with no keys is left out.  CSculptPage::KeysChanged makes the line again and
+      tells the view (CSceneView::KeysChanged); the app calls it once the keys are bound, at start and after
+      Preferences' OK.  The right button is said apart ("the right button falls") until K7.  Tests: TestWindowLib
+      25418 pass (Debug), TestSceneViewLib 250 (Debug and Release), TestSculptLib 564 (Release).  Tried in Xephyr: the
+      status while walking says "W or Up or I" from the keymap file, and F added to Zoom Extents in Preferences
+      shows "Z or F fits" when OK is pressed.
   K5  Tests: TestSceneViewLib (the commands' default keys do what the table did, in both contexts; a key changed
       does the new thing and the old key nothing; the held keys walk while held and stop when let go), TestSculptLib
       (the Settings dialog opens with the Keymap page; a changed key is saved and read back).  Tried in Xephyr with

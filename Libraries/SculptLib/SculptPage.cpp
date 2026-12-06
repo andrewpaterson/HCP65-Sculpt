@@ -58,12 +58,13 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	mpStatus = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Text)), "No spheres.");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
-	mpHelp = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z/Y undo/redo, Home resets, Up arrow walks.  R renderer.  Sculpted: click drops a sphere, Delete clears.");
+	mpHelp = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "");  //KeysChanged says it.
 	mpHelp->SetAlignment(CSH_Left, CSV_Center);
 
 	mpView = OMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
 	mpView->GetDraw()->UseVulkan(bVulkan);
 	mpView->GetClickEvent()->Add(this, &CSculptPage::Clicked);
+	KeysChanged();
 
 	mpEditor = OMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
 	mpNodes = OMalloc<CSculptNodes>(mpEditor);
@@ -112,6 +113,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpMesh);
 	M_Pointer(mpSculpted);
 	M_Pointer(mpBaker);
+	W_Pointer(mwCommands);
 	M_Embedded(mapBakes);
 	U_Int32(miSpheres);
 	U_Bool(mbInScene);
@@ -756,5 +758,50 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pClear->SetContext(SCENE_VIEW_CONTEXT);
 	pClear->AddDefaultKeys("Delete");
 	pClear->AddDefaultKeys("X");
+	mwCommands = pCommands;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of help says the keys the commands (AddCommands) have now,
+// and so does the view's status while it walks: call it once they're
+// bound, and again whenever a keymap changes them.  Without commands it
+// says only the mouse.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::KeysChanged(void)
+{
+	CChars				szHelp;
+	Ptr<CCommandSet>	pCommands;
+	Ptr<CCommand>		pClear;
+
+	szHelp.Init();
+	mpView->AppendHelp(&szHelp);
+	szHelp.Append("  Sculpted: click drops a sphere");
+	if (mwCommands.IsNotNull())
+	{
+		pCommands = mwCommands.Get();
+		pClear = pCommands->Find("Shape.Clear");
+		if (pClear.IsNotNull())
+		{
+			szHelp.Append(", ");
+			if (pClear->AppendAllKeysText(&szHelp, " or "))
+			{
+				szHelp.Append(" clears");
+			}
+			else
+			{
+				szHelp.RemoveFromEnd(2);
+			}
+		}
+	}
+	szHelp.Append('.');
+	mpHelp->SetText(szHelp.Text());
+	szHelp.Kill();
+	mpView->KeysChanged();
+}
+
+
+const char* CSculptPage::GetHelp(void) { return mpHelp->GetText(); }
 

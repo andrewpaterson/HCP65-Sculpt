@@ -232,8 +232,11 @@ void TestSculptPageSpheres(void)
 		pView->ReleaseAction(&sEvent);
 		AssertInt(2, pPage->NumSpheres());
 
+		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Sculpted: click drops a sphere.", pPage->GetHelp());
 		pCommands = OMalloc<CCommandSet>();
 		pPage->AddCommands(pCommands);
+		pPage->KeysChanged();
+		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, Up walks, R switches the renderer.  Sculpted: click drops a sphere, Delete or X clears.", pPage->GetHelp());
 		AssertTrue(pCommands->Find("Walk.Forward").IsNotNull());
 		AssertString("Shape.Clear", pCommands->FindKeys("X", SCENE_VIEW_CONTEXT)->GetName());
 		AssertString("Shape.Clear", pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT)->GetName());

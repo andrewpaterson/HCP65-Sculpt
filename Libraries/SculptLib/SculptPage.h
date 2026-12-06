@@ -61,7 +61,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //The shape is a sphere, a box, the two met, or sculpted: spheres dropped by clicking the left button where the pointer
 //is onto the plane of the screen, through what the view turns about.  The spheres are joined by a smooth union, so they
-//blend where they meet.  Delete, or X, takes them away.  Clicks drop nothing while another shape is shown.
+//blend where they meet.  Delete, or X, takes them away (Shape.Clear, a command: AddCommands).  The line of help
+//says the commands' keys as they are (KeysChanged).  Clicks drop nothing while another shape is shown.
 //
 //The materials are made with z up; the view turns about y.  So what's looked at is stood up in the view: its z is the
 //view's up, and its -y, its front, faces the view at the start.
@@ -96,6 +97,7 @@ protected:
 	Ptr<CMeshEditor>		mpMesh;  //Whose stack meshes the shape and bakes the material on it (CSculptBake::MakeEditor).
 	Ptr<CShape>				mpSculpted;  //The spheres dropped so far, NULL for none.
 	Ptr<CSculptBaker>		mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
+	Weak<CCommandSet>		mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
 	CArray<CSculptBake>		mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
 	int32					miSpheres;
 	bool					mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
@@ -131,6 +133,8 @@ public:
 
 	void				Clicked(CSceneView* pcView);
 	void				AddCommands(Ptr<CCommandSet> pCommands);
+	void				KeysChanged(void);
+	const char*			GetHelp(void);
 
 protected:
 	void				MakeScene(void);
