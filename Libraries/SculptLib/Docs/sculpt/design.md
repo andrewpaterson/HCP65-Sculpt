@@ -187,8 +187,10 @@ bake off the window's thread: the window's longest frame while marble is changed
 renderer. Cooking on the baker's thread followed; a sphere's mesh is too small for it to show, and the longest
 frame stayed 14 to 16 ms.
 
-The status line's "ms a frame" is a smoothed average ([`CSceneCanvasDraw`], 0.9 of the last plus 0.1 of this frame)
-with the bakes' frames in it, so it reads high and isn't the time to turn the view.
+The status line's "ms a frame" is the last frame's drawing time ([`CSceneCanvasDraw`]), shown half a second after
+it is drawn. The frame that first shows a newly baked mesh is left out, as it makes and copies the mesh, so the number
+is the time to turn the view. It was once a smoothed average (0.9 of the last plus 0.1 of this frame) with the bakes'
+frames in it, which read high; it was changed on 2026-12-06.
 
 ## The plan's steps
 
@@ -261,8 +263,6 @@ the baker and cooking on its thread followed on 2026-11-19.
 
 ## Not done
 
-- The status line's "ms a frame" is a smoothed average with the bakes' frames in it: show the last frame's time,
-  or leave the bakes out.
 - The materials aren't tuned: the user's to try in Sculpt. What they send or name becomes the starting materials
   in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.
 - The normals aren't shown. The bake can make a normal image, but neither renderer draws one, and showing it as

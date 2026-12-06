@@ -275,7 +275,7 @@ Around it
       ones.
 
 Outstanding (2026-11-17, when the work was left for something else; pick up from here.  Checked again 2026-11-29:
-2 to 7 are still open.)
+2 to 7 are still open; 2 done 2026-12-06.)
   1. The bake was slow, and it was what made Sculpt feel slow (question 5).  Measured on the starting marble, a
      1080 by 400 view, a GTX 1050 Ti and 24 cores: every change to a material baked coarsely for about 100 ms on the
      window's thread (about 9 changes a second while a number is dragged), and 330 ms after the last change the whole
@@ -304,6 +304,9 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
      (8.4 ms to 0.4 ms), and a coarse bake is one sample a texel.  Turning the view is about 10 ms a frame.
   2. The status line's "ms a frame" is an average smoothed over many frames with the bakes' frames in it, so it reads
      high and isn't the time to turn the view.  Show the last frame's time, or leave the bakes out.
+     Done 2026-12-06: both.  CSceneCanvasDraw shows the last frame's time, half a second after the frame (it was only
+     set when the scene changed, so turning the view never changed it), and leaves out the frame that first shows a
+     changed scene (SceneChanged), which makes and copies its meshes.
   3. The materials aren't tuned (step 23, question 4): the user's to try in Sculpt.  What they send or name is made
      the starting materials in SolidMaterials.cpp, and the gallery made again.
   4. The normals aren't shown in the view (step 19).
