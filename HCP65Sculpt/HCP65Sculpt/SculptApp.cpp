@@ -255,7 +255,9 @@ void CSculptApp::BindKeys(void)
 // on the shape shown) and Exit; Edit has Undo and Redo of the material's
 // graph, and Preferences; and Add the nodes that can be added to it (the
 // page's nodes make it and take its clicks).  Its items are the commands'
-// (MakeCommands), but New's and Add's.
+// (MakeCommands), but New's and Add's.  New's items each call
+// NewMenuItemClicked: a sub menu's item click event isn't called, only
+// the first menu's (File's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::MakeMenus(void)
@@ -271,9 +273,8 @@ void CSculptApp::MakeMenus(void)
 	mpNewMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
 	for (i = 0; i < NumSculptMaterials(); i++)
 	{
-		mpNewMenu->AddItem(GetSculptMaterialName(i));
+		mpNewMenu->AddItem(GetSculptMaterialName(i))->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
 	}
-	mpNewMenu->GetItemClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
 	pFileMenu->AddItem("New", NULL, mpNewMenu);
 	pFileMenu->AddItem(mpCommands->Find("File.Open"));
 	pFileMenu->AddItem(mpCommands->Find("File.Save"));
@@ -374,6 +375,8 @@ bool CSculptApp::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptApp::Run(void)
 {
+	size	i;
+
 	if (mbValid)
 	{
 		mpWindow->Show();
@@ -387,7 +390,10 @@ bool CSculptApp::Run(void)
 
 	if (mbInputs)
 	{
-		mpNewMenu->GetItemClickEvent()->Remove(this);
+		for (i = 0; i < NumSculptMaterials(); i++)
+		{
+			mpNewMenu->GetItem(i)->GetClickEvent()->Remove(this);
+		}
 		mpWindow->SetComponentInput(NULL);
 	}
 	return mbValid;
