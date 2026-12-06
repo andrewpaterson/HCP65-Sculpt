@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "ProceduralLib/SolidMaterialFile.h"
@@ -95,3 +96,25 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptNode>();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file Export Material suggests for the Sculpt file szSculptFile:
+// beside it, its name and " Material", as both are DRG files and the
+// material written over the Sculpt file would lose the rest.  Empty for
+// no Sculpt file.
+//
+//////////////////////////////////////////////////////////////////////////
+void SculptExportFilename(const char* szSculptFile, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+
+	pszDest->Init();
+	if ((szSculptFile == NULL) || (szSculptFile[0] == '\0'))
+	{
+		return;
+	}
+	pszDest->Append(szSculptFile);
+	cFileUtil.RemoveExtension(pszDest);
+	pszDest->Append(" Material.DRG");
+}

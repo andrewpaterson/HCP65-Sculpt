@@ -148,8 +148,13 @@ as every object file). Reading an object needs every field its class names, so t
 [`CSculptDocument`]: a file written before the view was kept holds one of those, which still opens and leaves the
 view as it is. The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for
 undo. The classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running,
-objects are shared between threads and no constructor may be added. Open's and Export Material's choosers start in
-the open file's folder, with its name. File's Open, Save, Save As and
+objects are shared between threads and no constructor may be added.
+
+A Sculpt file and a material's are both DRG files, so neither is let to be written over by the other without being
+chosen. A material's file opened is imported, as Blender imports: Save doesn't write to it, but asks, starting beside
+it as untitled.DRG, as Blender names a file not yet saved. Export Material starts at the material file last exported
+to or imported, or else beside the Sculpt file as its name and " Material" ([`SculptExportFilename`]), never at the
+Sculpt file itself; the chooser asks before replacing any file. File's Open, Save, Save As and
 Export Material each ask for a file from the window's tick, not from the click, as a dialog reads the input itself.
 
 Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's

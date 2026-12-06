@@ -68,6 +68,7 @@ public:
 
 
 void	AddSculptConstructors(void);  //For every class a Sculpt file may hold.
+void	SculptExportFilename(const char* szSculptFile, CChars* pszDest);
 
 
 #endif // __SCULPT_DOCUMENT_H__

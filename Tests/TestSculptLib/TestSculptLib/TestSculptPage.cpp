@@ -36,6 +36,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "ThreadLib/WorkerThreadJobs.h"
+#include "SculptLib/SculptDocument.h"
 #include "SculptLib/SculptKeys.h"
 #include "SculptLib/SculptMaterials.h"
 #include "SculptLib/SculptPage.h"
@@ -407,6 +408,8 @@ void TestSculptPageFile(void)
 		STurntable					sSaved;
 		size						uiViewUndos;
 		CChars						szMaterials;
+		CChars						szExport;
+		bool						bMaterial;
 		float32						fRed;
 		size						uiNodes;
 		size						i;
@@ -453,7 +456,9 @@ void TestSculptPageFile(void)
 		pPage->GetView()->GetDraw()->SetView(&sView);
 		uiViewUndos = pPage->GetView()->GetDraw()->NumViewUndos();
 		AssertTrue(ObjectsLocking(true));  //As the app opens it, with a baker.
-		AssertTrue(pPage->Open(szFile));
+		bMaterial = true;
+		AssertTrue(pPage->Open(szFile, &bMaterial));
+		AssertFalse(bMaterial);
 		AssertTrue(ObjectsLocking(false));
 		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
 		pGraph = pPage->GetNodes()->GetGraph();
@@ -483,7 +488,8 @@ void TestSculptPageFile(void)
 		AssertFloat(fRed, TestSculptPageRed(pRead), 6);
 		pRead = NULL;
 		pPage->GetPanel()->SetShape(SS_Sphere);
-		AssertTrue(pPage->Open(szMaterial));
+		AssertTrue(pPage->Open(szMaterial, &bMaterial));
+		AssertTrue(bMaterial);
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() < uiNodes);  //Only what the surface is made of: not the nodes the link taken off left behind.
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() > 1);
 		AssertFloat(fRed, TestSculptPageRed(pPage->GetNodes()->GetGraph()->GetSurface()), 6);
@@ -507,6 +513,17 @@ void TestSculptPageFile(void)
 				szMaterials.Kill();
 			}
 		}
+
+		//Export Material suggests a file of its own beside the Sculpt file, as both are DRG files; none for no file.
+		SculptExportFilename("Output" _FS_ "Dotted.Folder" _FS_ "Mine.DRG", &szExport);
+		AssertString("Output" _FS_ "Dotted.Folder" _FS_ "Mine Material.DRG", szExport.Text());
+		szExport.Kill();
+		SculptExportFilename("Mine", &szExport);
+		AssertString("Mine Material.DRG", szExport.Text());
+		szExport.Kill();
+		SculptExportFilename("", &szExport);
+		AssertString("", szExport.Text());
+		szExport.Kill();
 
 		//No such file: nothing changes.
 		pGraph = pPage->GetNodes()->GetGraph();

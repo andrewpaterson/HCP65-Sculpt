@@ -37,6 +37,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/KeymapPage.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/SettingsDialog.h"
+#include "SculptLib/SculptDocument.h"
 #include "SculptLib/SculptKeys.h"
 #include "SculptLib/SculptMaterials.h"
 #include "SculptTick.h"
@@ -68,6 +69,7 @@ void CSculptApp::Init(void)
 	mbInputs = false;
 	mbExit = false;
 	mszFile.Init();
+	mszExportFile.Init();
 	GetSculptKeymapFile(&mszKeymapFile);
 	miSnapshotTicks = (getenv(SCULPT_SNAPSHOT_VARIABLE) != NULL) ? SCULPT_SNAPSHOT_TICKS : -1;
 
@@ -144,17 +146,30 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file, or a material's, opened as File's Open would: it's the
-// file Save then saves to.  False if it's neither.
+// A Sculpt file, or a material's, opened as File's Open would.  A
+// Sculpt file is the file Save then saves to.  A material's is imported,
+// as Blender imports: it's where Export Material starts, and Save asks
+// for a Sculpt file, so the material another program reads isn't
+// written over by one.  False if it's neither.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptApp::OpenFile(const char* szFilename)
 {
-	if (!mpPage->Open(szFilename))
+	bool	bMaterial;
+
+	if (!mpPage->Open(szFilename, &bMaterial))
 	{
 		return false;
 	}
-	mszFile.Set(szFilename);
+	if (bMaterial)
+	{
+		mszFile.Clear();
+		mszExportFile.Set(szFilename);
+	}
+	else
+	{
+		mszFile.Set(szFilename);
+	}
 	return true;
 }
 
@@ -295,6 +310,7 @@ void CSculptApp::Class(void)
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpChooser);
 	U_String(mszFile);
+	U_String(mszExportFile);
 	M_Pointer(mpNewMenu);
 	M_Pointer(mpPage);
 	M_Pointer(mpBaker);
@@ -323,6 +339,7 @@ void CSculptApp::Free(void)
 	}
 	msDialogLook.Kill();
 	mszFile.Kill();
+	mszExportFile.Kill();
 	mszKeymapFile.Kill();
 }
 
@@ -435,15 +452,33 @@ void CSculptApp::SaveCommand(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Save As (posted): asks for a file and saves to it.
+// File's Save As (posted): asks for a file and saves to it.  It starts
+// at the Sculpt file, or else in the folder of the material imported or
+// exported, never at that material's file: as untitled.DRG, as Blender
+// calls a file not yet saved.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::SaveAsCommand(void)
 {
-	CChars	szChosen;
+	CChars		szChosen;
+	CChars		szStart;
+	CChars		szName;
+	CFileUtil	cFileUtil;
 
+	szStart.Init();
+	if (!mszFile.Empty() || mszExportFile.Empty())
+	{
+		szStart.Append(mszFile.Text());
+	}
+	else
+	{
+		szName.Init();
+		cFileUtil.SplitPath(mszExportFile.Text(), &szName, &szStart);
+		szName.Kill();
+		cFileUtil.AppendToPath(&szStart, SCULPT_UNTITLED_FILE);
+	}
 	szChosen.Init();
-	if (ChooseFile("Save As", true, mszFile.Text(), &szChosen))
+	if (ChooseFile("Save As", true, szStart.Text(), &szChosen))
 	{
 		if (mpPage->Save(szChosen.Text()))
 		{
@@ -455,25 +490,45 @@ void CSculptApp::SaveAsCommand(void)
 		}
 	}
 	szChosen.Kill();
+	szStart.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // File's Export Material (posted): asks for a file and writes the
-// material alone to it, as another program reads it.
+// material alone to it, as another program reads it.  It starts at the
+// file last exported to, or else beside the Sculpt file with a name of
+// its own (SculptExportFilename), never at the Sculpt file itself.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::ExportCommand(void)
 {
 	CChars	szChosen;
+	CChars	szStart;
 
-	szChosen.Init();
-	if (ChooseFile("Export Material", true, mszFile.Text(), &szChosen) && !mpPage->ExportMaterial(szChosen.Text()))
+	if (!mszExportFile.Empty())
 	{
-		Report("Couldn't write the material.", szChosen.Text());
+		szStart.Init(mszExportFile.Text());
+	}
+	else
+	{
+		SculptExportFilename(mszFile.Text(), &szStart);
+	}
+	szChosen.Init();
+	if (ChooseFile("Export Material", true, szStart.Text(), &szChosen))
+	{
+		if (mpPage->ExportMaterial(szChosen.Text()))
+		{
+			mszExportFile.Set(szChosen.Text());
+		}
+		else
+		{
+			Report("Couldn't write the material.", szChosen.Text());
+		}
 	}
 	szChosen.Kill();
+	szStart.Kill();
 }
 
 

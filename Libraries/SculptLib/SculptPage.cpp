@@ -550,11 +550,12 @@ bool CSculptPage::Save(const char* szFilename)
 // shape, its settings the panel's and its view the view's (a change
 // Shift+Z undoes, as any other of the view's).  The history of changes
 // starts again, as Blender's does.  A file of a material alone is
-// its graph, arranged, and nothing else changes.  False, with nothing
-// changed, if the file is neither.
+// its graph, arranged, and nothing else changes; pbMaterial, if given,
+// says which it was.  False, with nothing changed, if the file is
+// neither.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::Open(const char* szFilename)
+bool CSculptPage::Open(const char* szFilename, bool* pbMaterial)
 {
 	Ptr<CSculptDocument>		pDocument;
 	Ptr<CSculptViewDocument>	pViewed;
@@ -569,7 +570,15 @@ bool CSculptPage::Open(const char* szFilename)
 			return false;
 		}
 		SetMaterial(pSurface);
+		if (pbMaterial != NULL)
+		{
+			*pbMaterial = true;
+		}
 		return true;
+	}
+	if (pbMaterial != NULL)
+	{
+		*pbMaterial = false;
 	}
 
 	mpSculpted = pDocument->mpSculpted;

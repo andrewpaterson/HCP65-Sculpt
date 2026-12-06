@@ -145,7 +145,7 @@ public:
 	void				SetMaterial(Ptr<CSolidTexture> pSurface);
 	void				WeatherMaterial(void);
 	bool				Save(const char* szFilename);
-	bool				Open(const char* szFilename);
+	bool				Open(const char* szFilename, bool* pbMaterial = NULL);
 	bool				ExportMaterial(const char* szFilename);
 	void				MaterialChanged(void);
 	bool				IsCoarse(void) const;

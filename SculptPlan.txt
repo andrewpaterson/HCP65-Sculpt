@@ -604,6 +604,11 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
      way.  Otherwise: Save As adds .DRG; Save writes the same file without asking; Export Material's and Open's
      choosers start in the open file's folder with its name; the file opened brings back its view, which Shift+Z
      undoes; the exported material opens as a graph.
+     Mended after (the user, 2026-12-06: "Fix 4"): Export Material suggested the Sculpt file's own name, and a
+     material's file opened became the file Save wrote, so either could write a material over a Sculpt file, or a
+     Sculpt file over a material another program reads.  Now a material's file opened is imported, as Blender
+     imports: Save asks, starting beside it as untitled.DRG (Blender's untitled.blend).  Export starts at the material
+     file last exported to or imported, or else at "<name> Material.DRG" beside the Sculpt file.  Taken from Blender.
   7. Done 2026-12-06: HCP65Sculpt.sln, TestSculptLib.sln and TestSceneViewLib.sln build with Visual Studio 2019
      (MSVC under Wine, Release, MSVC-x64) with no errors or warnings, and the tests pass run under Wine (TestSculptLib
      613, TestSceneViewLib 259, from the commits before item 5).  Nothing in the sources needed changing.  They need

@@ -39,6 +39,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_SNAPSHOT_TICKS	10	//Ticks before HCP65_SCULPT_SNAPSHOT's image is saved, so everything has been laid out and drawn.
+#define SCULPT_UNTITLED_FILE	"untitled.DRG"	//What Save As suggests with no Sculpt file yet, as Blender's untitled.blend.
 
 
 //HCP65 Sculpt: its window (a menu bar over its page, SculptLib's CSculptPage), its commands and the input that drives it.
@@ -72,6 +73,7 @@ protected:
 	Ptr<CImageCel>				mpFileIcon;
 	Ptr<CFileChooser>			mpChooser;  //While Open's, Save As's or Export's is shown.
 	CChars						mszFile;  //The Sculpt file last opened or saved to, empty if none has been.
+	CChars						mszExportFile;  //The material's file last exported to or opened, empty if none has been.
 	Ptr<CMenuContainer>			mpNewMenu;  //A material to start from: its items are in SculptMaterials.h's order.
 	Ptr<CSculptPage>			mpPage;
 	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes for the page; NULL if the page bakes itself.
