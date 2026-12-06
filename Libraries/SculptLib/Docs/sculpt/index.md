@@ -8,8 +8,8 @@ WindowLib application, in its own repository beside CommonLibraries.
 It began as the isosurface tab of WindowInputTester (spheres dropped and baked with a checker) and as "a textures
 tab" at the end of ProceduralLib's texture generators. On 2026-11-17 the user made it a program of its own; the tab
 left WindowInputTester, which no longer links ProceduralLib, and the view both draw with went to a new
-CommonLibraries library, SceneViewLib. Where Blender has an unambiguous answer (navigation, the node editor,
-shortcuts, files), Sculpt does what Blender does.
+CommonLibraries library, SceneViewLib. Where Blender has an unambiguous answer (the node editor, shortcuts, files),
+Sculpt does what Blender does; navigating the 3D view is 3D Studio Max's (the user, 2026-12-06).
 
 | Page | Covers |
 |---|---|

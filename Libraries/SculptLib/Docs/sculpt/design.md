@@ -11,9 +11,14 @@ The page is laid out as Blender's Shading workspace: the view above and the node
 (the view has 550 of 1000 of the height to start), and to their right the panel, [`CSculptPanel`]. A line over the
 view says what is drawn, and a line of help.
 
-The view is SceneViewLib's [`CSceneView`] with Blender's buttons: the middle button's drag turns it, with Shift
-pans, the wheel zooms, Home puts it back, R switches between Vulkan and the rasteriser. The left button is for what
-is being worked on, not for the view: a click drops a sphere a unit in radius where the pointer is, on the plane of
+The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, the user's decision of
+2026-12-06; the rest of Sculpt follows Blender). The middle button's drag pans; with Alt it turns the view about its
+target, with Shift too only the way it first moved; with Control+Alt it zooms, up nearer. The wheel zooms towards
+the point under the pointer ([`STurntable::ZoomAbout`]). Z fits the shape to the view the way it looks, as Max's
+Zoom Extents ([`CSceneCanvasDraw::ZoomExtents`]), and Home puts the view back where it started. Each drag, run of
+the wheel, Z and Home can be undone with Shift+Z and redone with Shift+Y, apart from the material's undo
+([`CSceneCanvasDraw::KeepView`]). R switches between Vulkan and the rasteriser. The left button is for what is being
+worked on, not for the view: a click drops a sphere a unit in radius where the pointer is, on the plane of
 the screen through what the view turns about ([`CSculptPage::Clicked`]). The spheres dropped are joined by a smooth
 union ([`CShapeSmoothUnion`], blending half a unit), and Delete or X takes them all away.
 

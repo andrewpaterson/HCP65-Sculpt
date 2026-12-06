@@ -47,10 +47,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in a view above (SceneViewLib's CSceneView,
-//with Blender's buttons: the middle button's drag turns the view, with Shift it pans, the wheel zooms, R switches between
-//Vulkan and the rasteriser and Home puts the view back), under a line saying what's drawn and a line of help; and its
-//material's graph in a node editor below (CSculptNodes), a sash between the two.  To their right is a panel
-//(CSculptPanel) of what isn't the material's: the shape, what's shown, and the bake's settings.
+//with 3D Studio Max's buttons and keys, SVB_Max: the middle button's drag pans, with Alt turns the view, with Control+Alt
+//zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, R
+//switches between Vulkan and the rasteriser and Home puts the view back), under a line saying what's drawn and a line of
+//help; and its material's graph in a node editor below (CSculptNodes), a sash between the two.  To their right is a
+//panel (CSculptPanel) of what isn't the material's: the shape, what's shown, and the bake's settings.
 //
 //What's looked at is a shape meshed as an isosurface, unwrapped and the material baked onto it (a CSculptBake says
 //what of, and its MakeEditor is the stack of modifiers that makes it): the graph's surface, or one channel of it as

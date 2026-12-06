@@ -58,10 +58,10 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	mpStatus = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Text)), "No spheres.");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
-	mpHelp = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "Middle drag to turn, with Shift to pan, wheel to zoom.  R renderer, Home view.  Sculpted: click to drop a sphere, Delete clears.");
+	mpHelp = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "Middle drag to pan, with Alt to turn, Control+Alt to zoom; wheel zooms.  Z fits, Shift+Z, Shift+Y undo, redo the view, Home resets.  R renderer.  Sculpted: click to drop a sphere, Delete clears.");
 	mpHelp->SetAlignment(CSH_Left, CSV_Center);
 
-	mpView = OMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_MiddleTurns);
+	mpView = OMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
 	mpView->GetDraw()->UseVulkan(bVulkan);
 	mpView->GetClickEvent()->Add(this, &CSculptPage::Clicked);
 	mpView->AddInputAction(IAF_KeyDown, "Delete", this, &CSculptPage::DeleteAction);
