@@ -22,14 +22,15 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SCULPT_DOCUMENT_H__
 #include "StandardLib/Object.h"
 #include "SupportLib/Shape.h"
+#include "SceneViewLib/Turntable.h"
 #include "SculptGraph.h"
 
 
 #define SCULPT_DOCUMENT_NAME	"Sculpt"	//What the object a Sculpt file holds is called.
 
 
-//What a Sculpt file holds: the material's graph, its nodes where they were, the spheres dropped, and the panel's
-//settings.  It's the named object of the file (WriteNamedObjectFile), there only while it's written and read.  A file
+//What a Sculpt file holds: the material's graph, its nodes where they were, the spheres dropped and the panel's
+//settings; one written now is a CSculptViewDocument, which keeps the view too.  It's the named object of the file (WriteNamedObjectFile), there only while it's written and read.  A file
 //that holds a material alone (ProceduralLib's WriteSolidMaterial) is opened too, as a graph to arrange.
 class CSculptDocument : public CObject
 {
@@ -48,6 +49,21 @@ public:
 	void	Init(void);
 	void	Class(void) override;
 	void	Free(void) override;
+};
+
+
+//A Sculpt file's object since the view was kept (2026-12-06): a CSculptDocument and the view.  Reading an object needs
+//all the fields its class names, so the view is a subclass's: a file written before it holds a CSculptDocument, which
+//still reads, and opens with the view left as it is.
+class CSculptViewDocument : public CSculptDocument
+{
+CONSTRUCTABLE(CSculptViewDocument);
+DESTRUCTABLE(CSculptViewDocument);
+public:
+	STurntable	msView;
+
+	void	Init(void);
+	void	Class(void) override;
 };
 
 

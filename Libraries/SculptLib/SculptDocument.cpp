@@ -65,6 +65,24 @@ void CSculptDocument::Free(void) {}
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptViewDocument::Init(void)
+{
+	msView.Init();
+	CSculptDocument::Init();
+}
+
+
+void CSculptViewDocument::Class(void)
+{
+	CSculptDocument::Class();
+	U_Data(STurntable, msView);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The solid textures and shapes a material may hold, and Sculpt's own.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -72,6 +90,7 @@ void AddSculptConstructors(void)
 {
 	AddSolidTextureConstructors();
 	gcObjects.AddConstructor<CSculptDocument>();
+	gcObjects.AddConstructor<CSculptViewDocument>();
 	gcObjects.AddConstructor<CSculptGraph>();
 	gcObjects.AddConstructor<CSculptNode>();
 }

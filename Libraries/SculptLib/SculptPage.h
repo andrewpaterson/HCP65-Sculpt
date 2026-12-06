@@ -46,6 +46,22 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_VIEW_SHARE		550		//Of the page's height the view has, out of SPLIT_CONTAINER_WHOLE: the node editor has the rest.
 
 
+//The spheres dropped as they were at a step of the page's history.  Shapes are never changed once made (a sphere
+//dropped makes a new union), so the steps share them.
+class CSculptSpheres : public CObject
+{
+CONSTRUCTABLE(CSculptSpheres);
+DESTRUCTABLE(CSculptSpheres);
+public:
+	Ptr<CShape>		mpSculpted;
+	int32			miSpheres;
+
+	void	Init(Ptr<CShape> pSculpted, int32 iSpheres);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
 //Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in a view above (SceneViewLib's CSceneView,
 //with 3D Studio Max's buttons and keys, SVB_Max: the middle button's drag pans, with Alt turns the view, with Control+Alt
 //zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, the
@@ -78,8 +94,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //SCULPT_BAKED_PAUSE and gives it to its stack as the stack's output (CMeshEditor::SetOutput).  A bake made after a
 //newer one has been shown is not.
 //
-//Save writes all of it but the view to one file (a CSculptDocument), and Open reads one, or a file of a material alone;
-//ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
+//The material's changes and the spheres' are undone together (Control+Z, Control+Shift+Z): the graph's history is the
+//page's (CSculptNodes), and beside each of its steps the page keeps the spheres as they were then (CSculptSpheres).
+//Dropping a sphere and clearing them are steps, and so is weathering the material.  The view's changes are undone on
+//their own (Shift+Z), as Max's are.
+//
+//Save writes all of it, the view too, to one file (a CSculptDocument), and Open reads one, or a file of a material
+//alone; ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
+//Opening a file, and New, start the history again: as Blender's, they aren't undone.
 //Design page: Docs/sculpt/design.md
 class CSculptPage : public CGridContainer
 {
@@ -99,6 +121,7 @@ protected:
 	Ptr<CSculptBaker>		mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
 	Weak<CCommandSet>		mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
 	CArray<CSculptBake>		mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
+	CArray<CSculptSpheres>	mapSphereHistory;  //The spheres at each step of mpNodes' history, by its index.
 	int32					miSpheres;
 	bool					mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
 	bool					mbCoarse;  //The last bake asked for is at the coarse density, and the whole one is posted.
@@ -130,6 +153,8 @@ public:
 	bool				DropSphere(int32 x, int32 y);
 	void				Clear(void);
 	int32				NumSpheres(void) const;
+	void				HistoryKept(void);
+	void				HistoryShown(void);
 
 	void				Clicked(CSceneView* pcView);
 	void				AddCommands(Ptr<CCommandSet> pCommands);

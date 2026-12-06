@@ -248,6 +248,44 @@ void TestSculptPageSpheres(void)
 		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
 
+		//Each drop and the clear are undone, and redone, with the material's changes.
+		AssertSize(3, pPage->GetNodes()->GetHistoryIndex());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertInt(2, pPage->NumSpheres());
+		AssertTrue(pPage->GetShape().IsNotNull());
+		AssertTrue(pPage->IsCoarse());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertInt(1, pPage->NumSpheres());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertInt(0, pPage->NumSpheres());
+		AssertTrue(pPage->GetShape().IsNull());
+		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertTrue(pPage->GetNodes()->Redo());
+		AssertInt(1, pPage->NumSpheres());
+		AssertTrue(pPage->GetNodes()->Redo());
+		AssertInt(2, pPage->NumSpheres());
+		AssertTrue(pPage->GetNodes()->Redo());
+		AssertInt(0, pPage->NumSpheres());
+		AssertFalse(pPage->GetNodes()->CanRedo());
+
+		//Clearing nothing is no step; a drop after an undo forgets what was undone.
+		pPage->Clear();
+		AssertSize(3, pPage->GetNodes()->GetHistoryIndex());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertInt(2, pPage->NumSpheres());
+		sEvent = TestSculptPageEvent(40, 30);
+		pView->PressAction(&sEvent);
+		pView->ReleaseAction(&sEvent);
+		AssertInt(3, pPage->NumSpheres());
+		AssertSize(3, pPage->GetNodes()->GetHistoryIndex());
+		AssertFalse(pPage->GetNodes()->CanRedo());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertInt(2, pPage->NumSpheres());
+		AssertTrue(pPage->GetNodes()->Redo());
+		AssertInt(3, pPage->NumSpheres());
+		AssertTrue(pCommands->Run("Shape.Clear"));
+		AssertInt(0, pPage->NumSpheres());
+
 		//Another material: its graph is in the editor.
 		pPage->SetMaterial(MakeSolidWood(1));
 		AssertTrue(pPage->GetNodes()->GetGraph()->GetNode(1)->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
@@ -272,6 +310,13 @@ void TestSculptPageSpheres(void)
 		pPage->SetMaterial(MakeSculptMaterial(0, 1));
 		uiNodes = pPage->GetNodes()->GetEditor()->NumNodes();
 		pPage->WeatherMaterial();
+		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
+
+		//Weathering is undone, and redone.
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertSize(uiNodes, pPage->GetNodes()->GetEditor()->NumNodes());
+		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertTrue(pPage->GetNodes()->Redo());
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
 		uiNodes = pPage->GetNodes()->GetEditor()->NumNodes();
 		pPage->GetPanel()->SetShape(SS_Sculpted);
@@ -331,7 +376,8 @@ static bool TestSculptPageNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData
 //////////////////////////////////////////////////////////////////////////
 //
 // Saved and opened, the page is as it was: the material, its nodes
-// where they were, and the panel's settings.  The material exported is
+// where they were, the panel's settings and the view (Shift+Z undoes
+// it).  Opening starts the history of changes again.  The material exported is
 // what another program reads, and a file of one opens as a graph.  A
 // file that's neither changes nothing.
 //
@@ -357,6 +403,9 @@ void TestSculptPageFile(void)
 		Ptr<CSolidTexture>			pRead;
 		SDialogLook					sLook;
 		SFloat32Vec3				sLight;
+		STurntable					sView;
+		STurntable					sSaved;
+		size						uiViewUndos;
 		CChars						szMaterials;
 		float32						fRed;
 		size						uiNodes;
@@ -380,6 +429,10 @@ void TestSculptPageFile(void)
 		pPage->GetPanel()->SetShow(SSH_Height);
 		pPage->GetPanel()->SetBake(2, 0.25f, &sLight);
 		pPage->PanelChanged();
+		sSaved = pPage->GetView()->GetDraw()->GetView();
+		sSaved.fYaw += 0.7f;
+		sSaved.fDistance *= 2.0f;
+		pPage->GetView()->GetDraw()->SetView(&sSaved);
 
 		AssertTrue(pPage->Save(szFile));
 		AssertTrue(pPage->ExportMaterial(szMaterial));
@@ -395,6 +448,10 @@ void TestSculptPageFile(void)
 		pPage->GetPanel()->SetShape(SS_Sphere);
 		pPage->GetPanel()->SetShow(SSH_Baked);
 		pPage->PanelChanged();
+		sView = sSaved;
+		sView.fYaw = 0.0f;
+		pPage->GetView()->GetDraw()->SetView(&sView);
+		uiViewUndos = pPage->GetView()->GetDraw()->NumViewUndos();
 		AssertTrue(pPage->Open(szFile));
 		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
 		pGraph = pPage->GetNodes()->GetGraph();
@@ -410,6 +467,13 @@ void TestSculptPageFile(void)
 		AssertInt(2, pPage->GetPanel()->GetSamples());
 		AssertFloat3(SFloat32Vec3(1, 0, 0), &pPage->GetBake()->msLight, 6);
 		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertFloat(sSaved.fYaw, pPage->GetView()->GetDraw()->GetView().fYaw, 4);
+		AssertFloat(sSaved.fDistance, pPage->GetView()->GetDraw()->GetView().fDistance, 4);
+		AssertSize(uiViewUndos + 1, pPage->GetView()->GetDraw()->NumViewUndos());
+		pPage->GetView()->GetDraw()->UndoView();
+		AssertFloat(0.0f, pPage->GetView()->GetDraw()->GetView().fYaw, 4);
+		pPage->GetView()->GetDraw()->RedoView();
+		AssertFloat(sSaved.fYaw, pPage->GetView()->GetDraw()->GetView().fYaw, 4);
 
 		//The exported material is what another program reads; opened here it's a graph, and the panel's as it was.
 		pRead = ReadSolidMaterial(szMaterial);

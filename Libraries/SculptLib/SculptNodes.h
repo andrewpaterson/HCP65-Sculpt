@@ -69,6 +69,11 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //then another graph.  A setting dragged changes many times a second: changes of settings closer together than
 //SCULPT_NODES_UNDO_PAUSE are one step.  A change after an undo forgets what was undone.
 //
+//What else a program undoes with the graph it keeps beside the history: the kept event is called when a step is kept
+//(GetHistoryIndex is which, and any after it are forgotten), the shown event when one is shown by an undo or a redo,
+//before the change event.  A change of the program's own is kept as a step by KeepChange; ChangeGraph gives the editor
+//another graph as a change to undo, where SetGraph starts the history again.
+//
 //A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
 //CGraphLayout in columns by their longest path to the output, the output on the right, as Blender's graphs read.
 class CSculptNodes : public CObject, public CNodeEditorListener
@@ -91,6 +96,8 @@ protected:
 	SInt32Vec2						msAddPosition;  //Where the next node added goes, in the editor's space.
 	bool							mbAddAtPointer;  //It's where Shift+A was pressed; otherwise the middle of the editor.
 	CComponentEvent<CSculptNodes>	mcChanged;
+	CComponentEvent<CSculptNodes>	mcKept;
+	CComponentEvent<CSculptNodes>	mcShown;
 
 public:
 	void							Init(Ptr<CNodeEditor> pEditor);
@@ -98,9 +105,12 @@ public:
 	void							Free(void) override;
 
 	void							SetGraph(Ptr<CSculptGraph> pGraph);
+	void							ChangeGraph(Ptr<CSculptGraph> pGraph);
 	Ptr<CSculptGraph>				GetGraph(void) const;
 	Ptr<CNodeEditor>				GetEditor(void) const;
 	CComponentEvent<CSculptNodes>*	GetChangeEvent(void);
+	CComponentEvent<CSculptNodes>*	GetKeptEvent(void);
+	CComponentEvent<CSculptNodes>*	GetShownEvent(void);
 
 	Ptr<CNodeBox>					FindBox(CSculptNode* pcNode);
 	static CSculptNode*				GetNode(CNodeBox* pcBox);
@@ -111,6 +121,8 @@ public:
 	void							AddMenuItemClicked(CMenuItem* pcItem);
 	Ptr<CSculptNode>				AddNodeOf(size uiShow);
 	void							FieldChanged(void);
+	void							KeepChange(void);
+	size							GetHistoryIndex(void) const;
 	bool							Undo(void);
 	bool							Redo(void);
 	bool							CanUndo(void);

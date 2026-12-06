@@ -46,6 +46,8 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	msAddPosition.Init(0, 0);
 	mbAddAtPointer = false;
 	mcChanged.Init();
+	mcKept.Init();
+	mcShown.Init();
 	mpEditor->SetListener(this);
 	mpAddMenu = MakeAddMenu();
 	mpEditor->SetContextMenu(mpAddMenu);
@@ -77,6 +79,8 @@ void CSculptNodes::Class(void)
 	U_2Int32(msAddPosition);
 	U_Bool(mbAddAtPointer);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcChanged);
+	U_Unknown(CComponentEvent<CSculptNodes>, mcKept);
+	U_Unknown(CComponentEvent<CSculptNodes>, mcShown);
 }
 
 
@@ -96,12 +100,17 @@ void CSculptNodes::Free(void)
 	}
 	masAddItems.Kill();
 	mcChanged.Kill();
+	mcKept.Kill();
+	mcShown.Kill();
 }
 
 
 Ptr<CSculptGraph> CSculptNodes::GetGraph(void) const { return mpGraph; }
 Ptr<CNodeEditor> CSculptNodes::GetEditor(void) const { return mpEditor; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetChangeEvent(void) { return &mcChanged; }
+CComponentEvent<CSculptNodes>* CSculptNodes::GetKeptEvent(void) { return &mcKept; }
+CComponentEvent<CSculptNodes>* CSculptNodes::GetShownEvent(void) { return &mcShown; }
+size CSculptNodes::GetHistoryIndex(void) const { return muiHistory; }
 CSculptNode* CSculptNodes::GetNode(CNodeBox* pcBox) { return (CSculptNode*)pcBox->GetData(); }
 size CSculptNodes::NumFields(void) { return mapFields.NumElements(); }
 Ptr<CSculptField> CSculptNodes::GetField(size uiIndex) { return mapFields.Get(uiIndex); }
@@ -126,7 +135,24 @@ void CSculptNodes::SetGraph(Ptr<CSculptGraph> pGraph)
 	if (mpGraph.IsNotNull())
 	{
 		mapHistory.Add(mpGraph->Copy());
+		mcKept.Call(this);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The editor shows pGraph in place of the graph it had, as a change kept
+// for undoing (SetGraph starts the history again).  The view isn't
+// moved.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::ChangeGraph(Ptr<CSculptGraph> pGraph)
+{
+	mpGraph = pGraph;
+	Rebuild();
+	Keep(false);
+	mcChanged.Call(this);
 }
 
 
@@ -385,6 +411,19 @@ void CSculptNodes::Keep(bool bSetting)
 	}
 	mapHistory.Add(mpGraph->Copy());
 	muiHistory = mapHistory.NumElements() - 1;
+	mcKept.Call(this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Something outside the graph changed, which the program keeps beside
+// the history (the kept event): it's a step to undo, the graph as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::KeepChange(void)
+{
+	Keep(false);
 }
 
 
@@ -399,6 +438,7 @@ void CSculptNodes::ShowHistory(void)
 	miSettingTime = 0;
 	mpGraph = mapHistory.Get(muiHistory)->Copy();
 	Rebuild();
+	mcShown.Call(this);
 	mcChanged.Call(this);
 }
 

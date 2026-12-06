@@ -111,7 +111,11 @@ the first the graph as given. Undo shows a copy of the one before, so the graph 
 one after; a change after an undo forgets what was undone. Settings changed within half a second of each other are
 one step, so a drag is one. Control+Z and Control+Shift+Z, and the Edit menu: the keys give the standard Undo and
 Redo, so a field being typed in undoes its own typing, and the page, or with nothing focussed the window's content,
-undoes the graph. Dropping and clearing spheres and opening a file aren't undone.
+undoes the graph. Dropping a sphere, clearing them and weathering the material are steps too: the history says
+when it keeps a step and when it shows one (the kept and shown events of [`CSculptNodes`]), and the page keeps the
+spheres as they were beside each step ([`CSculptSpheres`]; shapes are never changed once made, so the steps share
+them). Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]). Opening a file and New
+start the history again and aren't undone, as Blender's. The view's changes are undone on their own, with Shift+Z.
 
 ## Keys
 
@@ -138,9 +142,12 @@ while it runs (its own reason is the text's glyphs).
 
 ## Files
 
-A Sculpt file is a [`CSculptDocument`]: the graph with its nodes where they were, the spheres dropped, and the
-panel's settings, written as the named object of a chunk file of objects ([`WriteNamedObjectFile`]; DRG, as every
-object file). Not kept: where the view is turned to, and the history for undo. File's Open, Save, Save As and
+A Sculpt file is a [`CSculptViewDocument`]: the graph with its nodes where they were, the spheres dropped, the
+panel's settings and the view, written as the named object of a chunk file of objects ([`WriteNamedObjectFile`]; DRG,
+as every object file). Reading an object needs every field its class names, so the view is a subclass's, of
+[`CSculptDocument`]: a file written before the view was kept holds one of those, which still opens and leaves the
+view as it is. The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for
+undo. File's Open, Save, Save As and
 Export Material each ask for a file from the window's tick, not from the click, as a dialog reads the input itself.
 
 Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
@@ -271,7 +278,8 @@ the baker and cooking on its thread followed on 2026-11-19.
   whoever owns them adds boxes and links and is told of changes through a listener; a node's settings are real
   components.
 - **Undo keeps copies of the graph** (2026-11-17, step 18), and settings changed within half a second are one
-  step.
+  step. The spheres are kept beside them (2026-12-06).
+- **Opening a file starts the history again** (2026-12-06, taken from Blender), and so does New: neither is undone.
 - **No zoom in the node editor for now** (the user, 2026-11-17). A node's settings are WindowLib components, drawn
   at one size; zoom would mean fonts at several sizes and every component's measurements scaled. Pan and Home only;
   not to be offered again unless a material doesn't fit.
@@ -301,11 +309,8 @@ the baker and cooking on its thread followed on 2026-11-19.
   in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.
 - The normals aren't shown. The bake can make a normal image, but neither renderer draws one, and showing it as
   colours means baking normals where the colours go, which the bake can't be asked for.
-- A Sculpt file doesn't keep the view; opening a file and dropping or clearing spheres aren't undone.
 - Not yet tried by hand: Shift held with a click (a test has no keyboard to hold it), and the app's file choosers
   (Open, Save, Save As, Export Material).
-- Not built with Visual Studio: HCP65Sculpt.sln, TestSculptLib.sln and TestSceneViewLib.sln are there, made from
-  the existing ones.
 - The node editor doesn't zoom (decided above, for now).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.

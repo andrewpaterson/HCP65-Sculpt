@@ -69,6 +69,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpEditor = OMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
 	mpNodes = OMalloc<CSculptNodes>(mpEditor);
 	mpNodes->GetChangeEvent()->Add(this, &CSculptPage::MaterialChanged);
+	mpNodes->GetKeptEvent()->Add(this, &CSculptPage::HistoryKept);
+	mpNodes->GetShownEvent()->Add(this, &CSculptPage::HistoryShown);
 	AddInputAction(CIC_Undo, &mpNodes, &CSculptNodes::UndoCommand);  //Wherever in the page the focus is; the editor has its own.
 	AddInputAction(CIC_Redo, &mpNodes, &CSculptNodes::RedoCommand);
 	mpSplit = OMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);
@@ -86,6 +88,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	AddComponent(mpPanel, 1, 2, 1, 1, 0, 1);
 
 	mapBakes.Init();
+	mapSphereHistory.Init();
 	MakeScene();
 	mpPanel->SetBake(GetBake()->miSamples, GetBake()->mfRelief, &GetBake()->msLight);
 	SetMaterial(MakeSolidMarble(SCULPT_MATERIAL_SEED));
@@ -115,6 +118,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpBaker);
 	W_Pointer(mwCommands);
 	M_Embedded(mapBakes);
+	M_Embedded(mapSphereHistory);
 	U_Int32(miSpheres);
 	U_Bool(mbInScene);
 	U_Bool(mbCoarse);
@@ -142,6 +146,8 @@ void CSculptPage::Free(void)
 	if (mpNodes.IsNotNull())
 	{
 		mpNodes->GetChangeEvent()->Remove(this);
+		mpNodes->GetKeptEvent()->Remove(this);
+		mpNodes->GetShownEvent()->Remove(this);
 	}
 	if (mpPanel.IsNotNull())
 	{
@@ -490,8 +496,8 @@ void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface)
 //
 // The material as it would be after years outside on the shape now
 // shown (MakeSolidWeathered): dirt in the shape's hollows, wear along its
-// edges and moss on what faces up, round the material there is.  Nothing
-// with no shape to weather.
+// edges and moss on what faces up, round the material there is.  A
+// change to undo.  Nothing with no shape to weather.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::WeatherMaterial(void)
@@ -501,7 +507,7 @@ void CSculptPage::WeatherMaterial(void)
 	pShape = GetShape();
 	if (pShape.IsNotNull())
 	{
-		SetMaterial(MakeSolidWeathered(mpNodes->GetGraph()->GetSurface(), pShape, SCULPT_MATERIAL_SEED));
+		mpNodes->ChangeGraph(OMalloc<CSculptGraph>(MakeSolidWeathered(mpNodes->GetGraph()->GetSurface(), pShape, SCULPT_MATERIAL_SEED)));
 	}
 }
 
@@ -509,16 +515,16 @@ void CSculptPage::WeatherMaterial(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The material's graph with its nodes where they are, the spheres
-// dropped and the panel's settings, written to szFilename (with the
+// dropped, the panel's settings and the view, written to szFilename (with the
 // object files' extension, given or not).  What's written is the page's
 // own objects: nothing is copied.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Save(const char* szFilename)
 {
-	Ptr<CSculptDocument>	pDocument;
+	Ptr<CSculptViewDocument>	pDocument;
 
-	pDocument = gcObjects.Malloc<CSculptDocument>(SCULPT_DOCUMENT_NAME);
+	pDocument = gcObjects.Malloc<CSculptViewDocument>(SCULPT_DOCUMENT_NAME);
 	if (pDocument.IsNull())
 	{
 		return false;
@@ -532,6 +538,7 @@ bool CSculptPage::Save(const char* szFilename)
 	pDocument->miSamples = mpPanel->GetSamples();
 	pDocument->mfRelief = mpPanel->GetRelief();
 	mpPanel->GetLight(&pDocument->msLight);
+	pDocument->msView = mpView->GetDraw()->GetView();
 	return WriteNamedObjectFile(&pDocument, szFilename);
 }
 
@@ -539,15 +546,18 @@ bool CSculptPage::Save(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 //
 // A Sculpt file read: its graph is shown, its spheres are the sculpted
-// shape and its settings the panel's.  A file of a material alone is
+// shape, its settings the panel's and its view the view's (a change
+// Shift+Z undoes, as any other of the view's).  The history of changes
+// starts again, as Blender's does.  A file of a material alone is
 // its graph, arranged, and nothing else changes.  False, with nothing
 // changed, if the file is neither.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename)
 {
-	Ptr<CSculptDocument>	pDocument;
-	Ptr<CSolidTexture>		pSurface;
+	Ptr<CSculptDocument>		pDocument;
+	Ptr<CSculptViewDocument>	pViewed;
+	Ptr<CSolidTexture>			pSurface;
 
 	AddSculptConstructors();
 	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME)));
@@ -568,6 +578,11 @@ bool CSculptPage::Open(const char* szFilename)
 	mpPanel->SetShow((ESculptShow)pDocument->miShow);
 	mpPanel->SetBake(pDocument->miSamples, pDocument->mfRelief, &pDocument->msLight);
 	mpNodes->SetGraph(pDocument->mpGraph);
+	pViewed = Ptr<CSculptViewDocument>(dynamic_cast<CSculptViewDocument*>(&pDocument));
+	if (pViewed.IsNotNull())
+	{
+		mpView->GetDraw()->SetView(&pViewed->msView);
+	}
 	Rebake(true);
 	return true;
 }
@@ -700,6 +715,7 @@ bool CSculptPage::DropSphere(int32 x, int32 y)
 		mpSculpted = OMalloc<CShapeSmoothUnion>(mpSculpted, pSphere, SCULPT_BLEND_RADIUS);
 	}
 	miSpheres++;
+	mpNodes->KeepChange();
 	Rebake(true);
 	return true;
 }
@@ -711,8 +727,13 @@ bool CSculptPage::DropSphere(int32 x, int32 y)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Clear(void)
 {
+	if (mpSculpted.IsNull())
+	{
+		return;
+	}
 	mpSculpted = NULL;
 	miSpheres = 0;
+	mpNodes->KeepChange();
 	Rebake(true);
 }
 
@@ -725,6 +746,67 @@ int32 CSculptPage::NumSpheres(void) const
 {
 	return miSpheres;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The graph's history kept a step: the spheres as they are now are kept
+// beside it, and those of any step it forgot are forgotten.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::HistoryKept(void)
+{
+	size	uiIndex;
+
+	uiIndex = mpNodes->GetHistoryIndex();
+	while (mapSphereHistory.NumElements() > uiIndex)
+	{
+		mapSphereHistory.RemoveAt(mapSphereHistory.NumElements() - 1);
+	}
+	mapSphereHistory.Add(OMalloc<CSculptSpheres>(mpSculpted, miSpheres));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An undo or a redo shows a step of the graph's history: the spheres are
+// as they were then.  The change event, after, bakes them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::HistoryShown(void)
+{
+	Ptr<CSculptSpheres>	pSpheres;
+
+	pSpheres = mapSphereHistory.Get(mpNodes->GetHistoryIndex());
+	if (pSpheres.IsNotNull())
+	{
+		mpSculpted = pSpheres->mpSculpted;
+		miSpheres = pSpheres->miSpheres;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSpheres::Init(Ptr<CShape> pSculpted, int32 iSpheres)
+{
+	PreInit();
+	mpSculpted = pSculpted;
+	miSpheres = iSpheres;
+	PostInit();
+}
+
+
+void CSculptSpheres::Class(void)
+{
+	M_Pointer(mpSculpted);
+	U_Int32(miSpheres);
+}
+
+
+void CSculptSpheres::Free(void) {}
 
 
 //////////////////////////////////////////////////////////////////////////
