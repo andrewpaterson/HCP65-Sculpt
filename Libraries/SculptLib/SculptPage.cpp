@@ -58,7 +58,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	mpStatus = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Text)), "No spheres.");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
-	mpHelp = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "Middle drag to pan, with Alt to turn, Control+Alt to zoom; wheel zooms.  Z fits, Shift+Z, Shift+Y undo, redo the view, Home resets.  R renderer.  Sculpted: click to drop a sphere, Delete clears.");
+	mpHelp = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z/Y undo/redo, Home resets, Up arrow walks.  R renderer.  Sculpted: click drops a sphere, Delete clears.");
 	mpHelp->SetAlignment(CSH_Left, CSV_Center);
 
 	mpView = OMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
