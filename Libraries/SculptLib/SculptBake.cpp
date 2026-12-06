@@ -120,6 +120,7 @@ void CSculptBake::Apply(CMeshEditor* pcEditor)
 	pBake->mfRelief = mfRelief;
 	pBake->msLight = msLight;
 	pBake->mbNormals = (meNormals == SBN_Bumps);
+	pBake->mbNormalColours = (meNormals == SBN_Colours);
 }
 
 

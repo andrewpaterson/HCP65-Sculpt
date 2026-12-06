@@ -748,6 +748,125 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 }
 
 
+struct STestSculptNormals
+{
+	CSculptPage*	pcPage;  //Held by the test.
+	uint32			auiSeen[3];  //The middle of the view from the front, the back and the side.
+	int32			iTick;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page shows the normals, baked finely; the middle of the view is
+// noted from the front, then the view is turned half way round, then a
+// quarter more, a few ticks apart so each is drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptPageNormalsTick(Ptr<CWindow> pWindow, int32 iWindowTick, void* pvData)
+{
+	STestSculptNormals*	psTest;
+	Ptr<CSceneView>		pView;
+	STurntable			sTurntable;
+	SInt32Vec2			sSize;
+
+	psTest = (STestSculptNormals*)pvData;
+	if (psTest->pcPage->IsBaking())
+	{
+		ThreadSleep(1);
+		return true;
+	}
+	psTest->iTick++;
+	pView = psTest->pcPage->GetView();
+	sSize = pView->GetActualSize();
+	if (psTest->iTick == 2)
+	{
+		psTest->pcPage->BakeFine();
+	}
+	else if ((psTest->iTick == 6) || (psTest->iTick == 10) || (psTest->iTick == 14))
+	{
+		psTest->auiSeen[(psTest->iTick - 6) / 4] = SculptTestViewPixel(pView->GetDraw()->GetImage(), sSize.x / 2, sSize.y / 2);
+		sTurntable = pView->GetDraw()->GetView();
+		sTurntable.fYaw += (psTest->iTick == 6) ? 3.14159265f : 1.57079633f;
+		pView->GetDraw()->SetView(&sTurntable);
+	}
+	return psTest->iTick < 14;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The channel of a pixel, 0xRRGGBB, iShift up, is about iExpected.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptNear(uint32 uiPixel, int iShift, int iExpected)
+{
+	return abs((int)((uiPixel >> iShift) & 0xFF) - iExpected) <= 12;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Show's Normals draws the sphere's normals, in the shape's space, as
+// colours whatever the light: the middle of the view is the normal facing
+// it, -y from the front (128, 0, 128), +y from the back (128, 255, 128) and
+// x from the side (0 or 255, 128, 128), with the rasteriser and, where
+// there's a device for it, with Vulkan.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageNormals(bool bVulkan)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		STestSculptNormals			sTest;
+		int							i;
+
+		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageNormalsTick, &sTest);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+		pPage->GetPanel()->SetShow(SSH_Normals);
+		pPage->PanelChanged();
+		AssertTrue(pPage->GetBake()->mbNormalColours);
+		AssertFalse(pPage->GetBake()->mbNormals);
+		AssertFloat(0.0f, pPage->GetBake()->mfRelief, 6);
+		sTest.pcPage = &pPage;
+		sTest.iTick = 0;
+		for (i = 0; i < 3; i++)
+		{
+			sTest.auiSeen[i] = 0;
+		}
+		pWindow->SetContainer(pPage);
+		pWindow->Show();
+		AssertInt(14, sTest.iTick);
+
+		AssertTrue(TestSculptNear(sTest.auiSeen[0], 16, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[0], 8, 0));
+		AssertTrue(TestSculptNear(sTest.auiSeen[0], 0, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[1], 16, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[1], 8, 255));
+		AssertTrue(TestSculptNear(sTest.auiSeen[1], 0, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[2], 16, 0) || TestSculptNear(sTest.auiSeen[2], 16, 255));
+		AssertTrue(TestSculptNear(sTest.auiSeen[2], 8, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[2], 0, 128));
+
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The page's line of help has szText in it.
@@ -968,10 +1087,12 @@ void TestSculptPage(void)
 	TestSculptPageFile();
 	TestSculptPageRebaked(false, false);
 	TestSculptPageRebaked(false, true);
+	TestSculptPageNormals(false);
 #ifndef __SANITIZE_THREAD__
 	//The driver Vulkan finds has threads of its own, which ThreadSanitizer stops in.
 	TestSculptPageRebaked(true, false);
 	TestSculptPageRebaked(true, true);
+	TestSculptPageNormals(true);
 #endif // !__SANITIZE_THREAD__
 
 	TestStatistics();

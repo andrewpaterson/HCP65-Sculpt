@@ -507,7 +507,17 @@ void TestSculptBakeNormals(void)
 	Ptr<CSculptBake>	pFlat;
 	Ptr<CSculptBake>	pBumps;
 	Ptr<CSculptBake>	pShaded;
+	Ptr<CSculptBake>	pColours;
 	Ptr<CImage>			pNormals;
+	CMesh*				pcMesh;
+	SFloat32Vec2*		psTopUV;
+	Ptr<CImage>			pImage;
+	uint8*				puiTop;
+	float32				fTop;
+	int					iFace;
+	int					k;
+	int					x;
+	int					y;
 
 	pMarble = MakeSolidMarble(1);
 	pBricks = MakeSolidBricks(1);
@@ -531,6 +541,41 @@ void TestSculptBakeNormals(void)
 	AssertTrue(TestSculptBakeImage(pFlat, MI_Bump).IsNotNull());
 	AssertFalse(TestSculptBakeSameImage(TestSculptBakeImage(pFlat, MI_Bump), pNormals));
 
+	//As colours (Show's Normals): unlit, with no bump image.  Marble's height is flat, so the texel under the highest
+	//vertex, the sphere's top, has its normal, +z: (128, 128, 255).
+	pColours = TestSculptBakeDescribed(pMarble, 16.0f, 1.0f, SBN_Colours);
+	pColours->Make(NULL);
+	AssertTrue(TestSculptBakeImage(pColours, MI_Bump).IsNull());
+	AssertTrue(pColours->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbUnlit);
+	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pFlat, MI_Bump), TestSculptBakeImage(pColours)));
+	pcMesh = &pColours->mpMesh;
+	psTopUV = NULL;
+	fTop = -1.0f;
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		for (k = 0; k < 3; k++)
+		{
+			if (pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k])->z > fTop)
+			{
+				fTop = pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k])->z;
+				psTopUV = pcMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get((size)pcMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(iFace)->aiUVs[k]);
+			}
+		}
+	}
+	AssertNotNull(psTopUV);
+	pImage = TestSculptBakeImage(pColours);
+	x = (int)(psTopUV->x * pImage->GetWidth());
+	y = (int)(psTopUV->y * pImage->GetHeight());
+	x = (x >= (int)pImage->GetWidth()) ? (int)pImage->GetWidth() - 1 : x;
+	y = (y >= (int)pImage->GetHeight()) ? (int)pImage->GetHeight() - 1 : y;
+	puiTop = (uint8*)pImage->GetData() + ((size)y * pImage->GetWidth() + (size)x) * 3;
+	AssertTrue(fTop > SCULPT_SPHERE_RADIUS * 0.95f);
+	AssertTrue(puiTop[2] >= 250);
+	AssertTrue(abs((int)puiTop[0] - 128) <= 8);
+	AssertTrue(abs((int)puiTop[1] - 128) <= 8);
+
+	pImage = NULL;
+	pColours = NULL;
 	pNormals = NULL;
 	pFlat = NULL;
 	pBumps = NULL;

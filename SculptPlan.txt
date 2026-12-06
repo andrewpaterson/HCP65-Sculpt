@@ -377,6 +377,13 @@ Showing the normals (Outstanding 4, step 19; planned with the user 2026-12-06: "
       renderers draw its triangles as they draw particles, unlit (Vulkan's mark in aafNormal[1][3]).
       Sculpt: the Show, and the material unlit for it.  Tests: a sphere's top texel about (128, 128, 255); the colour
       the same as the view turns; TestSupportLib, both renderers' tests, TestSculptLib.
+      Built 2026-12-06: CommonLibraries' CMaterialProperties::mbUnlit, drawn unlit by both renderers (the rasteriser,
+      shading at vertices, gives an unlit material's triangles their own copies of the vertices they'd share with lit
+      ones), and CMeshBake's mbNormalColours, whose material is unlit; Sculpt's SSH_Normals, appended, bakes with
+      SBN_Colours.  TestVulkanFrameUnlit, TestRasterMeshBuildUnlit, TestMeshBakeModifierNormalColours,
+      TestSculptBakeNormals (the sphere's top texel) and TestSculptPageNormals (the view's middle from the front, the
+      back and the side: (128, 0, 128), (128, 255, 128), x's) check it; tried by hand with marble and bricks, in Vulkan
+      and the rasteriser.
   Either way: step 19's and design.md's notes about the renderers are put right, and Outstanding 4 marked.
   Order: N1, then N2 (the user, 2026-12-06).  N2's normals are in the mesh's space (question 17), and both
   renderers learn to draw a material unlit (question 18).  Not built until the user says.
@@ -536,8 +543,8 @@ Around it
     Done: CSculptPanel, to the right of the view and the editor.  The shape starts as a sphere, so Sculpt opens showing
     marble on one; the spheres dropped by clicking are the Sculpted shape, and clicks drop nothing on the others.  A
     channel is shown by baking a CSolidChannel of the material; the colour alone is the material with no relief.
-    Not done: showing the normals as colours (N2).  Since 2026-12-01 both renderers draw a normal image as the
-    material's bump image, and Show's Lit Bumps bakes one (N1, 2026-12-06).
+    Showing the normals, done 2026-12-06: since 2026-12-01 both renderers draw a normal image as the material's bump
+    image, and Show's Lit Bumps bakes one (N1); Show's Normals bakes them as the colour, drawn unlit (N2).
 20. The materials as a menu: New from Marble, Wood, Stone, Rust, Bricks, Tiles, Weathered, each made by its function
     and laid out.
     Done: File's New has the six (SculptMaterials.h), each made by its function and arranged.  Weathered isn't a
@@ -613,6 +620,8 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   3. The materials aren't tuned (step 23, question 4): the user's to try in Sculpt.  What they send or name is made
      the starting materials in SolidMaterials.cpp, and the gallery made again.
   4. The normals aren't shown in the view (step 19).
+     Done 2026-12-06 ("Showing the normals", N1 and N2): Show's Lit Bumps has the renderer light them, and Normals
+     draws them as colours, unlit.
   5. Done 2026-12-06: a Sculpt file keeps the view, and dropping and clearing spheres and weathering are undone.
      The view is a CSculptViewDocument's, a subclass of CSculptDocument: reading an object needs every field its
      class names, so a file written before holds a CSculptDocument, which still opens (tried on one saved by the

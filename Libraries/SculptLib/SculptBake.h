@@ -49,6 +49,7 @@ enum ESculptBakeNormals
 {
 	SBN_None,		//Nothing: the height shades the colour by the bake's relief, if it has any.
 	SBN_Bumps,		//The tilted normals as the material's bump image, which the renderer lights each pixel by; no relief.
+	SBN_Colours,	//The tilted normals as the colour, -1 to 1 as 0 to 255, drawn unlit; no bump image and no relief.
 };
 
 
