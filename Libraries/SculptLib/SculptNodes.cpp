@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Class.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/GraphLayout.h"
 #include "SolidShow.h"
 #include "SculptNodes.h"
 
@@ -502,44 +503,76 @@ Ptr<CNodeBox> CSculptNodes::FindBox(CSculptNode* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The nodes that haven't been placed are put in columns by their depth,
-// the output's column at x = 0 and each deeper column to its left, each
-// column's nodes one under the other from y = 0 in the graph's order.
+// The nodes that haven't been placed are put where a layered layout of
+// the whole graph puts them (CGraphLayout, ranked from the output): in
+// columns a box and a gap apart, each node's column its longest path to
+// the output, the output's at x = 0 and the others to its left; in each
+// column ordered to cross fewer links and level with what they link to,
+// the topmost at y = 0.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::Arrange(void)
 {
+	CGraphLayout		cLayout;
 	Ptr<CSculptNode>	pNode;
+	Ptr<CSculptNode>	pLinked;
 	Ptr<CNodeBox>		pBox;
 	SInt32Vec2			sSize;
-	size				uiDepth;
-	size				uiDeepest;
+	SInt32Vec2			sPosition;
 	size				i;
-	int32				y;
+	size				j;
+	size				k;
+	int32				iOffset;
 
-	uiDeepest = 0;
+	cLayout.Init();
+	cLayout.SetRanking(GR_FromSinks);
+	cLayout.SetGaps(SCULPT_NODES_COLUMN_GAP, SCULPT_NODES_ROW_GAP);
 	for (i = 0; i < mpGraph->NumNodes(); i++)
 	{
-		uiDepth = mpGraph->GetDepth(&mpGraph->GetNode(i));
-		uiDeepest = (uiDepth > uiDeepest) ? uiDepth : uiDeepest;
+		pBox = FindBox(&mpGraph->GetNode(i));
+		sSize = CContainer::GetMeasuredSize(pBox);
+		cLayout.AddNode(NODE_BOX_WIDTH, sSize.y);
 	}
-
-	for (uiDepth = 0; uiDepth <= uiDeepest; uiDepth++)
+	for (i = 0; i < mpGraph->NumNodes(); i++)
 	{
-		y = 0;
-		for (i = 0; i < mpGraph->NumNodes(); i++)
+		pNode = mpGraph->GetNode(i);
+		for (j = 0; j < mpGraph->NumInputs(&pNode); j++)
 		{
-			pNode = mpGraph->GetNode(i);
-			if (!pNode->mbPlaced && (mpGraph->GetDepth(&pNode) == uiDepth))
+			pLinked = mpGraph->GetLinked(&pNode, j);
+			for (k = 0; pLinked.IsNotNull() && (k < mpGraph->NumNodes()); k++)
 			{
-				pBox = FindBox(&pNode);
-				sSize = CContainer::GetMeasuredSize(pBox);
-				pNode->Place(-(int32)uiDepth * (NODE_BOX_WIDTH + SCULPT_NODES_COLUMN_GAP), y);
-				pBox->SetNodePosition(pNode->msPosition.x, pNode->msPosition.y);
-				y += sSize.y + SCULPT_NODES_ROW_GAP;
+				if (&mpGraph->GetNode(k) == &pLinked)
+				{
+					cLayout.AddEdge(k, i);
+					break;
+				}
 			}
 		}
 	}
+	cLayout.Layout();
+
+	//The output's column at x = 0.
+	iOffset = NODE_BOX_WIDTH - cLayout.GetLayoutSize().x;
+	for (i = 0; i < mpGraph->NumNodes(); i++)
+	{
+		if (mpGraph->GetNode(i)->IsOutput())
+		{
+			iOffset = -cLayout.GetPosition(i).x;
+			break;
+		}
+	}
+
+	for (i = 0; i < mpGraph->NumNodes(); i++)
+	{
+		pNode = mpGraph->GetNode(i);
+		if (!pNode->mbPlaced)
+		{
+			sPosition = cLayout.GetPosition(i);
+			pNode->Place(sPosition.x + iOffset, sPosition.y);
+			FindBox(&pNode)->SetNodePosition(pNode->msPosition.x, pNode->msPosition.y);
+		}
+	}
+	cLayout.Kill();
 }
 
 

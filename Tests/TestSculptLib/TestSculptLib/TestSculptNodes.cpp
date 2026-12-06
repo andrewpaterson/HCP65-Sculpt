@@ -105,6 +105,7 @@ void TestSculptNodesMarble(void)
 		SDialogLook					sLook;
 		STestSculptNodesChanges		sChanges;
 		SInt32Vec2					sFrom;
+		int32						iWarpY;
 
 		pWindow = SculptTestWindow(pFactory, 1000, 400, TestSculptNodesTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
@@ -151,6 +152,11 @@ void TestSculptNodesMarble(void)
 		AssertInt(pGradient->GetActualSize().y + SCULPT_NODES_ROW_GAP, pNoise->GetNodePosition().y);
 		AssertTrue(pGraph->GetNode(4)->mbPlaced);
 
+		//Each node level with what it links to: the warp between its two inputs, the ramp and the output with it.
+		AssertTrue(pWarp->GetNodePosition().y > pGradient->GetNodePosition().y);
+		AssertTrue(pWarp->GetNodePosition().y < pNoise->GetNodePosition().y);
+		AssertInt(pWarp->GetNodePosition().y + pWarp->GetActualSize().y / 2, pRamp->GetNodePosition().y + pRamp->GetActualSize().y / 2);
+
 		//Framed: as far from the left as from the right.
 		AssertTrue(pGradient->GetPosition().x > 0);
 		AssertInt(pGradient->GetPosition().x, 1000 - (pOutput->GetPosition().x + NODE_BOX_WIDTH));
@@ -193,11 +199,12 @@ void TestSculptNodesMarble(void)
 		AssertTrue(pOutput->IsInputLinked(0));
 
 		//A node dragged by its title is where its box is.
+		iWarpY = pGraph->GetNode(2)->msPosition.y;
 		sFrom = pWarp->GetPosition();
 		sFrom.Init(sFrom.x + NODE_BOX_WIDTH / 2, sFrom.y + pWarp->GetHeaderHeight() / 2);
 		TestSculptNodesDrag(pWindow, sFrom, SInt32Vec2(sFrom.x + 25, sFrom.y + 40));
 		AssertInt(-2 * (NODE_BOX_WIDTH + SCULPT_NODES_COLUMN_GAP) + 25, pGraph->GetNode(2)->msPosition.x);
-		AssertInt(40, pGraph->GetNode(2)->msPosition.y);
+		AssertInt(iWarpY + 40, pGraph->GetNode(2)->msPosition.y);
 		AssertInt(3, sChanges.iChanges);  //Moving a node bakes nothing again.
 
 		//Another graph takes the first's place.

@@ -69,8 +69,8 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //then another graph.  A setting dragged changes many times a second: changes of settings closer together than
 //SCULPT_NODES_UNDO_PAUSE are one step.  A change after an undo forgets what was undone.
 //
-//A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged in columns by how far each
-//is from the output (CSculptGraph::GetDepth), the output on the right, as Blender's graphs read.
+//A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
+//CGraphLayout in columns by their longest path to the output, the output on the right, as Blender's graphs read.
 class CSculptNodes : public CObject, public CNodeEditorListener
 {
 CONSTRUCTABLE(CSculptNodes);

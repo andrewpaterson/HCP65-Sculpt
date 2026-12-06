@@ -81,8 +81,10 @@ Nodes are added from an Add menu ([`CSculptNodes::MakeAddMenu`]): the menu bar's
 or the right button, under the pointer. X or Delete removes the selected nodes (never the output), each input they
 fed having its own value again; Shift+D copies them. After either the editor's boxes are made again from the graph
 ([`CSculptNodes::Rebuild`]), keeping where they were. Adding a node bakes nothing: the material is the same until
-it is linked in. Nodes not yet placed are arranged in columns by their distance from the output, the output on the
-right ([`CSculptNodes::Arrange`]).
+it is linked in. Nodes not yet placed are arranged by SupportLib's layered graph layout ([`CGraphLayout`],
+[Graph Layout](../libraries/supportlib/graph-layout.md)): in columns by their longest path to the output, the output on
+the right, each column ordered to cross fewer links and its nodes level with what they feed
+([`CSculptNodes::Arrange`]).
 
 Every socket is one colour: Blender's link carries one thing and a texture node has a socket for each, but ours
 carries a whole sample (colour, height, shine, gloss, glow) and an operator reads the lot. Taking one channel out,
