@@ -128,6 +128,9 @@ can't be read is logged and the defaults kept. The groups and the file's place a
 ([`GetSculptKeymapGroups`], [`GetSculptKeymapFile`]), so the tests reach them. New's and Add's menu items aren't
 commands. The line of help over the view says the keys the commands have now, made again at start and after
 Preferences' OK ([`CSculptPage::KeysChanged`], from [`CSceneView::AppendHelp`]), and so does the status while walking.
+A game controller's buttons and sticks can be given to any command there too ("Gamepad A", "Gamepad Left Stick Up";
+[`CComponentInput::AddGamepads`]), none by default; a stick given to a way of walking walks as fast as it's pushed.
+On Linux a controller is read from the kernel's event device, so the user must be able to open it (the `input` group).
 
 With a graph kept for every change there are too many objects to validate them all at each change, so the tests'
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
@@ -304,4 +307,5 @@ the baker and cooking on its thread followed on 2026-11-19.
 - Not built with Visual Studio: HCP65Sculpt.sln, TestSculptLib.sln and TestSceneViewLib.sln are there, made from
   the existing ones.
 - The node editor doesn't zoom (decided above, for now).
-- A game controller can't be a command's key (SculptPlan K8).
+- A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
+  the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.

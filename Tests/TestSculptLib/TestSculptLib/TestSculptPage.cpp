@@ -706,6 +706,9 @@ void TestSculptPageKeymap(void)
 		CComponentInput				cInput;
 		CProgramInput*				pcProgram;
 		CProgramDeviceDetail*		pcKeyboard;
+		CProgramDeviceDetail*		pcGamepad;
+		STurntable					sBefore;
+		STurntable					sAfter;
 		SDialogLook					sLook;
 		STestSculptPage				sTest;
 		SKeymapGroup*				asGroups;
@@ -730,15 +733,19 @@ void TestSculptPageKeymap(void)
 		ORoot()->Add(pInput);
 		pcProgram = pInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
+		pcProgram->AddDetail("Programmatic: Gamepad", "Test Gamepad");
 		pcKeyboard = pcProgram->macPDeviceDetails.Get(0);
+		pcGamepad = pcProgram->macPDeviceDetails.Get(1);
 		for (i = 0; i < sizeof(aszKeys) / sizeof(aszKeys[0]); i++)
 		{
 			pcKeyboard->AddSource((char*)aszKeys[i]);
 		}
+		pcGamepad->AddSource("Gamepad Left Stick Up");
 		pInput->AddProgramInput();
 		pInputSource = OMalloc<CWindowInputSource>(pInput);
 		cInput.Init(&pInputSource, &pWindow);
 		AssertTrue(cInput.AddKeyboard(pInput->GetDevices()->GetDevice(pcKeyboard->miUniqueID)));
+		AssertTrue(cInput.AddGamepad(pInput->GetDevices()->GetDevice(pcGamepad->miUniqueID)));
 		pWindow->SetComponentInput(&cInput);
 
 		pCommands = OMalloc<CCommandSet>();
@@ -787,6 +794,28 @@ void TestSculptPageKeymap(void)
 		pcKeyboard->AddEvent((char*)"F", 0.0f);
 		cInput.Update();
 		AssertSize(uiUndos + 1, pView->GetDraw()->NumViewUndos());
+
+		//A controller's stick given to Walk Forward: pushed while walking, the view walks; let go, it stops.
+		pDialog = OMalloc<CSettingsDialog>(pWindow, &sLook);
+		pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), pCommands, &cInput, asGroups, uiNumGroups);
+		pDialog->AddPage(pKeymap);
+		pKeymap->ApplyEdits("select:Walk.Forward;add:Walking:Gamepad Left Stick Up");
+		pKeymap->Keep();
+		pKeymap = NULL;
+		pDialog = NULL;
+		AssertTrue(pCommands->BindKeys(&cInput));
+		AssertString("Walk.Forward", pCommands->FindKeys("Gamepad Left Stick Up", SCENE_VIEW_WALKING_CONTEXT)->GetName());
+		AssertTrue(pCommands->Find("Walk.Start")->Run());
+		sBefore = pView->GetDraw()->GetView();
+		pcGamepad->AddEvent((char*)"Gamepad Left Stick Up", 1.0f);
+		cInput.Update();
+		AssertTrue(pCommands->Find("Walk.Forward")->IsDown());
+		sAfter = pView->GetDraw()->GetView();
+		AssertTrue(sAfter.sTarget.z < sBefore.sTarget.z);
+		pcGamepad->AddEvent((char*)"Gamepad Left Stick Up", 0.0f);
+		cInput.Update();
+		AssertFalse(pCommands->Find("Walk.Forward")->IsDown());
+		AssertTrue(pCommands->Find("Walk.End")->Run());
 
 		//Written to a keymap file; reset, F is nothing; read back, F is Zoom Extents's again.
 		AssertTrue(pCommands->WriteKeys(szFile));

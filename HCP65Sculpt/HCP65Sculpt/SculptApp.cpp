@@ -131,6 +131,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mbInputs = true;
 		mcComponentInput.AddKeyboards();
 		mcComponentInput.AddMice();
+		mcComponentInput.AddGamepads();  //None of its keys are a controller's until the user gives them (Preferences).
 		mpWindow->SetComponentInput(&mcComponentInput);
 		BindKeys();
 
