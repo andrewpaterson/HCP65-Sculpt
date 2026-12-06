@@ -354,6 +354,29 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
   K4 follow in one piece, as the view's keys can't half move.  K7 can come before or after them; K8 is the largest
   (a new Linux input source) and comes last.  K1 to K8 built 2026-12-06.
 
+Showing the normals (Outstanding 4, step 19; planned with the user 2026-12-06: "A then B")
+  What changed since step 19.  Its note says neither renderer draws a normal image: since 2026-12-01 both do
+  (SupportLibPlan F3 and F4, RenderLib's ERenderBumps): a material's bump image, normals in the mesh's space as
+  CMeshBake makes them with mbNormals, lights each pixel.  Sculpt doesn't ask for it.  Its scene has no lights, so
+  it has the renderers' default light, over the camera's shoulder: it moves as the view turns.
+  N1 (part A).  Bumps lit by the renderer: a Show of "Lit Bumps", whose bake makes the tilted normals as the
+      material's bump image (CMeshBake's mbNormals) and no relief in the colour, so the renderer lights each pixel by
+      them, as Blender's Material Preview does.  CSculptBake carries the setting to the stack's CMeshBake, and the
+      page asks for it when the Show is Lit Bumps.  Cost: the tilt is worked out already whenever there's relief; the
+      normal image and its levels about double the texture's memory.  Tests: the bake has a normal image only then,
+      no relief in the colour, and both renderers draw it.
+  N2 (part B).  The normals as colours: a Show of "Normals", each texel's normal x, y and z as red, green and blue,
+      -1 at 0 to 1 at 255, drawn unlit.
+      SupportLib: CMeshBake bakes the tilted normals as the colour image (and its levels), with no bump image.
+      The renderers: neither draws a mesh unlit (CMaterialProperties' mbLit is read by none, and false by default,
+      so it can't simply be honoured: every material would go unlit).  A material says it's unlit, and both
+      renderers draw its triangles as they draw particles, unlit (Vulkan's mark in aafNormal[1][3]).
+      Sculpt: the Show, and the material unlit for it.  Tests: a sphere's top texel about (128, 128, 255); the colour
+      the same as the view turns; TestSupportLib, both renderers' tests, TestSculptLib.
+  Either way: step 19's and design.md's notes about the renderers are put right, and Outstanding 4 marked.
+  Order: N1, then N2 (the user, 2026-12-06).  Questions 17 and 18 are N2's, still to answer.  Not built until the user
+  says.
+
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
   socket for each.  Ours carries a whole sample (colour, height, shine, gloss, glow), and an operator reads the lot.  So
@@ -690,6 +713,12 @@ Questions for the user (kept as they come up; work carries on with the answer as
      the keymap?  That touches every window's mouse (the right button is the context menu everywhere else), a
      larger change.  [Proposed: stays fixed.  Answered 2026-12-06: bind mouse buttons and game controller input:
      K7 and K8, built 2026-12-06.]
+  17. Showing the normals (N2): in which space?  The mesh's (Blender's bake calls it Object space): what the bake and
+     the renderers use, no tangents needed, x, y and z read straight off the shape.  Or tangent space, Blender's
+     default normal map (mostly purple-blue, each texel's normal against its surface): tangents worked out for each
+     chart of the unwrap, and harder to read on a whole shape.  [Proposed: the mesh's.]
+  18. Showing the normals (N2): drawing a material unlit is new in both renderers, and the larger part of N2.  Worth
+     it now?  [Proposed: yes: it's what any later flat-colour view would use too.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
