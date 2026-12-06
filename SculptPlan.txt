@@ -440,6 +440,10 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
   11. Done 2026-12-06: walking through the 3D view as Max's Walkthrough ("Walking through the 3D view").
+  12. Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
+      input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
+      CCommandSet (Add Shortcut is CKeyCaptureDialog), the user's keys kept in a file of theirs.  Sculpt could use the
+      same (question 15).
 
 Questions for the user (kept as they come up; work carries on with the answer assumed in brackets)
   1. Sculpt can only be tried by hand on a screen.  Tests draw it into images with no screen (WinRefLib), which is how
@@ -490,6 +494,13 @@ Questions for the user (kept as they come up; work carries on with the answer as
   13. Walking (Max's Walkthrough): which drag looks around?  Max's help says only "drag the mouse".  [Proposed: the
      left button's drag, as nothing else may use the left button while walking.  Answered 2026-12-06: yes.]
   14. Walking: should it be built now?  [Proposed: yes, once 13 is settled.  Answered 2026-12-06: yes.]
+  15. Should Sculpt's keys be changeable, with the HCP65 IDE's keymap page (Outstanding, 12)?  What it means: Sculpt
+     gets a CCommandSet, a settings dialog with the keymap page, and a keymap file of the user's.  The keys pressed once
+     (Z, Shift+Z, Shift+Y, Home, R, Delete, the up arrow that starts walking) become named commands, as the IDE's are.
+     The walking keys are held, not pressed once (W held walks until it's let go), and a command runs once per press:
+     CSceneView would need its own commands for "held" keys, or those keys would stay fixed.  [Proposed: yes, with
+     the keys pressed once first; the held walking keys stay fixed until it's settled how a held key is a command.
+     Not yet answered.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
