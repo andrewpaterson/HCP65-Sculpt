@@ -32,7 +32,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int iSamples, float32 fRelief, SFloat32Vec3* psLight, bool bCoarse)
+void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int iSamples, float32 fRelief, SFloat32Vec3* psLight, bool bCoarse, ESculptBakeNormals eNormals)
 {
 	PreInit();
 	mpShape = pShape;
@@ -42,6 +42,7 @@ void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 
 	mfRelief = fRelief;
 	msLight = *psLight;
 	mbCoarse = bCoarse;
+	meNormals = eNormals;
 	mpMesh = NULL;
 	mpCooked = NULL;
 	miState = SBS_Described;
@@ -63,6 +64,7 @@ void CSculptBake::Class(void)
 	U_Float32(mfRelief);
 	U_3Float32(msLight);
 	U_Bool(mbCoarse);
+	U_Enum(meNormals);
 	M_Pointer(mpMesh);
 	M_Pointer(mpCooked);
 	U_Int32(miState);
@@ -117,6 +119,7 @@ void CSculptBake::Apply(CMeshEditor* pcEditor)
 	pBake->miSamples = miSamples;
 	pBake->mfRelief = mfRelief;
 	pBake->msLight = msLight;
+	pBake->mbNormals = (meNormals == SBN_Bumps);
 }
 
 

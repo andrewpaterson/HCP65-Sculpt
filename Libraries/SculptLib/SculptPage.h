@@ -72,7 +72,9 @@ public:
 //
 //What's looked at is a shape meshed as an isosurface, unwrapped and the material baked onto it (a CSculptBake says
 //what of, and its MakeEditor is the stack of modifiers that makes it): the graph's surface, or one channel of it as
-//greys (the panel's Show), baked again whenever the graph or the panel changes it.  The material starts as marble and
+//greys (the panel's Show), baked again whenever the graph or the panel changes it.  Lit Bumps bakes the height as
+//normals (the material's bump image) for the renderer to light each pixel by, with the view's light, which turns with
+//it, where Baked shades the colour by the panel's light and relief.  The material starts as marble and
 //the shape as a sphere.
 //
 //The shape is a sphere, a box, the two met, or sculpted: spheres dropped by clicking the left button where the pointer

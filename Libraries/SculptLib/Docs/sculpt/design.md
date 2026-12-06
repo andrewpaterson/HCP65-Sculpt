@@ -35,12 +35,15 @@ The panel chooses what the material is looked at on, what of it is shown and how
 | Setting | Choices |
 |---|---|
 | Shape | a sphere (the start), a box, the two met (the box turned so its sides aren't square to the texture's axes), or the spheres dropped; clicks drop nothing on the others |
-| Show | the bake (colour shaded by its height's relief), the colour alone (no relief), or the height, shine, gloss or glow as greys |
+| Show | the bake (colour shaded by its height's relief), the colour alone (no relief), the height, shine, gloss or glow as greys, or Lit Bumps (the colour, its height's bumps lit by the renderer) |
 | Bake | the most samples each way in a texel, how strongly the height shades it, and the light's direction |
 | View | the look speed: how fast the left button's drag looks about while walking, 0.1 to 4 times what orbiting turns (1 to start); it bakes nothing and isn't kept in the file |
 
 A channel is shown by baking a [`CSolidChannel`] of the material; the colour alone is the material baked with no
-relief. The materials are made with z up (bricks' courses, wood's grain, moss on what faces up) and the view turns
+relief. Lit Bumps bakes the height's tilted normals, in the mesh's space, as the material's bump image (CMeshBake's
+mbNormals, which [`CSculptBake`]'s meNormals asks for) and no relief in the colour; the renderer lights each pixel by
+them, as Blender's Material Preview does. The scene has no lights, so it's the renderers' default light, over the
+camera's shoulder, which moves as the view turns. The materials are made with z up (bricks' courses, wood's grain, moss on what faces up) and the view turns
 about y, so the shape is stood up in the view: its z is the view's up and its -y faces the view at the start. A
 box's top and bottom are kept off the tenths of a unit, where bricks' courses meet, as a face lying in the mortar
 between two courses is all mortar.
@@ -319,8 +322,8 @@ the baker and cooking on its thread followed on 2026-11-19.
 
 - The materials aren't tuned: the user's to try in Sculpt. What they send or name becomes the starting materials
   in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.
-- The normals aren't shown. The bake can make a normal image, but neither renderer draws one, and showing it as
-  colours means baking normals where the colours go, which the bake can't be asked for.
+- The normals aren't shown as colours (SculptPlan N2): it means baking normals where the colours go, which the bake
+  can't be asked for, and drawing them unlit, which neither renderer can.
 - The node editor doesn't zoom (decided above, for now).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.

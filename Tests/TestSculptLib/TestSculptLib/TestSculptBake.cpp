@@ -242,10 +242,11 @@ void TestSculptBakeRegisteredJobs(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A bake of a unit sphere and pTexture, as a page would describe it.
+// A bake of a unit sphere and pTexture, as a page would describe it:
+// with relief fRelief, and what eNormals says of the height.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit)
+static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, float32 fRelief = 1.0f, ESculptBakeNormals eNormals = SBN_None)
 {
 	Ptr<CSphere>	pSphere;
 	SFloat32Vec3	sCentre;
@@ -255,7 +256,7 @@ static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, flo
 	pSphere = OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
 	sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	sLight.Normalize();
-	return OMalloc<CSculptBake>(pSphere, pTexture, fTexelsPerUnit, 2, 1.0f, &sLight, false);
+	return OMalloc<CSculptBake>(pSphere, pTexture, fTexelsPerUnit, 2, fRelief, &sLight, false, eNormals);
 }
 
 
@@ -264,9 +265,9 @@ static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, flo
 // The image a made bake's mesh is textured with.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> TestSculptBakeImage(Ptr<CSculptBake> pBake)
+static Ptr<CImage> TestSculptBakeImage(Ptr<CSculptBake> pBake, EMaterialImage eImage = MI_Diffuse)
 {
-	return pBake->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage;
+	return pBake->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(eImage)->mpImage;
 }
 
 
@@ -361,6 +362,14 @@ void TestSculptBaker(void)
 	AssertInt(pAlone->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
 	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pAlone), TestSculptBakeImage(pBake)));
 	pBaked = NULL;
+
+	//With bumps, the bump image is a main object too.
+	pBake = TestSculptBakeDescribed(pMaterial, 16.0f, 0.0f, SBN_Bumps);
+	pBaker->Bake(pBake);
+	AssertTrue(TestSculptBakeWait(pBake));
+	AssertTrue(pBake->IsBaked());
+	AssertTrue(TestSculptBakeImage(pBake, MI_Bump).IsNotNull());
+	AssertTrue(TestSculptBakeImage(pBake, MI_Bump)->GetObjectsThisIn() == &gcObjects);
 
 	//Three at once: the last is made, and each of the others is made, or was dropped or stopped for the one after it.
 	for (i = 0; i < 3; i++)
@@ -484,6 +493,56 @@ void TestSculptBakeReport(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The height as bumps (Lit Bumps): the material has a bump image of
+// normals the size of its colour image, for the renderer to light, and
+// its colour isn't shaded by relief.  Without, there's no bump image.
+// Bricks stand proud of their mortar: their normals aren't marble's,
+// which has no height, and shaded by relief their colour is another.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBakeNormals(void)
+{
+	Ptr<CSolidTexture>	pMarble;
+	Ptr<CSolidTexture>	pBricks;
+	Ptr<CSculptBake>	pFlat;
+	Ptr<CSculptBake>	pBumps;
+	Ptr<CSculptBake>	pShaded;
+	Ptr<CImage>			pNormals;
+
+	pMarble = MakeSolidMarble(1);
+	pBricks = MakeSolidBricks(1);
+	ORoot()->Add(pMarble);
+	ORoot()->Add(pBricks);
+	pShaded = TestSculptBakeDescribed(pBricks, 16.0f);
+	pShaded->Make(NULL);
+	AssertTrue(TestSculptBakeImage(pShaded, MI_Bump).IsNull());
+
+	pBumps = TestSculptBakeDescribed(pBricks, 16.0f, 1.0f, SBN_Bumps);  //The relief is left out: the renderer lights the bumps.
+	pBumps->Make(NULL);
+	AssertTrue(pBumps->IsBaked());
+	pNormals = TestSculptBakeImage(pBumps, MI_Bump);
+	AssertTrue(pNormals.IsNotNull());
+	AssertInt(TestSculptBakeImage(pBumps)->GetWidth(), pNormals->GetWidth());
+	AssertInt(TestSculptBakeImage(pBumps)->GetHeight(), pNormals->GetHeight());
+	AssertFalse(TestSculptBakeSameImage(TestSculptBakeImage(pShaded), TestSculptBakeImage(pBumps)));
+
+	pFlat = TestSculptBakeDescribed(pMarble, 16.0f, 1.0f, SBN_Bumps);
+	pFlat->Make(NULL);
+	AssertTrue(TestSculptBakeImage(pFlat, MI_Bump).IsNotNull());
+	AssertFalse(TestSculptBakeSameImage(TestSculptBakeImage(pFlat, MI_Bump), pNormals));
+
+	pNormals = NULL;
+	pFlat = NULL;
+	pBumps = NULL;
+	pShaded = NULL;
+	pMarble = NULL;
+	pBricks = NULL;
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBake(void)
@@ -494,6 +553,7 @@ void TestSculptBake(void)
 	TestSculptBakeReport();
 	TestSculptBakeJobs();
 	TestSculptBakeRegisteredJobs();
+	TestSculptBakeNormals();
 	TestSculptBaker();
 
 	ObjectsDiscard();

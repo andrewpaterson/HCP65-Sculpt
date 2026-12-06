@@ -44,6 +44,14 @@ enum ESculptBakeState
 };
 
 
+//What a bake makes of the material's height, beside its colour.
+enum ESculptBakeNormals
+{
+	SBN_None,		//Nothing: the height shades the colour by the bake's relief, if it has any.
+	SBN_Bumps,		//The tilted normals as the material's bump image, which the renderer lights each pixel by; no relief.
+};
+
+
 //What Sculpt's page shows, described: a shape meshed as an isosurface (ProceduralLib's CMeshShapeEditor) with the
 //shape's normals (CMeshShapeNormals), unwrapped (CMeshUnwrap) and a texture baked onto it (CMeshBake).  MakeEditor is
 //an editor whose stack of those modifiers makes it, and Apply gives such a stack this bake's settings.
@@ -72,6 +80,7 @@ public:
 	float32				mfRelief;
 	SFloat32Vec3		msLight;  //A unit.
 	bool				mbCoarse;  //At less than the whole density, to show a change as it's made: the page's to know.
+	ESculptBakeNormals	meNormals;
 	Ptr<CMesh>			mpMesh;
 	Ptr<CCookedMesh>	mpCooked;
 
@@ -80,7 +89,7 @@ protected:
 	int32				miStop;  //Not zero once Stop is called.
 
 public:
-	void	Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int iSamples, float32 fRelief, SFloat32Vec3* psLight, bool bCoarse);
+	void	Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int iSamples, float32 fRelief, SFloat32Vec3* psLight, bool bCoarse, ESculptBakeNormals eNormals = SBN_None);
 	void	Class(void) override;
 	void	Free(void) override;
 

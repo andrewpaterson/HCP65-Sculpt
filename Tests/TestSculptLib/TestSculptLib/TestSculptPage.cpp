@@ -168,6 +168,14 @@ void TestSculptPageSpheres(void)
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetBake()->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
 		AssertFloat(0.0f, pPage->GetBake()->mfRelief, 6);
+		AssertFalse(pPage->GetBake()->mbNormals);
+
+		//Lit Bumps is the material with its height baked as normals for the renderer to light, and no relief.
+		pPage->GetPanel()->SetShow(SSH_LitBumps);
+		pPage->PanelChanged();
+		AssertTrue(pPage->GetBake()->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
+		AssertTrue(pPage->GetBake()->mbNormals);
+		AssertFloat(0.0f, pPage->GetBake()->mfRelief, 6);
 
 		//The bake's settings are the panel's; the light is made a unit, and none leaves it as it was.
 		sLight.Init(0, 0, 4);

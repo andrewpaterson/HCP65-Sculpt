@@ -365,6 +365,10 @@ Showing the normals (Outstanding 4, step 19; planned with the user 2026-12-06: "
       page asks for it when the Show is Lit Bumps.  Cost: the tilt is worked out already whenever there's relief; the
       normal image and its levels about double the texture's memory.  Tests: the bake has a normal image only then,
       no relief in the colour, and both renderers draw it.
+      Built 2026-12-06: SSH_LitBumps, appended to the Shows so saved ones keep their meaning; CSculptBake's meNormals
+      (SBN_Bumps) sets CMeshBake's mbNormals.  TestSculptBakeNormals and TestSculptPage check it; tried by hand with
+      bricks, the view turned (Vulkan).  File's New was found doing nothing (a sub menu's item click event isn't
+      called, only File's): each of its items now calls NewMenuItemClicked.
   N2 (part B).  The normals as colours: a Show of "Normals", each texel's normal x, y and z as red, green and blue,
       -1 at 0 to 1 at 255, drawn unlit.
       SupportLib: CMeshBake bakes the tilted normals as the colour image (and its levels), with no bump image.
@@ -532,8 +536,8 @@ Around it
     Done: CSculptPanel, to the right of the view and the editor.  The shape starts as a sphere, so Sculpt opens showing
     marble on one; the spheres dropped by clicking are the Sculpted shape, and clicks drop nothing on the others.  A
     channel is shown by baking a CSolidChannel of the material; the colour alone is the material with no relief.
-    Not done: showing the normals.  The bake can make a normal image, but neither renderer draws one, and showing it
-    as colours means baking normals where the colours go, which the bake has no way to be asked for.
+    Not done: showing the normals as colours (N2).  Since 2026-12-01 both renderers draw a normal image as the
+    material's bump image, and Show's Lit Bumps bakes one (N1, 2026-12-06).
 20. The materials as a menu: New from Marble, Wood, Stone, Rust, Bricks, Tiles, Weathered, each made by its function
     and laid out.
     Done: File's New has the six (SculptMaterials.h), each made by its function and arranged.  Weathered isn't a

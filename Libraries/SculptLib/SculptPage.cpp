@@ -309,7 +309,8 @@ Ptr<CSculptBake> CSculptPage::DescribeBake(bool bCoarse)
 	return OMalloc<CSculptBake>(GetShape(), GetShown(mpNodes->GetGraph()->GetSurface()),
 			SCULPT_TEXELS_PER_UNIT * (bCoarse ? SCULPT_COARSE_SHARE : 1.0f),
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
-			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse);
+			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
+			(mpPanel->GetShow() == SSH_LitBumps) ? SBN_Bumps : SBN_None);
 }
 
 

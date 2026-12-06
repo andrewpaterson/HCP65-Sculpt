@@ -55,6 +55,7 @@ enum ESculptShow
 	SSH_Shine,
 	SSH_Gloss,
 	SSH_Glow,
+	SSH_LitBumps,	//Its colour, its height's bumps lit by the view's light as it turns: the renderer lights the baked normals.
 
 	SSH_NumShows,
 };
