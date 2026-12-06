@@ -14,10 +14,11 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
 - `HCP65Sculpt/`: the app.  `Libraries/SculptLib`: its library.  `Tests/TestSculptLib`.
 - The texture generators and isosurfaces it shows are CommonLibraries' ProceduralLib
   (`Libraries/ProceduralLib/TexturePlan.txt`, `Isosurface.txt`); shapes and drawing are SupportLib.
-- Where Blender has an unambiguous answer, Sculpt does what Blender does (navigation, the node editor, shortcuts,
-  widgets, files), without asking, recorded in the plan as "taken from Blender".  Ask only where Blender has no
-  answer or Sculpt genuinely differs (materials are C++ code, not files).  Explain Blender's terms plainly; the user
-  knows 3ds Max, not Blender.
+- Where Blender has an unambiguous answer, Sculpt does what Blender does (the node editor, shortcuts, widgets,
+  files), without asking, recorded in the plan as "taken from Blender".  The exception is navigating the 3D view,
+  which is to be like 3D Studio Max's (the user, 2026-12-06; planned with the user before it's built).  Ask only
+  where Blender has no answer or Sculpt genuinely differs (materials are C++ code, not files).  Explain Blender's
+  terms plainly; the user knows 3ds Max, not Blender.
 
 ## Building and testing
 
