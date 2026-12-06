@@ -258,8 +258,28 @@ Changing Sculpt's keys, with the HCP65 IDE's keymap page (Question 15, answered 
       real keys: a walking key changed in Settings walks, and is kept after Sculpt is opened again.
   K6  The design pages: SceneViewLib's (the commands and contexts), WindowLib's input page (held commands) and
       Sculpt's (Settings, the keymap file).
+  K7  WindowLib: mouse buttons as a command's keys (Question 16, answered 2026-12-06).  Today BindGlobalKeys and
+      BindContextKeys give bindings to keyboards only, and a mouse's buttons give fixed commands (ComponentInputDevice:
+      Button 1 activates, Button 2 is the context menu, Button 3 drags to scroll).  To do: ParseKeys reads "Button 2"
+      and "Control+Button 2" (the mouse chords AddMouseChords makes already); bindings are applied to mice too,
+      replacing the button's command only in the context they're bound in, so the right button stays the context
+      menu everywhere else; Add Shortcut (CKeyCaptureField) captures a button pressed over it.  The view's right
+      button becomes Walk.Fall's default in the Walking context.  A click that is the context menu outside the view
+      must still be one: tested in TestWindowLib (a bound button in a context, its release, the context menu
+      elsewhere) and by hand in Xephyr.
+  K8  Game controller input (Question 16).  What there is: InputLib has the categories (Joystick, Gamepad, Throttle,
+      Wheel, ...) and on Windows WinInputLib reads DirectInput and XInput devices; on Linux X11Lib reads only the X
+      keyboard and mouse, so there is no controller on Linux yet.  To do: a Linux source for controllers (the
+      kernel's evdev devices, /dev/input/event*, described in InputLib's XML as WinInputLib's are; which one, and
+      whether the user's account can open them, to be found first); CComponentInput adds them (AddGamepads, as
+      AddKeyboards) so a controller's buttons can be bound as keys are ("Gamepad A"); a stick or trigger is a value,
+      not a press, so walking by a stick (how far it's pushed is how fast) is a held command given a value, a further
+      step in K1's commands.  Sculpt's walking keys get controller defaults only if the user asks for them.  Tested
+      with InputLib's programmatic devices, as the keyboard tests are; by hand only with a controller plugged in
+      (none is known on this machine: to ask).
   Order and cost.  K1 is WindowLib's, which every application uses: done first, on its own, with its tests.  K2 to
-  K4 follow in one piece, as the view's keys can't half move.  Not built yet: waiting to be told to build.
+  K4 follow in one piece, as the view's keys can't half move.  K7 can come before or after them; K8 is the largest
+  (a new Linux input source) and comes last.  K2 to K8 not built yet: waiting to be told to build.
 
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
@@ -499,7 +519,7 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
   11. Done 2026-12-06: walking through the 3D view as Max's Walkthrough ("Walking through the 3D view").
-  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K6); K1 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
+  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K8); K1 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
       input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
       CCommandSet (Add Shortcut is CKeyCaptureDialog), the user's keys kept in a file of theirs.  Sculpt could use the
       same (question 15).
@@ -565,7 +585,8 @@ Questions for the user (kept as they come up; work carries on with the answer as
      keyboards only).  Should the right button stay fixed, as the view's drags and wheel do, with C and Shift+down
      (which can be changed) falling too?  Or should WindowLib learn to bind mouse buttons, so it can be changed in
      the keymap?  That touches every window's mouse (the right button is the context menu everywhere else), a
-     larger change.  [Proposed: stays fixed.]
+     larger change.  [Proposed: stays fixed.  Answered 2026-12-06: bind mouse buttons and game controller input:
+     K7 and K8, planned, not built.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
