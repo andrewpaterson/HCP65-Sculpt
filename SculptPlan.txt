@@ -552,8 +552,9 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
   11. Done 2026-12-06: walking through the 3D view as Max's Walkthrough ("Walking through the 3D view").
-  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K8); K1 to K3 built 2026-12-06.  Sculpt's keys can't be changed: the view's are a table in SceneViewLib's CSceneView, the page's (R, Delete) its
-      input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
+  12. Planned 2026-12-06 ("Changing Sculpt's keys", K1 to K8); K1 to K3 built 2026-12-06: Sculpt's keys can be changed
+      (Edit > Preferences...); K4 to K8 are left.  Before, they couldn't: the view's were a table in SceneViewLib's
+      CSceneView, the page's (R, Delete) its input actions.  The HCP65 IDE changes its keys with WindowLib's CKeymapPage, a page of a CSettingsDialog over a
       CCommandSet (Add Shortcut is CKeyCaptureDialog), the user's keys kept in a file of theirs.  Sculpt could use the
       same (question 15).
 
@@ -613,7 +614,7 @@ Questions for the user (kept as they come up; work carries on with the answer as
      CSceneView would need its own commands for "held" keys, or those keys would stay fixed.  [Proposed: yes, with
      the keys pressed once first; the held walking keys stay fixed until it's settled how a held key is a command.
      Answered 2026-12-06: all keys, the held walking keys too: a kind of command for a held key, in WindowLib and
-     SceneViewLib.  Not yet built.]
+     SceneViewLib.  Built 2026-12-06: K1 to K3.]
   16. The right button falls while walking, but a mouse button can't be given to a command (K1 found bindings go to
      keyboards only).  Should the right button stay fixed, as the view's drags and wheel do, with C and Shift+down
      (which can be changed) falling too?  Or should WindowLib learn to bind mouse buttons, so it can be changed in
