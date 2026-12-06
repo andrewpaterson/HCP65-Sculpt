@@ -634,6 +634,7 @@ void TestSculptNodesAddCopyRemove(void)
 		Ptr<CSolidRamp>				pRampCopy;
 		Ptr<CSolidWarp>				pWarp;
 		Ptr<CMenuContainer>			pMenu;
+		Ptr<CMenuContainer>			pKindMenu;
 		SDialogLook					sLook;
 		STestSculptNodesChanges		sChanges;
 		SInt32Vec2					sPan;
@@ -653,7 +654,21 @@ void TestSculptNodesAddCopyRemove(void)
 		//The Add menu: the four kinds, each with its classes under it.
 		pMenu = pNodes->MakeAddMenu();
 		AssertSize(4, pMenu->NumItems());
+
+		//Clicked in its Texture menu opened from it, as the menu bar's is: a node is added.
+		pMenu->Open(SInt32Vec2(10, 10), &pEditor, false);
+		pMenu->OpenSubMenu(pMenu->GetItemRow(pMenu->GetItem(0)), false);
+		pKindMenu = pMenu->GetOpenSubMenu();
+		AssertTrue(pKindMenu.IsNotNull());
+		pKindMenu->Click(pKindMenu->GetItem(0));
+		AssertFalse(pMenu->IsOpen());
+		AssertSize(6, pGraph->NumNodes());
+		AssertSize(1, pEditor->NumSelected());
+		pKindMenu = NULL;
 		pMenu = NULL;
+		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(3));
+		pNodes->SetGraph(pGraph);
+		pWindow->Layout();
 
 		//A noise added: in the middle of the editor, selected alone, linked to nothing, nothing baked, the view unmoved.
 		pNode = pNodes->AddNodeOf(TestSculptNodesShow("Noise Texture"));

@@ -641,13 +641,16 @@ void CSculptNodes::NodesMoved(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A menu of the kinds of node, each with the classes of that kind that
-// can be made new under it.  Its items add a node (AddMenuItemClicked).
+// can be made new under it.  Its items add a node (AddMenuItemClicked):
+// each item's own click event, as a submenu's item click event isn't
+// called when it's opened from another menu.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 {
 	Ptr<CMenuContainer>		pMenu;
 	Ptr<CMenuContainer>		pKindMenu;
+	Ptr<CMenuItem>			pItem;
 	SSolidNodeShow*			psShow;
 	SSculptAddItem*			psItem;
 	size					uiKind;
@@ -662,12 +665,13 @@ Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 			psShow = GetSolidNodeShow(i);
 			if (((size)psShow->eKind == uiKind) && (psShow->fMake != NULL))
 			{
+				pItem = pKindMenu->AddItem(psShow->szTitle);
+				pItem->GetClickEvent()->Add(this, &CSculptNodes::AddMenuItemClicked);
 				psItem = masAddItems.Add();
-				psItem->pcItem = &pKindMenu->AddItem(psShow->szTitle);
+				psItem->pcItem = &pItem;
 				psItem->uiShow = i;
 			}
 		}
-		pKindMenu->GetItemClickEvent()->Add(this, &CSculptNodes::AddMenuItemClicked);
 		pMenu->AddItem(SolidNodeKindName((ESolidNodeKind)uiKind), NULL, pKindMenu);
 	}
 	return pMenu;
