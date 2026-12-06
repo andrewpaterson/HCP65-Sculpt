@@ -24,7 +24,7 @@ about from the eye ([`STurntable::Look`]) and Shift+Space looks level and unroll
 the step; Esc ends it, and the walk is one change for undoing. R switches between Vulkan and the
 rasteriser. These keys are the view's commands, read in its contexts, "3D View" and "Walking", so they reach the
 view while it has the focus, or while the pointer is over it and what has the focus doesn't take typing; the right
-button's falling isn't one (a mouse button can't be a command's key yet, SculptPlan K7). They can be changed (see
+button is one of Fall's keys while walking, so it too can be moved or taken away. They can be changed (see
 [Keys](#keys)). Otherwise the left button is for what is being worked on, not for the view: a click drops a sphere a
 unit in radius where the pointer is, on the plane of the screen through what the view turns about
 ([`CSculptPage::Clicked`]). The spheres dropped are joined by a smooth
@@ -304,4 +304,4 @@ the baker and cooking on its thread followed on 2026-11-19.
 - Not built with Visual Studio: HCP65Sculpt.sln, TestSculptLib.sln and TestSceneViewLib.sln are there, made from
   the existing ones.
 - The node editor doesn't zoom (decided above, for now).
-- A mouse button or a game controller can't be a command's key (SculptPlan K7, K8).
+- A game controller can't be a command's key (SculptPlan K8).
