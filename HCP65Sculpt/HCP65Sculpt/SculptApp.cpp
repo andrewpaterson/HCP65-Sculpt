@@ -659,7 +659,7 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 	{
 		szFilename = getenv(SCULPT_SNAPSHOT_VARIABLE);
 		cFileUtil.TouchDir(szFilename, true);
-		SavePNG(pWindow->GetCanvas()->GetImageOrNull(), (char*)szFilename);
+		SavePNG(pWindow->GetCanvas()->ReadPixels(), (char*)szFilename);
 		mbExit = mbExit || (getenv(SCULPT_EXIT_VARIABLE) != NULL);
 	}
 	miSnapshotTicks--;

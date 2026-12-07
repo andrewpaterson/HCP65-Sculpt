@@ -214,7 +214,7 @@ void TestSculptPageSpheres(void)
 		//SCULPT_PAGE_PICTURE=file saves the window as it now is, to look at.
 		if (getenv("SCULPT_PAGE_PICTURE") != NULL)
 		{
-			SavePNG(pWindow->GetCanvas()->GetImageOrNull(), getenv("SCULPT_PAGE_PICTURE"));
+			SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_PAGE_PICTURE"));
 		}
 		sSize = pView->GetActualSize();
 		AssertInt(TEST_SCULPT_PAGE_WIDTH - SCULPT_PANEL_WIDTH, sSize.x);
