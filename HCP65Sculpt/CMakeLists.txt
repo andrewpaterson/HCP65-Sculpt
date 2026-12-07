@@ -26,10 +26,7 @@ project(HCP65Sculpt CXX)
 
 # This repository is beside CommonLibraries.
 get_filename_component(SCULPT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-get_filename_component(CODAPHELA_ROOT "${SCULPT_ROOT}/.." ABSOLUTE)
-set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
-
-include("${COMMON_DIR}/../CMake/Codaphela.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake")
 
 find_path(VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/include" REQUIRED)
 codaphela_options(ONLY_64 "${COMMON_DIR}" "${SCULPT_ROOT}/Libraries" "${VULKAN_INCLUDE_DIR}")

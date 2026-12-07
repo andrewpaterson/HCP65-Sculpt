@@ -28,11 +28,9 @@ cmake_minimum_required(VERSION 3.24)
 project(TestSculptLib CXX)
 
 
-get_filename_component(CODAPHELA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
-set(SCULPT_LIBRARIES_DIR "${CODAPHELA_ROOT}/HCP65-Sculpt/Libraries")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
-include("${COMMON_DIR}/../CMake/Codaphela.cmake")
+set(SCULPT_LIBRARIES_DIR "${CODAPHELA_ROOT}/HCP65-Sculpt/Libraries")
 
 find_path(VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/include" REQUIRED)
 codaphela_options("${COMMON_DIR}" "${SCULPT_LIBRARIES_DIR}" "${VULKAN_INCLUDE_DIR}")
