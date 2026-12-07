@@ -77,7 +77,8 @@ headers in `$(VULKAN_SDK)\Include`.
 | `HCP65_SCULPT_EXIT` | with the snapshot, closes the window after saving it |
 | `HCP65_SCULPT_NO_BAKER` | bakes on the window's thread, in its frames, with the objects' locking off |
 
-HCP65SculptRef (built beside HCP65Sculpt) draws the same window on WinRefLib's reference screen, in memory: with
+HCP65SculptRef (built beside HCP65Sculpt; with Visual Studio it is the Reference|x64 configuration's
+`x64\Reference\HCP65Sculpt.exe`) draws the same window on WinRefLib's reference screen, in memory: with
 `HCP65_SCULPT_SNAPSHOT` and `HCP65_SCULPT_EXIT` it is how Sculpt is looked at with no screen. Nothing can press a
 key or move the pointer in it.
 
