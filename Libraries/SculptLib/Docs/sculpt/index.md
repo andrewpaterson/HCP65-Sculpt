@@ -67,9 +67,9 @@ cd HCP65-Sculpt/HCP65Sculpt/HCP65Sculpt && ../../../build/HCP65Sculpt/HCP65Sculp
 
 It runs from its sources' folder, where its font (`Resources/InterVariable.ttf`) and WinInputLib's device files are
 found. A file given as the first argument is opened: a Sculpt file or a material's. Without one it opens showing
-marble on a sphere. The build is 64-bit only on Linux and needs Vulkan's headers; Visual Studio's solution is
-`HCP65Sculpt/HCP65Sculpt.sln` (built with Visual Studio 2019, Release x64, on 2026-12-06), which finds Vulkan's
-headers in `$(VULKAN_SDK)\Include`.
+marble on a sphere. The build is 64-bit only on Linux; Visual Studio's solution is `HCP65Sculpt/HCP65Sculpt.sln`
+(built with Visual Studio 2019, Release x64, on 2026-12-06).  Both build with the Vulkan headers in CommonLibraries
+(`ThirdParty/Vulkan-Headers`): no Vulkan SDK is needed.
 
 | Set in the environment | Does |
 |---|---|

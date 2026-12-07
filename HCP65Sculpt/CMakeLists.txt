@@ -1,6 +1,6 @@
 # Linux build of HCP65 Sculpt (BaseLib + StandardLib + SupportLib + RasterLib + RenderLib + RasterRenderLib + VulkanLib +
 # ProceduralLib + InputLib + WindowLib + SceneViewLib + X11Lib + WinRefLib + SculptLib + Sculpt's sources).
-# VulkanLib needs Vulkan's headers to build (the SDK, or libvulkan-dev); it loads libvulkan.so.1 when a scene is shown.
+# VulkanLib's Vulkan headers are CommonLibraries' ThirdParty/Vulkan-Headers; it loads libvulkan.so.1 when a scene is shown.
 #
 # HCP65Sculpt shows its window on the X display; HCP65SculptRef draws it on WinRefLib's reference screen, in memory with
 # nothing on any display (see HCP65SculptRef.cpp).
@@ -28,7 +28,6 @@ project(HCP65Sculpt CXX)
 get_filename_component(SCULPT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake")
 
-find_path(VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/include" REQUIRED)
 codaphela_options(ONLY_64 "${COMMON_DIR}" "${SCULPT_ROOT}/Libraries" "${VULKAN_INCLUDE_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/HCP65Sculpt.sln"
