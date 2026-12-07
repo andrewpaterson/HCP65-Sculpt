@@ -25,3 +25,6 @@ Log.txt
 # The HCP65 IDE's own files for whoever opened the solution: what is open and chosen, and their settings.
 *.hcp65workspace
 *.hcp65user
+
+# The counts of the last Analyse Solution run, beside the first solution (the IDE and hcp65index -analyse write them).
+*.analysis
