@@ -652,7 +652,9 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
      On Windows itself (2026-12-06, CommonLibraries Tests/Sweep.py, at 016f526): all three build
      with MSBuild 16.11 and MSVC 19.29 in Release|MSVC-x64, Release|MSVC-x86 and Debug|MSVC-x64 with no warnings,
      and TestSculptLib (551) and TestSceneViewLib (63) pass in each, on Microsoft's C runtime.  Not done: HCP65Sculpt
-     run on Windows, and the solutions opened in Visual Studio itself.
+     run on Windows, and the solutions opened in Visual Studio itself.  Run since (2026-12-07): HCP65Sculpt and its
+     reference program (Reference|x64) open and draw the starting marble with Vulkan on the RTX 2080 SUPER, and
+     close cleanly.  Still not done: the solutions opened in Visual Studio itself.
   8. The node editor's zoom: not wanted for now (question 2).
   9. Done: this work's commits in CommonLibraries, HCP65-Sculpt and WindowInputTester are pushed.
   10. Done 2026-12-06: navigating the 3D view like 3D Studio Max ("Navigating the 3D view, as 3D Studio Max's").
