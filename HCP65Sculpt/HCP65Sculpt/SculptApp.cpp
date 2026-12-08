@@ -42,6 +42,10 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptMaterials.h"
 #include "SculptTick.h"
 #include "SculptApp.h"
+#include "BaseLib/ThreadRole.h"
+
+
+THREAD_NAME(SculptJobs);	//The threads a page's bake shares its rows among, gcSculptJobs.
 
 
 #define SCULPT_SNAPSHOT_VARIABLE	"HCP65_SCULPT_SNAPSHOT"
@@ -52,6 +56,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 //The threads a page's bake shares its rows among, one for each the hardware runs at once.  They never touch an
 //object's count: the thread that bakes (the baker's, or the window's) holds everything they read, and waits for them
 //(SupportLib's MeshBake.h).
+THREAD_ROLE(SculptJobs);
 static CWorkerThreadJobs	gcSculptJobs;
 
 

@@ -24,6 +24,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Mutex.h"
 #include "BaseLib/NativeThread.h"
 #include "SculptBake.h"
+#include "BaseLib/ThreadRole.h"
+
+
+THREAD_NAME(Baker);	//The thread Sculpt bakes on, CSculptBaker::mcThread.
 
 
 //A thread that makes bakes' meshes (CSculptBake::Make), so that the thread which draws the window needn't wait for
@@ -51,6 +55,7 @@ protected:
 	Ptr<CSculptBake>	mpWaiting;
 	Ptr<CSculptBake>	mpBaking;  //While it's made.
 	CJobs*				mpcJobs;
+	THREAD_ROLE(Baker);
 	CNativeThread		mcThread;
 	CMutex				mcMutex;  //Over mpWaiting, mpBaking and mbStop.  Taken before the objects' lock, never with it held.
 	CConditionVariable	mcWake;
