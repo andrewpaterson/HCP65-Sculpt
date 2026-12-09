@@ -21,7 +21,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Atomic.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "StandardLib/ObjectsLock.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/MeshShapeNormals.h"
