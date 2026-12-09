@@ -1,3 +1,7 @@
+Status: in progress 2026-12-07 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2)
+Next: open the solutions in Visual Studio itself (Outstanding 7's last part)
+Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's
+
 HCP65-Sculpt: the plan
 ======================
 A program for looking at and changing procedural materials on a shape: a 3D view over a node editor, as Blender's Shading
