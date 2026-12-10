@@ -11,7 +11,7 @@ The page is laid out as Blender's Shading workspace: the view above and the node
 (the view has 550 of 1000 of the height to start), and to their right the panel, [`CSculptPanel`]. A line over the
 view says what is drawn, and a line of help.
 
-The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, the user's decision of
+The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, my decision of
 2026-12-06; the rest of Sculpt follows Blender). The middle button's drag pans; with Alt it turns the view about its
 target, with Shift too only the way it first moved; with Control+Alt it zooms, up nearer. The wheel zooms towards
 the point under the pointer ([`STurntable::ZoomAbout`]). Z fits the shape to the view the way it looks, as Max's
@@ -35,7 +35,7 @@ The panel chooses what the material is looked at on, what of it is shown and how
 | Setting | Choices |
 |---|---|
 | Shape | a sphere (the start), a box, the two met (the box turned so its sides aren't square to the texture's axes), or the spheres dropped; clicks drop nothing on the others |
-| Show | the bake (colour shaded by its height's relief), the colour alone (no relief), the height, shine, gloss or glow as greys, Lit Bumps (the colour, its height's bumps lit by the renderer), or Normals (the height's normals as colours) |
+| Show | the bake (colour shaded by its height's relief); the colour alone (no relief); the height, shine, gloss or glow as greys; Lit Bumps (the colour, its height's bumps lit by the renderer); or Normals (the height's normals as colours) |
 | Bake | the most samples each way in a texel, how strongly the height shades it, and the light's direction |
 | View | the look speed: how fast the left button's drag looks about while walking, 0.1 to 4 times what orbiting turns (1 to start); it bakes nothing and isn't kept in the file |
 
@@ -99,7 +99,7 @@ a stop added is the ramp's whole sample there.
 
 Nodes are added from an Add menu ([`CSculptNodes::MakeAddMenu`]): the menu bar's, and the editor's own at Shift+A
 or the right button, under the pointer. X or Delete removes the selected nodes (never the output), each input they
-fed having its own value again; Shift+D copies them. After either the editor's boxes are made again from the graph
+fed having its own value again; Shift+D copies them. After either, the editor's boxes are made again from the graph
 ([`CSculptNodes::Rebuild`]), keeping where they were. Adding a node bakes nothing: the material is the same until
 it is linked in. Nodes not yet placed are arranged by SupportLib's layered graph layout ([`CGraphLayout`],
 [Graph Layout](../libraries/supportlib/graph-layout.md)): in columns by their longest path to the output, the output on
@@ -127,8 +127,8 @@ start the history again and aren't undone, as Blender's. The view's changes are 
 
 Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from
 them, so they show the user's keys: File's Open, Save, Save As, Export Material, Weather and Exit (Control+O,
-Control+S, Control+Shift+S and Control+Q, as Blender's), Edit's Undo, Redo and Preferences, the view's (View.* and
-Walk.*, SceneViewLib's) and the page's Shape.Clear (Delete and X in the 3D View context,
+Control+S, Control+Shift+S and Control+Q, as Blender's); Edit's Undo, Redo and Preferences; the view's (View.* and
+Walk.*, SceneViewLib's); and the page's Shape.Clear (Delete and X in the 3D View context,
 [`CSculptPage::AddCommands`]). Edit > Preferences... opens a settings dialog with WindowLib's Keymap page, the HCP65 IDE's
 ([`CKeymapPage`]), its groups File, Edit, View (3D View), Walk (Walking) and Shape
 ([`CSculptApp::PreferencesCommand`]). Its OK binds the keys and writes those the user changed to
@@ -225,7 +225,7 @@ All but a few milliseconds of each is the bake: meshing and unwrapping cost next
 by keeping the mesh between bakes. A quarter of the density is a sixteenth of the time, 17 to 64 ms, which follows
 a drag: so the coarse density and the pause above.
 
-On 2026-11-17 the user found Sculpt "extremely slow" in use. Measured in the running app (the starting marble, a
+On 2026-11-17 I found Sculpt "extremely slow" in use. Measured in the running app (the starting marble, a
 1080 by 400 view, a GTX 1050 Ti, 24 hardware threads; the build not recorded), and what was done:
 
 | Found | Done | After |
@@ -267,16 +267,16 @@ the baker and cooking on its thread followed on 2026-11-19.
 
 ## Decisions
 
-- **A program of its own** (the user, 2026-11-17). Looking at materials isn't a tab in WindowInputTester: it is
+- **A program of its own** (my decision, 2026-11-17). Looking at materials isn't a tab in WindowInputTester: it is
   HCP65-Sculpt, its own repository, with WindowInputTester as its inspiration; the isosurface tab comes out of the
   tester. The view both draw with goes to SceneViewLib, its turntable a plain struct so it is tested without a
   window. Two repositories can't share a source file, so what both want went to CommonLibraries and the rest (the
   app's start, about 500 lines) was written again.
-- **Blender where it is unambiguous** (the user, 2026-11-17). Its layout, the view's buttons, nodes, links,
+- **Blender where it is unambiguous** (my decision, 2026-11-17). Its layout, the view's buttons, nodes, links,
   unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour ramp, the picker, undo keys, node
-  titles and one file are all taken from Blender without asking; only where Blender has no answer is the user
-  asked. Blender is followed as the more used now; the user knows 3D Studio Max.
-- **A material is a configuration, not code** (the user, 2026-11-17). No C++ is written out to paste in: a
+  titles and one file are all taken from Blender without asking; only where Blender has no answer am I asked.
+  Blender is followed as the more used now; I know 3D Studio Max.
+- **A material is a configuration, not code** (my decision, 2026-11-17). No C++ is written out to paste in: a
   material is data saying what to call with what settings, per node (the graph itself, each node naming its
   operator and holding its settings), which may be written to disk. ProceduralLib's material functions stay as a
   help to programmers.
@@ -293,14 +293,14 @@ the baker and cooking on its thread followed on 2026-11-19.
 - **Undo keeps copies of the graph** (2026-11-17, step 18), and settings changed within half a second are one
   step. The spheres are kept beside them (2026-12-06).
 - **Opening a file starts the history again** (2026-12-06, taken from Blender), and so does New: neither is undone.
-- **No zoom in the node editor for now** (the user, 2026-11-17). A node's settings are WindowLib components, drawn
+- **No zoom in the node editor for now** (my decision, 2026-11-17). A node's settings are WindowLib components, drawn
   at one size; zoom would mean fonts at several sizes and every component's measurements scaled. Pan and Home only;
   not to be offered again unless a material doesn't fit.
-- **No reader for enums saved at the old size** (the user, 2026-11-17). Step 13 found StandardLib registering an
+- **No reader for enums saved at the old size** (my decision, 2026-11-17). Step 13 found StandardLib registering an
   enum field as 16 bytes where it is 4, so saving read and loading wrote 12 bytes past it; it passes the enum's
-  size now. Objects with enums saved before don't load; the user has probably none.
-- **The materials are tuned by the user** (the user, 2026-11-17: "I'll try"). Tuning is by eye on a screen.
-- **Trying it by hand in Xephyr** (the user, 2026-11-17). It found two faults: a real Control+Z arrives only as
+  size now. Objects with enums saved before don't load; I probably have none.
+- **The materials are tuned by me** (2026-11-17: "I'll try"). Tuning is by eye on a screen.
+- **Trying it by hand in Xephyr** (my decision, 2026-11-17). It found two faults: a real Control+Z arrives only as
   the window's undo command ([`CWindow::InputCommand`]), never as a Z key, so undo is bound to the command, and a
   test calling the action itself hides this; and Vulkan lost the device on a whole bake whose size wasn't a power
   of two, as a GPU halves mip levels rounding down and ours rounded up ([`CTextureLevels::Init`]'s round down).
@@ -309,21 +309,21 @@ the baker and cooking on its thread followed on 2026-11-19.
   ([`CNodeEditor::StartDragSelect`]); and no file opened while the baker ran, as Sculpt's constructors were added
   as a file was read, which isn't allowed once objects are shared between threads; the page adds them as it's
   made.
-- **The bake on threads** (the user, 2026-11-17, by asking for the thread safety plan's step 17). The cost is
+- **The bake on threads** (my decision, 2026-11-17, by asking for the thread safety plan's step 17). The cost is
   threads in SupportLib's bake with no [`Ptr`] copied on them.
-- **The baker on by default** (the user, 2026-11-19), with the objects' locking on while the app runs (a pointer's
+- **The baker on by default** (my decision, 2026-11-19), with the objects' locking on while the app runs (a pointer's
   copy on the window's thread about 25 ns against 12); `HCP65_SCULPT_NO_BAKER` turns both off.
-- **A cavity is copied with its graph** (the user, 2026-11-19), so Duplicate copies a Cavity node and Undo puts
+- **A cavity is copied with its graph** (my decision, 2026-11-19), so Duplicate copies a Cavity node and Undo puts
   back its reach.
-- **The page polls for a finished bake every 2 ms** (the user, 2026-11-19: "fine as it is"). WindowLib has no way
+- **The page polls for a finished bake every 2 ms** (my decision, 2026-11-19: "fine as it is"). WindowLib has no way
   for another thread to wake a window, and none is to be built for this.
-- **The baker's thread cooks the mesh** (the user, 2026-11-19), as Sculpt's scenes will get larger.
+- **The baker's thread cooks the mesh** (my decision, 2026-11-19), as Sculpt's scenes will get larger.
 - **Not in it** (2026-11-17): groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes,
   and any sculpting beyond dropping spheres.
 
 ## Not done
 
-- The materials aren't tuned: the user's to try in Sculpt. What they send or name becomes the starting materials
+- The materials aren't tuned: mine to try in Sculpt. What I send or name becomes the starting materials
   in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.
 - The node editor doesn't zoom (decided above, for now).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
