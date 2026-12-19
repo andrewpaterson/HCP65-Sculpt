@@ -1,6 +1,6 @@
-Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) planned 2026-12-19, not built
-Next: build the modifier stack's M1 when the user says (all its questions, Q19-Q22, answered 2026-12-19); open the solutions in Visual Studio itself (Outstanding 7's last part)
-Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the word to build the modifier stack
+Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, not built
+Next: the modifier stack's M1 or the Value node's V1 when the user says (Q19-Q23 answered 2026-12-19; they are Stage 1 of EditorPlan.txt, the plan for Sculpt as a 3D editor); open the solutions in Visual Studio itself (Outstanding 7's last part)
+Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the word to build (2026-12-19: "Do not build yet.  We're still planning.")
 
 HCP65-Sculpt: the plan
 ======================
@@ -458,6 +458,34 @@ The modifier stack (planned with the user 2026-12-19; not built)
   Each step updates design.md and index.md and has its tests (TestSculptLib, and TestSceneViewLib for the panel).
   Order: M1, M2, M3, then M4 and M5; M6 later.  Not built until the user says.
 
+The Value node (the user's decision of 2026-12-19, passed on by the session working on the HCP65 IDE; not built)
+  What the user saw.  An input linked to another node's output loses its slider (CNodeBox::SetInputLinked shows the
+  input's name in its place), so its number can't be changed while it's linked.  Offered: (a) a Value node, a node that
+  is only a slider with an output to link to inputs, the linked input staying without its slider, as Blender's; (b) the
+  slider's value kept while linked and brought back when the link is taken off; (c) the slider kept while linked,
+  scaling what comes in.  The user chose (a).  So a linked input stays as it is, and taking a link off still gives the
+  input a new grey of its own (CSculptGraph).
+  Taken from Blender: its Value node (Add > Input > Value) is a number field and one output, and feeds any number of
+  inputs, so one number can drive several.
+  What's in the way.  An input's own value is a flat texture (CSolidFlat) and every flat in a material is taken for
+  an input's value, not a node (CSculptGraph, and a material's file read back).  So a Value node can't be a
+  CSolidFlat: it'd be lost as a node on Copy, undo and Export Material.
+  V1. ProceduralLib: CSolidValue, a texture with no inputs that is one number everywhere, a grey of that brightness
+      as an input's number is (CSculptValue), its Class() naming the number so it saves and a node's row is made from
+      it.  Tests: its sample, saved and loaded, copied (SolidCopy).
+  V2. Sculpt: a row of SolidShow.cpp's table, "Value", of a new kind, Input (Blender's Add > Input; its header colour
+      Blender's), its number 0 to 1 in the field table as an input's number is; so it's in the Add menu, and is
+      copied, undone, saved and exported with the rest.  Tests (TestSculptNodes, TestSculptGraph): added from the
+      menu; linked to a ramp's or a mask's factor it is that factor, and changing it rebakes; linked to two inputs
+      it drives both; it comes back from a Sculpt file and from a material's file as a node, not as an input's value.
+  V3. The RGB node beside it (question 23, the user 2026-12-19: both), Blender's Add > Input > RGB: a colour with an
+      output, for inputs that are colours.  A class of its own beside CSolidValue (ProceduralLib; the table's rows are
+      by class, so one class can't be two nodes), one colour everywhere, and a row of the table, "RGB", of the Input
+      kind, its row a colour field as an input's colour is (CSculptValue's).  Tests as V1's and V2's: linked to a
+      Mix's colour it is that colour, and it comes back from both files as a node.
+  design.md and index.md say them.  Not built until the user says (2026-12-19: "Do not build yet.  We're still
+  planning.").
+
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
   socket for each.  Ours carries a whole sample (colour, height, shine, gloss, glow), and an operator reads the lot.  So
@@ -836,6 +864,11 @@ Questions for the user (kept as they come up; work carries on with the answer as
   22. The shape's row (M5): should its meshing settings be shown and changed there, and kept in the file?  Today they're
      constants: finer cells show more of a displaced surface (question 20) and smoother curves but bake slower.
      (a) Yes.  (b) No, they stay constants.  [Proposed: (a).  Answered 2026-12-19: (a).]
+  23. The Value node: Blender has an RGB node beside it (Add > Input > RGB), a colour with an output, for inputs that
+     are colours.  A linked colour input loses its colour field just as a number loses its slider.
+     (a) Both: Value and RGB, the RGB node a colour field (CSolidValue's sample a colour, or a class beside it).
+     (b) The Value node alone, as asked for.
+     [Proposed: (a), as it's the same work twice over and Blender has both.  Answered 2026-12-19: (a).  V3.]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
