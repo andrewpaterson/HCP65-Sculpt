@@ -1,6 +1,6 @@
-Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 built
-Next: M2 (the panel in Sculpt), then EditorPlan.txt's F1, F7 and F8, M3, M4, M5, and V1-V3; open the solutions in Visual Studio itself (Outstanding 7's last part)
-Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the questions from building Stage 1, in EditorPlan.txt
+Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 and M2 built
+Next: EditorPlan.txt's F1, F7 and F8, then M3, M4, M5, and V1-V3; open the solutions in Visual Studio itself (Outstanding 7's last part)
+Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the questions from building Stage 1, EditorPlan.txt's E24 on (answers assumed)
 
 HCP65-Sculpt: the plan
 ======================
@@ -433,6 +433,15 @@ The modifier stack (planned with the user 2026-12-19; not built)
       Shape, Show, Bake, View); the scene editor's Create tab comes in a later part, which may take Shape from
       Settings.  The tab shown isn't kept in the file.  Tests: both tabs' components reached by the pointer and keys,
       and a change in either rebakes.
+      Built 2026-12-19.  SceneViewLib's panel: SetFixed (the bottom ones one base row, SetBaseName; the top ones not
+      listed), SetSize (distances are half the shape's bounds' longest side, EditorPlan.txt's E26) and SetCountsShown
+      (off in Sculpt, E25).  "Show end result" off would have cut off the unwrap and bake, so CMeshModifierStack learnt
+      SetAlwaysShown, a bit beside on/off in the saved flags, which the panel sets on the top fixed ones.  With a baker
+      a change in the tab would have had the view make the stack's output, bake and all, on the window's thread, so
+      CRenderScene::KeepMesh keeps the mesh drawn until the baker's is shown.  Unwrap stays in the list (E24).  Tests:
+      TestModifierStackPanelFixed, TestMeshModifierStackAlwaysShown, TestRenderSceneMadeElsewhere's kept mesh,
+      TestSculptPageModify (the tabs by pointer and keys, the stack, rebakes, Show end result, sizes) and
+      TestSculptPageModifyBaked (a modifier added while a baker bakes).
   M3. Undo and the file.  A change to the stack (added, removed, moved, switched off, a parameter changed) is a step of
       Sculpt's one history, kept beside the graph's steps as the spheres are (CSculptNodes' kept and shown events), a
       parameter dragged one step as a setting is (SCULPT_NODES_UNDO_PAUSE); and the stack is saved in the Sculpt file,

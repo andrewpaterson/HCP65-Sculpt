@@ -1,6 +1,6 @@
-Status: not started 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; nothing built
-Next: Stage 1 when the user says, in the order M1, M2 (SculptPlan.txt's modifier stack), F1, F7, F8, M3, M4, M5, with the Value node's V1 to V3 wherever wanted
-Waiting on the user: the word to build; question E12 (which other generators), when the user raises it
+Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1 and M2 built
+Next: the rest of Stage 1, in the order F1, F7, F8, M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
+Waiting on the user: question E12 (which other generators), when the user raises it; E24 on, found while building, answers assumed
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -486,6 +486,23 @@ Questions for the user (the recommended answer is always (a))
   (a), sooner, with M1's stack and bake changed again by F2. (c) As drafted: an image per object first, the virtual
   texture at G3 for large scenes. Cost: an image size cap on every object until then, and two ways of texturing written.
   Answered 2026-12-19: (c). Step G3.
+
+Questions from building Stage 1
+-------------------------------
+
+Found while building, each built with the answer in brackets assumed; say if another is wanted.
+
+- E24. Sculpt's Modifier list (M2) has Unwrap in it, as SupportLib's list does. Sculpt unwraps for itself at the top
+  of the stack, so one the user adds unwraps the mesh again in the middle, which Sculpt's own unwrap then replaces.
+  (a) Keep it listed: it does no harm, and a later modifier (a UV-based one) may want the mesh unwrapped. (b) Leave it
+  out of Sculpt's list. [(a), built.]
+- E25. The Modify tab's faces line ("Faces: 1,234 -> 980 in 12 ms") asks the stack for its output, which would bake
+  on the window's thread while the baker bakes on its own. (a) Off in Sculpt (CModifierStackPanel::SetCountsShown),
+  until the baker reports the faces of the mesh it made. (b) Shown, the window waiting for a bake of its own. [(a),
+  built.]
+- E26. What the Modify tab's distances are a share of (M2: "the shape's radius"): (a) half the longest side of the
+  shape's bounds, 1 for the sphere, 0.8 for the box, so a percentage means the same on a long shape as across its
+  length; (b) the radius of the sphere around the bounds, a little larger on boxes. [(a), built.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------

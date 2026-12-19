@@ -82,15 +82,24 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpPanel->GetChangeEvent()->Add(this, &CSculptPage::PanelChanged);
 	mpPanel->GetViewChangeEvent()->Add(this, &CSculptPage::ViewChanged);
 	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
+	mpModifiers = OMalloc<CModifierStackPanel>(pWindow, psLook);
+	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
+	mpModifiers->SetCountsShown(false);  //They'd make the mesh on this thread, which a baker makes on its own.
+	mpTabs = OMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
+	mpTabs->AddTab("Modify", mpModifiers);
+	mpTabs->AddTab("Settings", mpPanel);
+	mpTabs->SetDesiredSize(MODIFIER_STACK_PANEL_WIDTH, -1);
+	mpTabs->SetAlignment(CSH_Right, CSV_Stretch);
 
 	AddComponent(mpStatus, 0, 0, 2, 1, 1, 0);
 	AddComponent(mpHelp, 0, 1, 2, 1, 1, 0);
 	AddComponent(mpSplit, 0, 2, 1, 1, 1, 1);
-	AddComponent(mpPanel, 1, 2, 1, 1, 0, 1);
+	AddComponent(mpTabs, 1, 2, 1, 1, 0, 1);
 
 	mapBakes.Init();
 	mapSphereHistory.Init();
 	MakeScene();
+	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);  //After MakeScene gives it the editor, which is a change.
 	mpPanel->SetBake(GetBake()->miSamples, GetBake()->mfRelief, &GetBake()->msLight);
 	SetMaterial(MakeSolidMarble(SCULPT_MATERIAL_SEED));
 
@@ -113,6 +122,8 @@ void CSculptPage::Class(void)
 	M_Pointer(mpEditor);
 	M_Pointer(mpNodes);
 	M_Pointer(mpPanel);
+	M_Pointer(mpModifiers);
+	M_Pointer(mpTabs);
 	M_Pointer(mpScene);
 	M_Pointer(mpMesh);
 	M_Pointer(mpSculpted);
@@ -153,6 +164,11 @@ void CSculptPage::Free(void)
 	if (mpPanel.IsNotNull())
 	{
 		mpPanel->GetChangeEvent()->Remove(this);
+		mpPanel->GetViewChangeEvent()->Remove(this);
+	}
+	if (mpModifiers.IsNotNull())
+	{
+		mpModifiers->GetChangeEvent()->Remove(this);
 	}
 	CGridContainer::Free();
 }
@@ -163,13 +179,15 @@ void CSculptPage::Free(void)
 // A camera ten from the origin along z, looking back along -z, so the
 // plane of the screen starts as z = 0, and an editor whose stack meshes
 // the shape and bakes the material onto it (CSculptBake::MakeEditor;
-// SetMaterial gives it a material).  The editor's instance goes in with
-// the first shape: until then there's nothing to draw.
+// SetMaterial gives it a material), which the Modify tab acts on.  The
+// editor's instance goes in with the first shape: until then there's
+// nothing to draw.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::MakeScene(void)
 {
-	Ptr<CCamera>	pCamera;
+	Ptr<CCamera>				pCamera;
+	Ptr<CArray<CMeshEditor>>	pEditors;
 
 	mpScene = OMalloc<CScene>();
 
@@ -181,6 +199,10 @@ void CSculptPage::MakeScene(void)
 	mpScene->mapCameras.Add(pCamera);
 
 	mpMesh = CSculptBake::MakeEditor();
+	pEditors = OMalloc<CArray<CMeshEditor>>();
+	pEditors->Add(mpMesh);
+	mpModifiers->SetEditors(&pEditors, SCULPT_SPHERE_RADIUS);
+	pEditors = NULL;
 
 	mpView->GetDraw()->SetScene(mpScene, "Sculpt: no spheres");
 }
@@ -334,6 +356,7 @@ void CSculptPage::Rebake(bool bCoarse)
 
 	pBake = DescribeBake(bCoarse);
 	pBake->Apply(&mpMesh);
+	ShowShapeInStack(pBake->mpShape);
 
 	mpWindow->CancelPosted(this);
 	mbCoarse = bCoarse;
@@ -635,6 +658,56 @@ void CSculptPage::PanelChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The Modify tab changed the stack, which is baked again.  With a baker,
+// the mesh drawn is kept until the baker's is shown, as the view would
+// otherwise make the stack's output now, bake and all, seeing it changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ModifiersChanged(void)
+{
+	if (mpBaker.IsNotNull())
+	{
+		mpView->GetDraw()->KeepMesh(mpMesh);
+	}
+	Rebake(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The stack's bottom row is named for the shape the panel shows, and its
+// distances are shares of the shape's size, half the longest side of its
+// bounds.  No shape (no spheres yet) leaves the size as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
+{
+	SFloat32Bounds	sBounds;
+	SFloat32Vec3	sSize;
+	float32			fLongest;
+	const char*		szName;
+
+	szName = gaszSculptShapes[mpPanel->GetShape()];
+	if (StringCompare(szName, mpModifiers->GetBaseName()) != 0)
+	{
+		mpModifiers->SetBaseName(szName);
+	}
+	if (pShape.IsNotNull())
+	{
+		pShape->GetBounds(&sBounds);
+		sBounds.GetSize(&sSize);
+		fLongest = (sSize.x > sSize.y) ? sSize.x : sSize.y;
+		fLongest = (sSize.z > fLongest) ? sSize.z : fLongest;
+		if (fLongest > 0.0f)
+		{
+			mpModifiers->SetSize(fLongest * 0.5f);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The panel's view settings changed: they bake nothing.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -645,6 +718,9 @@ void CSculptPage::ViewChanged(void)
 
 
 Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
+Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
+Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
+Ptr<CMeshEditor> CSculptPage::GetMeshEditor(void) const { return mpMesh; }
 Ptr<CMeshBake> CSculptPage::GetBake(void) { return CSculptBake::GetBake(&mpMesh); }
 void CSculptPage::SetJobs(CJobs* pcJobs) { GetBake()->SetJobs(pcJobs); }
 

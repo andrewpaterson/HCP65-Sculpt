@@ -25,6 +25,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/MeshModifierList.h"
 #include "SupportLib/PNGWriter.h"
 #include "InputLib/Input.h"
 #include "WindowLib/Canvas.h"
@@ -1076,6 +1077,254 @@ void TestSculptPageKeymap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The index of a modifier in the Modifier list.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 TestSculptPageListed(const char* szName)
+{
+	int32	i;
+
+	for (i = 0; i < NumListedMeshModifiers(); i++)
+	{
+		if (StringCompare(GetListedMeshModifier(i)->szName, szName) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right column's tabs: Modify first and shown, then Settings, each
+// reached by the pointer and by keys.  Modify's stack is the page's
+// editor's: its bottom row the shape, named for it, the unwrap and bake
+// not listed and always shown.  A change in either tab bakes again,
+// coarsely first; what's added is baked onto, and Show end result off
+// still unwraps and bakes.  Distances are shares of the shape's size.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageModify(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTabbedContainer>		pTabs;
+		Ptr<CTabComponent>			pTab;
+		Ptr<CModifierStackPanel>	pModifiers;
+		Ptr<CMeshEditor>			pEditor;
+		SDialogLook					sLook;
+		size						uiFaces;
+		size						uiChanges;
+
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pTabs = pPage->GetTabs();
+		pModifiers = pPage->GetModifierPanel();
+		pEditor = pPage->GetMeshEditor();
+
+		AssertSize(2, pTabs->NumTabs());
+		AssertString("Modify", pTabs->GetTab(0)->GetText());
+		AssertString("Settings", pTabs->GetTab(1)->GetText());
+		AssertTrue(pTabs->GetSelected() == pTabs->GetTab(0));
+		AssertTrue(pTabs->GetPage(0) == pModifiers);
+		AssertTrue(pTabs->GetPage(1) == pPage->GetPanel());
+		AssertInt(MODIFIER_STACK_PANEL_WIDTH, pTabs->GetActualSize().x);
+
+		//Settings by keys, Modify by the pointer.
+		pTab = pTabs->GetTab(1);
+		pWindow->GetFocus()->SetFocus(pTab);
+		pWindow->InputCommand(CIC_Space, true);
+		AssertTrue(pTabs->GetSelected() == pTab);
+		AssertTrue(pPage->GetPanel()->GetParent().IsNotNull());
+		pTab = pTabs->GetTab(0);
+		pWindow->Layout();
+		pWindow->PointerMoved(pTab->GetPosition().x + 2, pTab->GetPosition().y + 2);
+		pWindow->InputCommand(CIC_ActivateComponent, true);
+		pWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertTrue(pTabs->GetSelected() == pTab);
+		AssertTrue(pPage->GetPanel()->GetParent().IsNull());
+
+		//The stack: the shape at the bottom, unwrap and bake hidden.
+		AssertString("Sphere", pModifiers->GetBaseName());
+		AssertInt(0, pModifiers->NumModifiers());
+		AssertInt(-1, pModifiers->GetSelected());
+		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pEditor->mcModifiers.NumModifiers());
+		AssertFalse(pEditor->mcModifiers.IsAlwaysShown(SCULPT_SHAPE_MODIFIERS - 1));
+		AssertTrue(pEditor->mcModifiers.IsAlwaysShown(SCULPT_SHAPE_MODIFIERS));
+		AssertTrue(pEditor->mcModifiers.IsAlwaysShown(SCULPT_SHAPE_MODIFIERS + 1));
+		uiFaces = pEditor->GetOutput()->NumFaces();
+
+		//A modifier added is baked onto, coarsely first.
+		pPage->BakeFine();
+		AssertFalse(pPage->IsCoarse());
+		uiChanges = pEditor->NumModifierChanges();
+		AssertTrue(pModifiers->AddModifier(TestSculptPageListed("Edge collapse")));
+		AssertTrue(pPage->IsCoarse());
+		AssertTrue(pEditor->NumModifierChanges() > uiChanges);
+		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 1, pEditor->mcModifiers.NumModifiers());
+		AssertTrue(&pEditor->mcModifiers.GetModifier(SCULPT_SHAPE_MODIFIERS) == &pModifiers->GetModifier(0));
+		AssertDouble(0.01, pModifiers->GetModifier(0)->GetParameterValue(0), 6);  //A hundredth of the sphere's radius.
+		pModifiers->SetParameter(0, 0.05);
+		pPage->BakeFine();
+		AssertTrue(pEditor->GetOutput()->NumFaces() < uiFaces);
+		AssertTrue(pEditor->GetOutput()->mcUVs.mcLayers.NumElements() > 0);
+
+		//Show end result off, the shape selected: the shape alone, baked.
+		pModifiers->SetShowEndResult(false);
+		pModifiers->Select(-1);
+		AssertInt(SCULPT_SHAPE_MODIFIERS, pEditor->mcModifiers.GetShown());
+		pPage->BakeFine();
+		AssertSize(uiFaces, pEditor->GetOutput()->NumFaces());
+		AssertTrue(pEditor->GetOutput()->mcUVs.mcLayers.NumElements() > 0);
+		pModifiers->SetShowEndResult(true);
+
+		//A change in Settings bakes again, and names the bottom row for the shape.
+		pPage->BakeFine();
+		pPage->GetPanel()->SetShape(SS_Box);
+		pPage->PanelChanged();
+		AssertTrue(pPage->IsCoarse());
+		AssertString("Box", pModifiers->GetBaseName());
+		AssertTrue(pModifiers->AddModifier(TestSculptPageListed("Edge collapse")));
+		AssertInt(0, pModifiers->GetSelected());  //Added above the shape, selected.
+		AssertDouble(0.008, pModifiers->GetModifier(0)->GetParameterValue(0), 6);  //A hundredth of the box's 0.8.
+		pPage->GetPanel()->SetShape(SS_Sculpted);
+		pPage->PanelChanged();
+		AssertString("Sculpted", pModifiers->GetBaseName());
+
+		pTab = NULL;
+		pTabs = NULL;
+		pModifiers = NULL;
+		pEditor = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+struct STestSculptModifyBaked
+{
+	CSculptPage*	pcPage;  //Held by the test.
+	int32			iTick;
+	int32			iBaking;
+	uint32			uiSeen;  //The middle of the view once the modifier's bake is shown.
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At the fourth tick counted an edge collapse is added in the Modify tab;
+// ticks while a bake is being made wait for it and aren't counted.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTick, void* pvData)
+{
+	STestSculptModifyBaked*	psTest;
+	Ptr<CSceneView>			pView;
+	SInt32Vec2				sSize;
+
+	psTest = (STestSculptModifyBaked*)pvData;
+	if (psTest->pcPage->IsBaking())
+	{
+		ThreadSleep(1);
+		psTest->iBaking++;
+		return psTest->iBaking < 10000;
+	}
+	psTest->iTick++;
+	if (psTest->iTick == 4)
+	{
+		psTest->pcPage->GetModifierPanel()->AddModifier(TestSculptPageListed("Edge collapse"));
+		psTest->pcPage->GetModifierPanel()->SetParameter(0, 0.05);
+	}
+	if (psTest->iTick == 8)
+	{
+		pView = psTest->pcPage->GetView();
+		sSize = pView->GetActualSize();
+		psTest->uiSeen = SculptTestViewPixel(pView->GetDraw()->GetImage(), sSize.x / 2, sSize.y / 2);
+	}
+	return psTest->iTick < 8;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With a baker, a modifier added in the Modify tab is baked on the
+// baker's thread from copies of the page's modifiers, with no object
+// touched from the wrong thread, and drawn: the material, red, is in the
+// middle of the view.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageModifyBaked(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptBaker>			pBaker;
+		SDialogLook					sLook;
+		SSolidSample				sSample;
+		STestSculptModifyBaked		sTest;
+		size						uiThreadErrors;
+
+		uiThreadErrors = ObjectsNumThreadErrors();
+		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageModifyBakedTick, &sTest);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		sSample.Init(Set32BitColour((uint8)255, (uint8)0, (uint8)0));
+		pPage->SetMaterial(OMalloc<CSolidFlat>(&sSample));
+		AssertTrue(ObjectsLocking(true));
+		pBaker = OMalloc<CSculptBaker>((CJobs*)NULL);
+		ORoot()->Add(pBaker);
+		AssertTrue(pBaker->Start());
+		pPage->SetBaker(pBaker);
+		sTest.pcPage = &pPage;
+		sTest.iTick = 0;
+		sTest.iBaking = 0;
+		sTest.uiSeen = 0;
+		pWindow->SetContainer(pPage);
+		pWindow->Show();
+		AssertInt(8, sTest.iTick);
+		AssertTrue(sTest.iBaking > 0);
+		AssertFalse(pPage->IsBaking());
+		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 1, pPage->GetMeshEditor()->mcModifiers.NumModifiers());
+		AssertTrue(((sTest.uiSeen >> 16) & 0xFF) > 2 * (((sTest.uiSeen >> 8) & 0xFF) + (sTest.uiSeen & 0xFF)));
+
+		pBaker->Stop();
+		ORoot()->Remove(pBaker);
+		pBaker = NULL;
+		AssertTrue(ObjectsLocking(false));
+		AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPage(void)
@@ -1084,6 +1333,8 @@ void TestSculptPage(void)
 
 	TestSculptPageSpheres();
 	TestSculptPageKeymap();
+	TestSculptPageModify();
+	TestSculptPageModifyBaked();
 	TestSculptPageFile();
 	TestSculptPageRebaked(false, false);
 	TestSculptPageRebaked(false, true);

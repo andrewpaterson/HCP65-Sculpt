@@ -2,14 +2,28 @@
 
 Sculpt is one page ([`CSculptPage`]) in a window with a menu bar ([`CSculptApp`]). The page shows a material, a
 graph of ProceduralLib's solid textures, three ways at once: baked onto a shape in a 3D view, as nodes in a node
-editor under it, and through a panel of what isn't the material's beside them. A change in any of them bakes the
-material again.
+editor under it, and through tabs beside them: the modifier stack of what's looked at, and a panel of what isn't the
+material's. A change in any of them bakes the material again.
 
 ## The page
 
 The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
-(the view has 550 of 1000 of the height to start), and to their right the panel, [`CSculptPanel`]. A line over the
-view says what is drawn, and a line of help.
+(the view has 550 of 1000 of the height to start), and to their right two tabs, as 3ds Max's command panel has them
+(SculptPlan.txt M2): Modify, the modifier stack ([`CModifierStackPanel`], shown first), and Settings, the panel
+[`CSculptPanel`]. The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab
+shown isn't kept in the file. A line over the view says what is drawn, and a line of help.
+
+The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor`]). Its bottom row is the shape,
+named for it (Sphere, Box, Sphere and Box, Sculpted), standing for the two modifiers that mesh it, as 3ds Max shows a
+base object; the unwrap and bake at the top aren't listed ([`CModifierStackPanel::SetFixed`]). What is added from
+the Modifier list goes between them and is baked onto as the shape is; its distances are shown as percentages of the
+shape's size, half the longest side of its bounds ([`CModifierStackPanel::SetSize`]). "Show end result" off with a
+row selected shows the stack up to it, still unwrapped and baked, as the unwrap and bake are always shown
+([`CMeshModifierStack::SetAlwaysShown`]). The base row's rollout has no settings until M5 gives the shape's meshing
+its parameters. The faces line is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on
+the window's thread. With a baker, a change in the tab keeps the mesh drawn until the baker's is shown
+([`CSceneCanvasDraw::KeepMesh`]), as the view would otherwise make the stack's output then and there, bake and all.
+The stack isn't in the history or the file yet (M3).
 
 The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, my decision of
 2026-12-06; the rest of Sculpt follows Blender). The middle button's drag pans; with Alt it turns the view about its
@@ -30,7 +44,7 @@ unit in radius where the pointer is, on the plane of the screen through what the
 ([`CSculptPage::Clicked`]). The spheres dropped are joined by a smooth
 union ([`CShapeSmoothUnion`], blending half a unit), and Delete or X takes them all away.
 
-The panel chooses what the material is looked at on, what of it is shown and how it is baked:
+The Settings panel chooses what the material is looked at on, what of it is shown and how it is baked:
 
 | Setting | Choices |
 |---|---|

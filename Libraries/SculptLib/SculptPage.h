@@ -30,6 +30,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/SplitContainer.h"
+#include "WindowLib/TabbedContainer.h"
+#include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneView.h"
 #include "SculptBaker.h"
 #include "SculptNodes.h"
@@ -67,8 +69,15 @@ public:
 //zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, the
 //up arrow walks (Max's Walkthrough), R switches between Vulkan and the rasteriser and Home puts the view back), under
 //a line saying what's drawn and a line of help; and its material's graph in a node editor below (CSculptNodes), a sash
-//between the two.  To their right is a panel (CSculptPanel) of what isn't the material's: the shape, what's shown, and
-//the bake's settings.
+//between the two.  To their right are tabs, as 3ds Max's command panel has them: Modify, the modifier stack of what's
+//looked at (SceneViewLib's CModifierStackPanel), shown first, and Settings, a panel (CSculptPanel) of what isn't the
+//material's: the shape, what's shown, and the bake's settings.  Which tab is shown isn't kept in a file.
+//
+//The stack's bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted), standing for the two
+//modifiers that mesh it, and the unwrap and bake at its top aren't listed (CModifierStackPanel::SetFixed): what the
+//user adds goes between them, and is baked onto as the shape is (CSculptBake::CopyModifiers).  Distances in the
+//rollout are shares of the shape's size, half its bounds' longest side.  "Show end result" off still unwraps and
+//bakes what it shows.
 //
 //What's looked at is a shape meshed as an isosurface, unwrapped and the material baked onto it (a CSculptBake says
 //what of, and its MakeEditor is the stack of modifiers that makes it): the graph's surface, or one channel of it as
@@ -111,65 +120,72 @@ class CSculptPage : public CGridContainer
 CONSTRUCTABLE(CSculptPage);
 DESTRUCTABLE(CSculptPage);
 protected:
-	Ptr<CLabel>				mpStatus;
-	Ptr<CLabel>				mpHelp;
-	Ptr<CSceneView>			mpView;
-	Ptr<CSplitContainer>	mpSplit;  //The view over the node editor.
-	Ptr<CNodeEditor>		mpEditor;
-	Ptr<CSculptNodes>		mpNodes;  //The material's graph, in mpEditor.
-	Ptr<CSculptPanel>		mpPanel;
-	Ptr<CScene>				mpScene;
-	Ptr<CMeshEditor>		mpMesh;  //Whose stack meshes the shape and bakes the material on it (CSculptBake::MakeEditor).
-	Ptr<CShape>				mpSculpted;  //The spheres dropped so far, NULL for none.
-	Ptr<CSculptBaker>		mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
-	Weak<CCommandSet>		mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
-	CArray<CSculptBake>		mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
-	CArray<CSculptSpheres>	mapSphereHistory;  //The spheres at each step of mpNodes' history, by its index.
-	int32					miSpheres;
-	bool					mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
-	bool					mbCoarse;  //The last bake asked for is at the coarse density, and the whole one is posted.
+	Ptr<CLabel>					mpStatus;
+	Ptr<CLabel>					mpHelp;
+	Ptr<CSceneView>				mpView;
+	Ptr<CSplitContainer>		mpSplit;  //The view over the node editor.
+	Ptr<CNodeEditor>			mpEditor;
+	Ptr<CSculptNodes>			mpNodes;  //The material's graph, in mpEditor.
+	Ptr<CSculptPanel>			mpPanel;  //The Settings tab,
+	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab,
+	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
+	Ptr<CScene>					mpScene;
+	Ptr<CMeshEditor>			mpMesh;  //Whose stack meshes the shape and bakes the material on it (CSculptBake::MakeEditor).
+	Ptr<CShape>					mpSculpted;  //The spheres dropped so far, NULL for none.
+	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
+	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
+	CArray<CSculptBake>			mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
+	CArray<CSculptSpheres>		mapSphereHistory;  //The spheres at each step of mpNodes' history, by its index.
+	int32						miSpheres;
+	bool						mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
+	bool						mbCoarse;  //The last bake asked for is at the coarse density, and the whole one is posted.
 
 public:
-	void				Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan = true);
-	void				Class(void) override;
-	void				Free(void) override;
+	void						Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan = true);
+	void						Class(void) override;
+	void						Free(void) override;
 
-	Ptr<CSceneView>		GetView(void) const;
-	Ptr<CSculptNodes>	GetNodes(void) const;
-	Ptr<CSculptPanel>	GetPanel(void) const;
-	Ptr<CMeshBake>		GetBake(void);  //The stack's, which has the last bake's settings.
-	void				SetJobs(CJobs* pcJobs);  //Threads to bake on (CMeshBake::SetJobs).  They outlive the page.
-	void				SetBaker(Ptr<CSculptBaker> pBaker);  //A thread to bake on, in place of this one.
-	bool				IsBaking(void);  //A baker has bakes of the page's still to make or to show.
-	void				ShowBaked(void);
-	Ptr<CShape>			GetShape(void);
-	void				PanelChanged(void);
-	void				ViewChanged(void);
-	void				SetMaterial(Ptr<CSolidTexture> pSurface);
-	void				WeatherMaterial(void);
-	bool				Save(const char* szFilename);
-	bool				Open(const char* szFilename, bool* pbMaterial = NULL);
-	bool				ExportMaterial(const char* szFilename);
-	void				MaterialChanged(void);
-	bool				IsCoarse(void) const;
-	void				BakeFine(void);
-	bool				DropSphere(int32 x, int32 y);
-	void				Clear(void);
-	int32				NumSpheres(void) const;
-	void				HistoryKept(void);
-	void				HistoryShown(void);
+	Ptr<CSceneView>				GetView(void) const;
+	Ptr<CSculptNodes>			GetNodes(void) const;
+	Ptr<CSculptPanel>			GetPanel(void) const;
+	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
+	Ptr<CTabbedContainer>		GetTabs(void) const;
+	Ptr<CMeshEditor>			GetMeshEditor(void) const;
+	Ptr<CMeshBake>				GetBake(void);  //The stack's, which has the last bake's settings.
+	void						SetJobs(CJobs* pcJobs);  //Threads to bake on (CMeshBake::SetJobs).  They outlive the page.
+	void						SetBaker(Ptr<CSculptBaker> pBaker);  //A thread to bake on, in place of this one.
+	bool						IsBaking(void);  //A baker has bakes of the page's still to make or to show.
+	void						ShowBaked(void);
+	Ptr<CShape>					GetShape(void);
+	void						PanelChanged(void);
+	void						ViewChanged(void);
+	void						ModifiersChanged(void);
+	void						SetMaterial(Ptr<CSolidTexture> pSurface);
+	void						WeatherMaterial(void);
+	bool						Save(const char* szFilename);
+	bool						Open(const char* szFilename, bool* pbMaterial = NULL);
+	bool						ExportMaterial(const char* szFilename);
+	void						MaterialChanged(void);
+	bool						IsCoarse(void) const;
+	void						BakeFine(void);
+	bool						DropSphere(int32 x, int32 y);
+	void						Clear(void);
+	int32						NumSpheres(void) const;
+	void						HistoryKept(void);
+	void						HistoryShown(void);
 
-	void				Clicked(CSceneView* pcView);
-	void				AddCommands(Ptr<CCommandSet> pCommands);
-	void				KeysChanged(void);
-	const char*			GetHelp(void);
+	void						Clicked(CSceneView* pcView);
+	void						AddCommands(Ptr<CCommandSet> pCommands);
+	void						KeysChanged(void);
+	const char*					GetHelp(void);
 
 protected:
-	void				MakeScene(void);
-	void				Rebake(bool bCoarse);
-	Ptr<CSculptBake>	DescribeBake(bool bCoarse);
-	Ptr<CSolidTexture>	GetShown(Ptr<CSolidTexture> pSurface);
-	void				Show(bool bShape, bool bCoarse);
+	void						MakeScene(void);
+	void						Rebake(bool bCoarse);
+	Ptr<CSculptBake>			DescribeBake(bool bCoarse);
+	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
+	void						Show(bool bShape, bool bCoarse);
+	void						ShowShapeInStack(Ptr<CShape> pShape);
 };
 
 
