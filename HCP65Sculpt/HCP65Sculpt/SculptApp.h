@@ -89,7 +89,7 @@ protected:
 public:
 	void	Init(void);
 	bool	Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory);
-	bool	OpenFile(const char* szFilename);
+	bool	OpenFile(const char* szFilename, bool* pbOld = NULL);
 	void	Class(void) override;
 	void	Free(void) override;
 

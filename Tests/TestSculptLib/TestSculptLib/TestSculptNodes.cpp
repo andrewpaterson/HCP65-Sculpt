@@ -372,12 +372,12 @@ void TestSculptNodesSettings(void)
 		AssertFloat3(SFloat32Vec3(0.3f, 0.5f, 0.1f), &pBricks->msSize, 6);
 
 		//Set, the texture is told its fields changed: a slope's direction is made a unit.
-		pField = TestSculptNodesField(pNodes, "msDirection", 2);
+		pField = TestSculptNodesField(pNodes, "msDirection", 1);
 		pField->Set(4.0);
-		AssertFloat3(SFloat32Vec3(0, 0, 1), &pSlope->msDirection, 6);
+		AssertFloat3(SFloat32Vec3(0, 1, 0), &pSlope->msDirection, 6);
 		pField = TestSculptNodesField(pNodes, "msDirection", 0);
 		pField->Set(1.0);
-		AssertFloat3(SFloat32Vec3(0.70710678f, 0, 0.70710678f), &pSlope->msDirection, 5);
+		AssertFloat3(SFloat32Vec3(0.70710678f, 0.70710678f, 0), &pSlope->msDirection, 5);
 		AssertInt(0, sChanges.iChanges);
 
 		//Changed by its component, the texture has the number and the change event is called.  The component is

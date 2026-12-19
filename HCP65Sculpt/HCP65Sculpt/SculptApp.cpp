@@ -155,14 +155,15 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 // Sculpt file is the file Save then saves to.  A material's is imported,
 // as Blender imports: it's where Export Material starts, and Save asks
 // for a Sculpt file, so the material another program reads isn't
-// written over by one.  False if it's neither.
+// written over by one.  False if it's neither, or an older Sculpt wrote
+// it (*pbOld, CSculptPage::Open).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptApp::OpenFile(const char* szFilename)
+bool CSculptApp::OpenFile(const char* szFilename, bool* pbOld)
 {
 	bool	bMaterial;
 
-	if (!mpPage->Open(szFilename, &bMaterial))
+	if (!mpPage->Open(szFilename, &bMaterial, pbOld))
 	{
 		return false;
 	}
@@ -432,11 +433,13 @@ void CSculptApp::Tick(Ptr<CWindow> pWindow)
 void CSculptApp::OpenCommand(void)
 {
 	CChars	szChosen;
+	bool	bOld;
 
 	szChosen.Init();
-	if (ChooseFile("Open", false, mszFile.Text(), &szChosen) && !OpenFile(szChosen.Text()))
+	bOld = false;
+	if (ChooseFile("Open", false, mszFile.Text(), &szChosen) && !OpenFile(szChosen.Text(), &bOld))
 	{
-		Report("Couldn't open it: it isn't a Sculpt file or a material's.", szChosen.Text());
+		Report(bOld ? SCULPT_OLD_FILE : "Couldn't open it: it isn't a Sculpt file or a material's.", szChosen.Text());
 	}
 	szChosen.Kill();
 }
@@ -739,6 +742,7 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 {
 	Ptr<CSculptApp>	pApp;
 	bool			bResult;
+	bool			bOld;
 
 	//Validating every object each time one changes is too slow for the text's glyphs.  They are validated once at the end.
 	gcObjects.DisableValidation();
@@ -746,9 +750,10 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 	pApp = OMalloc<CSculptApp>();
 	ORoot()->Add(pApp);
 	bResult = pApp->Setup(pcNativeFactory, pcNativeInput, szInputDirectory);
-	if (bResult && (szFilename != NULL) && !pApp->OpenFile(szFilename))
+	bOld = false;
+	if (bResult && (szFilename != NULL) && !pApp->OpenFile(szFilename, &bOld))
 	{
-		gcLogger.Error2(__METHOD__, " Could not open [", szFilename, "].", NULL);
+		gcLogger.Error2(__METHOD__, " Could not open [", szFilename, "].", bOld ? "  " SCULPT_OLD_FILE : "", NULL);
 	}
 	bResult = bResult && pApp->Run();
 	ORoot()->Remove(pApp);

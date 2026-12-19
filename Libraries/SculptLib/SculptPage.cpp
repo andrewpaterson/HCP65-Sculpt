@@ -210,10 +210,9 @@ void CSculptPage::MakeScene(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The editor's instance, stood up: the materials are made with z up
-// (bricks' courses, wood's grain, moss on what faces up) and the view
-// turns about y, so the mesh's z is the view's y and its -y, its front,
-// faces the view.
+// The editor's instance, where the mesh is: y is up in both, as in the
+// materials (bricks' courses, wood's grain, moss on what faces up), and
+// the mesh's front, +z, faces the view (EditorPlan.txt F7).
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CInstance> SculptInstance(Ptr<CMeshEditor> pEditor)
@@ -224,8 +223,6 @@ static Ptr<CInstance> SculptInstance(Ptr<CMeshEditor> pEditor)
 
 	pConnection = OMalloc<CConnection>();
 	pConnection->msWorldMatrix.Identity();
-	pConnection->msWorldMatrix.y.Init(0, 0, -1, 0);
-	pConnection->msWorldMatrix.z.Init(0, 1, 0, 0);
 	pConnection->msLocalMatrix = pConnection->msWorldMatrix;
 	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
@@ -240,7 +237,7 @@ static Ptr<CInstance> SculptInstance(Ptr<CMeshEditor> pEditor)
 //
 // What the material is looked at on, as the panel has it: a sphere a
 // unit in radius, a box, the two met as the gallery has them (the box
-// turned about z, so its sides aren't square to the texture's axes), or
+// turned about y, up, so its sides aren't square to the texture's axes), or
 // the spheres dropped.  NULL for no spheres yet.  A box's top and bottom
 // are kept off the tenths of a unit, where bricks' courses meet: a face
 // that lies in the mortar between two courses is all mortar.
@@ -270,17 +267,17 @@ Ptr<CShape> CSculptPage::GetShape(void)
 		asAxes[0].Init(1, 0, 0);
 		asAxes[1].Init(0, 1, 0);
 		asAxes[2].Init(0, 0, 1);
-		sBox.Init(&sCentre, &asAxes[0], 0.8f, &asAxes[1], 0.8f, &asAxes[2], 0.75f);
+		sBox.Init(&sCentre, &asAxes[0], 0.8f, &asAxes[1], 0.75f, &asAxes[2], 0.8f);
 		return OMalloc<CBox>(&sBox);
 	}
 
 	pUnion = OMalloc<CShapeUnion>();
 	sCentre.Init(-1.05f, 0.0f, 0.0f);
 	pUnion->Add(OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
-	sCentre.Init(1.0f, 0.0f, -0.25f);
-	asAxes[0].Init(0.5f, 0.8660254f, 0.0f);
-	asAxes[1].Init(-0.8660254f, 0.5f, 0.0f);
-	asAxes[2].Init(0, 0, 1);
+	sCentre.Init(1.0f, -0.25f, 0.0f);
+	asAxes[0].Init(0.5f, 0.0f, -0.8660254f);
+	asAxes[1].Init(-0.8660254f, 0.0f, -0.5f);
+	asAxes[2].Init(0, 1, 0);
 	sBox.Init(&sCentre, &asAxes[0], 0.8f, &asAxes[1], 0.8f, &asAxes[2], 0.8f);
 	pUnion->Add(OMalloc<CBox>(&sBox));
 	return pUnion;
@@ -566,7 +563,7 @@ bool CSculptPage::Save(const char* szFilename)
 	pDocument->mfRelief = mpPanel->GetRelief();
 	mpPanel->GetLight(&pDocument->msLight);
 	pDocument->msView = mpView->GetDraw()->GetView();
-	return WriteNamedObjectFile(&pDocument, szFilename);
+	return WriteNamedObjectFile(&pDocument, szFilename, true);
 }
 
 
@@ -578,14 +575,28 @@ bool CSculptPage::Save(const char* szFilename)
 // starts again, as Blender's does.  A file of a material alone is
 // its graph, arranged, and nothing else changes; pbMaterial, if given,
 // says which it was.  False, with nothing changed, if the file is
-// neither.
+// neither, or if an older Sculpt wrote it: one without field
+// descriptions, written before y was up (EditorPlan.txt F7), which
+// *pbOld says.  Such a file isn't read: SCULPT_UPGRADE_TOOL brings it
+// over, and nothing here turns it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::Open(const char* szFilename, bool* pbMaterial)
+bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 {
 	Ptr<CSculptDocument>		pDocument;
 	Ptr<CSculptViewDocument>	pViewed;
 	Ptr<CSolidTexture>			pSurface;
+	ENamedObjectFile			eKind;
+
+	eKind = NamedObjectFileKind(szFilename);
+	if (pbOld != NULL)
+	{
+		*pbOld = (eKind == NOF_Plain);
+	}
+	if (eKind != NOF_Described)
+	{
+		return false;
+	}
 
 	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME)));
 	if (pDocument.IsNull() || pDocument->mpGraph.IsNull())
@@ -791,8 +802,6 @@ bool CSculptPage::DropSphere(int32 x, int32 y)
 		return false;
 	}
 
-	//The point is the view's; the shape is the mesh's, which is stood up in the view (SculptInstance).
-	sCentre.Init(sCentre.x, -sCentre.z, sCentre.y);
 	pSphere = OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
 	if (mpSculpted.IsNull())
 	{

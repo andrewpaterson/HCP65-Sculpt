@@ -46,6 +46,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether a baker has made what it was given.
 #define SCULPT_MATERIAL_SEED	1		//The material it starts with is marble of this seed.
 #define SCULPT_VIEW_SHARE		550		//Of the page's height the view has, out of SPLIT_CONTAINER_WHOLE: the node editor has the rest.
+#define SCULPT_UPGRADE_TOOL		"SculptUpgrade"	//The tool that brings a file an older Sculpt wrote over (EditorPlan.txt F8).
+#define SCULPT_OLD_FILE			"Couldn't open it: an older Sculpt wrote it, before y was up.  Bring it over with " SCULPT_UPGRADE_TOOL " first."
 
 
 //The spheres dropped as they were at a step of the page's history.  Shapes are never changed once made (a sphere
@@ -92,8 +94,8 @@ public:
 //blend where they meet.  Delete, or X, takes them away (Shape.Clear, a command: AddCommands).  The line of help
 //says the commands' keys as they are (KeysChanged).  Clicks drop nothing while another shape is shown.
 //
-//The materials are made with z up; the view turns about y.  So what's looked at is stood up in the view: its z is the
-//view's up, and its -y, its front, faces the view at the start.
+//y is up, in the materials, the shape and the view, as in scenes and games (EditorPlan.txt F7): the view turns about y and
+//the shape's front, +z, faces it at the start.
 //
 //A bake at the whole density is a quarter of a second to a second for a sphere (SculptPlan.txt, step 12), too long to
 //follow a number being dragged.  So a change, of the shape, the material or the panel, is baked at once at a quarter of
@@ -163,7 +165,7 @@ public:
 	void						SetMaterial(Ptr<CSolidTexture> pSurface);
 	void						WeatherMaterial(void);
 	bool						Save(const char* szFilename);
-	bool						Open(const char* szFilename, bool* pbMaterial = NULL);
+	bool						Open(const char* szFilename, bool* pbMaterial = NULL, bool* pbOld = NULL);
 	bool						ExportMaterial(const char* szFilename);
 	void						MaterialChanged(void);
 	bool						IsCoarse(void) const;

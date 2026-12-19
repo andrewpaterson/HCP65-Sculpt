@@ -58,10 +58,11 @@ relief. Lit Bumps bakes the height's tilted normals, in the mesh's space, as the
 mbNormals, which [`CSculptBake`]'s meNormals asks for) and no relief in the colour; the renderer lights each pixel by
 them, as Blender's Material Preview does. The scene has no lights, so it's the renderers' default light, over the
 camera's shoulder, which moves as the view turns. Normals bakes the same normals as the colour instead (CMeshBake's
-mbNormalColours): x, y and z as red, green and blue, -1 at 0 to 1 at 255, so a sphere's top is (128, 128, 255) and
-its front, -y, (128, 0, 128); its material is unlit (mbUnlit), so both renderers draw the colours as they are,
-whatever the light, as the view turns. The materials are made with z up (bricks' courses, wood's grain, moss on what faces up) and the view turns
-about y, so the shape is stood up in the view: its z is the view's up and its -y faces the view at the start. A
+mbNormalColours): x, y and z as red, green and blue, -1 at 0 to 1 at 255, so a sphere's top is (128, 255, 128) and
+its front, +z, (128, 128, 255); its material is unlit (mbUnlit), so both renderers draw the colours as they are,
+whatever the light, as the view turns. y is up, in the materials (bricks' courses, wood's grain, moss on what faces up),
+the shape and the view, as in scenes and games (`EditorPlan.txt` F7, 2026-12-19; before then the materials were z up
+and the shape was stood up in the view): the view turns about y and the shape's front, +z, faces it at the start. A
 box's top and bottom are kept off the tenths of a unit, where bricks' courses meet, as a face lying in the mortar
 between two courses is all mortar.
 
@@ -163,10 +164,12 @@ while it runs (its own reason is the text's glyphs).
 ## Files
 
 A Sculpt file is a [`CSculptViewDocument`]: the graph with its nodes where they were, the spheres dropped, the
-panel's settings and the view, written as the named object of a chunk file of objects ([`WriteNamedObjectFile`]; DRG,
-as every object file). Reading an object needs every field its class names, so the view is a subclass's, of
-[`CSculptDocument`]: a file written before the view was kept holds one of those, which still opens and leaves the
-view as it is. The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for
+panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
+([`WriteNamedObjectFile`]; DRG, as every object file), so a file still opens once a class in it gains a field
+(StandardLib's objects.md, "Files that describe themselves"). The view is a subclass's, of [`CSculptDocument`], from
+before files had descriptions. A file without them was written by an older Sculpt, before y was up, and isn't opened:
+[`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says to bring it over with
+SculptUpgrade ([`SCULPT_OLD_FILE`]; `EditorPlan.txt` F7 and F8). Nothing in Sculpt turns a file. The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for
 undo. The classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running,
 objects are shared between threads and no constructor may be added.
 

@@ -683,7 +683,7 @@ void TestSculptBakeNormals(void)
 	AssertFalse(TestSculptBakeSameImage(TestSculptBakeImage(pFlat, MI_Bump), pNormals));
 
 	//As colours (Show's Normals): unlit, with no bump image.  Marble's height is flat, so the texel under the highest
-	//vertex, the sphere's top, has its normal, +z: (128, 128, 255).
+	//vertex, the sphere's top, has its normal, +y: (128, 255, 128).
 	pColours = TestSculptBakeDescribed(pMarble, 16.0f, 1.0f, SBN_Colours);
 	pColours->Make(NULL);
 	AssertTrue(TestSculptBakeImage(pColours, MI_Bump).IsNull());
@@ -696,9 +696,9 @@ void TestSculptBakeNormals(void)
 	{
 		for (k = 0; k < 3; k++)
 		{
-			if (pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k])->z > fTop)
+			if (pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k])->y > fTop)
 			{
-				fTop = pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k])->z;
+				fTop = pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k])->y;
 				psTopUV = pcMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get((size)pcMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(iFace)->aiUVs[k]);
 			}
 		}
@@ -711,9 +711,9 @@ void TestSculptBakeNormals(void)
 	y = (y >= (int)pImage->GetHeight()) ? (int)pImage->GetHeight() - 1 : y;
 	puiTop = (uint8*)pImage->GetData() + ((size)y * pImage->GetWidth() + (size)x) * 3;
 	AssertTrue(fTop > SCULPT_SPHERE_RADIUS * 0.95f);
-	AssertTrue(puiTop[2] >= 250);
+	AssertTrue(puiTop[1] >= 250);
 	AssertTrue(abs((int)puiTop[0] - 128) <= 8);
-	AssertTrue(abs((int)puiTop[1] - 128) <= 8);
+	AssertTrue(abs((int)puiTop[2] - 128) <= 8);
 
 	pImage = NULL;
 	pColours = NULL;

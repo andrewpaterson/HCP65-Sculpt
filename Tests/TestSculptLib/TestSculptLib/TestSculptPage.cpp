@@ -25,6 +25,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
+#include "StandardLib/NamedObjectFile.h"
 #include "SupportLib/MeshModifierList.h"
 #include "SupportLib/PNGWriter.h"
 #include "InputLib/Input.h"
@@ -389,7 +390,9 @@ static bool TestSculptPageNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData
 // where they were, the panel's settings and the view (Shift+Z undoes
 // it).  Opening starts the history of changes again.  The material exported is
 // what another program reads, and a file of one opens as a graph.  A
-// file that's neither changes nothing.
+// file that's neither changes nothing, nor does one an older Sculpt
+// wrote (Input's OlderSculpt.DRG, saved by Sculpt before y was up, and a
+// material's written as it then was): it's refused as old.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageFile(void)
@@ -397,6 +400,8 @@ void TestSculptPageFile(void)
 	char		szDirectory[] = "Output" _FS_ "TestSculptPageFile";
 	char		szFile[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Mine";
 	char		szMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Rust.DRG";
+	char		szOldMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Old Rust.DRG";
+	char		szOldSculpt[] = "Input" _FS_ "OlderSculpt.DRG";
 	CFileUtil	cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -419,6 +424,8 @@ void TestSculptPageFile(void)
 		CChars						szMaterials;
 		CChars						szExport;
 		bool						bMaterial;
+		bool						bOld;
+		Ptr<CSolidMaterial>			pOldMaterial;
 		float32						fRed;
 		size						uiNodes;
 		size						i;
@@ -536,8 +543,27 @@ void TestSculptPageFile(void)
 
 		//No such file: nothing changes.
 		pGraph = pPage->GetNodes()->GetGraph();
-		AssertFalse(pPage->Open("Output" _FS_ "TestSculptPageFile" _FS_ "Nothing"));
+		bOld = true;
+		AssertFalse(pPage->Open("Output" _FS_ "TestSculptPageFile" _FS_ "Nothing", NULL, &bOld));
+		AssertFalse(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+
+		//Files an older Sculpt wrote are refused, and nothing changes.
+		AssertTrue(cFileUtil.Exists(szOldSculpt));
+		bOld = false;
+		AssertFalse(pPage->Open(szOldSculpt, NULL, &bOld));
+		AssertTrue(bOld);
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertFalse(gcObjects.Contains(SCULPT_DOCUMENT_NAME));
+		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
+		pOldMaterial->Init(MakeSolidRust(4));
+		AssertTrue(WriteNamedObjectFile(&pOldMaterial, szOldMaterial, false));
+		pOldMaterial = NULL;
+		bOld = false;
+		AssertFalse(pPage->Open(szOldMaterial, NULL, &bOld));
+		AssertTrue(bOld);
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertString("Couldn't open it: an older Sculpt wrote it, before y was up.  Bring it over with SculptUpgrade first.", SCULPT_OLD_FILE);
 
 		pGraph = NULL;
 		pPage = NULL;
@@ -810,7 +836,7 @@ static bool TestSculptNear(uint32 uiPixel, int iShift, int iExpected)
 //
 // Show's Normals draws the sphere's normals, in the shape's space, as
 // colours whatever the light: the middle of the view is the normal facing
-// it, -y from the front (128, 0, 128), +y from the back (128, 255, 128) and
+// it, +z from the front (128, 128, 255), -z from the back (128, 128, 0) and
 // x from the side (0 or 255, 128, 128), with the rasteriser and, where
 // there's a device for it, with Vulkan.
 //
@@ -847,11 +873,11 @@ void TestSculptPageNormals(bool bVulkan)
 		AssertInt(14, sTest.iTick);
 
 		AssertTrue(TestSculptNear(sTest.auiSeen[0], 16, 128));
-		AssertTrue(TestSculptNear(sTest.auiSeen[0], 8, 0));
-		AssertTrue(TestSculptNear(sTest.auiSeen[0], 0, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[0], 8, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[0], 0, 255));
 		AssertTrue(TestSculptNear(sTest.auiSeen[1], 16, 128));
-		AssertTrue(TestSculptNear(sTest.auiSeen[1], 8, 255));
-		AssertTrue(TestSculptNear(sTest.auiSeen[1], 0, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[1], 8, 128));
+		AssertTrue(TestSculptNear(sTest.auiSeen[1], 0, 0));
 		AssertTrue(TestSculptNear(sTest.auiSeen[2], 16, 0) || TestSculptNear(sTest.auiSeen[2], 16, 255));
 		AssertTrue(TestSculptNear(sTest.auiSeen[2], 8, 128));
 		AssertTrue(TestSculptNear(sTest.auiSeen[2], 0, 128));

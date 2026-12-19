@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2 and F1 built
-Next: the rest of Stage 1, in the order F7, F8, M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
+Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2, F1 and F7 built
+Next: the rest of Stage 1, in the order F8, M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
 Waiting on the user: question E12 (which other generators), when the user raises it; E24 on, found while building, answers assumed
 
 Sculpt as a 3D editor for procedural content: the plan
@@ -133,6 +133,12 @@ Stage 2: foundations
     descriptions is refused, with a message that says an older Sculpt wrote it and names the tool that brings one over
     (F8). Sculpt never turns or converts a file as it opens it ("don't automagically option (a)").
   - Tested: a file of today's, kept in the tests' Input, is refused with that message and nothing else happens.
+  - Built 2026-12-19. CommonLibraries: ProceduralLib's textures are y up (a gradient's axis, a slope's start, a brick's
+    height), the bake's light is from above with y up (E29), and StandardLib's NamedObjectFileKind tells a file with
+    descriptions from one without before its objects are read; ReadSolidMaterial refuses one without. Sculpt: the
+    shape isn't stood up, the panel's shapes are y up, files are saved with descriptions and one without is refused
+    with SCULPT_OLD_FILE (TestSculptLib's Input/OlderSculpt.DRG, saved by Sculpt the day before, and a material written
+    so). The tool is named SculptUpgrade (E30).
 - F8. The files there are now are brought over once, by hand (question E22, the user 2026-12-19: "Ideally load them
   using option (a) then correct and re-save. But don't automagically option (a)"). Straight after F1 and F7, before any
   class they hold changes:
@@ -515,6 +521,13 @@ Found while building, each built with the answer in brackets assumed; say if ano
   Load from the block's version (CObjectReader::GetBlockVersion). (a) Zero, documented (objects.md, "Files that
   describe themselves"). (b) Run a class's own defaults for gained fields, a virtual each class would write. [(a),
   built.]
+- E29. The bake's light (F7): SupportLib's CMeshBake lit relief from z up, which in a y up Sculpt is from below.
+  (a) Turn SupportLib's default to y up (above, left and in front: -0.5, 0.62, 0.6), as y is up everywhere; only relief
+  is lit, so no test image changes. (b) Leave SupportLib's and give Sculpt a light of its own. [(a), built.]
+- E30. What F7's old files are told to use (F8's tool), and what turning to y up means for ProceduralLib's textures.
+  (a) The tool is SculptUpgrade, named in Sculpt's message; the textures' own axes are turned (a gradient's rings round
+  y, a brick's height along y, a slope facing y), not the materials placed on their sides, so a texture made in code
+  means y up too. (b) Another name; or the materials turned by placing them, the textures left z up. [(a), built.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------
