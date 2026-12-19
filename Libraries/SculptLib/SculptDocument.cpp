@@ -88,6 +88,7 @@ void CSculptViewDocument::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptDescribedDocument::Init(void)
 {
+	mfDisplacement = 0.0f;
 	CSculptViewDocument::Init();
 }
 
@@ -96,6 +97,7 @@ void CSculptDescribedDocument::Class(void)
 {
 	CSculptViewDocument::Class();
 	M_Pointer(mpModifiers);
+	U_Float32(mfDisplacement);
 }
 
 

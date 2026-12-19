@@ -47,7 +47,8 @@ Textures](../libraries/supportlib/unwrapping.md)). The shapes are SupportLib's
 ([Shapes](../libraries/supportlib/shapes.md)): a sphere, a box, the two met, or the spheres dropped by clicking,
 joined by a smooth union ([`CShapeSmoothUnion`]). The Modify tab is SceneViewLib's [`CModifierStackPanel`], and what
 it adds between the shape and the unwrap is from SupportLib's Modifier list, undone with the rest and kept in the
-Sculpt file.
+Sculpt file. The material's Output node has a Displacement, how many times the material's height moves the shape before
+it's meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' relief in the mesh itself.
 
 The material is ProceduralLib's ([Texture Generators](../libraries/procedurallib/textures.md)): the generators and
 operators are the nodes, File's New starts from one of its materials ([`MakeSolidMarble`] and the rest), File's

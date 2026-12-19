@@ -31,6 +31,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/MeshShapeNormals.h"
+#include "ProceduralLib/ShapeDisplaced.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "ThreadLib/WorkerThreadJobs.h"
 #include "SculptLib/SculptPage.h"
@@ -263,6 +264,59 @@ static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, flo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A bake of a unit sphere moved by pTexture's height fAmount times over
+// (the Output node's Displacement), as the page describes one.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptBake> TestSculptBakeDisplaced(Ptr<CSolidTexture> pTexture, float32 fAmount)
+{
+	Ptr<CSculptBake>	pBake;
+	Ptr<CShape>			pSphere;
+
+	pBake = TestSculptBakeDescribed(pTexture, 16.0f);
+	pSphere = pBake->mpShape;
+	pBake->mpShape = OMalloc<CShapeDisplaced>(pSphere, pTexture, fAmount, SCULPT_SMALLEST_CELL);
+	return pBake;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The milliseconds a unit sphere takes to mesh, with its normals, moved
+// by pTexture's height fAmount times over, and how many faces it has.
+// A texture whose height moves it nowhere leaves it the sphere, as the
+// page does (CSculptPage::DisplaceShape).
+//
+//////////////////////////////////////////////////////////////////////////
+static int64 TestSculptBakeMeshTime(Ptr<CSolidTexture> pTexture, float32 fAmount, int* piFaces)
+{
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CShape>				pShape;
+	Ptr<CShapeDisplaced>	pDisplaced;
+	SFloat32Vec3			sCentre;
+	int64					iStart;
+
+	sCentre.Init(0, 0, 0);
+	pShape = OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	if (fAmount != 0.0f)
+	{
+		pDisplaced = OMalloc<CShapeDisplaced>(pShape, pTexture, fAmount, SCULPT_SMALLEST_CELL);
+		if (pDisplaced->mfReach != 0.0f)
+		{
+			pShape = pDisplaced;
+		}
+	}
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddModifier<CMeshShapeEditor>(pShape, SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
+	pEditor->AddModifier<CMeshShapeNormals>(pShape);
+	iStart = GetDebugTickCount();
+	*piFaces = pEditor->GetOutput()->NumFaces();
+	return GetDebugTickCount() - iStart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The image a made bake's mesh is textured with.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -323,13 +377,15 @@ static Ptr<CMeshModifier> TestSculptBakeListed(const char* szClassName, float64 
 // given, so a bake let go of here is still made.  A bake stopped is
 // dropped, with no mesh; the baker stops one at the whole density for
 // the bake that follows it.  A bake with the user's modifiers is made
-// with copies of the thread's own, the same mesh as made here.
+// with copies of the thread's own, the same mesh as made here, and so is
+// one of a shape displaced by a material's height.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBaker(void)
 {
 	CWorkerThreadJobs	cJobs;
 	Ptr<CSolidTexture>	pMaterial;
+	Ptr<CSolidTexture>	pBricks;
 	Ptr<CSculptBaker>	pBaker;
 	Ptr<CSculptBake>	pAlone;
 	Ptr<CSculptBake>	pAlone2;
@@ -418,6 +474,21 @@ void TestSculptBaker(void)
 	AssertTrue(TestSculptBakeImage(pBake, MI_Bump).IsNotNull());
 	AssertTrue(TestSculptBakeImage(pBake, MI_Bump)->GetObjectsThisIn() == &gcObjects);
 
+	//Displaced: the thread meshes the sphere moved by the bricks' height, as this thread does, and it isn't the sphere.
+	pBricks = MakeSolidBricks(1);
+	ORoot()->Add(pBricks);
+	pBake = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pBaker->Bake(pBake);
+	AssertTrue(TestSculptBakeWait(pBake));
+	AssertTrue(pBake->IsBaked());
+	AssertTrue(pBake->mpMesh->GetObjectsThisIn() == &gcObjects);
+	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pAlone2->Make(NULL);
+	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
+	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pAlone2), TestSculptBakeImage(pBake)));
+	AssertTrue(pBake->mpMesh->NumFaces() != pAlone->mpMesh->NumFaces());
+	pAlone2 = NULL;
+
 	//Three at once: the last is made, and each of the others is made, or was dropped or stopped for the one after it.
 	for (i = 0; i < 3; i++)
 	{
@@ -454,6 +525,7 @@ void TestSculptBaker(void)
 	pAlone = NULL;
 	pBaker = NULL;
 	pMaterial = NULL;
+	pBricks = NULL;
 	ORoot()->RemoveAll();
 	AssertLong(iObjects, gcObjects.NumMemoryIndexes());
 }
@@ -564,6 +636,8 @@ void TestSculptBakeModifiers(void)
 void TestSculptBakeReport(void)
 {
 	float32				afDensities[4] = { 128.0f, 64.0f, 32.0f, 16.0f };
+	float32				afDisplacements[3] = { 1.0f, 10.0f, 40.0f };
+	int					iFaces;
 	CWorkerThreadJobs	cJobs;
 	CJobs*				pcJobs;
 	const char*			szName;
@@ -628,6 +702,22 @@ void TestSculptBakeReport(void)
 	ObjectsLocking(false);
 	pMaterial = NULL;
 	ORoot()->RemoveAll();
+
+	//Meshing displaced: a sphere's isosurface plain, and moved by each material's height (SculptPlan.txt M4).
+	printf("A sphere of radius %.1f meshed with its normals: milliseconds and faces, plain and displaced\n", SCULPT_SPHERE_RADIUS);
+	for (i = 0; i < TEST_SCULPT_BAKE_MATERIALS; i++)
+	{
+		pMaterial = TestSculptBakeMaterial(i, &szName);
+		iWhole = TestSculptBakeMeshTime(pMaterial, 0.0f, &iFaces);
+		printf("%-8s  plain %5d ms %7d faces", szName, (int)iWhole, iFaces);
+		for (j = 0; j < 3; j++)
+		{
+			iWhole = TestSculptBakeMeshTime(pMaterial, afDisplacements[j], &iFaces);
+			printf("   x%-3.0f %5d ms %7d faces", afDisplacements[j], (int)iWhole, iFaces);
+		}
+		printf("\n");
+	}
+	pMaterial = NULL;
 	fflush(stdout);
 }
 

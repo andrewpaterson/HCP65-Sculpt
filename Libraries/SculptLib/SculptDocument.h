@@ -68,16 +68,18 @@ public:
 };
 
 
-//A Sculpt file's object since files describe their fields (EditorPlan.txt F1): a CSculptViewDocument and the user's
-//modifiers.  It gains fields as Sculpt does, as a file with descriptions still opens once its classes gain fields.  The
+//A Sculpt file's object since files describe their fields (EditorPlan.txt F1): a CSculptViewDocument, the user's
+//modifiers and the material's displacement.  It gains fields as Sculpt does, as a file with descriptions still opens once its classes gain fields.  The
 //two classes below it don't: a file written before F1 has no descriptions, and SculptUpgrade reads one field by field as
-//those classes name them, so they stay as such files hold them.  A file holding one of them opens with no modifiers.
+//those classes name them, so they stay as such files hold them.  A file holding one of them opens with no modifiers and
+//no displacement, as does one of this class written before a field was (a field gained is as Init leaves it).
 class CSculptDescribedDocument : public CSculptViewDocument
 {
 CONSTRUCTABLE(CSculptDescribedDocument);
 DESTRUCTABLE(CSculptDescribedDocument);
 public:
 	Ptr<CSculptModifiers>	mpModifiers;  //The user's, in the Modify tab.
+	float32					mfDisplacement;  //The Output node's (CSculptNodes::GetDisplacement).
 
 	void	Init(void);
 	void	Class(void) override;

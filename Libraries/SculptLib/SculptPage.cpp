@@ -31,6 +31,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Box.h"
 #include "SupportLib/ShapeUnion.h"
 #include "SupportLib/Sphere.h"
+#include "ProceduralLib/ShapeDisplaced.h"
 #include "ProceduralLib/SolidChannel.h"
 #include "WindowLib/Window.h"
 #include "SculptPage.h"
@@ -305,14 +306,42 @@ Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the page shows as it is now: the panel's shape and the material's
-// surface, baked as the panel says at the coarse density or the whole
-// one.  Only the baked show has relief, as a channel's greys and the
-// colour alone are the texture's own.  A light of no length leaves the
-// bake's as it was.
+// pShape moved by pSurface's height as the Output node's Displacement
+// says (CShapeDisplaced), averaged over the smallest cell, so what's
+// finer is left to the bump; pShape itself with none, or if the height
+// moves it nowhere (marble has none): a primitive is then its own mesh,
+// not an isosurface a third of a second in the making.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptBake> CSculptPage::DescribeBake(bool bCoarse)
+Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface)
+{
+	Ptr<CShapeDisplaced>	pDisplaced;
+
+	if (pShape.IsNull() || (mpNodes->GetDisplacement() == 0.0f))
+	{
+		return pShape;
+	}
+	pDisplaced = OMalloc<CShapeDisplaced>(pShape, pSurface, mpNodes->GetDisplacement(), SCULPT_SMALLEST_CELL);
+	if (pDisplaced->mfReach == 0.0f)
+	{
+		return pShape;
+	}
+	return pDisplaced;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the page shows as it is now: pShape, the panel's, and the
+// material's surface, baked as the panel says at the coarse density or
+// the whole one.  Only the baked show has relief, as a channel's greys
+// and the colour alone are the texture's own.  A light of no length
+// leaves the bake's as it was.  The shape is displaced by the page's own
+// material only without a baker: with one, the baker's is displaced by
+// the copy it's given (Rebake), and the page's stack isn't meshed.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptBake> CSculptPage::DescribeBake(Ptr<CShape> pShape, bool bCoarse)
 {
 	SFloat32Vec3	sLight;
 
@@ -325,7 +354,7 @@ Ptr<CSculptBake> CSculptPage::DescribeBake(bool bCoarse)
 	{
 		sLight = GetBake()->msLight;
 	}
-	return OMalloc<CSculptBake>(GetShape(), GetShown(mpNodes->GetGraph()->GetSurface()),
+	return OMalloc<CSculptBake>(mpBaker.IsNull() ? DisplaceShape(pShape, mpNodes->GetGraph()->GetSurface()) : pShape, GetShown(mpNodes->GetGraph()->GetSurface()),
 			SCULPT_TEXELS_PER_UNIT * (bCoarse ? SCULPT_COARSE_SHARE : 1.0f),
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
 			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
@@ -350,10 +379,13 @@ Ptr<CSculptBake> CSculptPage::DescribeBake(bool bCoarse)
 void CSculptPage::Rebake(bool bCoarse)
 {
 	Ptr<CSculptBake>	pBake;
+	Ptr<CShape>			pShape;
+	Ptr<CSolidTexture>	pSurface;
 
-	pBake = DescribeBake(bCoarse);
+	pShape = GetShape();
+	pBake = DescribeBake(pShape, bCoarse);
 	pBake->Apply(&mpMesh);
-	ShowShapeInStack(pBake->mpShape);
+	ShowShapeInStack(pShape);
 
 	mpWindow->CancelPosted(this);
 	mbCoarse = bCoarse;
@@ -364,7 +396,9 @@ void CSculptPage::Rebake(bool bCoarse)
 
 	if (mpBaker.IsNotNull() && pBake->mpShape.IsNotNull())
 	{
-		pBake->mpTexture = GetShown(mpNodes->GetGraph()->Copy()->GetSurface());
+		pSurface = mpNodes->GetGraph()->Copy()->GetSurface();
+		pBake->mpTexture = GetShown(pSurface);
+		pBake->mpShape = DisplaceShape(pShape, pSurface);
 		pBake->CopyModifiers(&mpMesh);
 		mapBakes.Add(pBake);
 		mpBaker->Bake(pBake);
@@ -509,9 +543,9 @@ Ptr<CSculptNodes> CSculptPage::GetNodes(void) const
 // node editor and it's baked onto what's made.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface)
+void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement)
 {
-	mpNodes->SetGraph(OMalloc<CSculptGraph>(pSurface));
+	mpNodes->SetGraph(OMalloc<CSculptGraph>(pSurface), fDisplacement);
 	MaterialChanged();
 }
 
@@ -564,6 +598,7 @@ bool CSculptPage::Save(const char* szFilename)
 	mpPanel->GetLight(&pDocument->msLight);
 	pDocument->msView = mpView->GetDraw()->GetView();
 	pDocument->mpModifiers = OMalloc<CSculptModifiers>(&mpMesh);
+	pDocument->mfDisplacement = mpNodes->GetDisplacement();
 	return WriteNamedObjectFile(&pDocument, szFilename, true);
 }
 
@@ -588,8 +623,9 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	Ptr<CSculptDocument>			pDocument;
 	Ptr<CSculptViewDocument>		pViewed;
 	Ptr<CSculptDescribedDocument>	pDescribed;
-	Ptr<CSolidTexture>			pSurface;
-	ENamedObjectFile			eKind;
+	Ptr<CSolidTexture>				pSurface;
+	ENamedObjectFile				eKind;
+	float32							fDisplacement;
 
 	eKind = NamedObjectFileKind(szFilename);
 	if (pbOld != NULL)
@@ -604,12 +640,12 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME)));
 	if (pDocument.IsNull() || pDocument->mpGraph.IsNull())
 	{
-		pSurface = ReadSolidMaterial(szFilename);
+		pSurface = ReadSolidMaterial(szFilename, NULL, &fDisplacement);
 		if (pSurface.IsNull())
 		{
 			return false;
 		}
-		SetMaterial(pSurface);
+		SetMaterial(pSurface, fDisplacement);
 		if (pbMaterial != NULL)
 		{
 			*pbMaterial = true;
@@ -628,7 +664,7 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	mpPanel->SetBake(pDocument->miSamples, pDocument->mfRelief, &pDocument->msLight);
 	pDescribed = Ptr<CSculptDescribedDocument>(dynamic_cast<CSculptDescribedDocument*>(&pDocument));
 	ShowModifiers(pDescribed.IsNotNull() && pDescribed->mpModifiers.IsNotNull() ? pDescribed->mpModifiers : OMalloc<CSculptModifiers>());
-	mpNodes->SetGraph(pDocument->mpGraph);
+	mpNodes->SetGraph(pDocument->mpGraph, pDescribed.IsNotNull() ? pDescribed->mfDisplacement : 0.0f);
 	pViewed = Ptr<CSculptViewDocument>(dynamic_cast<CSculptViewDocument*>(&pDocument));
 	if (pViewed.IsNotNull())
 	{
@@ -641,12 +677,13 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The material alone, as another program reads it.
+// The material alone, as another program reads it, with its
+// displacement.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::ExportMaterial(const char* szFilename)
 {
-	return WriteSolidMaterial(mpNodes->GetGraph()->GetSurface(), szFilename);
+	return WriteSolidMaterial(mpNodes->GetGraph()->GetSurface(), szFilename, mpNodes->GetDisplacement());
 }
 
 

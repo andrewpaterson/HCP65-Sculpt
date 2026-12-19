@@ -92,6 +92,11 @@ public:
 //shape's space as red, green and blue, drawn unlit so they look the same as the view turns.  The material starts as
 //marble and the shape as a sphere.
 //
+//The material's Output node has a Displacement (CSculptNodes), how many times the material's height the shape is moved
+//before it's meshed (CShapeDisplaced, averaged over the smallest cell), so its relief is in the mesh, and the bake's
+//relief and Lit Bumps still shade what's finer: Blender's "Displacement and Bump".  0, as a material starts, is the bump
+//alone and meshes as before.
+//
 //The shape is a sphere, a box, the two met, or sculpted: spheres dropped by clicking the left button where the pointer
 //is onto the plane of the screen, through what the view turns about.  The spheres are joined by a smooth union, so they
 //blend where they meet.  Delete, or X, takes them away (Shape.Clear, a command: AddCommands).  The line of help
@@ -168,7 +173,7 @@ public:
 	void						PanelChanged(void);
 	void						ViewChanged(void);
 	void						ModifiersChanged(void);
-	void						SetMaterial(Ptr<CSolidTexture> pSurface);
+	void						SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement = 0.0f);
 	void						WeatherMaterial(void);
 	bool						Save(const char* szFilename);
 	bool						Open(const char* szFilename, bool* pbMaterial = NULL, bool* pbOld = NULL);
@@ -190,7 +195,8 @@ public:
 protected:
 	void						MakeScene(void);
 	void						Rebake(bool bCoarse);
-	Ptr<CSculptBake>			DescribeBake(bool bCoarse);
+	Ptr<CSculptBake>			DescribeBake(Ptr<CShape> pShape, bool bCoarse);
+	Ptr<CShape>					DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface);
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
 	void						Show(bool bShape, bool bCoarse);
 	void						ShowShapeInStack(Ptr<CShape> pShape);

@@ -170,13 +170,14 @@ while it runs (its own reason is the text's glyphs).
 
 A Sculpt file is a [`CSculptDescribedDocument`]: the graph with its nodes where they were, the spheres dropped, the
 user's modifiers ([`CSculptModifiers`], each one's class, flags and parameters, written by its own Save so the file
-holds no modifier objects), the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
+holds no modifier objects), the material's displacement, the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
 ([`WriteNamedObjectFile`]; DRG, as every object file), so a file still opens once a class in it gains a field
 (StandardLib's objects.md, "Files that describe themselves"). The view is a subclass's, [`CSculptViewDocument`], from
 before files had descriptions, and the modifiers are another's, [`CSculptDescribedDocument`], below it: a file
 without descriptions is read field by field as its classes name them, and SculptUpgrade reads such files, so the two
 classes they hold stay as they were and what Sculpt keeps from now on goes on [`CSculptDescribedDocument`], which
-gains fields freely (`EditorPlan.txt`'s E32). A file holding one of the two opens with no modifiers. A file without them was written by an older Sculpt, before y was up, and isn't opened:
+gains fields freely (`EditorPlan.txt`'s E32). A file holding one of the two opens with no modifiers and no
+displacement. A file without them was written by an older Sculpt, before y was up, and isn't opened:
 [`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says to bring it over with
 SculptUpgrade ([`SCULPT_OLD_FILE`]; `EditorPlan.txt` F7 and F8). Nothing in Sculpt turns a file. The view opened is a
 change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for undo. The classes a file may hold are
@@ -191,8 +192,8 @@ Sculpt file itself; the chooser asks before replacing any file. File's Open, Sav
 Export Material each ask for a file from the window's tick, not from the click, as a dialog reads the input itself.
 
 Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
-[`WriteSolidMaterial`], which another program reads back with one call; nodes not linked through to the output
-aren't in it. Open ([`CSculptPage::Open`]) reads either kind of file. File's New is a menu of ProceduralLib's six
+[`WriteSolidMaterial`], which another program reads back with one call, the displacement with it ([`ReadSolidMaterial`]'s
+`pfDisplacement`); nodes not linked through to the output aren't in it. Open ([`CSculptPage::Open`]) reads either kind of file. File's New is a menu of ProceduralLib's six
 materials ([`MakeSculptMaterial`]); Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on
 the shape shown, giving it Cavity nodes of that shape.
 
@@ -219,6 +220,19 @@ bake (the shape, the texture, the density, the samples, the relief, the light, t
 its settings ([`CSculptBake::Apply`]). Sculpt's own four modifiers are found in a stack by where they are, two at the
 bottom ([`SCULPT_SHAPE_MODIFIERS`]) and two at the top ([`SCULPT_BAKE_MODIFIERS`]), not by their classes, as the
 user may add an unwrap of their own; the user's are between them ([`CSculptBake::UserModifierIndex`]).
+
+The material's Output node has a Displacement, as Blender's material has "Displacement and Bump" (Blender's Material
+Output node takes a displacement; 3ds Max's Displace modifier is a mesh's, `SculptPlan.txt` M6). It is how many times
+the material's height moves the shape out along its normal before it's meshed: the bake is given ProceduralLib's
+[`CShapeDisplaced`] over the panel's shape ([`CSculptPage::DisplaceShape`]), sampling the height over the smallest
+cell, so the octree makes the relief and the shape's normals follow it, and the bake's relief and Lit Bumps still
+shade what's finer. 0, as a material starts and as File's New gives one, is the bump alone, and meshes the shape
+itself; so does a material whose height moves it nowhere (marble), so a primitive is still its own mesh. The
+heights are in world units and the materials' are a thousandth or so, so the field runs 0 to
+[`SCULPT_DISPLACEMENT_MAX`] (`EditorPlan.txt`'s E33). It's the material's, so it's a setting of the graph's history
+([`CSculptNodes::SetDisplacement`], kept beside each step's graph) and is in the Sculpt file and Export Material's file;
+it isn't a field of the graph or its Output node, as files without descriptions hold those (E32). With a baker, the
+copy of the graph it's given is what the shape is displaced by, so the baker's thread samples its own textures.
 
 A change of the shape, the material or the panel is baked at once at a quarter of the density (32 texels a unit, a
 sixteenth of the texels) with one sample a texel, and at the whole density (128 texels a unit, the panel's samples)
@@ -293,6 +307,25 @@ The status line's "ms a frame" is the last frame's drawing time ([`CSceneCanvasD
 it is drawn. The frame that first shows a newly baked mesh is left out, as it makes and copies the mesh, so the number
 is the time to turn the view. It was once a smoothed average (0.9 of the last plus 0.1 of this frame) with the bakes'
 frames in it, which read high; it was changed on 2026-12-06.
+
+Displacement costs the meshing (TestSculptLib with `SCULPT_BAKE_REPORT`, Release x64, 2026-12-19, one thread): a
+sphere of radius 1 meshed with its normals, in milliseconds and faces, plain and displaced 1, 10 and 40 times its
+height:
+
+| Material | plain | ×1 | ×10 | ×40 |
+|---|---|---|---|---|
+| Marble | 1 ms, 960 faces | 1 ms, 960 | 0 ms, 960 | 1 ms, 960 |
+| Wood | 0 ms, 960 | 428 ms, 5,370 | 1,073 ms, 14,578 | 1,732 ms, 24,828 |
+| Stone | 0 ms, 960 | 1,420 ms, 9,904 | 4,151 ms, 30,408 | 7,999 ms, 68,088 |
+| Rust | 1 ms, 960 | 740 ms, 11,538 | 1,734 ms, 28,130 | 2,836 ms, 54,850 |
+| Bricks | 0 ms, 960 | 275 ms, 10,324 | 631 ms, 23,556 | 1,157 ms, 44,732 |
+| Tiles | 0 ms, 960 | 174 ms, 5,532 | 460 ms, 17,628 | 441 ms, 16,908 |
+
+A plain sphere is its own mesh; displaced, it's an isosurface (a sphere's as an isosurface took 321 ms before marble,
+with no height, was left plain), and a rough height splits the octree to its smallest cells. Stone's three layers of
+noise are the slowest to sample. So a change with displacement on takes seconds on the baker's thread, the coarse
+bake too, as the coarse density is the bake's, not the meshing's; the window stays live, showing the last mesh
+(`EditorPlan.txt`'s E34). M5's rollout, the shape's cells, is where detail is traded for speed.
 
 ## The plan's steps
 
@@ -371,6 +404,8 @@ the baker and cooking on its thread followed on 2026-11-19.
 
 ## Not done
 
+- Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
+  smallest cell while a setting is dragged (`EditorPlan.txt`'s E34).
 - The materials aren't tuned: mine to try in Sculpt. What I send or name becomes the starting materials
   in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.
 - The node editor doesn't zoom (decided above, for now).

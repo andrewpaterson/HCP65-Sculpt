@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1, M2 and M3 built, and EditorPlan.txt's F1, F7 and F8
-Next: M4, M5, and V1-V3; open the solutions in Visual Studio itself (Outstanding 7's last part)
+Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1, M2, M3 and M4 built, and EditorPlan.txt's F1, F7 and F8
+Next: M5, and V1-V3; open the solutions in Visual Studio itself (Outstanding 7's last part)
 Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the questions from building Stage 1, EditorPlan.txt's E24 on (answers assumed)
 
 HCP65-Sculpt: the plan
@@ -477,6 +477,22 @@ The modifier stack (planned with the user 2026-12-19; not built)
       Tests: a displaced sphere's vertices are where the height puts them; 0 meshes as before, byte for byte;
       bricks' mortar is dents; the bake on the baker's thread and the pool, as TestSculptBakeJobs.  Measured: how much
       slower the meshing is for each starting material.
+      Built 2026-12-19.  ProceduralLib's CShapeDisplaced (CommonLibraries, "Displacement for HCP65-Sculpt"): the
+      shape's distance less the height times the amount, the height sampled under the point (moved onto the shape
+      along its normal: sampled at the point itself, a solid texture's height changing along the normal folded the
+      surface into spikes) and over a width (the smallest cell); its bounds grown by the furthest height under 8x8x8
+      points, by half again.  The materials' heights are a thousandth or so (made for a bump), so the amount is a
+      multiplier, 0 to SCULPT_DISPLACEMENT_MAX 50 (EditorPlan.txt's E33).  CSculptNodes keeps it beside each step's
+      graph (SetGraph takes it, SetDisplacement, a setting's step) and shows it as a Displacement number field in the
+      Output node's box; it isn't on the graph or its node, as files without descriptions hold those (E32).
+      CSculptPage::DisplaceShape gives the bake a CShapeDisplaced over the panel's shape, over the baker's copy of the
+      graph when there's a baker; with none, or a height that moves it nowhere (marble), the shape itself, so a
+      primitive is still its own mesh.  The Sculpt file keeps it (CSculptDescribedDocument::mfDisplacement), and
+      Export Material's (ProceduralLib's CSolidDescribedMaterial, ReadSolidMaterial's pfDisplacement); New is 0.
+      Measured (design.md's Speed): displaced, a sphere takes 0.2 to 8 s to mesh on one thread (stone the slowest),
+      against 1 ms as its own mesh (EditorPlan.txt's E34).  Tests: TestShapeDisplaced (ProceduralLib), the material
+      file's in TestSolidMaterials, TestSculptDisplacement (the field, the mesh, undone and redone, New, marble, the
+      Sculpt file and the material file), TestSculptBaker (a displaced bake made on the baker's thread as alone).
   M5. The shape's own row (question 22, the user 2026-12-19): its meshing (the octree's smallest and largest cells,
       now SCULPT_SMALLEST_CELL 0.05 and SCULPT_LARGEST_CELL 0.8, the split angle and the centre tolerance) shown and
       changed in its rollout when the row is selected, as 3ds Max shows a base object's parameters, and saved in the

@@ -81,6 +81,7 @@
     <ClCompile Include="TestSculptNodes.cpp" />
     <ClCompile Include="TestSculptBake.cpp" />
     <ClCompile Include="TestSculptUpgrade.cpp" />
+    <ClCompile Include="TestSculptDisplacement.cpp" />
     <ClCompile Include="TestSculptModifiers.cpp" />
   </ItemGroup>
   <ItemGroup>

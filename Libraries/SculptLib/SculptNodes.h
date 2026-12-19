@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_NODES_H__
 #define __SCULPT_NODES_H__
+#include "BaseLib/ArrayFloat32.h"
 #include "StandardLib/Object.h"
 #include "WindowLib/ComponentEvent.h"
 #include "WindowLib/MenuContainer.h"
@@ -34,6 +35,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_NODES_ROW_GAP		20	//Between a node and the one under it.
 #define SCULPT_NODES_COPY_OFFSET	30	//Right and down from a node to its copy.
 #define SCULPT_NODES_UNDO_PAUSE		500	//Milliseconds: settings changed closer together than this are undone as one, so a drag is one step.
+#define SCULPT_DISPLACEMENT_MAX		50.0f	//The Output node's Displacement field's largest: the materials' heights are a thousandth or so.
 
 
 //An item of an Add menu, and which class of texture (SolidShow.h's table) it adds.
@@ -75,6 +77,12 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //of a setting of the program's, so that one dragged is a step; ChangeGraph gives the editor
 //another graph as a change to undo, where SetGraph starts the history again.
 //
+//The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
+//how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's the material's, so it's
+//kept with each step of the history beside the graph, and given with a graph (SetGraph), but it isn't a field of the
+//graph or a node: files without descriptions hold those, and SculptUpgrade reads them as their classes are now
+//(EditorPlan.txt E32).
+//
 //A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
 //CGraphLayout in columns by their longest path to the output, the output on the right, as Blender's graphs read.
 class CSculptNodes : public CObject, public CNodeEditorListener
@@ -87,7 +95,10 @@ protected:
 	CArray<CSculptField>			mapFields;  //The settings the boxes show.
 	CArray<CSculptValue>			mapValues;  //The inputs' own values.
 	CArray<CSculptRamp>				mapRamps;  //The ramps' keys.
-	CArray<CSculptGraph>			mapHistory;  //The graph after each change, the first as it was given.
+	CArray<CSculptGraph>			mapHistory;  //The graph after each change, the first as it was given,
+	CArrayFloat32					mafHistoryDisplacements;  //and the displacement with it.
+	float32							mfDisplacement;  //The Output node's Displacement.
+	Ptr<CNumberField>				mpDisplacement;  //Its field, in the output's box.
 	size							muiHistory;  //Which of them the graph now is.
 	int64							miSettingTime;  //When a setting last changed, 0 if the last change wasn't one.
 	Ptr<CInputAction>				mpUndoAction;  //The editor's undo and redo commands.
@@ -105,7 +116,10 @@ public:
 	void							Class(void) override;
 	void							Free(void) override;
 
-	void							SetGraph(Ptr<CSculptGraph> pGraph);
+	void							SetGraph(Ptr<CSculptGraph> pGraph, float32 fDisplacement = 0.0f);
+	float32							GetDisplacement(void) const;
+	void							SetDisplacement(float32 fDisplacement);  //A change to undo, as a setting's.
+	Ptr<CNumberField>				GetDisplacementField(void) const;
 	void							ChangeGraph(Ptr<CSculptGraph> pGraph);
 	Ptr<CSculptGraph>				GetGraph(void) const;
 	Ptr<CNodeEditor>				GetEditor(void) const;
@@ -122,6 +136,7 @@ public:
 	void							AddMenuItemClicked(CMenuItem* pcItem);
 	Ptr<CSculptNode>				AddNodeOf(size uiShow);
 	void							FieldChanged(void);
+	void							DisplacementChanged(CNumberField* pcField);
 	void							KeepChange(bool bSetting = false);
 	size							GetHistoryIndex(void) const;
 	bool							Undo(void);
