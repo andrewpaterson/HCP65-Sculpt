@@ -28,6 +28,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/MeshModifierList.h"
 #include "SupportLib/MeshUnwrap.h"
+#include "SupportLib/ShapeUnion.h"
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/MeshShapeNormals.h"
@@ -282,6 +283,28 @@ static Ptr<CSculptBake> TestSculptBakeDisplaced(Ptr<CSolidTexture> pTexture, flo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A bake of two unit spheres met, an isosurface, with pTexture.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptBake> TestSculptBakeUnion(Ptr<CSolidTexture> pTexture)
+{
+	Ptr<CSculptBake>	pBake;
+	Ptr<CShapeUnion>	pUnion;
+	SFloat32Vec3		sCentre;
+
+	pBake = TestSculptBakeDescribed(pTexture, 16.0f);
+	pUnion = OMalloc<CShapeUnion>();
+	sCentre.Init(-0.5f, 0.0f, 0.0f);
+	pUnion->Add(OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
+	sCentre.Init(0.6f, 0.1f, 0.0f);
+	pUnion->Add(OMalloc<CSphere>(&sCentre, 0.8f));
+	pBake->mpShape = pUnion;
+	return pBake;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The milliseconds a unit sphere takes to mesh, with its normals, moved
 // by pTexture's height fAmount times over, and how many faces it has.
 // A texture whose height moves it nowhere leaves it the sphere, as the
@@ -476,23 +499,21 @@ void TestSculptBaker(void)
 	AssertTrue(TestSculptBakeImage(pBake, MI_Bump).IsNotNull());
 	AssertTrue(TestSculptBakeImage(pBake, MI_Bump)->GetObjectsThisIn() == &gcObjects);
 
-	//Meshed finer than MakeEditor's: the meshing copied from a stack is the thread's, which meshes the bricks' sphere as this
+	//Meshed finer than MakeEditor's: the meshing copied from a stack is the thread's, which meshes two spheres as this
 	//thread does, with more faces.
 	pEditor = CSculptBake::MakeEditor();
-	CSculptBake::GetShapeEditor(&pEditor)->SetParameterValue(0, 0.03);
-	pBricks = MakeSolidBricks(1);
-	ORoot()->Add(pBricks);
-	pBake = TestSculptBakeDisplaced(pBricks, 20.0f);
-	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f);
+	CSculptBake::GetShapeEditor(&pEditor)->SetParameterValue(0, 0.025);
+	pBake = TestSculptBakeUnion(pMaterial);
+	pAlone2 = TestSculptBakeUnion(pMaterial);
 	pAlone2->Make(NULL);
 	iFaces = pAlone2->mpMesh->NumFaces();
 	pBake->CopyMeshing(&pEditor);
-	AssertFloat(0.03f, pBake->mfSmallest, 6);
+	AssertFloat(0.025f, pBake->mfSmallest, 6);
 	pBaker->Bake(pBake);
 	AssertTrue(TestSculptBakeWait(pBake));
 	AssertTrue(pBake->IsBaked());
 	AssertTrue(pBake->mpMesh->NumFaces() > iFaces);
-	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pAlone2 = TestSculptBakeUnion(pMaterial);
 	pAlone2->CopyMeshing(&pEditor);
 	pAlone2->Make(NULL);
 	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
@@ -500,6 +521,8 @@ void TestSculptBaker(void)
 	pEditor = NULL;
 
 	//Displaced: the thread meshes the sphere moved by the bricks' height, as this thread does, and it isn't the sphere.
+	pBricks = MakeSolidBricks(1);
+	ORoot()->Add(pBricks);
 	pBake = TestSculptBakeDisplaced(pBricks, 20.0f);
 	pBaker->Bake(pBake);
 	AssertTrue(TestSculptBakeWait(pBake));
