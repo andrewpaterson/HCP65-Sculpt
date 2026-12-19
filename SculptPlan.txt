@@ -1,6 +1,6 @@
-Status: in progress 2026-12-07 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2)
-Next: open the solutions in Visual Studio itself (Outstanding 7's last part)
-Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's
+Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) planned 2026-12-19, not built
+Next: build the modifier stack's M1 when the user says (all its questions, Q19-Q22, answered 2026-12-19); open the solutions in Visual Studio itself (Outstanding 7's last part)
+Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the word to build the modifier stack
 
 HCP65-Sculpt: the plan
 ======================
@@ -392,6 +392,72 @@ Showing the normals (Outstanding 4, step 19; planned with the user 2026-12-06: "
   Order: N1, then N2 (the user, 2026-12-06).  N2's normals are in the mesh's space (question 17), and both
   renderers learn to draw a material unlit (question 18).  Not built until the user says.
 
+The modifier stack (planned with the user 2026-12-19; not built)
+  Why.  The user wants a scene editor to play with procedurally made things in, a 3D editor in the vein of Blender or
+  3ds Max, and chose (2026-12-19, "(a)") to grow it out of Sculpt, starting with the modifier rollout WindowInputTester's
+  scene page has: SceneViewLib's CModifierStackPanel, 3ds Max's Modify panel (the Modifier list, the stack with its on/off
+  boxes, Remove, Up and Down, Show end result, and the selected modifier's parameters in a rollout).  It becomes
+  Sculpt's Modify panel; a scene of many objects, selection, gizmos and Create come in later parts.
+  What's there.  Sculpt's mesh is already a modifier stack (CSculptBake::MakeEditor): CMeshShapeEditor (the shape as an
+  isosurface), CMeshShapeNormals, CMeshUnwrap and CMeshBake.  The panel shows any CMeshEditor's stack, each modifier's
+  settings from its parameter table (CMeshModifier::GetParameters), so a modifier with one needs nothing written in the
+  panel.  Its Modifier list (SupportLib's MeshModifierList.cpp) is clean-up modifiers only: Corner merge, Edge collapse,
+  Fix reversed, Flat and Smooth faces, Merge normals, Quantise, Remove degenerate, Smooth groups, Unwrap, Weld corners.
+  What stops it today.  The bake doesn't run the page's stack: the baker's thread makes a new one from MakeEditor for
+  every bake (CSculptBake::Make), so a modifier the panel added would be ignored.  The panel has no rows that can't be
+  moved or removed, and Bake must stay last and Unwrap after anything that changes the faces.  Its changes aren't in
+  Sculpt's undo or its file.  It is 280 pixels wide and Sculpt's panel 200.
+  M1. The bake carries the stack.  CSculptBake holds the modifiers the user added, copied on the page's thread when the
+      bake is made (the baker runs the stack on its own thread while the page goes on changing its own, as with the
+      graph), and how many are shown (Show end result off, CMeshModifierStack::SetShown).  MakeEditor puts them
+      between CMeshShapeNormals and CMeshUnwrap.  Modifiers have no Copy: a copy is made by its class from the
+      Modifier list and given its parameters (Weld corners has none; any modifier whose settings aren't all
+      parameters gets a Copy of its own).  Tests: a modifier added changes the baked mesh (Weld corners' corner count,
+      Edge collapse's faces); off, it doesn't; a bake dropped or stopped is unaffected; TestSculptBakeJobs with one.
+  M2. The panel in Sculpt.  The page holds a CModifierStackPanel given its one editor, distances a share of the
+      shape's radius; its change event rebakes, as the side panel's does.  Sculpt's own modifiers (question 19, the
+      user 2026-12-19): one fixed row at the bottom named for the shape (Sphere, Box, Sphere and Box, Sculpted),
+      standing for CMeshShapeEditor and CMeshShapeNormals, as 3ds Max shows a base object; the user's modifiers above
+      it; CMeshUnwrap and CMeshBake not shown (the side panel's Bake settings are theirs).  SceneViewLib's panel learns
+      a fixed bottom row (no Remove, Up, Down or on/off box, nothing added below it) and modifiers it doesn't show,
+      tested in TestSceneViewLib.  Laid out as 3ds Max's command panel (question 21, the user 2026-12-19): the
+      right-hand column a CTabbedContainer, 280 pixels wide (the stack panel's MODIFIER_STACK_PANEL_WIDTH), its tabs
+      Modify (the stack, shown first, as Max's is once an object is made) and Settings (the CSculptPanel there is:
+      Shape, Show, Bake, View); the scene editor's Create tab comes in a later part, which may take Shape from
+      Settings.  The tab shown isn't kept in the file.  Tests: both tabs' components reached by the pointer and keys,
+      and a change in either rebakes.
+  M3. Undo and the file.  A change to the stack (added, removed, moved, switched off, a parameter changed) is a step of
+      Sculpt's one history, kept beside the graph's steps as the spheres are (CSculptNodes' kept and shown events), a
+      parameter dragged one step as a setting is (SCULPT_NODES_UNDO_PAUSE); and the stack is saved in the Sculpt file,
+      in a subclass of CSculptViewDocument so that files written before still open (with no modifiers).  Both taken
+      from Blender: one undo history, and a .blend keeps its objects' modifiers.
+  M4. Displace, the first thing for playing with rather than tidying: the material's height moves the surface
+      itself, not only its shading.  The shape is displaced before it's meshed (question 20, the user 2026-12-19): a
+      CShape in ProceduralLib whose distance is another's with a texture's height added, its bounds grown by the
+      furthest the height can move it, so the octree makes small cells where the height changes and the shape's
+      normals (CMeshShapeNormals) stay true.  Its Distance samples the texture, so it keeps the pool's rule (no Ptr
+      copied, assigned or let go of: Outstanding 1).  Where the amount is set: taken from Blender, displacement is
+      the material's (the Material Output node's Displacement input, and the material's "Bump Only" or "Displacement
+      and Bump"), so Sculpt's Output node gets a Displacement setting, 0 being bump only, kept in the Sculpt file
+      and in Export Material's file.  The bake's relief and Lit Bumps still shade what's smaller than the cells.
+      Tests: a displaced sphere's vertices are where the height puts them; 0 meshes as before, byte for byte;
+      bricks' mortar is dents; the bake on the baker's thread and the pool, as TestSculptBakeJobs.  Measured: how much
+      slower the meshing is for each starting material.
+  M5. The shape's own row (question 22, the user 2026-12-19): its meshing (the octree's smallest and largest cells,
+      now SCULPT_SMALLEST_CELL 0.05 and SCULPT_LARGEST_CELL 0.8, the split angle and the centre tolerance) shown and
+      changed in its rollout when the row is selected, as 3ds Max shows a base object's parameters, and saved in the
+      Sculpt file (files written before mesh with today's constants).  CMeshShapeEditor gets a parameter table
+      (ProceduralLib), distances a share of the shape's radius as the panel's are, so the panel needs nothing more
+      written; CSculptBake carries the four to the baker's stack.  Halving the smallest cell is about four times the
+      meshing: the rollout's ranges are kept to what bakes in a second or so on this machine, measured.  Tests: the
+      parameters round-trip; a smaller cell makes more faces; the file keeps them and an older file opens.
+  M6. Later (question 20's (b), the user 2026-12-19: "add (b) later"): 3ds Max's Displace as a mesh modifier in the
+      Modifier list (SupportLib), each vertex moved along its normal by a texture's height and the normals made again
+      after, with a modifier that divides the faces first (SupportLib has none), for meshes that aren't shapes: the
+      primitives' (CMeshBoxEditor and the others) once the scene editor has them.  Planned in full when it's reached.
+  Each step updates design.md and index.md and has its tests (TestSculptLib, and TestSceneViewLib for the panel).
+  Order: M1, M2, M3, then M4 and M5; M6 later.  Not built until the user says.
+
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a
   socket for each.  Ours carries a whole sample (colour, height, shine, gloss, glow), and an operator reads the lot.  So
@@ -739,6 +805,37 @@ Questions for the user (kept as they come up; work carries on with the answer as
      mesh's.]
   18. Showing the normals (N2): drawing a material unlit is new in both renderers, and the larger part of N2.  Worth
      it now?  [Proposed: yes: it's what any later flat-colour view would use too.  Answered 2026-12-06: yes.]
+  19. The modifier stack (M2): how are Sculpt's own four modifiers shown?
+     (a) As 3ds Max shows a base object: one fixed row at the bottom named for the shape (Sphere, Box, Sphere and Box,
+         Sculpted), standing for the shape meshed with its normals, the user's modifiers above it; Unwrap and Bake not
+         shown, as the side panel's Bake settings are theirs.  The stack reads as what's done to the shape.
+     (b) All four shown, fixed where they are, the user's between Normals and Unwrap.  Shows everything that happens,
+         but two of the rows can't be touched and their settings are elsewhere.
+     (c) All four shown and movable.  Lets a modifier go above Bake, which leaves the bake on the wrong mesh.
+     [Proposed: (a).  Answered 2026-12-19: (a), "Shape row at the bottom, hide Unwrap and Bake".]
+  20. Displace (M4): how does the material's height move the surface?
+     (a) The shape is moved before it's meshed: its distance has the material's height added (Blender's material
+         setting "Displacement and Bump"), so the isosurface's octree, which splits where the normals change, makes
+         small cells where the height does and the mesh's normals stay true.  Sculpt's shapes are all shapes, so it
+         works on everything Sculpt shows; it'd be a setting of the shape's row (or the material's), not a row of the
+         Modifier list.  Cost: a CShape that displaces another by a texture (ProceduralLib), its bounds grown by the
+         furthest it can move, and the meshing slower by the texture sampled at every distance.
+     (b) 3ds Max's Displace: a mesh modifier moving each vertex along its normal by the height, in the Modifier list
+         for any mesh.  On Sculpt's isosurface the vertices are 0.05 to 0.8 units apart and the texels 1/128 of a unit,
+         so bricks' mortar and most noise wouldn't show without a modifier that divides the faces first (SupportLib
+         has none), and the normals need making again after it.
+     [Proposed: (a); (b) later, for primitives' meshes, when the scene editor has them.  Answered 2026-12-19: (a),
+     "Displace the shape before it's meshed", and "(add (b) later)": M6.]
+  21. The modifier stack (M2): where does the panel go?
+     (a) 3ds Max's command panel: tabs over the right-hand column (WindowLib's CTabbedContainer), Modify the stack and
+         another tab Sculpt's present settings (Shape, Show, Bake, View); the scene editor's Create tab comes later.
+         The column is the stack panel's 280 pixels.
+     (b) One column: Sculpt's settings above the stack, scrolling when they don't fit.  Simpler, but crowded, and
+         there's nowhere for Create to go.
+     [Proposed: (a).  Answered 2026-12-19: (a).]
+  22. The shape's row (M5): should its meshing settings be shown and changed there, and kept in the file?  Today they're
+     constants: finer cells show more of a displaced surface (question 20) and smoother curves but bake slower.
+     (a) Yes.  (b) No, they stay constants.  [Proposed: (a).  Answered 2026-12-19: (a).]
 
 Not in it: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and any sculpting beyond
 dropping spheres.
