@@ -21,7 +21,7 @@ Sculpt does what Blender does; navigating the 3D view is 3D Studio Max's (my dec
 |---|---|---|
 | The app | `HCP65Sculpt/HCP65Sculpt` | [`CSculptApp`]: the window, its menu bar (File, Edit, Add) over the page, the thread pool and the baker; Windows', X11's and the reference screen's mains |
 | SculptUpgrade | `HCP65Sculpt/SculptUpgrade` | a command-line tool that brings a file written before y was up over to y up ([`SculptUpgradeFile`]) |
-| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptBake`], [`CSculptBaker`]), files ([`CSculptDocument`]); the upgrade's turning ([`SculptTurnObjectsUp`]) |
+| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptBake`], [`CSculptBaker`]), files ([`CSculptDocument`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]); the upgrade's turning ([`SculptTurnObjectsUp`]) |
 | TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake, the page and the upgrade, in windows drawn into memory with no screen |
 
 The page is SculptLib's rather than the app's so that it is tested without the app: SculptTestWindow
@@ -45,7 +45,9 @@ meshes a [`CShape`] as an isosurface and [`CMeshShapeNormals`] gives it the shap
 [`CMeshBake`] bakes the material into its texels ([Unwrapping and Virtual
 Textures](../libraries/supportlib/unwrapping.md)). The shapes are SupportLib's
 ([Shapes](../libraries/supportlib/shapes.md)): a sphere, a box, the two met, or the spheres dropped by clicking,
-joined by a smooth union ([`CShapeSmoothUnion`]).
+joined by a smooth union ([`CShapeSmoothUnion`]). The Modify tab is SceneViewLib's [`CModifierStackPanel`], and what
+it adds between the shape and the unwrap is from SupportLib's Modifier list, undone with the rest and kept in the
+Sculpt file.
 
 The material is ProceduralLib's ([Texture Generators](../libraries/procedurallib/textures.md)): the generators and
 operators are the nodes, File's New starts from one of its materials ([`MakeSolidMarble`] and the rest), File's

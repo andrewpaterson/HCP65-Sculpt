@@ -134,8 +134,13 @@ one step, so a drag is one. Control+Z and Control+Shift+Z, and the Edit menu: th
 Redo, so a field being typed in undoes its own typing, and the page, or with nothing focussed the window's content,
 undoes the graph. Dropping a sphere, clearing them and weathering the material are steps too: the history says
 when it keeps a step and when it shows one (the kept and shown events of [`CSculptNodes`]), and the page keeps the
-spheres as they were beside each step ([`CSculptSpheres`]; shapes are never changed once made, so the steps share
-them). Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]). Opening a file and New
+spheres and the user's modifiers as they were beside each step ([`CSculptStep`]; shapes are never changed once made,
+nor are the modifiers' values, so the steps share them). Each change in the Modify tab is a step, as in Blender's one
+history: a modifier added, removed, moved, turned off or on, or a parameter changed, a parameter dragged being one
+step as a setting is ([`CSculptNodes::KeepChange`]). The modifiers are kept as values ([`CSculptModifiers`]: each
+one's class, flags and parameters), and an undo gives the stack new modifiers made from them, so the Modify tab is
+told the stacks changed ([`CModifierStackPanel::StacksChanged`]). "Show end result" isn't a step, nor kept in the
+file: it says what's looked at, not what's made. Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]). Opening a file and New
 start the history again and aren't undone, as Blender's. The view's changes are undone on their own, with Shift+Z.
 
 ## Keys
@@ -163,11 +168,15 @@ while it runs (its own reason is the text's glyphs).
 
 ## Files
 
-A Sculpt file is a [`CSculptViewDocument`]: the graph with its nodes where they were, the spheres dropped, the
-panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
+A Sculpt file is a [`CSculptDescribedDocument`]: the graph with its nodes where they were, the spheres dropped, the
+user's modifiers ([`CSculptModifiers`], each one's class, flags and parameters, written by its own Save so the file
+holds no modifier objects), the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
 ([`WriteNamedObjectFile`]; DRG, as every object file), so a file still opens once a class in it gains a field
-(StandardLib's objects.md, "Files that describe themselves"). The view is a subclass's, of [`CSculptDocument`], from
-before files had descriptions. A file without them was written by an older Sculpt, before y was up, and isn't opened:
+(StandardLib's objects.md, "Files that describe themselves"). The view is a subclass's, [`CSculptViewDocument`], from
+before files had descriptions, and the modifiers are another's, [`CSculptDescribedDocument`], below it: a file
+without descriptions is read field by field as its classes name them, and SculptUpgrade reads such files, so the two
+classes they hold stay as they were and what Sculpt keeps from now on goes on [`CSculptDescribedDocument`], which
+gains fields freely (`EditorPlan.txt`'s E32). A file holding one of the two opens with no modifiers. A file without them was written by an older Sculpt, before y was up, and isn't opened:
 [`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says to bring it over with
 SculptUpgrade ([`SCULPT_OLD_FILE`]; `EditorPlan.txt` F7 and F8). Nothing in Sculpt turns a file. The view opened is a
 change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for undo. The classes a file may hold are

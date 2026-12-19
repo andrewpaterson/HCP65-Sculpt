@@ -23,6 +23,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/MeshModifierList.h"
 #include "SupportLib/TrueTypeFontFactory.h"
 #include "WindowLib/ClearCanvasDraw.h"
 #include "WindowLib/JewelColours.h"
@@ -153,5 +154,24 @@ uint32 SculptTestViewPixel(Ptr<CImage> pImage, int32 x, int32 y)
 
 	memcpy(&uiPixel, (uint8*)pImage->GetData() + ((size)y * pImage->GetWidth() + (size)x) * 4, 4);
 	return uiPixel & 0x00FFFFFF;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 SculptTestListed(const char* szName)
+{
+	int32	i;
+
+	for (i = 0; i < NumListedMeshModifiers(); i++)
+	{
+		if (StringCompare(GetListedMeshModifier(i)->szName, szName) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
 }
 

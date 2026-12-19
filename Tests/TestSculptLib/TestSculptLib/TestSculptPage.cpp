@@ -1103,26 +1103,6 @@ void TestSculptPageKeymap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The index of a modifier in the Modifier list.
-//
-//////////////////////////////////////////////////////////////////////////
-static int32 TestSculptPageListed(const char* szName)
-{
-	int32	i;
-
-	for (i = 0; i < NumListedMeshModifiers(); i++)
-	{
-		if (StringCompare(GetListedMeshModifier(i)->szName, szName) == 0)
-		{
-			return i;
-		}
-	}
-	return -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The right column's tabs: Modify first and shown, then Settings, each
 // reached by the pointer and by keys.  Modify's stack is the page's
 // editor's: its bottom row the shape, named for it, the unwrap and bake
@@ -1193,7 +1173,7 @@ void TestSculptPageModify(void)
 		pPage->BakeFine();
 		AssertFalse(pPage->IsCoarse());
 		uiChanges = pEditor->NumModifierChanges();
-		AssertTrue(pModifiers->AddModifier(TestSculptPageListed("Edge collapse")));
+		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
 		AssertTrue(pPage->IsCoarse());
 		AssertTrue(pEditor->NumModifierChanges() > uiChanges);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 1, pEditor->mcModifiers.NumModifiers());
@@ -1219,7 +1199,7 @@ void TestSculptPageModify(void)
 		pPage->PanelChanged();
 		AssertTrue(pPage->IsCoarse());
 		AssertString("Box", pModifiers->GetBaseName());
-		AssertTrue(pModifiers->AddModifier(TestSculptPageListed("Edge collapse")));
+		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
 		AssertInt(0, pModifiers->GetSelected());  //Added above the shape, selected.
 		AssertDouble(0.008, pModifiers->GetModifier(0)->GetParameterValue(0), 6);  //A hundredth of the box's 0.8.
 		pPage->GetPanel()->SetShape(SS_Sculpted);
@@ -1247,14 +1227,16 @@ struct STestSculptModifyBaked
 	CSculptPage*	pcPage;  //Held by the test.
 	int32			iTick;
 	int32			iBaking;
-	uint32			uiSeen;  //The middle of the view once the modifier's bake is shown.
+	uint32			uiSeen;  //The middle of the view once the modifier's bake is shown,
+	uint32			uiUndone;  //and once it's undone.
 };
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// At the fourth tick counted an edge collapse is added in the Modify tab;
-// ticks while a bake is being made wait for it and aren't counted.
+// At the fourth tick counted an edge collapse is added in the Modify tab,
+// and at the ninth it's undone; ticks while a bake is being made wait for
+// it and aren't counted.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTick, void* pvData)
@@ -1273,7 +1255,7 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	psTest->iTick++;
 	if (psTest->iTick == 4)
 	{
-		psTest->pcPage->GetModifierPanel()->AddModifier(TestSculptPageListed("Edge collapse"));
+		psTest->pcPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse"));
 		psTest->pcPage->GetModifierPanel()->SetParameter(0, 0.05);
 	}
 	if (psTest->iTick == 8)
@@ -1282,7 +1264,18 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 		sSize = pView->GetActualSize();
 		psTest->uiSeen = SculptTestViewPixel(pView->GetDraw()->GetImage(), sSize.x / 2, sSize.y / 2);
 	}
-	return psTest->iTick < 8;
+	if (psTest->iTick == 9)
+	{
+		psTest->pcPage->GetNodes()->Undo();
+		psTest->pcPage->GetNodes()->Undo();
+	}
+	if (psTest->iTick == 12)
+	{
+		pView = psTest->pcPage->GetView();
+		sSize = pView->GetActualSize();
+		psTest->uiUndone = SculptTestViewPixel(pView->GetDraw()->GetImage(), sSize.x / 2, sSize.y / 2);
+	}
+	return psTest->iTick < 12;
 }
 
 
@@ -1291,7 +1284,8 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 // With a baker, a modifier added in the Modify tab is baked on the
 // baker's thread from copies of the page's modifiers, with no object
 // touched from the wrong thread, and drawn: the material, red, is in the
-// middle of the view.
+// middle of the view.  Undone, the stack the history puts back is baked
+// on the baker's thread too, and drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageModifyBaked(void)
@@ -1324,13 +1318,16 @@ void TestSculptPageModifyBaked(void)
 		sTest.iTick = 0;
 		sTest.iBaking = 0;
 		sTest.uiSeen = 0;
+		sTest.uiUndone = 0;
 		pWindow->SetContainer(pPage);
 		pWindow->Show();
-		AssertInt(8, sTest.iTick);
+		AssertInt(12, sTest.iTick);
 		AssertTrue(sTest.iBaking > 0);
 		AssertFalse(pPage->IsBaking());
-		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 1, pPage->GetMeshEditor()->mcModifiers.NumModifiers());
+		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pPage->GetMeshEditor()->mcModifiers.NumModifiers());
+		AssertInt(0, pPage->GetModifierPanel()->NumModifiers());
 		AssertTrue(((sTest.uiSeen >> 16) & 0xFF) > 2 * (((sTest.uiSeen >> 8) & 0xFF) + (sTest.uiSeen & 0xFF)));
+		AssertTrue(((sTest.uiUndone >> 16) & 0xFF) > 2 * (((sTest.uiUndone >> 8) & 0xFF) + (sTest.uiUndone & 0xFF)));
 
 		pBaker->Stop();
 		ORoot()->Remove(pBaker);

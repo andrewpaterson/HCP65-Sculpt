@@ -71,7 +71,8 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //
 //What else a program undoes with the graph it keeps beside the history: the kept event is called when a step is kept
 //(GetHistoryIndex is which, and any after it are forgotten), the shown event when one is shown by an undo or a redo,
-//before the change event.  A change of the program's own is kept as a step by KeepChange; ChangeGraph gives the editor
+//before the change event.  A change of the program's own is kept as a step by KeepChange, as a setting's if it's one
+//of a setting of the program's, so that one dragged is a step; ChangeGraph gives the editor
 //another graph as a change to undo, where SetGraph starts the history again.
 //
 //A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
@@ -121,7 +122,7 @@ public:
 	void							AddMenuItemClicked(CMenuItem* pcItem);
 	Ptr<CSculptNode>				AddNodeOf(size uiShow);
 	void							FieldChanged(void);
-	void							KeepChange(void);
+	void							KeepChange(bool bSetting = false);
 	size							GetHistoryIndex(void) const;
 	bool							Undo(void);
 	bool							Redo(void);

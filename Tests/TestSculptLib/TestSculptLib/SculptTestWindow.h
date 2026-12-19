@@ -58,6 +58,9 @@ void			SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pF
 //The B, G and R of pImage's pixel, for an image a view drew.
 uint32			SculptTestViewPixel(Ptr<CImage> pImage, int32 x, int32 y);
 
+//The index of a modifier in SupportLib's Modifier list, by its name there; -1 if it isn't listed.
+int32			SculptTestListed(const char* szName);
+
 
 #endif // __SCULPT_TEST_WINDOW_H__
 

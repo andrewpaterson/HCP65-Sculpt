@@ -14,6 +14,7 @@ void TestSculptNodes(void);
 void TestSculptBake(void);
 void TestSculptPage(void);
 void TestSculptUpgrade(void);
+void TestSculptModifiers(void);
 
 
 int __cdecl main(void)
@@ -33,6 +34,7 @@ int __cdecl main(void)
 	TestSculptBake();
 	TestSculptPage();
 	TestSculptUpgrade();
+	TestSculptModifiers();
 
 	DataIOKill();
 	MemoryKill();

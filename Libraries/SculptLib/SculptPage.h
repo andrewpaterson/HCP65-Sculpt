@@ -34,6 +34,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneView.h"
 #include "SculptBaker.h"
+#include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
 
@@ -50,17 +51,19 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_OLD_FILE			"Couldn't open it: an older Sculpt wrote it, before y was up.  Bring it over with " SCULPT_UPGRADE_TOOL " first."
 
 
-//The spheres dropped as they were at a step of the page's history.  Shapes are never changed once made (a sphere
-//dropped makes a new union), so the steps share them.
-class CSculptSpheres : public CObject
+//What else than the graph a step of the page's history had: the spheres dropped and the user's modifiers.  Shapes are
+//never changed once made (a sphere dropped makes a new union), nor are a CSculptModifiers' values, so the steps share
+//them.
+class CSculptStep : public CObject
 {
-CONSTRUCTABLE(CSculptSpheres);
-DESTRUCTABLE(CSculptSpheres);
+CONSTRUCTABLE(CSculptStep);
+DESTRUCTABLE(CSculptStep);
 public:
-	Ptr<CShape>		mpSculpted;
-	int32			miSpheres;
+	Ptr<CShape>				mpSculpted;
+	int32					miSpheres;
+	Ptr<CSculptModifiers>	mpModifiers;
 
-	void	Init(Ptr<CShape> pSculpted, int32 iSpheres);
+	void	Init(Ptr<CShape> pSculpted, int32 iSpheres, Ptr<CSculptModifiers> pModifiers);
 	void	Class(void) override;
 	void	Free(void) override;
 };
@@ -108,13 +111,16 @@ public:
 //SCULPT_BAKED_PAUSE and gives it to its stack as the stack's output (CMeshEditor::SetOutput).  A bake made after a
 //newer one has been shown is not.
 //
-//The material's changes and the spheres' are undone together (Control+Z, Control+Shift+Z): the graph's history is the
-//page's (CSculptNodes), and beside each of its steps the page keeps the spheres as they were then (CSculptSpheres).
-//Dropping a sphere and clearing them are steps, and so is weathering the material.  The view's changes are undone on
-//their own (Shift+Z), as Max's are.
+//The material's changes, the spheres' and the stack's are undone together (Control+Z, Control+Shift+Z), as Blender has
+//one history: the graph's history is the page's (CSculptNodes), and beside each of its steps the page keeps the spheres
+//and the user's modifiers as they were then (CSculptStep).  Dropping a sphere and clearing them are steps, and so is
+//weathering the material; so is each change in the Modify tab (a modifier added, removed, moved, turned off or on, a
+//parameter changed), a parameter dragged being one step as a setting of the graph's is.  "Show end result" isn't a
+//step, as it changes what's looked at rather than what's made.  The view's changes are undone on their own (Shift+Z),
+//as Max's are.
 //
-//Save writes all of it, the view too, to one file (a CSculptDocument), and Open reads one, or a file of a material
-//alone; ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
+//Save writes all of it, the user's modifiers and the view too, to one file (a CSculptDocument), and Open reads one, or a
+//file of a material alone; ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
 //Opening a file, and New, start the history again: as Blender's, they aren't undone.
 //Design page: Docs/sculpt/design.md
 class CSculptPage : public CGridContainer
@@ -137,7 +143,7 @@ protected:
 	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
 	CArray<CSculptBake>			mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
-	CArray<CSculptSpheres>		mapSphereHistory;  //The spheres at each step of mpNodes' history, by its index.
+	CArray<CSculptStep>			mapSteps;  //The spheres and modifiers at each step of mpNodes' history, by its index.
 	int32						miSpheres;
 	bool						mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
 	bool						mbCoarse;  //The last bake asked for is at the coarse density, and the whole one is posted.
@@ -188,6 +194,7 @@ protected:
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
 	void						Show(bool bShape, bool bCoarse);
 	void						ShowShapeInStack(Ptr<CShape> pShape);
+	void						ShowModifiers(Ptr<CSculptModifiers> pModifiers);
 };
 
 

@@ -24,13 +24,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Shape.h"
 #include "SceneViewLib/Turntable.h"
 #include "SculptGraph.h"
+#include "SculptModifiers.h"
 
 
 #define SCULPT_DOCUMENT_NAME	"Sculpt"	//What the object a Sculpt file holds is called.
 
 
 //What a Sculpt file holds: the material's graph, its nodes where they were, the spheres dropped and the panel's
-//settings; one written now is a CSculptViewDocument, which keeps the view too.  It's the named object of the file (WriteNamedObjectFile), there only while it's written and read.  A file
+//settings; one written now is a CSculptDescribedDocument, which keeps the view and the user's modifiers too.  It's the named object of the file (WriteNamedObjectFile), there only while it's written and read.  A file
 //that holds a material alone (ProceduralLib's WriteSolidMaterial) is opened too, as a graph to arrange.
 class CSculptDocument : public CObject
 {
@@ -61,6 +62,22 @@ CONSTRUCTABLE(CSculptViewDocument);
 DESTRUCTABLE(CSculptViewDocument);
 public:
 	STurntable	msView;
+
+	void	Init(void);
+	void	Class(void) override;
+};
+
+
+//A Sculpt file's object since files describe their fields (EditorPlan.txt F1): a CSculptViewDocument and the user's
+//modifiers.  It gains fields as Sculpt does, as a file with descriptions still opens once its classes gain fields.  The
+//two classes below it don't: a file written before F1 has no descriptions, and SculptUpgrade reads one field by field as
+//those classes name them, so they stay as such files hold them.  A file holding one of them opens with no modifiers.
+class CSculptDescribedDocument : public CSculptViewDocument
+{
+CONSTRUCTABLE(CSculptDescribedDocument);
+DESTRUCTABLE(CSculptDescribedDocument);
+public:
+	Ptr<CSculptModifiers>	mpModifiers;  //The user's, in the Modify tab.
 
 	void	Init(void);
 	void	Class(void) override;

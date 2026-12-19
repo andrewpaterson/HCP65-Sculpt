@@ -419,11 +419,13 @@ void CSculptNodes::Keep(bool bSetting)
 //
 // Something outside the graph changed, which the program keeps beside
 // the history (the kept event): it's a step to undo, the graph as it is.
+// A setting's change (bSetting) close on another's takes the last
+// step's place, as a setting of the graph's does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptNodes::KeepChange(void)
+void CSculptNodes::KeepChange(bool bSetting)
 {
-	Keep(false);
+	Keep(bSetting);
 }
 
 

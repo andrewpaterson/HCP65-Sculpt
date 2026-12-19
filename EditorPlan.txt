@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2, F1, F7 and F8 built
-Next: the rest of Stage 1, in the order M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
+Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2, F1, F7, F8 and M3 built
+Next: the rest of Stage 1, in the order M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
 Waiting on the user: question E12 (which other generators), when the user raises it; E24 on, found while building, answers assumed
 
 Sculpt as a 3D editor for procedural content: the plan
@@ -543,6 +543,17 @@ Found while building, each built with the answer in brackets assumed; say if ano
   turns into exactly what they make now, and the file as it was is kept beside it as its name and ".zup". (b) Turn each
   noise too, by placing it turned, so an old file looks exactly as it did, but its noises are then placed unlike any
   made now; or write over the file without keeping it. [(a), built.]
+- E32. Where the fields a Sculpt file gains from now on go (found building SculptPlan.txt's M3). F1 lets a file with
+  descriptions open once a class gains a field, so E21 planned the modifiers as a field CSculptDocument gains. But a
+  file without descriptions, one SculptUpgrade (F8) brings over, is read field by field as its classes name them now,
+  so any field CSculptDocument or CSculptViewDocument gains stops the tool reading the files it is for. (a) Those two
+  classes stay as files without descriptions hold them, and one subclass written from now on,
+  CSculptDescribedDocument, holds the modifiers and every field Sculpt keeps after them, gaining fields freely. The
+  same holds for every class a file without descriptions may hold (the graph, its nodes, the textures, the shapes): a
+  field one gains is either on a class those files can't hold, or SculptUpgrade learns to read the old class some
+  other way when that comes (M4's Displacement setting on the Output node is the next). (b) Give the tool old copies
+  of the classes, registered under their names while it reads (StandardLib has no such thing yet). (c) Bring every
+  file over now and drop reading files without descriptions. [(a), built in M3.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------

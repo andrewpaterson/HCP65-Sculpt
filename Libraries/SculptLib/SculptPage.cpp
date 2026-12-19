@@ -97,7 +97,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	AddComponent(mpTabs, 1, 2, 1, 1, 0, 1);
 
 	mapBakes.Init();
-	mapSphereHistory.Init();
+	mapSteps.Init();
 	MakeScene();
 	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);  //After MakeScene gives it the editor, which is a change.
 	mpPanel->SetBake(GetBake()->miSamples, GetBake()->mfRelief, &GetBake()->msLight);
@@ -130,7 +130,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpBaker);
 	W_Pointer(mwCommands);
 	M_Embedded(mapBakes);
-	M_Embedded(mapSphereHistory);
+	M_Embedded(mapSteps);
 	U_Int32(miSpheres);
 	U_Bool(mbInScene);
 	U_Bool(mbCoarse);
@@ -546,9 +546,9 @@ void CSculptPage::WeatherMaterial(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Save(const char* szFilename)
 {
-	Ptr<CSculptViewDocument>	pDocument;
+	Ptr<CSculptDescribedDocument>	pDocument;
 
-	pDocument = gcObjects.Malloc<CSculptViewDocument>(SCULPT_DOCUMENT_NAME);
+	pDocument = gcObjects.Malloc<CSculptDescribedDocument>(SCULPT_DOCUMENT_NAME);
 	if (pDocument.IsNull())
 	{
 		return false;
@@ -563,6 +563,7 @@ bool CSculptPage::Save(const char* szFilename)
 	pDocument->mfRelief = mpPanel->GetRelief();
 	mpPanel->GetLight(&pDocument->msLight);
 	pDocument->msView = mpView->GetDraw()->GetView();
+	pDocument->mpModifiers = OMalloc<CSculptModifiers>(&mpMesh);
 	return WriteNamedObjectFile(&pDocument, szFilename, true);
 }
 
@@ -570,7 +571,8 @@ bool CSculptPage::Save(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 //
 // A Sculpt file read: its graph is shown, its spheres are the sculpted
-// shape, its settings the panel's and its view the view's (a change
+// shape, its modifiers the user's (none in a file written before they
+// were kept), its settings the panel's and its view the view's (a change
 // Shift+Z undoes, as any other of the view's).  The history of changes
 // starts again, as Blender's does.  A file of a material alone is
 // its graph, arranged, and nothing else changes; pbMaterial, if given,
@@ -583,8 +585,9 @@ bool CSculptPage::Save(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 {
-	Ptr<CSculptDocument>		pDocument;
-	Ptr<CSculptViewDocument>	pViewed;
+	Ptr<CSculptDocument>			pDocument;
+	Ptr<CSculptViewDocument>		pViewed;
+	Ptr<CSculptDescribedDocument>	pDescribed;
 	Ptr<CSolidTexture>			pSurface;
 	ENamedObjectFile			eKind;
 
@@ -623,6 +626,8 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	mpPanel->SetShape((ESculptShape)pDocument->miShape);
 	mpPanel->SetShow((ESculptShow)pDocument->miShow);
 	mpPanel->SetBake(pDocument->miSamples, pDocument->mfRelief, &pDocument->msLight);
+	pDescribed = Ptr<CSculptDescribedDocument>(dynamic_cast<CSculptDescribedDocument*>(&pDocument));
+	ShowModifiers(pDescribed.IsNotNull() && pDescribed->mpModifiers.IsNotNull() ? pDescribed->mpModifiers : OMalloc<CSculptModifiers>());
 	mpNodes->SetGraph(pDocument->mpGraph);
 	pViewed = Ptr<CSculptViewDocument>(dynamic_cast<CSculptViewDocument*>(&pDocument));
 	if (pViewed.IsNotNull())
@@ -669,13 +674,30 @@ void CSculptPage::PanelChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Modify tab changed the stack, which is baked again.  With a baker,
-// the mesh drawn is kept until the baker's is shown, as the view would
-// otherwise make the stack's output now, bake and all, seeing it changed.
+// The Modify tab changed the stack, which is baked again.  A change of
+// what's made, not of "Show end result", is a step of the history, a
+// parameter's as a setting is, so one dragged is one step.  With a
+// baker, the mesh drawn is kept until the baker's is shown, as the view
+// would otherwise make the stack's output now, bake and all, seeing it
+// changed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ModifiersChanged(void)
 {
+	Ptr<CSculptStep>	pStep;
+	bool				bSameKinds;
+	size				uiIndex;
+
+	uiIndex = mpNodes->GetHistoryIndex();
+	if (uiIndex < mapSteps.NumElements())
+	{
+		pStep = mapSteps.Get(uiIndex);
+		if (!pStep->mpModifiers->Same(&mpMesh, &bSameKinds))
+		{
+			mpNodes->KeepChange(bSameKinds);
+		}
+	}
+
 	if (mpBaker.IsNotNull())
 	{
 		mpView->GetDraw()->KeepMesh(mpMesh);
@@ -853,57 +875,93 @@ int32 CSculptPage::NumSpheres(void) const
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::HistoryKept(void)
 {
-	size	uiIndex;
+	size					uiIndex;
+	Ptr<CSculptModifiers>	pModifiers;
 
 	uiIndex = mpNodes->GetHistoryIndex();
-	while (mapSphereHistory.NumElements() > uiIndex)
+	while (mapSteps.NumElements() > uiIndex)
 	{
-		mapSphereHistory.RemoveAt(mapSphereHistory.NumElements() - 1);
+		mapSteps.RemoveAt(mapSteps.NumElements() - 1);
 	}
-	mapSphereHistory.Add(OMalloc<CSculptSpheres>(mpSculpted, miSpheres));
+	if ((uiIndex > 0) && mapSteps.Get(uiIndex - 1)->mpModifiers->Same(&mpMesh))
+	{
+		pModifiers = mapSteps.Get(uiIndex - 1)->mpModifiers;
+	}
+	else
+	{
+		pModifiers = OMalloc<CSculptModifiers>(&mpMesh);
+	}
+	mapSteps.Add(OMalloc<CSculptStep>(mpSculpted, miSpheres, pModifiers));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An undo or a redo shows a step of the graph's history: the spheres are
-// as they were then.  The change event, after, bakes them.
+// An undo or a redo shows a step of the graph's history: the spheres and
+// the user's modifiers are as they were then.  The change event, after,
+// bakes them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::HistoryShown(void)
 {
-	Ptr<CSculptSpheres>	pSpheres;
+	Ptr<CSculptStep>	pStep;
 
-	pSpheres = mapSphereHistory.Get(mpNodes->GetHistoryIndex());
-	if (pSpheres.IsNotNull())
+	pStep = mapSteps.Get(mpNodes->GetHistoryIndex());
+	if (pStep.IsNotNull())
 	{
-		mpSculpted = pSpheres->mpSculpted;
-		miSpheres = pSpheres->miSpheres;
+		mpSculpted = pStep->mpSculpted;
+		miSpheres = pStep->miSpheres;
+		ShowModifiers(pStep->mpModifiers);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The user's modifiers are pModifiers', unless they're the same already,
+// and the Modify tab shows them.  Not a change of the tab's, so not a
+// step: whoever calls this bakes them.  With a baker the mesh drawn is
+// kept, as for a change in the tab.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptSpheres::Init(Ptr<CShape> pSculpted, int32 iSpheres)
+void CSculptPage::ShowModifiers(Ptr<CSculptModifiers> pModifiers)
+{
+	if (pModifiers->Same(&mpMesh))
+	{
+		return;
+	}
+	if (mpBaker.IsNotNull())
+	{
+		mpView->GetDraw()->KeepMesh(mpMesh);
+	}
+	pModifiers->Give(&mpMesh);
+	mpModifiers->StacksChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptStep::Init(Ptr<CShape> pSculpted, int32 iSpheres, Ptr<CSculptModifiers> pModifiers)
 {
 	PreInit();
 	mpSculpted = pSculpted;
 	miSpheres = iSpheres;
+	mpModifiers = pModifiers;
 	PostInit();
 }
 
 
-void CSculptSpheres::Class(void)
+void CSculptStep::Class(void)
 {
 	M_Pointer(mpSculpted);
 	U_Int32(miSpheres);
+	M_Pointer(mpModifiers);
 }
 
 
-void CSculptSpheres::Free(void) {}
+void CSculptStep::Free(void) {}
 
 
 //////////////////////////////////////////////////////////////////////////
