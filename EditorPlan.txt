@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2, F1 and F7 built
-Next: the rest of Stage 1, in the order F8, M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
+Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2, F1, F7 and F8 built
+Next: the rest of Stage 1, in the order M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
 Waiting on the user: question E12 (which other generators), when the user raises it; E24 on, found while building, answers assumed
 
 Sculpt as a 3D editor for procedural content: the plan
@@ -160,6 +160,14 @@ Stage 2: foundations
   - Tests that hold a file's bytes or size get their new values in the same commit.
   - From then on a scene class may gain a field without the files being made again. A scene file with no descriptions is
     read only as the classes stand, as the HCP65's is.
+  - Built 2026-12-19, for Sculpt files and materials only: scene files aren't object files (E27), so they, ConvertAll.py
+    and GOOBER.DRG are left as they are. SculptUpgrade (HCP65Sculpt/SculptUpgrade, a console program in Sculpt's
+    solution) calls SculptLib's SculptUpgradeFile on each file named, which reads it the old way, turns it with
+    SculptTurnObjectsUp, keeps it as its name and ".zup" and writes it again with descriptions (E31). No Sculpt file or
+    material is tracked in any repository but the test's Input/OlderSculpt.DRG, which is kept old for F7's test; any
+    the user keeps are brought over by running the tool on them. Tested: each of ProceduralLib's six materials and a
+    weathered one, turned back and written old, comes back as what ProceduralLib makes now; OlderSculpt.DRG comes back
+    with its light turned and the rest as it was; a shape Sculpt never makes isn't turned.
 
 Stage 3: select, see, move, create
 ----------------------------------
@@ -528,6 +536,13 @@ Found while building, each built with the answer in brackets assumed; say if ano
   (a) The tool is SculptUpgrade, named in Sculpt's message; the textures' own axes are turned (a gradient's rings round
   y, a brick's height along y, a slope facing y), not the materials placed on their sides, so a texture made in code
   means y up too. (b) Another name; or the materials turned by placing them, the textures left z up. [(a), built.]
+- E31. What SculptUpgrade (F8) does with a noise, and with the file it reads. Turning a file turns each texture's own
+  space with the world, so a gradient, a slope, bricks, the spheres, Cavity's shapes and the light land where they were
+  on the turned shape; a noise's code wasn't turned by F7, so it stays where it is in space and falls differently on
+  the shape, the same in kind. (a) As built: a noise isn't turned, so a material made by ProceduralLib's functions
+  turns into exactly what they make now, and the file as it was is kept beside it as its name and ".zup". (b) Turn each
+  noise too, by placing it turned, so an old file looks exactly as it did, but its noises are then placed unlike any
+  made now; or write over the file without keeping it. [(a), built.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------

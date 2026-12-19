@@ -38,6 +38,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "X11Lib", "..\..\CommonLibra
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WinRefLib", "..\..\CommonLibraries\Libraries\WinRefLib\WinRefLib.vcxproj", "{5F0B57A7-0F29-4845-9320-14B4B27491F7}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SculptUpgrade", "SculptUpgrade\SculptUpgrade.vcxproj", "{58087C7E-63BC-472E-A185-8583B91E4FAE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|GCC-x64 = Debug|GCC-x64
@@ -362,6 +364,21 @@ Global
 		{5F0B57A7-0F29-4845-9320-14B4B27491F7}.Release|MSVC-x64.Build.0 = Release|x64
 		{5F0B57A7-0F29-4845-9320-14B4B27491F7}.Release|MSVC-x86.ActiveCfg = Release|Win32
 		{5F0B57A7-0F29-4845-9320-14B4B27491F7}.Release|MSVC-x86.Build.0 = Release|Win32
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Debug|GCC-x64.ActiveCfg = Debug|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Debug|GCC-x64.Build.0 = Debug|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Debug|MSVC-x64.ActiveCfg = Debug|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Debug|MSVC-x64.Build.0 = Debug|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Debug|MSVC-x86.ActiveCfg = Debug|Win32
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Debug|MSVC-x86.Build.0 = Debug|Win32
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Reference|GCC-x64.ActiveCfg = Release|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Reference|MSVC-x64.ActiveCfg = Release|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Reference|MSVC-x86.ActiveCfg = Release|Win32
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Release|GCC-x64.ActiveCfg = Release|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Release|GCC-x64.Build.0 = Release|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Release|MSVC-x64.ActiveCfg = Release|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Release|MSVC-x64.Build.0 = Release|x64
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Release|MSVC-x86.ActiveCfg = Release|Win32
+		{58087C7E-63BC-472E-A185-8583B91E4FAE}.Release|MSVC-x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
