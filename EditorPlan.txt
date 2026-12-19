@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2, F1, F7, F8, M3 and M4 built
-Next: the rest of Stage 1, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
+Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2, F1, F7, F8, M3, M4 and M5 built
+Next: the rest of Stage 1, the Value node's V1 to V3 (SculptPlan.txt)
 Waiting on the user: question E12 (which other generators), when the user raises it; E24 on, found while building, answers assumed
 
 Sculpt as a 3D editor for procedural content: the plan

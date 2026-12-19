@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1, M2, M3 and M4 built, and EditorPlan.txt's F1, F7 and F8
-Next: M5, and V1-V3; open the solutions in Visual Studio itself (Outstanding 7's last part)
+Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 to M5 built, and EditorPlan.txt's F1, F7 and F8
+Next: V1-V3; open the solutions in Visual Studio itself (Outstanding 7's last part)
 Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the questions from building Stage 1, EditorPlan.txt's E24 on (answers assumed)
 
 HCP65-Sculpt: the plan
@@ -501,6 +501,19 @@ The modifier stack (planned with the user 2026-12-19; not built)
       written; CSculptBake carries the four to the baker's stack.  Halving the smallest cell is about four times the
       meshing: the rollout's ranges are kept to what bakes in a second or so on this machine, measured.  Tests: the
       parameters round-trip; a smaller cell makes more faces; the file keeps them and an older file opens.
+      Built 2026-12-20.  ProceduralLib's CMeshShapeEditor gives the four as parameters (CommonLibraries, "ProceduralLib:
+      the shape editor's parameters"): the cells and the tolerance distances, the angle in degrees; the smallest
+      cell's least, MESH_SHAPE_LEAST_CELL, a hundredth of the size, is where two spheres take half a second to mesh
+      (isosurface.md's measurements: 47 ms at Sculpt's 0.05, 552 ms at 0.01, 1.2 s at 0.00625).  A displaced shape is
+      far slower whatever the cells (design.md's Speed, EditorPlan.txt's E34).  The panel needed nothing: M2's base
+      row already shows the bottom modifiers' parameters.  CSculptBake carries the four (CopyMeshing, Apply;
+      DefaultMeshing and IsDefaultMeshing are MakeEditor's), and the displacement's width is the stack's smallest
+      cell.  CSculptModifiers keeps the base row's parameters (version 1 of its block; a block of version 0, a file
+      written in M3 or M4, has none and gives MakeEditor's meshing), so the history and the Sculpt file have them and a
+      change is a step, a drag one.  Tests: TestMeshShapeEditorParameters (ProceduralLib); TestSculptModifiersValues
+      (kept, given, the same kinds, none gives MakeEditor's, read back); TestSculptPageModifyMeshing (the rollout, a
+      finer cell more faces, a step, a drag one, undone and redone, the file); TestSculptBaker (a finer meshing
+      copied to the baker's thread).
   M6. Later (question 20's (b), the user 2026-12-19: "add (b) later"): 3ds Max's Displace as a mesh modifier in the
       Modifier list (SupportLib), each vertex moved along its normal by a texture's height and the normals made again
       after, with a modifier that divides the faces first (SupportLib has none), for meshes that aren't shapes: the

@@ -44,6 +44,10 @@ void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 
 	mbCoarse = bCoarse;
 	meNormals = eNormals;
 	mapModifiers.Init();
+	mfSmallest = SCULPT_SMALLEST_CELL;
+	mfLargest = SCULPT_LARGEST_CELL;
+	mfSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
+	mfCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
 	mpMesh = NULL;
 	mpCooked = NULL;
 	miState = SBS_Described;
@@ -67,6 +71,10 @@ void CSculptBake::Class(void)
 	U_Bool(mbCoarse);
 	U_Enum(meNormals);
 	M_Embedded(mapModifiers);
+	U_Float32(mfSmallest);
+	U_Float32(mfLargest);
+	U_Float32(mfSplitAngle);
+	U_Float32(mfCentreTolerance);
 	M_Pointer(mpMesh);
 	M_Pointer(mpCooked);
 	U_Int32(miState);
@@ -148,6 +156,67 @@ Ptr<CMeshUnwrap> CSculptBake::GetUnwrap(CMeshEditor* pcEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A stack MakeEditor made: the shape editor is first.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshShapeEditor> CSculptBake::GetShapeEditor(CMeshEditor* pcEditor)
+{
+	return pcEditor->mcModifiers.GetModifier(0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shape is meshed as MakeEditor meshes it, as before the meshing
+// could be changed.  The stack isn't touched.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBake::DefaultMeshing(CMeshEditor* pcEditor)
+{
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+
+	pShapeEditor = GetShapeEditor(pcEditor);
+	pShapeEditor->mfSmallest = SCULPT_SMALLEST_CELL;
+	pShapeEditor->mfLargest = SCULPT_LARGEST_CELL;
+	pShapeEditor->mfSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
+	pShapeEditor->mfCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcEditor's stack meshes the shape as DefaultMeshing has it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBake::IsDefaultMeshing(CMeshEditor* pcEditor)
+{
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+
+	pShapeEditor = GetShapeEditor(pcEditor);
+	return (pShapeEditor->mfSmallest == SCULPT_SMALLEST_CELL) && (pShapeEditor->mfLargest == SCULPT_LARGEST_CELL) &&
+		   (pShapeEditor->mfSplitAngle == MESH_SHAPE_SPLIT_ANGLE) && (pShapeEditor->mfCentreTolerance == SCULPT_SMALLEST_CELL * 0.1f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shape's meshing in pcEditor's stack (one MakeEditor made).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBake::CopyMeshing(CMeshEditor* pcEditor)
+{
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+
+	pShapeEditor = GetShapeEditor(pcEditor);
+	mfSmallest = pShapeEditor->mfSmallest;
+	mfLargest = pShapeEditor->mfLargest;
+	mfSplitAngle = pShapeEditor->mfSplitAngle;
+	mfCentreTolerance = pShapeEditor->mfCentreTolerance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The user's modifiers in pcEditor's stack (one MakeEditor made) that
 // are on and shown, copied.  A modifier the Modifier list hasn't (which
 // only code could have added) isn't.
@@ -192,8 +261,12 @@ void CSculptBake::Apply(CMeshEditor* pcEditor)
 	Ptr<CMeshShapeNormals>	pNormals;
 	Ptr<CMeshBake>			pBake;
 
-	pShapeEditor = pcEditor->mcModifiers.GetModifier(0);
+	pShapeEditor = GetShapeEditor(pcEditor);
 	pShapeEditor->mpShape = mpShape;
+	pShapeEditor->mfSmallest = mfSmallest;
+	pShapeEditor->mfLargest = mfLargest;
+	pShapeEditor->mfSplitAngle = mfSplitAngle;
+	pShapeEditor->mfCentreTolerance = mfCentreTolerance;
 	pNormals = pcEditor->mcModifiers.GetModifier(1);
 	pNormals->mpShape = mpShape;
 	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;

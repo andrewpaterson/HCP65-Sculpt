@@ -307,8 +307,8 @@ Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 //////////////////////////////////////////////////////////////////////////
 //
 // pShape moved by pSurface's height as the Output node's Displacement
-// says (CShapeDisplaced), averaged over the smallest cell, so what's
-// finer is left to the bump; pShape itself with none, or if the height
+// says (CShapeDisplaced), averaged over the smallest cell the stack
+// meshes with, so what's finer is left to the bump; pShape itself with none, or if the height
 // moves it nowhere (marble has none): a primitive is then its own mesh,
 // not an isosurface a third of a second in the making.
 //
@@ -321,7 +321,7 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 	{
 		return pShape;
 	}
-	pDisplaced = OMalloc<CShapeDisplaced>(pShape, pSurface, mpNodes->GetDisplacement(), SCULPT_SMALLEST_CELL);
+	pDisplaced = OMalloc<CShapeDisplaced>(pShape, pSurface, mpNodes->GetDisplacement(), CSculptBake::GetShapeEditor(&mpMesh)->mfSmallest);
 	if (pDisplaced->mfReach == 0.0f)
 	{
 		return pShape;
@@ -336,14 +336,16 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 // material's surface, baked as the panel says at the coarse density or
 // the whole one.  Only the baked show has relief, as a channel's greys
 // and the colour alone are the texture's own.  A light of no length
-// leaves the bake's as it was.  The shape is displaced by the page's own
+// leaves the bake's as it was.  The shape is meshed as the Modify tab's
+// base row says (the stack's own), and displaced by the page's own
 // material only without a baker: with one, the baker's is displaced by
 // the copy it's given (Rebake), and the page's stack isn't meshed.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptBake> CSculptPage::DescribeBake(Ptr<CShape> pShape, bool bCoarse)
 {
-	SFloat32Vec3	sLight;
+	SFloat32Vec3		sLight;
+	Ptr<CSculptBake>	pBake;
 
 	mpPanel->GetLight(&sLight);
 	if (sLight.Magnitude() > 0.0f)
@@ -354,11 +356,13 @@ Ptr<CSculptBake> CSculptPage::DescribeBake(Ptr<CShape> pShape, bool bCoarse)
 	{
 		sLight = GetBake()->msLight;
 	}
-	return OMalloc<CSculptBake>(mpBaker.IsNull() ? DisplaceShape(pShape, mpNodes->GetGraph()->GetSurface()) : pShape, GetShown(mpNodes->GetGraph()->GetSurface()),
+	pBake = OMalloc<CSculptBake>(mpBaker.IsNull() ? DisplaceShape(pShape, mpNodes->GetGraph()->GetSurface()) : pShape, GetShown(mpNodes->GetGraph()->GetSurface()),
 			SCULPT_TEXELS_PER_UNIT * (bCoarse ? SCULPT_COARSE_SHARE : 1.0f),
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
 			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
 			(mpPanel->GetShow() == SSH_LitBumps) ? SBN_Bumps : ((mpPanel->GetShow() == SSH_Normals) ? SBN_Colours : SBN_None));
+	pBake->CopyMeshing(&mpMesh);
+	return pBake;
 }
 
 

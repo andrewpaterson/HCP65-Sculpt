@@ -30,18 +30,21 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_MODIFIERS_SAME	1e-6	//Parameters closer than this share of the larger are the same (Same).
 
 
-//The user's modifiers in a Sculpt stack (CSculptBake::MakeEditor's, between Sculpt's own at the bottom and the top) as
-//values: each one's class, its flags (on, always shown) and its parameters.  It holds no modifier, so the stack changing
+//The Modify tab's stack (CSculptBake::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
+//(the shape's meshing, SculptPlan.txt M5), and the user's modifiers between them and Sculpt's at the top, each one's
+//class, its flags (on, always shown) and its parameters.  It holds no modifier, so the stack changing
 //doesn't change it: a step of the page's history keeps one (CSculptStep), and a Sculpt file holds one (CSculptDocument).
-//Give puts modifiers of those classes, made from SupportLib's Modifier list and given those parameters, in place of a
-//stack's own, as every listed modifier's settings are its parameters; a class that isn't listed (a newer Sculpt's) is
-//passed over.  Same says whether a stack's modifiers are these, and if not whether only their parameters differ (a
+//Give puts the base row's parameters in a stack's own modifiers at the bottom, MakeEditor's if it has none (it was
+//written before they were kept), and modifiers of those classes, made from SupportLib's Modifier list and given those
+//parameters, in place of a stack's own user's, as every listed modifier's settings are its parameters; a class that isn't listed (a newer Sculpt's) is
+//passed over.  Same says whether a stack's are these, and if not whether only their parameters differ (a
 //setting changed, which the page's history keeps as one step while it's dragged).  Parameters are the same within
 //SCULPT_MODIFIERS_SAME of each other, as an angle kept in radians and given in degrees comes back a little different.
 //"Show end result" isn't kept: it says what's looked at, not what's made, as which tab is shown.
 //
 //Its own Save writes the values, so a file holds no modifier objects and needs none of their classes to be read; in a
-//file with field descriptions that's a block of the version SaveVersion says, so it may gain more later.
+//file with field descriptions that's a block of the version SaveVersion says, so it may gain more later: version 1 added
+//the base row's parameters, after the user's modifiers.
 //Design page: Docs/sculpt/design.md
 class CSculptModifiers : public CObject
 {
@@ -52,6 +55,7 @@ protected:
 	CArrayInt		maiFlags;  //its flags (MESH_MODIFIER_ENABLED and MESH_MODIFIER_ALWAYS_SHOWN),
 	CArrayInt		maiNumParameters;  //how many parameters it has,
 	CArrayFloat64	mafParameters;  //and their values, all the modifiers' one after another.
+	CArrayFloat64	mafBaseParameters;  //The parameters of Sculpt's modifiers at the bottom, one after another; none in an older file.
 
 public:
 	void	Init(void);  //None.
@@ -60,10 +64,13 @@ public:
 	void	Free(void) override;
 	bool	Save(CObjectWriter* pcFile) override;
 	bool	Load(CObjectReader* pcFile) override;
+	uint32	SaveVersion(void) const override;
 
 	int32		NumModifiers(void);
 	const char*	GetModifierClass(int32 iModifier);
 	float64		GetParameter(int32 iModifier, int32 iParameter);
+	int32		NumBaseParameters(void);
+	float64		GetBaseParameter(int32 iParameter);
 	void		Give(CMeshEditor* pcEditor);
 	bool		Same(CMeshEditor* pcEditor, bool* pbSameKinds = NULL);
 
@@ -71,6 +78,11 @@ protected:
 	void		InitArrays(void);
 	int32		FirstParameter(int32 iModifier);
 	int32		ListedIndex(int32 iModifier);
+	bool		SameBase(CMeshEditor* pcEditor);
+	static bool	SameValue(float64 fMine, float64 fTheirs);
+	static int32	NumStackBaseParameters(CMeshEditor* pcEditor);
+	static float64	GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter);
+	static void		SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue);
 	static int	StackFlags(CMeshEditor* pcEditor, int32 iModifier);
 };
 

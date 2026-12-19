@@ -78,8 +78,10 @@ static Ptr<CMeshEditor> TestSculptModifiersEditor(void)
 // the same as the stack's until one changes, only a parameter differing
 // being the same kinds.  Given to another stack they're made again
 // between its own, of the same classes with the same values, and a
-// class that isn't listed is passed over.  Saved and read back through a
-// file with descriptions they're the same.
+// class that isn't listed is passed over.  The base row's parameters
+// (the shape's meshing) are kept and given too, a change to them the
+// same kinds, and none gives MakeEditor's.  Saved and read back through
+// a file with descriptions they're the same.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptModifiersValues(void)
@@ -112,6 +114,11 @@ void TestSculptModifiersValues(void)
 		AssertDouble(1.0, pModifiers->GetParameter(1, 2), 6);
 		AssertTrue(pModifiers->Same(&pEditor, &bSameKinds));
 		AssertTrue(bSameKinds);
+		AssertInt(4, pModifiers->NumBaseParameters());
+		AssertDouble(SCULPT_SMALLEST_CELL, pModifiers->GetBaseParameter(0), 6);
+		AssertDouble(SCULPT_LARGEST_CELL, pModifiers->GetBaseParameter(1), 6);
+		AssertDouble(30.0, pModifiers->GetBaseParameter(2), 3);
+		AssertDouble(SCULPT_SMALLEST_CELL * 0.1, pModifiers->GetBaseParameter(3), 6);
 
 		pNone = OMalloc<CSculptModifiers>();
 		AssertInt(0, pNone->NumModifiers());
@@ -136,6 +143,13 @@ void TestSculptModifiersValues(void)
 		pEditor->mcModifiers.SetEnabled(iIndex + 1, false);
 		AssertTrue(pModifiers->Same(&pEditor));
 
+		//So is the base row's meshing changed.
+		pEditor->mcModifiers.GetModifier(0)->SetParameterValue(0, 0.03);
+		AssertFalse(pModifiers->Same(&pEditor, &bSameKinds));
+		AssertTrue(bSameKinds);
+		pModifiers = OMalloc<CSculptModifiers>(&pEditor);
+		AssertDouble(0.03, pModifiers->GetBaseParameter(0), 6);
+
 		//Given to a stack, its own between Sculpt's: new modifiers, the same.
 		pOther = CSculptBake::MakeEditor();
 		pOther->mcModifiers.InsertModifier(iIndex, MakeListedMeshModifier(SculptTestListed("Smooth faces"), 1));
@@ -147,9 +161,15 @@ void TestSculptModifiersValues(void)
 		AssertFalse(pOther->mcModifiers.IsEnabled(iIndex + 1));
 		AssertString("CMeshUnwrap", pOther->mcModifiers.GetModifier(iIndex + 2)->ClassName());
 		AssertString("CMeshBake", pOther->mcModifiers.GetModifier(iIndex + 3)->ClassName());
+		AssertFloat(0.03f, CSculptBake::GetShapeEditor(&pOther)->mfSmallest, 6);
+		AssertFalse(CSculptBake::IsDefaultMeshing(&pOther));
+
+		//None, as a file written before they were kept: MakeEditor's meshing.
 		pNone->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pOther->mcModifiers.NumModifiers());
+		AssertTrue(CSculptBake::IsDefaultMeshing(&pOther));
 		AssertTrue(pNone->Same(&pOther));
+		AssertFalse(pNone->Same(&pEditor));
 
 		//Read back from a file.
 		pModifiers = gcObjects.Malloc<CSculptModifiers>("Modifiers");
@@ -159,6 +179,8 @@ void TestSculptModifiersValues(void)
 		pRead = Ptr<CSculptModifiers>(dynamic_cast<CSculptModifiers*>(ReadNamedObjectFile(szFile, "Modifiers")));
 		AssertTrue(pRead.IsNotNull());
 		AssertInt(2, pRead->NumModifiers());
+		AssertInt(4, pRead->NumBaseParameters());
+		AssertDouble(0.03, pRead->GetBaseParameter(0), 6);
 		AssertTrue(pRead->Same(&pEditor));
 		pRead->Give(&pOther);
 		AssertTrue(pRead->Same(&pOther));
@@ -415,6 +437,106 @@ void TestSculptPageModifyFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The Modify tab's base row is the shape's meshing (SculptPlan.txt M5):
+// its four parameters, the shape editor's.  A smaller smallest cell
+// meshes the sphere and box met with more faces; the change is a step,
+// a drag one step, undone and redone; the Sculpt file keeps it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageModifyMeshing(void)
+{
+	char		szFile[] = TEST_SCULPT_MODIFIERS_DIRECTORY _FS_ "Meshing";
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptNodes>			pNodes;
+		Ptr<CModifierStackPanel>	pModifiers;
+		Ptr<CMeshEditor>			pEditor;
+		Ptr<CMeshShapeEditor>		pShapeEditor;
+		SDialogLook					sLook;
+		int							iFaces;
+		int							iFiner;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pNodes = pPage->GetNodes();
+		pModifiers = pPage->GetModifierPanel();
+		pEditor = pPage->GetMeshEditor();
+		pShapeEditor = CSculptBake::GetShapeEditor(&pEditor);
+		pPage->GetPanel()->SetShape(SS_Both);
+		pPage->PanelChanged();
+		iFaces = pEditor->GetOutput()->NumFaces();
+		AssertTrue(CSculptBake::IsDefaultMeshing(&pEditor));
+
+		//The base row shows the four.
+		pModifiers->Select(-1);
+		AssertInt(-1, pModifiers->GetSelected());
+		AssertTrue(pModifiers->GetParameterField(3).IsNotNull());
+		AssertTrue(pModifiers->GetParameterField(4).IsNull());
+
+		//A smaller smallest cell: more faces, a step.
+		pModifiers->SetParameter(0, 0.025);
+		AssertFloat(0.025f, pShapeEditor->mfSmallest, 6);
+		AssertSize(1, pNodes->GetHistoryIndex());
+		iFiner = pEditor->GetOutput()->NumFaces();
+		AssertTrue(iFiner > iFaces);
+
+		//Dragged with it: one step.
+		pModifiers->SetParameter(3, 0.004);
+		pModifiers->SetParameter(3, 0.003);
+		AssertSize(2, pNodes->GetHistoryIndex());
+		AssertFloat(0.003f, pShapeEditor->mfCentreTolerance, 6);
+
+		//Undone, then redone.
+		AssertTrue(pNodes->Undo());
+		AssertTrue(pNodes->Undo());
+		pShapeEditor = CSculptBake::GetShapeEditor(&pEditor);
+		AssertTrue(CSculptBake::IsDefaultMeshing(&pEditor));
+		AssertInt(iFaces, pEditor->GetOutput()->NumFaces());
+		AssertDouble(SCULPT_SMALLEST_CELL, pShapeEditor->GetParameterValue(0), 6);
+		AssertTrue(pNodes->Redo());
+		AssertFloat(0.025f, CSculptBake::GetShapeEditor(&pEditor)->mfSmallest, 6);
+		AssertInt(iFiner, pEditor->GetOutput()->NumFaces());
+
+		//Saved, put back and opened.
+		AssertTrue(pPage->Save(szFile));
+		CSculptBake::DefaultMeshing(&pEditor);
+		AssertTrue(pPage->Open(szFile));
+		AssertFloat(0.025f, CSculptBake::GetShapeEditor(&pEditor)->mfSmallest, 6);
+		AssertFalse(pNodes->CanUndo());
+
+		pShapeEditor = NULL;
+		pModifiers = NULL;
+		pEditor = NULL;
+		pNodes = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+
+	cFileUtil.RemoveDir(TEST_SCULPT_MODIFIERS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptModifiers(void)
@@ -424,6 +546,7 @@ void TestSculptModifiers(void)
 	TestSculptModifiersValues();
 	TestSculptPageModifyUndo();
 	TestSculptPageModifyFile();
+	TestSculptPageModifyMeshing();
 
 	TestStatistics();
 }

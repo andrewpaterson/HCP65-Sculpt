@@ -43,7 +43,8 @@ void CSculptModifiers::Init(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The user's modifiers in pcEditor's stack, bottom up.
+// The base row's parameters and the user's modifiers in pcEditor's
+// stack, bottom up.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptModifiers::Init(CMeshEditor* pcEditor)
@@ -56,6 +57,11 @@ void CSculptModifiers::Init(CMeshEditor* pcEditor)
 
 	PreInit();
 	InitArrays();
+
+	for (i = 0; i < NumStackBaseParameters(pcEditor); i++)
+	{
+		mafBaseParameters.Add(GetStackBaseParameter(pcEditor, i));
+	}
 
 	iNumModifiers = CSculptBake::NumUserModifiers(pcEditor);
 	for (i = 0; i < iNumModifiers; i++)
@@ -86,6 +92,7 @@ void CSculptModifiers::InitArrays(void)
 	maiFlags.Init();
 	maiNumParameters.Init();
 	mafParameters.Init();
+	mafBaseParameters.Init();
 }
 
 
@@ -100,6 +107,7 @@ void CSculptModifiers::Class(void)
 	U_Unknown(CArrayInt, maiFlags);
 	U_Unknown(CArrayInt, maiNumParameters);
 	U_Unknown(CArrayFloat64, mafParameters);
+	U_Unknown(CArrayFloat64, mafBaseParameters);
 }
 
 
@@ -113,13 +121,15 @@ void CSculptModifiers::Free(void)
 	maiFlags.Kill();
 	maiNumParameters.Kill();
 	mafParameters.Kill();
+	mafBaseParameters.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // How many modifiers, then each one's class, flags, and its parameters'
-// count and values.
+// count and values; then (version 1) how many base parameters and their
+// values.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptModifiers::Save(CObjectWriter* pcFile)
@@ -148,14 +158,31 @@ bool CSculptModifiers::Save(CObjectWriter* pcFile)
 			ReturnOnFalse(pcFile->WriteFloat(mafParameters.GetValue(iFirst + j)));
 		}
 	}
+
+	ReturnOnFalse(pcFile->WriteInt32((int32)mafBaseParameters.NumElements()));
+	for (i = 0; i < (int32)mafBaseParameters.NumElements(); i++)
+	{
+		ReturnOnFalse(pcFile->WriteFloat(mafBaseParameters.GetValue(i)));
+	}
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// 1: the base row's parameters follow the user's modifiers.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CSculptModifiers::SaveVersion(void) const
+{
+	return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Save wrote.  An object read isn't Init'd, so the arrays are made
-// here.
+// here.  A block of version 0 has no base parameters.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptModifiers::Load(CObjectReader* pcFile)
@@ -190,6 +217,20 @@ bool CSculptModifiers::Load(CObjectReader* pcFile)
 			mafParameters.Add(fValue);
 		}
 	}
+
+	if (pcFile->GetBlockVersion() >= 1)
+	{
+		ReturnOnFalse(pcFile->ReadInt32(&iNumParameters));
+		if (iNumParameters < 0)
+		{
+			return false;
+		}
+		for (j = 0; j < iNumParameters; j++)
+		{
+			ReturnOnFalse(pcFile->ReadFloat(&fValue));
+			mafBaseParameters.Add(fValue);
+		}
+	}
 	return true;
 }
 
@@ -221,6 +262,91 @@ const char* CSculptModifiers::GetModifierClass(int32 iModifier)
 float64 CSculptModifiers::GetParameter(int32 iModifier, int32 iParameter)
 {
 	return mafParameters.GetValue(FirstParameter(iModifier) + iParameter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptModifiers::NumBaseParameters(void)
+{
+	return (int32)mafBaseParameters.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CSculptModifiers::GetBaseParameter(int32 iParameter)
+{
+	return mafBaseParameters.GetValue(iParameter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parameters of the modifiers at the bottom of pcEditor's stack (one
+// MakeEditor made), numbered on from one modifier's to the next, as the
+// Modify tab's base row shows them.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor)
+{
+	int32	i;
+	int32	iNumParameters;
+
+	iNumParameters = 0;
+	for (i = 0; i < SCULPT_SHAPE_MODIFIERS; i++)
+	{
+		iNumParameters += pcEditor->mcModifiers.GetModifier(i)->NumParameters();
+	}
+	return iNumParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CSculptModifiers::GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter)
+{
+	Ptr<CMeshModifier>	pModifier;
+	int32				i;
+
+	for (i = 0; i < SCULPT_SHAPE_MODIFIERS; i++)
+	{
+		pModifier = pcEditor->mcModifiers.GetModifier(i);
+		if (iParameter < pModifier->NumParameters())
+		{
+			return pModifier->GetParameterValue(iParameter);
+		}
+		iParameter -= pModifier->NumParameters();
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptModifiers::SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue)
+{
+	Ptr<CMeshModifier>	pModifier;
+	int32				i;
+
+	for (i = 0; i < SCULPT_SHAPE_MODIFIERS; i++)
+	{
+		pModifier = pcEditor->mcModifiers.GetModifier(i);
+		if (iParameter < pModifier->NumParameters())
+		{
+			pModifier->SetParameterValue(iParameter, fValue);
+			return;
+		}
+		iParameter -= pModifier->NumParameters();
+	}
 }
 
 
@@ -283,10 +409,12 @@ int32 CSculptModifiers::ListedIndex(int32 iModifier)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcEditor's own modifiers between Sculpt's are taken away and new ones
-// of these classes, with these parameters and flags, put there.  The
-// stack's "Show end result" count is left as it was: whoever shows it
-// sets it again (CModifierStackPanel::StacksChanged).
+// pcEditor's modifiers at the bottom are given the base row's
+// parameters, or MakeEditor's if these have none.  Its own modifiers
+// between Sculpt's are taken away and new ones of these classes, with
+// these parameters and flags, put there.  The stack's "Show end result"
+// count is left as it was: whoever shows it sets it again
+// (CModifierStackPanel::StacksChanged).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptModifiers::Give(CMeshEditor* pcEditor)
@@ -299,6 +427,15 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 	int32				iIndex;
 	int					iFlags;
 	int32				iNumParameters;
+
+	if (NumBaseParameters() == 0)
+	{
+		CSculptBake::DefaultMeshing(pcEditor);
+	}
+	for (i = 0; (i < NumBaseParameters()) && (i < NumStackBaseParameters(pcEditor)); i++)
+	{
+		SetStackBaseParameter(pcEditor, i, GetBaseParameter(i));
+	}
 
 	pcStack = &pcEditor->mcModifiers;
 	while (CSculptBake::NumUserModifiers(pcEditor) > 0)
@@ -332,8 +469,9 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcEditor's own modifiers are these: their classes, flags and
-// parameters.  If not, *pbSameKinds says whether only parameters differ.
+// pcEditor's stack is these: the base row's parameters, and its own
+// modifiers' classes, flags and parameters.  If not, *pbSameKinds says
+// whether only parameters differ.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
@@ -341,8 +479,6 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 	Ptr<CMeshModifier>	pModifier;
 	int32				i;
 	int32				j;
-	float64				fMine;
-	float64				fTheirs;
 	bool				bSameValues;
 
 	SafeAssign(pbSameKinds, false);
@@ -351,7 +487,7 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 		return false;
 	}
 
-	bSameValues = true;
+	bSameValues = SameBase(pcEditor);
 	for (i = 0; i < NumModifiers(); i++)
 	{
 		pModifier = pcEditor->mcModifiers.GetModifier(CSculptBake::UserModifierIndex(i));
@@ -361,9 +497,7 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 		}
 		for (j = 0; j < pModifier->NumParameters(); j++)
 		{
-			fMine = GetParameter(i, j);
-			fTheirs = pModifier->GetParameterValue(j);
-			if (fabs(fMine - fTheirs) > SCULPT_MODIFIERS_SAME * fmax(fabs(fMine), fabs(fTheirs)))
+			if (!SameValue(GetParameter(i, j), pModifier->GetParameterValue(j)))
 			{
 				bSameValues = false;
 			}
@@ -371,4 +505,44 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 	}
 	SafeAssign(pbSameKinds, true);
 	return bSameValues;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcEditor's base row has these parameters.  None (an older file's) is
+// MakeEditor's, as Give gives.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptModifiers::SameBase(CMeshEditor* pcEditor)
+{
+	int32	i;
+
+	if (NumBaseParameters() == 0)
+	{
+		return CSculptBake::IsDefaultMeshing(pcEditor);
+	}
+	if (NumBaseParameters() != NumStackBaseParameters(pcEditor))
+	{
+		return false;
+	}
+	for (i = 0; i < NumBaseParameters(); i++)
+	{
+		if (!SameValue(GetBaseParameter(i), GetStackBaseParameter(pcEditor, i)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Within SCULPT_MODIFIERS_SAME of the larger.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptModifiers::SameValue(float64 fMine, float64 fTheirs)
+{
+	return fabs(fMine - fTheirs) <= SCULPT_MODIFIERS_SAME * fmax(fabs(fMine), fabs(fTheirs));
 }

@@ -378,7 +378,8 @@ static Ptr<CMeshModifier> TestSculptBakeListed(const char* szClassName, float64 
 // dropped, with no mesh; the baker stops one at the whole density for
 // the bake that follows it.  A bake with the user's modifiers is made
 // with copies of the thread's own, the same mesh as made here, and so is
-// one of a shape displaced by a material's height.
+// one meshed finer than MakeEditor's, and one of a shape displaced by a
+// material's height.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBaker(void)
@@ -394,6 +395,7 @@ void TestSculptBaker(void)
 	Ptr<CMeshEditor>	pEditor;
 	Ptr<CMeshModifier>	pCollapse;
 	Ptr<CMaterial>		pBaked;
+	int					iFaces;
 	size				uiThreadErrors;
 	int64				iObjects;
 	size				i;
@@ -474,9 +476,30 @@ void TestSculptBaker(void)
 	AssertTrue(TestSculptBakeImage(pBake, MI_Bump).IsNotNull());
 	AssertTrue(TestSculptBakeImage(pBake, MI_Bump)->GetObjectsThisIn() == &gcObjects);
 
-	//Displaced: the thread meshes the sphere moved by the bricks' height, as this thread does, and it isn't the sphere.
+	//Meshed finer than MakeEditor's: the meshing copied from a stack is the thread's, which meshes the bricks' sphere as this
+	//thread does, with more faces.
+	pEditor = CSculptBake::MakeEditor();
+	CSculptBake::GetShapeEditor(&pEditor)->SetParameterValue(0, 0.03);
 	pBricks = MakeSolidBricks(1);
 	ORoot()->Add(pBricks);
+	pBake = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pAlone2->Make(NULL);
+	iFaces = pAlone2->mpMesh->NumFaces();
+	pBake->CopyMeshing(&pEditor);
+	AssertFloat(0.03f, pBake->mfSmallest, 6);
+	pBaker->Bake(pBake);
+	AssertTrue(TestSculptBakeWait(pBake));
+	AssertTrue(pBake->IsBaked());
+	AssertTrue(pBake->mpMesh->NumFaces() > iFaces);
+	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pAlone2->CopyMeshing(&pEditor);
+	pAlone2->Make(NULL);
+	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
+	pAlone2 = NULL;
+	pEditor = NULL;
+
+	//Displaced: the thread meshes the sphere moved by the bricks' height, as this thread does, and it isn't the sphere.
 	pBake = TestSculptBakeDisplaced(pBricks, 20.0f);
 	pBaker->Bake(pBake);
 	AssertTrue(TestSculptBakeWait(pBake));

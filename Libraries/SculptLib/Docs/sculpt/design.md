@@ -19,11 +19,15 @@ base object; the unwrap and bake at the top aren't listed ([`CModifierStackPanel
 the Modifier list goes between them and is baked onto as the shape is; its distances are shown as percentages of the
 shape's size, half the longest side of its bounds ([`CModifierStackPanel::SetSize`]). "Show end result" off with a
 row selected shows the stack up to it, still unwrapped and baked, as the unwrap and bake are always shown
-([`CMeshModifierStack::SetAlwaysShown`]). The base row's rollout has no settings until M5 gives the shape's meshing
-its parameters. The faces line is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on
+([`CMeshModifierStack::SetAlwaysShown`]). The base row's rollout is the shape's meshing, as 3ds Max shows a base
+object's parameters: the isosurface's smallest and largest cells and centre tolerance, as percentages of the
+shape's size, and its split angle ([`CMeshShapeEditor`]'s parameters; a sphere or a box alone is its own mesh and
+doesn't use them). The smallest cell goes down to a hundredth of the size, where two spheres take half a second to
+mesh ([`MESH_SHAPE_LEAST_CELL`]); a displaced shape takes far longer (Speed). A bake carries the meshing to the
+baker's stack ([`CSculptBake::CopyMeshing`]), and the displacement is averaged over the smallest cell. The faces line
+is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on
 the window's thread. With a baker, a change in the tab keeps the mesh drawn until the baker's is shown
 ([`CSceneCanvasDraw::KeepMesh`]), as the view would otherwise make the stack's output then and there, bake and all.
-The stack isn't in the history or the file yet (M3).
 
 The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, my decision of
 2026-12-06; the rest of Sculpt follows Blender). The middle button's drag pans; with Alt it turns the view about its
@@ -137,8 +141,9 @@ when it keeps a step and when it shows one (the kept and shown events of [`CScul
 spheres and the user's modifiers as they were beside each step ([`CSculptStep`]; shapes are never changed once made,
 nor are the modifiers' values, so the steps share them). Each change in the Modify tab is a step, as in Blender's one
 history: a modifier added, removed, moved, turned off or on, or a parameter changed, a parameter dragged being one
-step as a setting is ([`CSculptNodes::KeepChange`]). The modifiers are kept as values ([`CSculptModifiers`]: each
-one's class, flags and parameters), and an undo gives the stack new modifiers made from them, so the Modify tab is
+step as a setting is ([`CSculptNodes::KeepChange`]), and so is the base row's meshing. The stack is kept as values
+([`CSculptModifiers`]: the base row's parameters, then each of the user's modifiers' class, flags and parameters),
+and an undo gives the stack new modifiers made from them, so the Modify tab is
 told the stacks changed ([`CModifierStackPanel::StacksChanged`]). "Show end result" isn't a step, nor kept in the
 file: it says what's looked at, not what's made. Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]). Opening a file and New
 start the history again and aren't undone, as Blender's. The view's changes are undone on their own, with Shift+Z.
@@ -169,8 +174,9 @@ while it runs (its own reason is the text's glyphs).
 ## Files
 
 A Sculpt file is a [`CSculptDescribedDocument`]: the graph with its nodes where they were, the spheres dropped, the
-user's modifiers ([`CSculptModifiers`], each one's class, flags and parameters, written by its own Save so the file
-holds no modifier objects), the material's displacement, the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
+user's modifiers and the shape's meshing ([`CSculptModifiers`], each modifier's class, flags and parameters and the
+base row's parameters, written by its own Save so the file holds no modifier objects; a file written before the
+meshing was kept meshes as Sculpt always had), the material's displacement, the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
 ([`WriteNamedObjectFile`]; DRG, as every object file), so a file still opens once a class in it gains a field
 (StandardLib's objects.md, "Files that describe themselves"). The view is a subclass's, [`CSculptViewDocument`], from
 before files had descriptions, and the modifiers are another's, [`CSculptDescribedDocument`], below it: a file
