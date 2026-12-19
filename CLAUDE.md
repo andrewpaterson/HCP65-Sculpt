@@ -11,14 +11,22 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   (`DocsPlan.txt` G1); a new design page adds it to its own.
 - `SculptPlan.txt`: the plan, still being built from; its "Questions for the user" are kept as they come up, and work
   carries on with the answer assumed in brackets.
+- `EditorPlan.txt`: the plan for Sculpt as a 3D editor for procedural content, in the style of 3ds Max (approved by the
+  user 2026-12-19, built only when the user says).  Its first stage is `SculptPlan.txt`'s modifier stack and Value
+  nodes; its questions are E1 to E22, `SculptPlan.txt` having its own.
 - `HCP65Sculpt/`: the app.  `Libraries/SculptLib`: its library.  `Tests/TestSculptLib`.
 - The texture generators and isosurfaces it shows are CommonLibraries' ProceduralLib
   (`Libraries/ProceduralLib/TexturePlan.txt`, `Isosurface.txt`); shapes and drawing are SupportLib.
-- Where Blender has an unambiguous answer, Sculpt does what Blender does (the node editor, shortcuts, widgets,
-  files), without asking, recorded in the plan as "taken from Blender".  The exception is navigating the 3D view,
-  which is to be like 3D Studio Max's (the user, 2026-12-06; planned with the user before it's built).  Ask only
-  where Blender has no answer or Sculpt genuinely differs (materials are C++ code, not files).  Explain Blender's
+- The editor's shell is 3ds Max's (the viewports and navigating them, the command panel, the modifier stack, the
+  transform tools, the Scene Explorer, toolbars, menus and keys); node editors are Blender's (the node editor, its
+  shortcuts and widgets); where both have an answer, Max's is taken (the user, 2026-12-19, `EditorPlan.txt`'s question
+  E1; before that it was Blender's wherever unambiguous, with Max's navigation, 2026-12-06).  What either answers
+  unambiguously is done without asking and recorded in the plan as "taken from Max" or "taken from Blender".  Ask only
+  where neither has an answer or Sculpt genuinely differs (materials are C++ code, not files).  Explain Blender's
   terms plainly; the user knows 3ds Max, not Blender.
+- Old files fail to open (the user, 2026-12-19, `EditorPlan.txt`'s question E22): no program converts a file as it
+  opens it.  A file is brought to a new format by a tool run by hand, which loads it the old way, corrects it and
+  saves it again.
 
 ## Building and testing
 
