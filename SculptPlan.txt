@@ -431,6 +431,10 @@ The modifier stack (planned with the user 2026-12-19; not built)
       parameter dragged one step as a setting is (SCULPT_NODES_UNDO_PAUSE); and the stack is saved in the Sculpt file,
       in a subclass of CSculptViewDocument so that files written before still open (with no modifiers).  Both taken
       from Blender: one undo history, and a .blend keeps its objects' modifiers.
+      (The user, 2026-12-19, EditorPlan.txt's question E21: its step F1, files that describe their fields, is built
+      before this, so the stack is a field the document gains and no subclass is made.  Its question E22, "Old files
+      fail to open": a file written before F1 is refused with a message, and nothing here reads one; its step F8's
+      tool, run by hand, brings one over.)
   M4. Displace, the first thing for playing with rather than tidying: the material's height moves the surface
       itself, not only its shading.  The shape is displaced before it's meshed (question 20, the user 2026-12-19): a
       CShape in ProceduralLib whose distance is another's with a texture's height added, its bounds grown by the
@@ -456,7 +460,8 @@ The modifier stack (planned with the user 2026-12-19; not built)
       after, with a modifier that divides the faces first (SupportLib has none), for meshes that aren't shapes: the
       primitives' (CMeshBoxEditor and the others) once the scene editor has them.  Planned in full when it's reached.
   Each step updates design.md and index.md and has its tests (TestSculptLib, and TestSceneViewLib for the panel).
-  Order: M1, M2, M3, then M4 and M5; M6 later.  Not built until the user says.
+  Order: M1, M2, EditorPlan.txt's F1, F7 (y up) and F8 (the files there are brought over), M3, then M4 and M5; M6
+  later.  Not built until the user says.
 
 The Value node (the user's decision of 2026-12-19, passed on by the session working on the HCP65 IDE; not built)
   What the user saw.  An input linked to another node's output loses its slider (CNodeBox::SetInputLinked shows the
