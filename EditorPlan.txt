@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1 and M2 built
-Next: the rest of Stage 1, in the order F1, F7, F8, M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
+Status: in progress 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 being built (the user 2026-12-19): M1, M2 and F1 built
+Next: the rest of Stage 1, in the order F7, F8, M3, M4, M5 (SculptPlan.txt's modifier stack), with the Value node's V1 to V3 wherever wanted
 Waiting on the user: question E12 (which other generators), when the user raises it; E24 on, found while building, answers assumed
 
 Sculpt as a 3D editor for procedural content: the plan
@@ -107,6 +107,8 @@ Stage 2: foundations
   - Tests: TestStandardLib (a class with a field added, removed, reordered; a block of an older version; an old file; a
     file without the bit byte for byte as now), then TestWindowLib and TestSupportLib. It must still compile for the
     HCP65, where StandardLib is used; its 65 suites run at the next sweep, not for this.
+  - Built 2026-12-19, in CommonLibraries' StandardLib: objects.md's "Files that describe themselves" says how. The bit
+    is the descriptions' chunk being in the file; WriteNamedObjectFile and ReadNamedObjectFile take it (E27, E28).
 - F2. The document: a scene of objects. Each has a name, a base, a stack, a material, a transform and a parent, plus
   hidden and frozen flags, and owns what it puts in SupportLib's scene: one instance for most, several meshes in it for
   a generator with parts (bark, leaves), and many instances for a scatter. A click on any of them selects the object.
@@ -503,6 +505,16 @@ Found while building, each built with the answer in brackets assumed; say if ano
 - E26. What the Modify tab's distances are a share of (M2: "the shape's radius"): (a) half the longest side of the
   shape's bounds, 1 for the sphere, 0.8 for the box, so a percentage means the same on a long shape as across its
   length; (b) the radius of the sphere around the bounds, a little larger on boxes. [(a), built.]
+- E27. Scene files (.DRG: GOOBER.DRG, the board scenes) aren't object files: SupportLib writes them with a chunk format
+  of its own (CSceneFileWriter), not StandardLib's objects, so F1's descriptions don't reach them and F8 has nothing of
+  theirs to bring over. (a) Leave them as they are; the editor's own files (Sculpt's, the material files) are the
+  object files F1 and F7 are for. (b) Make scene files object files too, a step of their own. [(a), assumed: nothing
+  built for them.]
+- E28. A field a class has gained since a file was written (F1: "keeps its default") is read as the allocation leaves
+  it, zero, because objects are allocated for loading without their Init; a class wanting another value sets it in its
+  Load from the block's version (CObjectReader::GetBlockVersion). (a) Zero, documented (objects.md, "Files that
+  describe themselves"). (b) Run a class's own defaults for gained fields, a virtual each class would write. [(a),
+  built.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------
