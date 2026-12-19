@@ -1,4 +1,4 @@
-Status: not started 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E22 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; nothing built
+Status: not started 2026-12-19 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; nothing built
 Next: Stage 1 when the user says, in the order M1, M2 (SculptPlan.txt's modifier stack), F1, F7, F8, M3, M4, M5, with the Value node's V1 to V3 wherever wanted
 Waiting on the user: the word to build; question E12 (which other generators), when the user raises it
 
@@ -6,7 +6,7 @@ Sculpt as a 3D editor for procedural content: the plan
 ======================================================
 Planned with the user 2026-12-19.  Nothing here is built, and nothing is built until the user says.  SculptPlan.txt,
 beside it, is the record of what Sculpt is now and holds Stage 1's steps (the modifier stack, M1 to M5, with M6 for
-later, and the Value and RGB nodes, V1 to V3).  Its questions are E1 to E22, SculptPlan.txt having its own 1 to 23.
+later, and the Value and RGB nodes, V1 to V3).  Its questions are E1 to E23, SculptPlan.txt having its own 1 to 23.
 
 The aim
 -------
@@ -32,7 +32,12 @@ What already exists to build on
   hull), with union, intersection, subtraction, smooth union and transform. The first six have a mesh primitive of the
   same settings, and one alone is meshed as exactly that.
 - Mesh primitives: box, sphere, geosphere, cylinder, cone, tube, torus, plane, disc, ring.
-- ProceduralLib: isosurface meshing, the solid texture generators and operators, unwrap, bake, the virtual texture.
+- ProceduralLib: isosurface meshing, the solid texture generators and operators. SupportLib: unwrap and bake.
+- The virtual texture (SupportLib, built 2026-12-01 and 02 as SupportLibPlan.txt's Part D; unwrapping.md): one texture
+  over every mesh of a scene, cut into pages that are baked from the materials only when a view wants them, on
+  background jobs, kept in a page cache, drawn by both renderers, every instance of a mesh sharing its texels. Left of
+  it: baked lighting (SupportLibPlan.txt's D7, "not yet"). No program uses it yet, only its tests: Sculpt would be the
+  first.
 - WindowLib: docking, toolbars, menus, context menus, trees, tabs, number fields, the node editor, a colour picker.
 - Scene files (DRG) and OBJ, for final meshes.
 
@@ -65,6 +70,8 @@ Principles
 - The editor's file keeps objects with their settings. Export writes final meshes (scene DRG, OBJ), materials and
   images.
 - Slow work (meshing, baking, generating) runs behind the window, coarse first and whole after, as the bake does now.
+- Sculpt must be able to use the virtual texture (the user, 2026-12-19). Objects have an image each first, and the
+  virtual texture comes in at G3 for large scenes (question E23).
 - Every generator is seeded: the same settings and seed make the same bytes, so tests can hold them to it.
 
 Stage 1: what is already planned (SculptPlan.txt)
@@ -224,8 +231,16 @@ Stage 4: generators, the point of it
   - Unwrapping and baking are done once for what instances share (question E19): the bake stays a modifier in the stack.
     Giving one of several instances another material offers to make it a copy first.
   - The bake's density is 128 texels a unit for everything today (SCULPT_TEXELS_PER_UNIT): a thing 100 units across
-    would want a texture 12,800 texels a side. It becomes a setting of the object's material rollout, with a largest
-    size it stops at; beyond that is the virtual texture's, and landscapes' own plan.
+    would want a texture 12,800 texels a side. So an object's image density becomes a setting of its material rollout,
+    with a largest size it stops at.
+  - The virtual texture comes in here, for large scenes (question E23, the user 2026-12-19: an image per object first).
+    The scene can draw through it instead of images: a material change marks its meshes' pages
+    (CVirtualTexture::Changed) and only the pages in view are baked again, coarse levels first, on the virtual texture's
+    own jobs. Its density is the scene's (CScene::mfTexelsPerUnit), one for every object, as the virtual texture has it,
+    and the bake leaves the stack while it is used.
+  - Sculpt is then the virtual texture's first program: what it lacks is added to SupportLib first, among it drawing
+    unlit, which Show's normals as colours needs. Whether a scene switches between images and the virtual texture, or
+    switches once for good, is asked when G3 is planned.
 - G3a. The material as rollouts (question E15), after G3: a Material section of the command panel for the selected
   object, as Blender's Material tab. The node linked to the output is shown with its settings, and each linked input
   opens to show the node feeding it. It is made of the rows the node boxes already make, edits the same graph through
@@ -267,7 +282,9 @@ Stage 5: the shell and the viewports
 - H4. A right-click menu in the view (Max's quad menu, as one plain menu at first).
 - H5. Orthographic views: Top, Front, Left, Bottom and Perspective, keys T, F, L, B, P. Vulkan gains the projection.
 - H6. Max's four viewports with Alt+W to maximise one (question E9). The viewports share one renderer's meshes,
-  measured.
+  measured. Each renderer's frame keeps its own page cache of the virtual texture today (CRasterFrame, CVulkanFrame):
+  four views share one cache, which then takes what all four want, or have one each, four times the memory and the
+  loading. Measured when this stage is planned.
 - H7. Shading per view: F3 wireframe, F4 edged faces, lit, unlit. Wireframe and edges are a whole mesh's, too many for
   S1's ribbons: each renderer draws them its own way (Vulkan has lines as a way of drawing triangles; the rasteriser
   needs a line drawn a pixel at a time), chosen by measuring when this stage is planned. Sculpt's Show (Colour, Height,
@@ -457,6 +474,18 @@ Questions for the user (the recommended answer is always (a))
   IntoOblivionX's): "Ideally load them using option (a) then correct and re-save. But don't automagically option (a)."
   Steps F7 and F8, built straight after F1 for it: a tool run by hand brings a file over, and no program converts one as
   it opens it.
+- E23. When the editor draws through the virtual texture (the user, 2026-12-19: "Sculpt must be able to use them"). It
+  is built and tested in both renderers but no program uses it yet.
+  (a) From F2, the document of many objects: every object is drawn through the scene's virtual texture. A material
+  change marks its meshes' pages (CVirtualTexture::Changed) and only the pages in view are baked again, coarse levels
+  first, on the virtual texture's own jobs; F6's queue meshes. The bake leaves the modifier stack (M2's hidden Bake row
+  goes), Unwrap stays in it, and the density is the scene's. Sculpt's whole-image bake stays for Stage 1's one shape and
+  for Export Maps (G7). Cost: Sculpt is the virtual texture's first program, so what it lacks is found there and added
+  to SupportLib first, among it Sculpt's Show modes that draw unlit (normals as colours); checked when F2 is planned.
+  (b) Stage 1: Sculpt's one shape is drawn through it straight away, before the editor has objects. Cost: the same as
+  (a), sooner, with M1's stack and bake changed again by F2. (c) As drafted: an image per object first, the virtual
+  texture at G3 for large scenes. Cost: an image size cap on every object until then, and two ways of texturing written.
+  Answered 2026-12-19: (c). Step G3.
 
 Found on reading it again (2026-12-19)
 --------------------------------------
