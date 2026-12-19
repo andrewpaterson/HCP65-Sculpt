@@ -321,7 +321,8 @@ Ptr<CSculptBake> CSculptPage::DescribeBake(bool bCoarse)
 // moves its modifier counter, which the render scene makes a new mesh
 // for), or, with a baker, is left showing what it does until the baker's
 // thread has made the mesh (ShowBaked): the baker is given the bake with
-// a copy of the material, which nothing changes while it's read there.
+// a copy of the material and of the user's modifiers, which nothing
+// changes while they're read there.
 // With no shape there's nothing to make, and nothing asked for earlier
 // is shown.  A coarse bake posts the whole one for SCULPT_FINE_PAUSE from
 // now, in place of any already posted.
@@ -344,6 +345,7 @@ void CSculptPage::Rebake(bool bCoarse)
 	if (mpBaker.IsNotNull() && pBake->mpShape.IsNotNull())
 	{
 		pBake->mpTexture = GetShown(mpNodes->GetGraph()->Copy()->GetSurface());
+		pBake->CopyModifiers(&mpMesh);
 		mapBakes.Add(pBake);
 		mpBaker->Bake(pBake);
 		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::ShowBaked);
@@ -643,7 +645,7 @@ void CSculptPage::ViewChanged(void)
 
 
 Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
-Ptr<CMeshBake> CSculptPage::GetBake(void) { return mpMesh->mcModifiers.GetModifier<CMeshBake>(); }
+Ptr<CMeshBake> CSculptPage::GetBake(void) { return CSculptBake::GetBake(&mpMesh); }
 void CSculptPage::SetJobs(CJobs* pcJobs) { GetBake()->SetJobs(pcJobs); }
 
 

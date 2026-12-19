@@ -21,9 +21,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SCULPT_BAKE_H__
 #define __SCULPT_BAKE_H__
 #include "BaseLib/Jobs.h"
+#include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "SupportLib/MeshBake.h"
 #include "SupportLib/MeshEditor.h"
+#include "SupportLib/MeshUnwrap.h"
 #include "SupportLib/Shape.h"
 #include "SupportLib/SolidTexture.h"
 #include "RenderLib/CookedMesh.h"
@@ -31,6 +33,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCULPT_SMALLEST_CELL	0.05f	//The isosurface octree's cells, smallest
 #define SCULPT_LARGEST_CELL		0.8f	//and largest.
+#define SCULPT_SHAPE_MODIFIERS	2		//At the bottom of the stack MakeEditor makes: CMeshShapeEditor and CMeshShapeNormals.
+#define SCULPT_BAKE_MODIFIERS	2		//At its top: CMeshUnwrap and CMeshBake.  The user's modifiers are between them.
 
 
 //Where a bake is, between the thread that described it and a baker's.
@@ -54,8 +58,15 @@ enum ESculptBakeNormals
 
 
 //What Sculpt's page shows, described: a shape meshed as an isosurface (ProceduralLib's CMeshShapeEditor) with the
-//shape's normals (CMeshShapeNormals), unwrapped (CMeshUnwrap) and a texture baked onto it (CMeshBake).  MakeEditor is
-//an editor whose stack of those modifiers makes it, and Apply gives such a stack this bake's settings.
+//shape's normals (CMeshShapeNormals), the user's modifiers, unwrapped (CMeshUnwrap) and a texture baked onto it
+//(CMeshBake).  MakeEditor is an editor whose stack of those modifiers makes it, the user's none, and Apply gives such a
+//stack this bake's settings.  Sculpt's own modifiers are found in a stack by where they are, SCULPT_SHAPE_MODIFIERS at
+//the bottom and SCULPT_BAKE_MODIFIERS at the top, not by class: the user may add an Unwrap of their own.
+//
+//CopyModifiers copies the user's modifiers from the page's stack into mapModifiers, those that are on and shown, as
+//modifiers of their classes from SupportLib's Modifier list given their parameters (CopyListedMeshModifier), so the
+//page may go on changing its own while this is made; Make copies them again, into the thread's own object system, and
+//puts them in the stack it makes the mesh with.
 //
 //Make makes its mesh on the thread that calls it, in that thread's object system: a worker's (StandardLib's
 //ObjectsWorker.h), whose mesh the main object system then adopts, is how a CSculptBaker makes one without the page's
@@ -74,20 +85,21 @@ class CSculptBake : public CObject
 CONSTRUCTABLE(CSculptBake);
 DESTRUCTABLE(CSculptBake);
 public:
-	Ptr<CShape>			mpShape;
-	Ptr<CSolidTexture>	mpTexture;
-	float32				mfTexelsPerUnit;
-	int					miSamples;  //CMeshBake's: the most each way in a texel.
-	float32				mfRelief;
-	SFloat32Vec3		msLight;  //A unit.
-	bool				mbCoarse;  //At less than the whole density, to show a change as it's made: the page's to know.
-	ESculptBakeNormals	meNormals;
-	Ptr<CMesh>			mpMesh;
-	Ptr<CCookedMesh>	mpCooked;
+	Ptr<CShape>				mpShape;
+	Ptr<CSolidTexture>		mpTexture;
+	float32					mfTexelsPerUnit;
+	int						miSamples;  //CMeshBake's: the most each way in a texel.
+	float32					mfRelief;
+	SFloat32Vec3			msLight;  //A unit.
+	bool					mbCoarse;  //At less than the whole density, to show a change as it's made: the page's to know.
+	ESculptBakeNormals		meNormals;
+	CArray<CMeshModifier>	mapModifiers;  //The user's, copied, those on and shown, in the stack's order.
+	Ptr<CMesh>				mpMesh;
+	Ptr<CCookedMesh>		mpCooked;
 
 protected:
-	int32				miState;
-	int32				miStop;  //Not zero once Stop is called.
+	int32					miState;
+	int32					miStop;  //Not zero once Stop is called.
 
 public:
 	void	Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int iSamples, float32 fRelief, SFloat32Vec3* psLight, bool bCoarse, ESculptBakeNormals eNormals = SBN_None);
@@ -95,6 +107,11 @@ public:
 	void	Free(void) override;
 
 	static Ptr<CMeshEditor>	MakeEditor(void);
+	static int32			NumUserModifiers(CMeshEditor* pcEditor);
+	static int32			UserModifierIndex(int32 iModifier);  //The stack's index of the user's iModifier'th.
+	static Ptr<CMeshBake>	GetBake(CMeshEditor* pcEditor);
+	static Ptr<CMeshUnwrap>	GetUnwrap(CMeshEditor* pcEditor);
+	void					CopyModifiers(CMeshEditor* pcEditor);
 	void					Apply(CMeshEditor* pcEditor);
 	void					Make(CJobs* pcJobs);  //On pcJobs' threads too, if it isn't NULL (CMeshBake::SetJobs).
 	void					Stop(void);

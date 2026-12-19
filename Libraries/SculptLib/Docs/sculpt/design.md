@@ -171,9 +171,12 @@ the shape shown, giving it Cavity nodes of that shape.
 
 ## Baking
 
-What the view shows is a mesh editor whose stack meshes the shape, gives it the shape's normals, unwraps it and
-bakes the material onto it ([`CSculptBake::MakeEditor`]). A [`CSculptBake`] describes one bake (the shape, the
-texture, the density, the samples, the relief, the light) and gives a stack its settings ([`CSculptBake::Apply`]).
+What the view shows is a mesh editor whose stack meshes the shape, gives it the shape's normals, runs the user's
+modifiers, unwraps it and bakes the material onto it ([`CSculptBake::MakeEditor`]). A [`CSculptBake`] describes one
+bake (the shape, the texture, the density, the samples, the relief, the light, the user's modifiers) and gives a stack
+its settings ([`CSculptBake::Apply`]). Sculpt's own four modifiers are found in a stack by where they are, two at the
+bottom ([`SCULPT_SHAPE_MODIFIERS`]) and two at the top ([`SCULPT_BAKE_MODIFIERS`]), not by their classes, as the
+user may add an unwrap of their own; the user's are between them ([`CSculptBake::UserModifierIndex`]).
 
 A change of the shape, the material or the panel is baked at once at a quarter of the density (32 texels a unit, a
 sixteenth of the texels) with one sample a texel, and at the whole density (128 texels a unit, the panel's samples)
@@ -190,7 +193,10 @@ Two kinds of threads make a bake, and both are the app's:
   Threads](../libraries/standardlib/threads.md#using-objects-from-threads).
 - **The baker.** [`CSculptBaker`] is a thread with an object system of its own ([`ObjectsWorkerInit()`]) that
   makes each bake's mesh ([`CSculptBake::Make`]) behind the window. The page gives it the bake with a copy of the
-  graph, so the page may go on changing its own, and leaves the view showing the last mesh. The baker's thread
+  graph and of the user's modifiers that are on and shown ([`CSculptBake::CopyModifiers`]: each made again of its
+  class from SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on
+  changing its own, and leaves the view showing the last mesh. The thread copies the modifiers again, into its own
+  object system, so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. The baker's thread
   makes the mesh and cooks it as the renderer wants it ([`CCookedMesh`]); both are adopted by the main object
   system ([`ObjectsAdopt`]) before the bake is said to be baked. The page looks every 2 ms
   ([`CSculptPage::ShowBaked`]), makes the newest mesh made its stack's output ([`CMeshEditor::SetOutput`]) and

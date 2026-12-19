@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Atomic.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/MeshModifierList.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/MeshShapeNormals.h"
@@ -42,6 +43,7 @@ void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 
 	msLight = *psLight;
 	mbCoarse = bCoarse;
 	meNormals = eNormals;
+	mapModifiers.Init();
 	mpMesh = NULL;
 	mpCooked = NULL;
 	miState = SBS_Described;
@@ -64,6 +66,7 @@ void CSculptBake::Class(void)
 	U_3Float32(msLight);
 	U_Bool(mbCoarse);
 	U_Enum(meNormals);
+	M_Embedded(mapModifiers);
 	M_Pointer(mpMesh);
 	M_Pointer(mpCooked);
 	U_Int32(miState);
@@ -84,7 +87,8 @@ void CSculptBake::Free(void)
 //
 // An editor of an empty mesh whose stack meshes a shape, gives the mesh
 // the shape's normals (so it's smooth), unwraps it and bakes a texture
-// onto it.  Apply says which shape and texture, and how.
+// onto it.  Apply says which shape and texture, and how.  The user's
+// modifiers go between the normals and the unwrap.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMeshEditor> CSculptBake::MakeEditor(void)
@@ -102,18 +106,98 @@ Ptr<CMeshEditor> CSculptBake::MakeEditor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of a stack MakeEditor made are the user's.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptBake::NumUserModifiers(CMeshEditor* pcEditor)
+{
+	return pcEditor->mcModifiers.NumModifiers() - SCULPT_SHAPE_MODIFIERS - SCULPT_BAKE_MODIFIERS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptBake::UserModifierIndex(int32 iModifier)
+{
+	return SCULPT_SHAPE_MODIFIERS + iModifier;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stack MakeEditor made: its bake is last and its unwrap before it.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshBake> CSculptBake::GetBake(CMeshEditor* pcEditor)
+{
+	return pcEditor->mcModifiers.GetModifier(pcEditor->mcModifiers.NumModifiers() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshUnwrap> CSculptBake::GetUnwrap(CMeshEditor* pcEditor)
+{
+	return pcEditor->mcModifiers.GetModifier(pcEditor->mcModifiers.NumModifiers() - 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The user's modifiers in pcEditor's stack (one MakeEditor made) that
+// are on and shown, copied.  A modifier the Modifier list hasn't (which
+// only code could have added) isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBake::CopyModifiers(CMeshEditor* pcEditor)
+{
+	CMeshModifierStack*	pcStack;
+	Ptr<CMeshModifier>	pCopy;
+	int32				i;
+	int32				iIndex;
+	int32				iNumModifiers;
+
+	pcStack = &pcEditor->mcModifiers;
+	mapModifiers.RemoveAll();
+	iNumModifiers = NumUserModifiers(pcEditor);
+	for (i = 0; i < iNumModifiers; i++)
+	{
+		iIndex = UserModifierIndex(i);
+		if (pcStack->IsEnabled(iIndex) && ((pcStack->GetShown() == MESH_MODIFIER_STACK_ALL) || (iIndex < pcStack->GetShown())))
+		{
+			pCopy = CopyListedMeshModifier(&pcStack->GetModifier(iIndex));
+			if (pCopy.IsNotNull())
+			{
+				mapModifiers.Add(pCopy);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // MakeEditor's modifiers are given what this describes.  The stack isn't
 // touched: whether its output is to be made again is the caller's to say.
+// Nor are the user's modifiers.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBake::Apply(CMeshEditor* pcEditor)
 {
-	Ptr<CMeshBake>	pBake;
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+	Ptr<CMeshShapeNormals>	pNormals;
+	Ptr<CMeshBake>			pBake;
 
-	pcEditor->mcModifiers.GetModifier<CMeshShapeEditor>()->mpShape = mpShape;
-	pcEditor->mcModifiers.GetModifier<CMeshShapeNormals>()->mpShape = mpShape;
-	pcEditor->mcModifiers.GetModifier<CMeshUnwrap>()->mfTexelsPerUnit = mfTexelsPerUnit;
-	pBake = pcEditor->mcModifiers.GetModifier<CMeshBake>();
+	pShapeEditor = pcEditor->mcModifiers.GetModifier(0);
+	pShapeEditor->mpShape = mpShape;
+	pNormals = pcEditor->mcModifiers.GetModifier(1);
+	pNormals->mpShape = mpShape;
+	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
+	pBake = GetBake(pcEditor);
 	pBake->mpTexture = mpTexture;
 	pBake->miSamples = miSamples;
 	pBake->mfRelief = mfRelief;
@@ -126,7 +210,7 @@ void CSculptBake::Apply(CMeshEditor* pcEditor)
 //////////////////////////////////////////////////////////////////////////
 //
 // The mesh is made by a stack of the calling thread's own, which it lets
-// go of.  On a worker the stack and what it makes on the way are the
+// go of, with copies of its own of the user's modifiers.  On a worker the stack and what it makes on the way are the
 // worker's objects, freed there; the mesh, with its material and images,
 // is adopted by the main object system before this, a main object, is
 // pointed at it, and so is the mesh cooked.  Stopped, what the stack made
@@ -139,10 +223,15 @@ void CSculptBake::Make(CJobs* pcJobs)
 	Ptr<CMeshBake>		pBake;
 	Ptr<CMesh>			pMesh;
 	Ptr<CCookedMesh>	pCooked;
+	size				i;
 
 	pEditor = MakeEditor();
+	for (i = 0; i < mapModifiers.NumElements(); i++)
+	{
+		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), CopyListedMeshModifier(&mapModifiers.Get(i)));
+	}
 	Apply(&pEditor);
-	pBake = pEditor->mcModifiers.GetModifier<CMeshBake>();
+	pBake = GetBake(&pEditor);
 	pBake->SetJobs(pcJobs);
 	pBake->SetStop(&miStop);
 	pMesh = pEditor->GetOutput();

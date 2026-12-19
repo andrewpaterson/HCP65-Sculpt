@@ -26,6 +26,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshBake.h"
 #include "SupportLib/MeshEditor.h"
+#include "SupportLib/MeshModifierList.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/MeshShapeEditor.h"
@@ -291,6 +292,27 @@ static bool TestSculptBakeWait(Ptr<CSculptBake> pBake)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A modifier of the Modifier list, by its class's name, at its defaults
+// for a mesh of fSize.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMeshModifier> TestSculptBakeListed(const char* szClassName, float64 fSize)
+{
+	int32	i;
+
+	for (i = 0; i < NumListedMeshModifiers(); i++)
+	{
+		if (StringCompare(GetListedMeshModifier(i)->szClassName, szClassName) == 0)
+		{
+			return MakeListedMeshModifier(i, fSize);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A baker's thread makes a bake's mesh in an object system of its own
 // (level 3 of CommonLibraries' StandardLib/ThreadSafetyPlan.txt) and the
 // main one adopts it: the mesh, its material and its image are main
@@ -300,7 +322,8 @@ static bool TestSculptBakeWait(Ptr<CSculptBake> pBake)
 // with no thread is dropped at once; and the baker holds what it was
 // given, so a bake let go of here is still made.  A bake stopped is
 // dropped, with no mesh; the baker stops one at the whole density for
-// the bake that follows it.
+// the bake that follows it.  A bake with the user's modifiers is made
+// with copies of the thread's own, the same mesh as made here.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBaker(void)
@@ -309,8 +332,11 @@ void TestSculptBaker(void)
 	Ptr<CSolidTexture>	pMaterial;
 	Ptr<CSculptBaker>	pBaker;
 	Ptr<CSculptBake>	pAlone;
+	Ptr<CSculptBake>	pAlone2;
 	Ptr<CSculptBake>	pBake;
 	Ptr<CSculptBake>	apBakes[3];
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshModifier>	pCollapse;
 	Ptr<CMaterial>		pBaked;
 	size				uiThreadErrors;
 	int64				iObjects;
@@ -363,6 +389,27 @@ void TestSculptBaker(void)
 	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pAlone), TestSculptBakeImage(pBake)));
 	pBaked = NULL;
 
+	//With a modifier of the user's: the thread runs a copy of its own, and makes the same mesh as this thread does.
+	pEditor = CSculptBake::MakeEditor();
+	pCollapse = TestSculptBakeListed("CMeshEdgeCollapse", SCULPT_SPHERE_RADIUS);
+	pCollapse->SetParameterValue(0, 0.1);
+	pEditor->mcModifiers.InsertModifier(CSculptBake::UserModifierIndex(0), pCollapse);
+	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pBake->CopyModifiers(&pEditor);
+	pBaker->Bake(pBake);
+	AssertTrue(TestSculptBakeWait(pBake));
+	AssertTrue(pBake->IsBaked());
+	AssertTrue(pBake->mpMesh->GetObjectsThisIn() == &gcObjects);
+	AssertTrue(pBake->mpMesh->NumFaces() < pAlone->mpMesh->NumFaces());
+	pAlone2 = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pAlone2->CopyModifiers(&pEditor);
+	pAlone2->Make(NULL);
+	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
+	AssertTrue(pBake->mapModifiers.Get(0)->GetObjectsThisIn() == &gcObjects);
+	pAlone2 = NULL;
+	pCollapse = NULL;
+	pEditor = NULL;
+
 	//With bumps, the bump image is a main object too.
 	pBake = TestSculptBakeDescribed(pMaterial, 16.0f, 0.0f, SBN_Bumps);
 	pBaker->Bake(pBake);
@@ -409,6 +456,100 @@ void TestSculptBaker(void)
 	pMaterial = NULL;
 	ORoot()->RemoveAll();
 	AssertLong(iObjects, gcObjects.NumMemoryIndexes());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The user's modifiers are copied from a stack MakeEditor made, those on
+// and shown, and the bake runs its copies between the shape's normals
+// and the unwrap: an edge collapse leaves fewer faces, off or not shown
+// it leaves as many as none.  The copies aren't the stack's, and a
+// change to the stack's after the copy isn't the bake's.  A bake stopped
+// with them is dropped, with no mesh.  Sculpt's own modifiers are found
+// by where they are, though the user adds an unwrap of their own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBakeModifiers(void)
+{
+	Ptr<CSolidTexture>	pMaterial;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshModifier>	pCollapse;
+	Ptr<CSculptBake>	pNone;
+	Ptr<CSculptBake>	pBake;
+	int					iNoneFaces;
+	int					iCollapsedFaces;
+
+	pMaterial = MakeSolidMarble(1);
+	ORoot()->Add(pMaterial);
+	pNone = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pNone->Make(NULL);
+	iNoneFaces = pNone->mpMesh->NumFaces();
+	AssertTrue(iNoneFaces > 100);
+
+	pEditor = CSculptBake::MakeEditor();
+	AssertInt(0, CSculptBake::NumUserModifiers(&pEditor));
+	pCollapse = TestSculptBakeListed("CMeshEdgeCollapse", SCULPT_SPHERE_RADIUS);
+	pCollapse->SetParameterValue(0, 0.1);
+	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptBake::UserModifierIndex(0), pCollapse));
+	AssertInt(1, CSculptBake::NumUserModifiers(&pEditor));
+	AssertString("CMeshBake", CSculptBake::GetBake(&pEditor)->ClassName());
+	AssertString("CMeshUnwrap", CSculptBake::GetUnwrap(&pEditor)->ClassName());
+
+	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pBake->CopyModifiers(&pEditor);
+	AssertSize(1, pBake->mapModifiers.NumElements());
+	AssertFalse(pBake->mapModifiers.Get(0) == pCollapse);
+	AssertString("CMeshEdgeCollapse", pBake->mapModifiers.Get(0)->ClassName());
+	AssertDouble(0.1, pBake->mapModifiers.Get(0)->GetParameterValue(0), 6);
+	pCollapse->SetParameterValue(0, 0.0);
+	AssertDouble(0.1, pBake->mapModifiers.Get(0)->GetParameterValue(0), 6);
+	pCollapse->SetParameterValue(0, 0.1);
+	pBake->Make(NULL);
+	AssertTrue(pBake->IsBaked());
+	iCollapsedFaces = pBake->mpMesh->NumFaces();
+	AssertTrue(iCollapsedFaces > 0);
+	AssertTrue(iCollapsedFaces < iNoneFaces);
+	AssertTrue(TestSculptBakeImage(pBake).IsNotNull());
+
+	//Off, or not shown, it's passed over.
+	pEditor->mcModifiers.SetEnabled(CSculptBake::UserModifierIndex(0), false);
+	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pBake->CopyModifiers(&pEditor);
+	AssertSize(0, pBake->mapModifiers.NumElements());
+	pBake->Make(NULL);
+	AssertInt(iNoneFaces, pBake->mpMesh->NumFaces());
+	pEditor->mcModifiers.SetEnabled(CSculptBake::UserModifierIndex(0), true);
+	pEditor->mcModifiers.SetShown(CSculptBake::UserModifierIndex(0));
+	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pBake->CopyModifiers(&pEditor);
+	AssertSize(0, pBake->mapModifiers.NumElements());
+	pEditor->mcModifiers.SetShown(MESH_MODIFIER_STACK_ALL);
+
+	//The user's own unwrap, under Sculpt's: Sculpt's is still the one given the bake's density.
+	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptBake::UserModifierIndex(1), TestSculptBakeListed("CMeshUnwrap", SCULPT_SPHERE_RADIUS)));
+	pBake = TestSculptBakeDescribed(pMaterial, 24.0f);
+	pBake->Apply(&pEditor);
+	AssertFloat(24.0f, CSculptBake::GetUnwrap(&pEditor)->mfTexelsPerUnit, 3);
+	pBake->CopyModifiers(&pEditor);
+	AssertSize(2, pBake->mapModifiers.NumElements());
+	pBake->Make(NULL);
+	AssertInt(iCollapsedFaces, pBake->mpMesh->NumFaces());
+
+	//Stopped, dropped.
+	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pBake->CopyModifiers(&pEditor);
+	pBake->Stop();
+	pBake->Make(NULL);
+	AssertTrue(pBake->IsDropped());
+	AssertTrue(pBake->mpMesh.IsNull());
+
+	pBake = NULL;
+	pNone = NULL;
+	pCollapse = NULL;
+	pEditor = NULL;
+	pMaterial = NULL;
+	ORoot()->RemoveAll();
 }
 
 
@@ -599,6 +740,7 @@ void TestSculptBake(void)
 	TestSculptBakeJobs();
 	TestSculptBakeRegisteredJobs();
 	TestSculptBakeNormals();
+	TestSculptBakeModifiers();
 	TestSculptBaker();
 
 	ObjectsDiscard();
