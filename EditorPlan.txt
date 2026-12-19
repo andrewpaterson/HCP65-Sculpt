@@ -1,0 +1,337 @@
+Status: not started 2026-12-19 — drafted and its questions 1 to 18 put to the user 2026-12-19 (all answered but 12, left open by the user); being read through again for problems before the user approves it; nothing built
+Next: the user's approval; then Stage 1, which is SculptPlan.txt's modifier stack (M1) and Value node (V1), when the user says
+Waiting on the user: approval of the plan; question 12 (which other generators), when the user raises it
+
+Sculpt as a 3D editor for procedural content: the plan
+======================================================
+Planned with the user 2026-12-19.  Nothing here is built, and nothing is built until the user says.  SculptPlan.txt,
+beside it, is the record of what Sculpt is now and holds Stage 1's steps (the modifier stack, M1 to M6, and the Value
+and RGB nodes, V1 to V3).
+
+The aim
+-------
+
+- A general 3D editor in the style of 3ds Max, with Blender's ways where they are better.
+- Its main use is making things procedurally: shapes, rocks, landscapes, trees, textures, and scenes built from them.
+- This plan is the editor and its generator framework. Landscapes (geological simulation, erosion, weather) and trees
+  (growth aware of its environment and energy) are plans of their own, built on it.
+- It is the editor only. No ray tracer and no offline renderer: the views are the Vulkan renderer and the rasteriser
+  there are now.
+- It grows out of Sculpt (the user's choice of 2026-12-19), keeping its view, navigation, material nodes, undo, files
+  and keymap.
+
+What already exists to build on
+-------------------------------
+
+- Sculpt: one shape, one material graph, a baker thread, Max navigation and walking, a keymap, a file.
+- SupportLib's scene: instances, a parent hierarchy (connections), lights, cameras, shared mesh editors, modifier
+  stacks.
+- Picking: a click finds the mesh under it (CSceneCanvasDraw::PickAt), with no highlight yet.
+- CModifierStackPanel: Max's Modify panel, already able to act on several objects at once.
+- Shapes: nine primitives as distance shapes, with union, intersection, subtraction, smooth union and transform.
+- Mesh primitives: box, sphere, geosphere, cylinder, cone, tube, torus, plane, disc, ring.
+- ProceduralLib: isosurface meshing, the solid texture generators and operators, unwrap, bake, the virtual texture.
+- WindowLib: docking, toolbars, menus, context menus, trees, tabs, number fields, the node editor, a colour picker.
+- Scene files (DRG) and OBJ, for final meshes.
+
+What is missing
+---------------
+
+- A document of many objects. Sculpt's page, file and bake all assume one shape.
+- Selection shown in the view, and a list of the scene's objects.
+- Lines in the 3D view: grid, gizmos, selection brackets, wireframe, light and camera icons. Neither renderer draws
+  lines.
+- Orthographic views in Vulkan (the rasteriser has them), and more than one viewport.
+- Move, rotate and scale tools.
+- A Create panel, and settings tables for the mesh primitives (only six modifiers describe their settings today).
+- An undo that scales: Sculpt copies the whole material graph at every step.
+- A file that survives the classes changing: reading an object needs every field its class names today.
+- No landscape, tree or scatter code exists anywhere.
+
+Principles
+----------
+
+- Max's object model: an object is a base (a generator with settings), then its modifier stack, then its transform, then
+  its material. Bases stay parametric.
+- Max for the shell: viewports, command panel, stack, transform tools, Scene Explorer, toolbar, keys.
+- Blender for node editors. Max's Slate material editor is nodes too, so this is no clash.
+- Generators and operators go in ProceduralLib, so a game can use them with no editor.
+- What it makes is for PCs (question 16). The HCP65 isn't a target: nothing is sized, limited or previewed for it.
+- Editor parts other programs could use go in SceneViewLib; the rest in SculptLib. Everything is tested with no screen.
+- The editor's file keeps objects with their settings. Export writes final meshes (scene DRG, OBJ), materials and
+  images.
+- Slow work (meshing, baking, generating) runs behind the window, coarse first and whole after, as the bake does now.
+- Every generator is seeded: the same settings and seed make the same bytes, so tests can hold them to it.
+
+Stage 1: what is already planned (SculptPlan.txt)
+-------------------------------------------------
+
+- M1 to M5: the modifier stack in Sculpt, the command panel's tabs, shape displacement, the shape's meshing settings.
+- V1 to V3: the Value and RGB nodes.
+- These stand as they are. M2's tabs become the command panel that Create joins later.
+
+Stage 2: foundations
+--------------------
+
+- F1. Files that describe themselves (question 3), in StandardLib, before more files are written.
+  - A file says in its header whether it holds field descriptions. Written with them, it records each class's field
+    names and kinds once, not with every object.
+  - Loading such a file matches fields by name: a field the class has gained keeps its default, one it has lost is
+    skipped.
+  - A file without them, and the database (Codabase), is written and read exactly as today, at today's speed.
+  - The editor's files, Sculpt's and material files are written with them; the bit is the file's, as the description is
+    shared by all its objects of a class.
+  - Tests: TestStandardLib (a class with a field added, removed, reordered; an old file; a file without the bit byte for
+    byte as now) and the HCP65's suites.
+- F2. The document: a scene of objects. Each is an instance in SupportLib's scene with a name, a base, a stack, a
+  material, a transform and a parent, plus hidden and frozen flags.
+- F3. Sharing comes from the scene: two objects on one mesh editor are Max's instances. Clone offers Copy or Instance.
+- F4. Sculpt's one shape becomes the first object. A file from today opens as a scene of one object.
+- F5. One undo history for the document, recording per step only what changed (an object's stack, graph, transform, the
+  selection). It replaces the whole-graph copies. The view's own undo (Shift+Z) stays apart, as Max's.
+- F6. The baker becomes a job queue: one job per object that changed, the newest replacing the one waiting, progress in
+  the status bar.
+- F7. y is up everywhere (question 2): the starting materials' up becomes y (brick courses, wood grain, moss), Sculpt
+  stops standing the shape up, and the materials' gallery is made again. Material files saved before are turned as they
+  are read.
+
+Stage 3: select, see, move, create
+----------------------------------
+
+- S1. Lines in the view, for both renderers, some hidden by what is in front (grid, wireframe) and some always on top
+  (gizmos). Proposed: drawn as thin unlit ribbons facing the camera, as particles are drawn, so neither renderer needs a
+  new primitive.
+- S2. Selection as Max's: click, Ctrl adds, Alt removes, a dragged rectangle, Ctrl+A all, Ctrl+D none, Ctrl+I invert.
+  Selected objects get white corner brackets.
+- S3. The home grid (G toggles) and an axis tripod in the view's corner.
+- S4. Scene Explorer: a tree of the objects by parent, with hide and freeze columns, rename, drag to re-parent,
+  selection in step with the view.
+- S5. Modify shows the selected object's stack (M2, widened to whatever is selected).
+- S6. Transform tools with Max's keys: Q select, W move, E rotate, R scale. (R switches renderer today: that moves to a
+  menu.)
+- S7. Max's transform gizmo: axis arrows and plane handles, rotate rings, scale handles. A drag is one undo step; a
+  right click cancels it.
+- S8. World and Local coordinate systems; pivot or selection centre; X, Y, Z type-in fields in the status bar.
+- S9. Create tab: Geometry lists Standard Primitives (the ten mesh primitives) and Procedural Shapes (the nine distance
+  shapes, and compounds: question 4).
+  - Created as Max creates them (question 10, the user 2026-12-19): each kind has its own run of drags and clicks, one
+    for each dimension (a box's base dragged, then its height; a cone's base, height, then top radius), on the view's
+    construction plane, the settings live in its rollout throughout, a right click ending it.
+  - Each kind's run is a short table of steps (which setting a drag or a move sets, and along what), read by one
+    creation tool, so a new kind is a table and not a routine. Each is tested: the steps played make the settings
+    expected.
+  - Max's Keyboard Entry rollout beside it: the place and dimensions typed, and Create.
+  - A generator, whose settings aren't dimensions, is made by one click or drag for its place and size, the rest in its
+    rollout.
+- S9a. Compound Shape (question 4), as Max's Boolean: its operands are shape objects, its children in the Scene
+  Explorer, each a union, subtraction, intersection or smooth union with a blend radius. Only the compound is meshed; an
+  operand selected is drawn as an outline, and moving or changing one meshes the compound again. Sculpt's dropped
+  spheres become a compound of sphere operands.
+- S10. Delete, Clone (Shift with a move, as Max), Hide, Freeze, Link and Unlink.
+- S11. Z fits the selection, and orbit turns about it: the navigation that was "not taken" while nothing could be
+  selected.
+
+Stage 4: generators, the point of it
+------------------------------------
+
+- G1. The generator framework in ProceduralLib: a settings table, a seed, a coarse and a whole result, a stop flag, one
+  or more meshes with material slots, or instances.
+- G2. Rocks: a sphere or hull displaced by noise. M4's displacement makes this nearly free; it proves the framework.
+- G3. A material per object: materials are named and shared, the node editor shows the selected object's, and each
+  object unwraps and bakes its own. Big scenes use the virtual texture.
+- G3a. The material as rollouts (question 15), after G3: a Material section of the command panel for the selected
+  object, as Blender's Material tab. The node linked to the output is shown with its settings, and each linked input
+  opens to show the node feeding it. It is made of the rows the node boxes already make, edits the same graph through
+  the same undo, and needs one new WindowLib component, a section that folds away.
+- G4. Landscapes are a plan of their own (question 7, the user 2026-12-19): full geological simulation, with erosion and
+  weather systems. Not planned here. What this plan leaves ready for it:
+  - the generator framework (G1) takes work that runs for minutes in stages, with progress, a stop, and results kept
+    between stages;
+  - a generator's result is saved in the file with its settings, as a modifier stack's output is today, so opening a
+    file doesn't run a simulation again;
+  - a generator may hold large grids (heights, water, sediment, rock kinds) and hand a material masks made from them;
+  - scatter (G5) works on any surface, so it serves landscapes when they come.
+- G5. Scatter: instances of an object over any surface by a density mask, with seeded turns and sizes. Rocks on a shape
+  now; forests on landscapes when those come.
+- G6. Trees are a plan of their own (question 8, the user 2026-12-19): growth that knows its environment and its energy
+  (light, neighbours, what the landscape gives it). Not planned here. What this plan leaves ready for it, beyond G4's
+  list:
+  - a generator's result may be several meshes with a material slot each (bark, leaves) and instances of them;
+  - a generator may read other objects of the scene (the ground it stands on, what shades it), which the job queue (F6)
+    orders: what is read is made first.
+- G7. Textures as products (question 14, the user 2026-12-19: both):
+  - Export Maps writes an object's baked maps as images (colour, height, normals, shine, gloss, glow), at a size chosen;
+  - a Tile object, a flat square slice through a material, for 2D textures, exported the same way;
+  - whether a tile can repeat without a seam is looked into first: it needs the noises made periodic, which isn't known
+    to be there.
+- G8. More generators in the order the user chooses (question 12).
+
+Stage 5: the shell and the viewports
+------------------------------------
+
+- H1. Docking: viewports in the middle, command panel right, Scene Explorer left, node editor below, layout saved.
+- H2. Main toolbar (undo, redo, select, move, rotate, scale, coordinate system, snaps) and a full menu bar.
+- H3. Status bar: selection, coordinates, grid size, a prompt line, job progress.
+- H4. A right-click menu in the view (Max's quad menu, as one plain menu at first).
+- H5. Orthographic views: Top, Front, Left, Bottom and Perspective, keys T, F, L, B, P. Vulkan gains the projection.
+- H6. Max's four viewports with Alt+W to maximise one (question 9). The viewports share one renderer's meshes, measured.
+- H7. Shading per view: F3 wireframe, F4 edged faces, lit, unlit. Sculpt's Show (Colour, Height, Normals and the rest)
+  stays an object setting.
+- H8. Preferences: units, grid spacing, autosave. The keymap page is there already.
+
+Stage 6: the rest of a scene
+----------------------------
+
+- R1. Lights (ambient, directional, omni, spot with its cone) and cameras, made from Create, with icons in the view and
+  a camera view (C). With no lights the view keeps its default light, as Max does.
+- R2. Helpers: a dummy, for parents.
+- R3. Snaps: grid (S), angle (A), percent.
+- R4. Import: scene DRG and OBJ as plain mesh objects; Merge from another editor file.
+- R5. Export: scene DRG and OBJ of everything or the selection, materials, images.
+- R6. Splines (question 17, the user 2026-12-19), as Max's Shapes:
+  - a spline object: one or more curves of vertices, each Corner, Smooth or Bezier with handles, open or closed, with
+    Max's Steps setting for how finely a curve is drawn and meshed; in SupportLib, saved, tested with no window;
+  - Create's Shapes category: Line (click for a corner, drag for a curve, right click to end), Rectangle, Circle,
+    Ellipse, Arc, NGon, Star, each made by Max's drags;
+  - drawn in the views with S1's lines;
+  - its vertices selected and moved, with their handles: the first sub-object level, built on what "Kept open for
+    editing meshes by hand" keeps ready (the selection's level, the tools moving a selection, rows under a stack row),
+    and so that plan's first part done;
+  - the modifiers that make a mesh of one: Extrude (amount, segments, caps), Lathe (degrees, segments, axis, where the
+    axis sits) and Sweep (a section along a path, the section a built-in one or another spline). Caps are cut into faces
+    by SupportLib's polygon cutting, holes included if it does them, found out first;
+  - planned in full when Stage 6 is reached, with its own questions.
+
+Later, each a plan of its own when reached
+------------------------------------------
+
+- Landscapes: geological simulation with erosion and weather systems (question 7), planned with the user from the start.
+- Trees: growth that knows its environment and its energy (question 8), planned with the user from the start, after
+  landscapes or beside them.
+- M6: Max's Displace as a mesh modifier, with a modifier that divides faces.
+- Shadows in both renderers, Vulkan and the rasteriser (question 13).
+- Editing meshes by hand (question 5), and animation (question 6).
+- Level of detail and culling for large scenes, when measurements ask for them.
+
+Kept open for editing meshes by hand
+------------------------------------
+
+Editing vertices, edges and faces (Max's Edit Poly) will be planned later (question 5). These steps are built so it
+fits:
+
+- Selection (S2) has a level. Only the object level is built, but the selection, its undo record and the tools ask "what
+  level", so vertex, edge and face levels are added, not retrofitted.
+- A pick (S2) keeps the face it hit and where on it, which the picking tree already knows, so the nearest vertex or edge
+  is found from it later.
+- Lines in the view (S1) take points too, and any colour and width, so vertex ticks and edge highlights use them.
+- The transform tools (S6 to S8) move "the selection about a pivot", not "an object's matrix", so they move vertices
+  unchanged.
+- The stack panel (S5) allows rows under a row, as Max's stack opens a modifier's sub-object levels.
+- The undo history (F5) takes records of any size and kind, so a step can be "these 400 positions moved".
+- An object's base may be a plain mesh (import and Collapse to Mesh, R4), which SupportLib already edits in place
+  (CMesh::SetPositions, RemoveFaces, the editor's selections and edge visibility).
+- Hand edits will sit in the stack as an edit modifier or on a collapsed base, as Max's do, so nothing in the generators
+  need know of them.
+
+Kept open for shadows
+---------------------
+
+Shadows in Vulkan and the rasteriser are a plan of their own (question 13). These steps are built so they fit:
+
+- A light's rollout (R1) shows Cast Shadows, which lights already keep in files (mbCastShadows); it does nothing until
+  that plan.
+- An object has Cast Shadows and Receive Shadows flags from the start (F2), kept in the file, on by default, as Max's
+  object properties.
+- What the editor draws for itself (S1's lines, grid, gizmos, brackets, icons) is marked as not of the scene, so it
+  never casts or receives.
+- When the four viewports come to share a renderer (H6), what belongs to the scene (meshes, lights, and later a light's
+  shadow map) is kept apart from what belongs to a view (its camera and target), as a shadow map is made once for a
+  light, not once for a view.
+- The frame time recorded at each stage is kept with the shadows off, so that plan has a baseline.
+
+Not in it
+---------
+
+- Ray tracing or any offline renderer.
+- Sculpting brushes, a UV editor, physics, scripting, plug-ins.
+- glTF and FBX.
+
+How it is built
+---------------
+
+- One stage at a time, each step with its tests and its design page, each usable when it ends.
+- Each stage is planned in full (steps, tests, costs) when the one before it is done, as its details depend on what was
+  learnt.
+- Speed claims are measured: a frame with 1, 100 and 1,000 objects is recorded at each stage.
+
+Questions for the user (the recommended answer is always (a))
+-------------------------------------------------------------
+
+1. The house rule today is "Blender wherever unambiguous, Max for navigation". Change it to:
+   (a) Max for the editor's shell, Blender for node editors, and Max where both have an answer; (b) leave it.
+   Answered 2026-12-19: (a). Sculpt's CLAUDE.md says so once this plan is approved.
+2. Which way is up? Scene files and games are y up; Max and Blender are z up; Sculpt's materials are made z up and stood
+   up in the view.
+   (a) y up everywhere, the materials turned to match, so what is seen is what a game gets; (b) z up in the editor,
+   turned on export.
+   Answered 2026-12-19: (a). A step of Stage 2 (F7): ProceduralLib's materials made y up, Sculpt no longer standing the
+   shape up, the gallery made again.
+3. The editor's file. Today an object only loads if its class has exactly the fields it was saved with.
+   (a) keep the object file and teach StandardLib to load an object whose class has gained fields; (b) XML; (c) a new
+   subclass per change, as now.
+   Answered 2026-12-19: (a), opt-in: "with a bit set per file? per object declaring whether or not field descriptions
+   are written. A full object's values and description for the database is unnecessary and slow whereas for a 'level'
+   file it makes sense."
+4. Compound shapes (union, subtract, smooth union):
+   (a) the operands are scene objects under a compound object, placed with the gizmos, as Max's Boolean; (b) a node
+   editor of shapes.
+   Answered 2026-12-19: (a).
+5. Editing vertices, edges and faces by hand (Max's Edit Poly):
+   (a) not in this plan: objects are procedural, with Collapse to Mesh and import for the rest; (b) basic moving and
+   deleting included.
+   Answered 2026-12-19: (a), "but be aware it will be planned in later so don't drive the plan in a direction that makes
+   it difficult to add": see "Kept open for editing meshes by hand".
+6. Animation (a time slider and keys):
+   (a) not now: a scene file's animations still play in the view; (b) keyframed transforms included.
+   Answered 2026-12-19: (a).
+7. Landscapes:
+   (a) a height field first (large, fast, no overhangs), caves later by cutting with shapes; (b) a distance shape from
+   the start (overhangs, much slower).
+   Answered 2026-12-19: neither here. "We'll come back to landscapes in their own plan. We're going for full geological
+   simulation with erosion and weather systems." Asked again in that plan.
+8. Trees, the first kind:
+   (a) settings and a seed (Weber and Penn's model, which Blender's Sapling uses); (b) grown toward a crown the user
+   shapes (space colonisation).
+   And leaves: (a) cards with a leaf image the user supplies; (b) procedural leaf shapes.
+   Answered 2026-12-19: neither here. "We'll come back to trees in their own plan. We're going for full environment
+   (energy) aware growth." Both asked again in that plan.
+9. Viewports: (a) Max's four with Alt+W; (b) one, switched between views.
+   Answered 2026-12-19: (a).
+10. Creating an object: (a) click its button, drag in the view for place and size, then its rollout for the rest; (b)
+    Max's full drag for each dimension.
+   Answered 2026-12-19: (b).
+11. Order: (a) as above, generators straight after select, move and create, before docking and four viewports; (b) the
+    shell first.
+   Answered 2026-12-19: (a). The landscape and tree plans may start once Stage 4's framework (G1) is built.
+12. After rocks, landscapes, scatter and trees, which generators matter most? Buildings and walls, grass and plants,
+    roads and rivers, planets and asteroids, clouds, caves and dungeons, something else? For each: in this plan, a plan
+    of its own, or not now.
+   Left open 2026-12-19: "I'll come back to those when I'm ready." Not asked again until the user raises it; G8 waits
+   for it and nothing else does.
+13. Shadows were "not now at all" (2026-12-01). (a) still not now; (b) wanted for landscapes and trees.
+   Answered 2026-12-19: a plan of their own, for both renderers. "Plan them both in (vulkan and the rasteriser) in their
+   own plan. As before keep in mind that will need to be added later." See "Kept open for shadows".
+14. What should "textures" produce? (a) both materials on objects and exported images (colour, height, normals), 2D
+    tiles included; (b) materials on objects only.
+   Answered 2026-12-19: (a).
+15. The material shown as rollouts in the command panel, as Blender's Material tab: (a) later, once objects have
+    materials; (b) not wanted.
+   Answered 2026-12-19: (a). Step G3a.
+16. Who reads what it makes: (a) PC games first, with DRGShrink cutting things down for the HCP65; (b) the HCP65 first,
+    with its budgets throughout.
+   Answered 2026-12-19: PC only. "(a) only. Goober only runs on the HCP65 as a proof of concept for the co-processors."
+   The HCP65 is no target of the editor: no budgets, previews or export steps for it.
+17. Splines: (a) later, when roads, rivers or hand-drawn trunks need them; (b) in Stage 6.
+   Answered 2026-12-19: (b). Step R6.
+18. The name: (a) it stays Sculpt, in HCP65-Sculpt; (b) a new name.
+   Answered 2026-12-19: (a).

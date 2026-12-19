@@ -34,6 +34,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\EditorPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="..\..\SculptPlan.txt">
       <Filter>Plans</Filter>
     </None>
