@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 to M5 built, and EditorPlan.txt's F1, F7 and F8
-Next: V1-V3; open the solutions in Visual Studio itself (Outstanding 7's last part)
+Status: in progress 2026-12-20 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 to M5 and V1 to V3 built, and EditorPlan.txt's F1, F7 and F8: Stage 1 is built
+Next: M6 (planned later) when the user says; open the solutions in Visual Studio itself (Outstanding 7's last part)
 Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; the questions from building Stage 1, EditorPlan.txt's E24 on (answers assumed)
 
 HCP65-Sculpt: the plan
@@ -392,7 +392,7 @@ Showing the normals (Outstanding 4, step 19; planned with the user 2026-12-06: "
   Order: N1, then N2 (the user, 2026-12-06).  N2's normals are in the mesh's space (question 17), and both
   renderers learn to draw a material unlit (question 18).  Not built until the user says.
 
-The modifier stack (planned with the user 2026-12-19; not built)
+The modifier stack (planned with the user 2026-12-19; M1 to M5 built 2026-12-20, M6 later)
   Why.  The user wants a scene editor to play with procedurally made things in, a 3D editor in the vein of Blender or
   3ds Max, and chose (2026-12-19, "(a)") to grow it out of Sculpt, starting with the modifier rollout WindowInputTester's
   scene page has: SceneViewLib's CModifierStackPanel, 3ds Max's Modify panel (the Modifier list, the stack with its on/off
@@ -520,9 +520,9 @@ The modifier stack (planned with the user 2026-12-19; not built)
       primitives' (CMeshBoxEditor and the others) once the scene editor has them.  Planned in full when it's reached.
   Each step updates design.md and index.md and has its tests (TestSculptLib, and TestSceneViewLib for the panel).
   Order: M1, M2, EditorPlan.txt's F1, F7 (y up) and F8 (the files there are brought over), M3, then M4 and M5; M6
-  later.  Not built until the user says.
+  later.  M1 to M5 built when the user said (2026-12-19: "Build all of Stage 1"); M6 not until the user says.
 
-The Value node (the user's decision of 2026-12-19, passed on by the session working on the HCP65 IDE; not built)
+The Value node (the user's decision of 2026-12-19, passed on by the session working on the HCP65 IDE; built 2026-12-20)
   What the user saw.  An input linked to another node's output loses its slider (CNodeBox::SetInputLinked shows the
   input's name in its place), so its number can't be changed while it's linked.  Offered: (a) a Value node, a node that
   is only a slider with an output to link to inputs, the linked input staying without its slider, as Blender's; (b) the
@@ -547,8 +547,16 @@ The Value node (the user's decision of 2026-12-19, passed on by the session work
       by class, so one class can't be two nodes), one colour everywhere, and a row of the table, "RGB", of the Input
       kind, its row a colour field as an input's colour is (CSculptValue's).  Tests as V1's and V2's: linked to a
       Mix's colour it is that colour, and it comes back from both files as a node.
-  design.md and index.md say them.  Not built until the user says (2026-12-19: "Do not build yet.  We're still
-  planning.").
+  Built 2026-12-20.  ProceduralLib's CSolidValue (mfValue, sampled as SSolidSample::InitValue) and CSolidColour
+      (msColour, opaque and flat), CommonLibraries "ProceduralLib: one number and one colour everywhere"; a material's
+      file holds both.  Sculpt: the node kinds gained SNK_Input, first in the Add menu (Blender's), its header
+      colour Blender's near enough; the table's rows "Value" (0.5 to start, its field 0 to 1) and "RGB" (a mid grey to
+      start); and SFS_Colour, a vector shown as one colour field (CSculptField::MakeColour and ColourChanged).
+      Tests: TestSolidValueAndColour (ProceduralLib); TestSculptInputs (a value linked to both of a multiply's inputs
+      drives both, its kind, not an input's value, copied; on the page a value on a ramp's factor and an RGB
+      multiplied in, each field changes the material, a step; both come back from the Sculpt file and the material's
+      file as nodes; the Add menu's Input menu adds them); TestSculptNodes' Add menu has five kinds.
+  design.md and index.md say them.  Built when the user said (2026-12-19: "Build all of Stage 1").
 
 Where ours differs from Blender, and what's done about it
   One socket, not several.  Blender's link carries one thing (a colour, a number, a vector) and a texture node has a

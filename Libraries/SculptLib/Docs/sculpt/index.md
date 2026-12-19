@@ -51,7 +51,7 @@ Sculpt file; its bottom row, the shape, has the shape's meshing, the isosurface'
 it's meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' relief in the mesh itself.
 
 The material is ProceduralLib's ([Texture Generators](../libraries/procedurallib/textures.md)): the generators and
-operators are the nodes, File's New starts from one of its materials ([`MakeSolidMarble`] and the rest), File's
+operators are the nodes, with a Value and an RGB node to link one number or colour to several inputs, File's New starts from one of its materials ([`MakeSolidMarble`] and the rest), File's
 Weather is [`MakeSolidWeathered`], and Export Material writes the file another program reads with
 [`ReadSolidMaterial`].
 

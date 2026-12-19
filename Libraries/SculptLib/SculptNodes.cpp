@@ -343,6 +343,10 @@ void CSculptNodes::MakeSettings(Ptr<CNodeBox> pBox, Ptr<CSolidTexture> pTexture)
 				mapFields.Remove(pField);
 			}
 		}
+		else if ((eKind == SFK_Vector) && (psShow != NULL) && (psShow->eShow == SFS_Colour))
+		{
+			pBox->AddRow(AddField(pTexture, pcField, 0)->MakeColour(pWindow, pTheme, szLabel.Text()));
+		}
 		else if (eKind == SFK_Vector)
 		{
 			pBox->AddRow(OMalloc<CLabel>(pWindow, pTheme->GetFont(), szLabel.Text()));

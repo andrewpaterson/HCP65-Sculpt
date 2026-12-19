@@ -266,11 +266,41 @@ Ptr<CComboBox> CSculptField::MakeChoice(Ptr<CWindow> pWindow, Ptr<CWindowTheme> 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A colour field of the vector's three floats, red, green and blue.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CColourField> CSculptField::MakeColour(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel)
+{
+	Ptr<CColourField>	pColour;
+	float32				afColour[3];
+
+	memcpy(afColour, mpcField->GetData(&mpTexture), sizeof(afColour));
+	pColour = OMalloc<CColourField>(pWindow, pTheme, szLabel, afColour[0], afColour[1], afColour[2]);
+	pColour->GetChangeEvent()->Add(this, &CSculptField::ColourChanged);
+	return pColour;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptField::NumberChanged(CNumberField* pcNumber)
 {
 	Set(pcNumber->GetValue());
+	mpcNodes->FieldChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// All three floats of the vector.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptField::ColourChanged(CColourField* pcColour)
+{
+	memcpy(mpcField->GetData(&mpTexture), pcColour->GetColour(), sizeof(float32) * 3);
+	mpTexture->Changed();
 	mpcNodes->FieldChanged();
 }
 

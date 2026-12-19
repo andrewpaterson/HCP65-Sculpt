@@ -99,22 +99,30 @@ made, taken off or refused, and nodes moved, deleted, copied or added, are the g
 and links itself, as a tree holds its rows, and knows nothing of textures.
 
 A node's rows come from its texture's Class(), so a new operator needs nothing written in Sculpt. Each field a node
-can show is a [`CSculptField`], whose component is a number field for a number, three for a vector, a tick for a
-bool and a combo box for an enum ([`CSculptField::Kind`]). A setting changed is put in the texture, the texture is
+can show is a [`CSculptField`], whose component is a number field for a number, three for a vector (or one colour
+field for a vector the table says is a colour), a tick for a bool and a combo box for an enum
+([`CSculptField::Kind`]). A setting changed is put in the texture, the texture is
 told ([`CSolidTexture::Changed`], which remakes a placement's axes, a slope's direction and a ramp's key order) and
 the material is baked. What Class() doesn't say is SolidShow's table ([`SculptLib/SolidShow.h`]), by class and
 field:
 
 | Table | Says |
 |---|---|
-| [`SSolidNodeShow`] | a class's title (Blender's where it has the same thing: Noise Texture, Voronoi Texture, Gradient Texture, Brick Texture, Color Ramp, Mix, Hue/Saturation/Value, Separate, Combine), its kind (Texture, Color, Converter, Vector) and how a new one is made |
-| [`SSolidFieldShow`] | a field's label, whether it is hidden, a number's range, an enum's names, and which inputs are a number from 0 to 1 |
+| [`SSolidNodeShow`] | a class's title (Blender's where it has the same thing: Value, RGB, Noise Texture, Voronoi Texture, Gradient Texture, Brick Texture, Color Ramp, Mix, Hue/Saturation/Value, Separate, Combine), its kind (Input, Texture, Color, Converter, Vector) and how a new one is made |
+| [`SSolidFieldShow`] | a field's label, whether it is hidden, a number's range, an enum's names, which vectors are a colour, and which inputs are a number from 0 to 1 |
 
 An input with nothing linked shows its own value beside its socket ([`CSculptValue`]): a colour field, or for a
 factor (a ramp's, a mask's, a warp's) a number from 0 to 1, which is a grey. A ramp's keys are a colour ramp bar
 ([`CSculptRamp`] over [`CColourRampBar`]): a stop for each key, and under the bar the chosen key's height, shine,
 gloss and glow, which a colour doesn't say. Each key keeps the rest of its sample wherever its stop is dragged, and
 a stop added is the ramp's whole sample there.
+
+A linked input has no value of its own to change (Blender's way, the user's choice of 2026-12-19). A number or a
+colour to link to inputs is a node of the Input kind, first in the Add menu as Blender's: Value, a number from 0 to
+1 that is a grey raised by it as an input's own number is ([`CSolidValue`]), and RGB, one colour ([`CSolidColour`]),
+its row a colour field. One feeds any number of inputs, so one number can drive several. They aren't flat textures,
+which the graph takes for inputs' own values ([`CSculptGraph::IsValue`]), so they stay nodes when the graph is
+copied, undone, saved and exported, and come back as nodes from both files.
 
 Nodes are added from an Add menu ([`CSculptNodes::MakeAddMenu`]): the menu bar's, and the editor's own at Shift+A
 or the right button, under the pointer. X or Delete removes the selected nodes (never the output), each input they

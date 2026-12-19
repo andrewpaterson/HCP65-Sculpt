@@ -30,6 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidCavity.h"
 #include "ProceduralLib/SolidCells.h"
 #include "ProceduralLib/SolidChannel.h"
+#include "ProceduralLib/SolidColour.h"
 #include "ProceduralLib/SolidCombine.h"
 #include "ProceduralLib/SolidGradient.h"
 #include "ProceduralLib/SolidMask.h"
@@ -37,6 +38,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidNoise.h"
 #include "ProceduralLib/SolidRamp.h"
 #include "ProceduralLib/SolidSlope.h"
+#include "ProceduralLib/SolidValue.h"
 #include "ProceduralLib/SolidWarp.h"
 #include "SolidShow.h"
 
@@ -58,6 +60,8 @@ static Ptr<CSolidTexture> SolidMakeMask(void) { return OMalloc<CSolidMask>(Ptr<C
 static Ptr<CSolidTexture> SolidMakeChannel(void) { return OMalloc<CSolidChannel>(SCH_Height, Ptr<CSolidTexture>()); }
 static Ptr<CSolidTexture> SolidMakeCombine(void) { return OMalloc<CSolidCombine>(Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
 static Ptr<CSolidTexture> SolidMakeWarp(void) { return OMalloc<CSolidWarp>(Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), 0.5f); }
+static Ptr<CSolidTexture> SolidMakeValue(void) { return OMalloc<CSolidValue>(0.5f); }
+static Ptr<CSolidTexture> SolidMakeColour(void) { return OMalloc<CSolidColour>(0.5f, 0.5f, 0.5f); }
 
 
 static Ptr<CSolidTexture> SolidMakeBricks(void)
@@ -84,6 +88,8 @@ static Ptr<CSolidTexture> SolidMakeRamp(void)
 //A cavity is of a shape, which a node has no way to give it: it's shown, not added.
 SSolidNodeShow gasSolidNodeShow[] =
 {
+	{ "CSolidValue",	"Value",				SNK_Input,		SolidMakeValue },
+	{ "CSolidColour",	"RGB",					SNK_Input,		SolidMakeColour },
 	{ "CSolidNoise",	"Noise Texture",		SNK_Texture,	SolidMakeNoise },
 	{ "CSolidCells",	"Voronoi Texture",		SNK_Texture,	SolidMakeCells },
 	{ "CSolidGradient",	"Gradient Texture",		SNK_Texture,	SolidMakeGradient },
@@ -104,6 +110,7 @@ SSolidNodeShow gasSolidNodeShow[] =
 //Blender's header colours, near enough.
 ARGB32 gauiSolidNodeKindColours[SNK_NumKinds] =
 {
+	Set32BitColour((uint8)131, (uint8)49, (uint8)74),
 	Set32BitColour((uint8)121, (uint8)70, (uint8)29),
 	Set32BitColour((uint8)110, (uint8)110, (uint8)29),
 	Set32BitColour((uint8)36, (uint8)98, (uint8)131),
@@ -112,7 +119,7 @@ ARGB32 gauiSolidNodeKindColours[SNK_NumKinds] =
 };
 
 
-const char* gaszSolidNodeKindNames[SNK_NumKinds] = { "Texture", "Color", "Converter", "Vector", "Output" };
+const char* gaszSolidNodeKindNames[SNK_NumKinds] = { "Input", "Texture", "Color", "Converter", "Vector", "Output" };
 
 
 //A field is found by its class and its name: several classes have a meKind, each its own.
@@ -123,6 +130,8 @@ SSolidFieldShow gasSolidFieldShow[] =
 	{ "CSolidCavity",	"mpShape",		NULL,			SFS_Hidden,	0, 0, NULL },
 	{ "CSolidRamp",		"masKeys",		NULL,			SFS_Hidden,	0, 0, NULL },
 	{ "CSolidFlat",		"msSample",		NULL,			SFS_Hidden,	0, 0, NULL },
+	{ "CSolidValue",	"mfValue",		"Value",		SFS_Range,	0, 1, NULL },
+	{ "CSolidColour",	"msColour",		"Color",		SFS_Colour,	0, 0, NULL },
 	{ "CSolidRamp",		"mpInput",		"Fac",			SFS_Range,	0, 1, NULL },
 	{ "CSolidMask",		"mpMask",		"Fac",			SFS_Range,	0, 1, NULL },
 	{ "CSolidWarp",		"mpWarp",		"By",			SFS_Range,	0, 1, NULL },

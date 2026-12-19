@@ -28,6 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //The kinds of node, as Blender sorts and colours them.
 enum ESolidNodeKind
 {
+	SNK_Input,		//A number or a colour to link to inputs: Value, RGB.
 	SNK_Texture,	//Makes a pattern from nothing: noise, cells, a gradient, bricks.
 	SNK_Colour,		//Changes or mixes colours.
 	SNK_Converter,	//Turns one thing into another: a ramp.
@@ -46,6 +47,7 @@ enum ESolidFieldShow
 	SFS_Hidden,		//Not at all.
 	SFS_Range,		//A number kept between fMinimum and fMaximum.  Of an input: its own value is a number, not a colour.
 	SFS_Enum,		//One of szNames, which are separated by |, in the enum's order.
+	SFS_Colour,		//Three floats, red, green and blue 0 to 1, as one colour field.
 };
 
 

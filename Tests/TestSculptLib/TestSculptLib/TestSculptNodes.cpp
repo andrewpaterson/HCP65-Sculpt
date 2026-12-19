@@ -651,13 +651,13 @@ void TestSculptNodesAddCopyRemove(void)
 		pWindow->Layout();
 		sPan = pEditor->GetPan();
 
-		//The Add menu: the four kinds, each with its classes under it.
+		//The Add menu: the five kinds, each with its classes under it.
 		pMenu = pNodes->MakeAddMenu();
-		AssertSize(4, pMenu->NumItems());
+		AssertSize(5, pMenu->NumItems());
 
 		//Clicked in its Texture menu opened from it, as the menu bar's is: a node is added.
 		pMenu->Open(SInt32Vec2(10, 10), &pEditor, false);
-		pMenu->OpenSubMenu(pMenu->GetItemRow(pMenu->GetItem(0)), false);
+		pMenu->OpenSubMenu(pMenu->GetItemRow(pMenu->GetItem(SNK_Texture)), false);
 		pKindMenu = pMenu->GetOpenSubMenu();
 		AssertTrue(pKindMenu.IsNotNull());
 		pKindMenu->Click(pKindMenu->GetItem(0));
