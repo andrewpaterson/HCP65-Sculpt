@@ -47,7 +47,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether a baker has made what it was given.
 #define SCULPT_MATERIAL_SEED	1		//The material it starts with is marble of this seed.
 #define SCULPT_VIEW_SHARE		550		//Of the page's height the view has, out of SPLIT_CONTAINER_WHOLE: the node editor has the rest.
-#define SCULPT_OLD_FILE			"Couldn't open it: an older Sculpt wrote it, before y was up."
+#define SCULPT_OLD_FILE			"Couldn't open it: another version of Sculpt wrote it."
 
 
 //What else than the graph a step of the page's history had: the spheres dropped and the user's modifiers.  Shapes are

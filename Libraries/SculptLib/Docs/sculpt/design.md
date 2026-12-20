@@ -183,13 +183,14 @@ while it runs (its own reason is the text's glyphs).
 
 A Sculpt file is a [`CSculptDocument`]: the graph with its nodes where they were, the spheres dropped, the
 user's modifiers and the shape's meshing ([`CSculptModifiers`], each modifier's class, flags and parameters and the
-base row's parameters, written by its own Save so the file holds no modifier objects; a file written before the
-meshing was kept meshes as Sculpt always had), the material's displacement, the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
+base row's parameters, written by its own Save so the file holds no modifier objects), the material's displacement, the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
 ([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files that describe themselves").
 The document is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files
-without descriptions, the view's and the modifiers', were folded into it on 2026-12-20). A file without descriptions
-was written by an older Sculpt, before y was up, and isn't opened: [`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says
-so ([`SCULPT_OLD_FILE`]; `EditorPlan.txt` F7). Old files fail to open, and nothing in Sculpt turns or converts one
+without descriptions, the view's and the modifiers', were folded into it on 2026-12-20). A file another version of
+Sculpt wrote isn't opened, and the app says so ([`SCULPT_OLD_FILE`]): one without descriptions, written before y was up,
+which [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about before anything is read (`EditorPlan.txt` F7), or one
+holding a class that isn't as it was written with, a field gained, lost, moved or changed or its Save's version
+another, which fails the whole read with nothing read (F1b; questions E28, E35, E36). Old files fail to open, and nothing in Sculpt turns or converts one
 (questions E22 and E31: the only file an older Sculpt wrote is the tests' `Input/OlderSculpt.DRG`, so the tool that
 brought such files over, SculptUpgrade, was taken out on 2026-12-20). The view opened is a
 change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for undo. The classes a file may hold are

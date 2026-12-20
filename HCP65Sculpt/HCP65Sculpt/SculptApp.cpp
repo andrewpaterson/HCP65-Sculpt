@@ -155,8 +155,8 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 // Sculpt file is the file Save then saves to.  A material's is imported,
 // as Blender imports: it's where Export Material starts, and Save asks
 // for a Sculpt file, so the material another program reads isn't
-// written over by one.  False if it's neither, or an older Sculpt wrote
-// it (*pbOld, CSculptPage::Open).
+// written over by one.  False if it's neither, or another version of
+// Sculpt wrote it (*pbOld, CSculptPage::Open).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptApp::OpenFile(const char* szFilename, bool* pbOld)

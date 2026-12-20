@@ -386,13 +386,65 @@ static bool TestSculptPageNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A copy of szFrom written as szTo, in which each szField is szRenamed
+// (as long): a file as a Sculpt whose class had another field would
+// have written.  The number of szField changed.
+//
+//////////////////////////////////////////////////////////////////////////
+int TestSculptPageRenameField(const char* szFrom, const char* szTo, const char* szField, const char* szRenamed)
+{
+	FILE*	pFile;
+	char*	pcData;
+	long	iLength;
+	size_t	uiField;
+	long	i;
+	int		iChanged;
+
+	pFile = fopen(szFrom, "rb");
+	if (pFile == NULL)
+	{
+		return 0;
+	}
+	fseek(pFile, 0, SEEK_END);
+	iLength = ftell(pFile);
+	fseek(pFile, 0, SEEK_SET);
+	pcData = (char*)malloc(iLength);
+	iLength = (long)fread(pcData, 1, iLength, pFile);
+	fclose(pFile);
+
+	uiField = strlen(szField);
+	iChanged = 0;
+	for (i = 0; i + (long)uiField <= iLength; i++)
+	{
+		if (memcmp(&pcData[i], szField, uiField) == 0)
+		{
+			memcpy(&pcData[i], szRenamed, uiField);
+			iChanged++;
+		}
+	}
+
+	pFile = fopen(szTo, "wb");
+	if (pFile != NULL)
+	{
+		fwrite(pcData, 1, iLength, pFile);
+		fclose(pFile);
+	}
+	free(pcData);
+	return iChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Saved and opened, the page is as it was: the material, its nodes
 // where they were, the panel's settings and the view (Shift+Z undoes
 // it).  Opening starts the history of changes again.  The material exported is
 // what another program reads, and a file of one opens as a graph.  A
-// file that's neither changes nothing, nor does one an older Sculpt
-// wrote (Input's OlderSculpt.DRG, saved by Sculpt before y was up, and a
-// material's written as it then was): it's refused as old.
+// file that's neither changes nothing, nor does one another version of
+// Sculpt wrote: it's refused as old.  That's one written before y was up
+// (Input's OlderSculpt.DRG, and a material's written as it then was), or
+// one whose classes aren't as they are now, here a field renamed in the
+// document's class and in the material's (EditorPlan.txt F1b).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageFile(void)
@@ -402,6 +454,8 @@ void TestSculptPageFile(void)
 	char		szMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Rust.DRG";
 	char		szOldMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Old Rust.DRG";
 	char		szOldSculpt[] = "Input" _FS_ "OlderSculpt.DRG";
+	char		szOtherSculpt[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Other.DRG";
+	char		szOtherMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Other Rust.DRG";
 	CFileUtil	cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -563,7 +617,23 @@ void TestSculptPageFile(void)
 		AssertFalse(pPage->Open(szOldMaterial, NULL, &bOld));
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertString("Couldn't open it: an older Sculpt wrote it, before y was up.", SCULPT_OLD_FILE);
+		AssertString("Couldn't open it: another version of Sculpt wrote it.", SCULPT_OLD_FILE);
+
+		//Files whose classes differ from those that wrote them are refused, and nothing changes.
+		AssertInt(1, TestSculptPageRenameField("Output" _FS_ "TestSculptPageFile" _FS_ "Mine.DRG", szOtherSculpt, "msView", "msVieW"));
+		bOld = false;
+		AssertFalse(pPage->Open(szOtherSculpt, NULL, &bOld));
+		AssertTrue(bOld);
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertFalse(gcObjects.Contains(SCULPT_DOCUMENT_NAME));
+		AssertInt(1, TestSculptPageRenameField(szMaterial, szOtherMaterial, "mfDisplacement", "mfDisplacemenT"));
+		bOld = false;
+		AssertNull(ReadSolidMaterial(szOtherMaterial, &bOld).BaseObject());
+		AssertTrue(bOld);
+		bOld = false;
+		AssertFalse(pPage->Open(szOtherMaterial, NULL, &bOld));
+		AssertTrue(bOld);
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 
 		pGraph = NULL;
 		pPage = NULL;

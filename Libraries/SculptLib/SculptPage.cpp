@@ -615,10 +615,11 @@ bool CSculptPage::Save(const char* szFilename)
 // starts again, as Blender's does.  A file of a material alone is
 // its graph, arranged, and nothing else changes; pbMaterial, if given,
 // says which it was.  False, with nothing changed, if the file is
-// neither, or if an older Sculpt wrote it: one without field
-// descriptions, written before y was up (EditorPlan.txt F7), which
-// *pbOld says.  Such a file isn't read, and nothing here turns it: old
-// files fail to open (EditorPlan.txt E22, E31).
+// neither, or if another version of Sculpt wrote it, which *pbOld says:
+// one without field descriptions, written before y was up
+// (EditorPlan.txt F7), or one holding a class that isn't as it was
+// written with (E28).  Such a file isn't read: old files fail to open,
+// and nothing converts them (E22, E31).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
@@ -627,6 +628,7 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	Ptr<CSolidTexture>		pSurface;
 	ENamedObjectFile		eKind;
 	float32					fDisplacement;
+	bool					bMismatched;
 
 	eKind = NamedObjectFileKind(szFilename);
 	if (pbOld != NULL)
@@ -638,7 +640,15 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 		return false;
 	}
 
-	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME)));
+	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME, NULL, &bMismatched)));
+	if (bMismatched)
+	{
+		if (pbOld != NULL)
+		{
+			*pbOld = true;
+		}
+		return false;
+	}
 	if (pDocument.IsNull() || pDocument->mpGraph.IsNull())
 	{
 		pSurface = ReadSolidMaterial(szFilename, NULL, &fDisplacement);

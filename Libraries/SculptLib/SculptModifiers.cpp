@@ -182,7 +182,7 @@ uint32 CSculptModifiers::SaveVersion(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // What Save wrote.  An object read isn't Init'd, so the arrays are made
-// here.  A block of version 0 has no base parameters.
+// here.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptModifiers::Load(CObjectReader* pcFile)
@@ -218,18 +218,15 @@ bool CSculptModifiers::Load(CObjectReader* pcFile)
 		}
 	}
 
-	if (pcFile->GetBlockVersion() >= 1)
+	ReturnOnFalse(pcFile->ReadInt32(&iNumParameters));
+	if (iNumParameters < 0)
 	{
-		ReturnOnFalse(pcFile->ReadInt32(&iNumParameters));
-		if (iNumParameters < 0)
-		{
-			return false;
-		}
-		for (j = 0; j < iNumParameters; j++)
-		{
-			ReturnOnFalse(pcFile->ReadFloat(&fValue));
-			mafBaseParameters.Add(fValue);
-		}
+		return false;
+	}
+	for (j = 0; j < iNumParameters; j++)
+	{
+		ReturnOnFalse(pcFile->ReadFloat(&fValue));
+		mafBaseParameters.Add(fValue);
 	}
 	return true;
 }
