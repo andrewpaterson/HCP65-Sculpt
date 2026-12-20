@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E33 on, found while building, answers assumed (E24 to E32 and E35, E36 answered 2026-12-20); whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes
+Waiting on the user: question E12 (which other generators), when the user raises it; E34, found while building, answer assumed (E24 to E33 and E35, E36 answered 2026-12-20); whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -594,6 +594,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
   bricks' mortar as dents on a unit shape. (b) A distance in world units, the heights scaled so the highest is 1:
   plainer to read, but a material's height would then mean something other than what its bump shades. (c) (a), and
   the materials' heights made larger so 1 shows them. [(a), built in M4.]
+  Answered 2026-12-20: (a), as built.
 - E34. Displacement's meshing is slow (found building M4, measured in design.md's Speed): a displaced sphere takes
   0.2 to 8 s to mesh on one thread, against 1 ms as its own mesh, and every change re-meshes it, the coarse bake
   too, on the baker's thread (the window stays live). (a) Leave it: M5's rollout lets the user make the cells
