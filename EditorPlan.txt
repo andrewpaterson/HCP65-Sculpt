@@ -151,6 +151,8 @@ Stage 2: foundations
     it."), and CSculptModifiers reads only its own version. Tested: TestStandardLib (each difference; the root's class
     changed; a leaf's class gained a field or saves a later version), TestSculptLib (a field renamed in a saved file
     and in a material).
+  - A block's leftover bytes, what Load leaves unread of a block of the right version, are still passed over (the
+    user 2026-12-20, "(a)"): the version check is what E36 asked for, and a correct class leaves none.
 - F2. The document: a scene of objects. Each has a name, a base, a stack, a material, a transform and a parent, plus
   hidden and frozen flags, and owns what it puts in SupportLib's scene: one instance for most, several meshes in it for
   a generator with parts (bark, leaves), and many instances for a scatter. A click on any of them selects the object.
