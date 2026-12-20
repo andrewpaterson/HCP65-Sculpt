@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E29 on, found while building, answers assumed (E24 to E28 answered 2026-12-20); whether to build F1b (E28's answer), and E35 and E36 before it
+Waiting on the user: question E12 (which other generators), when the user raises it; E29 on, found while building, answers assumed (E24 to E28 answered 2026-12-20); whether to build F1b (E28's answer), and E36 before it
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -120,7 +120,7 @@ Stage 2: foundations
   - What fails once it is built: a Sculpt file saved between M3 and M4 (CSculptDescribedDocument has gained M4's
     displacement since); none is kept in the tests.
   - Tests: TestStandardLib's class with a field added, and with one removed, now fail to load, the whole file with
-    them; one changed in kind too; the same fields in another order as E35 says; a block as E36 says.
+    them; one changed in kind too; the same fields in another order fail too (E35); a block as E36 says.
 - F2. The document: a scene of objects. Each has a name, a base, a stack, a material, a transform and a parent, plus
   hidden and frozen flags, and owns what it puts in SupportLib's scene: one instance for most, several meshes in it for
   a generator with parts (bark, leaves), and many instances for a scatter. A click on any of them selects the object.
@@ -590,6 +590,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
 - E35. F1b: a class whose fields are the same, names and kinds, but declared in another order (found answering E28).
   (a) Loads: the fields are matched by name, and the order says nothing about what a value means. (b) Fails as any
   mismatch does. [(a)]
+  Answered 2026-12-20: (b). A class matches its description only field for field, in order.
 - E36. F1b: a class's own block (a hand-written Save and Load) of an older version, CObjectReader::GetBlockVersion,
   which M5's CSculptModifiers reads now (version 0 has no meshing settings). (a) Fails as a field does: the block's
   version is part of the class's description, and the reading of old versions moves to the evolver. (b) Left to the
