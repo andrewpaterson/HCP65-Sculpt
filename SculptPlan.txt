@@ -485,7 +485,8 @@ The modifier stack (planned with the user 2026-12-19; M1 to M5 built 2026-12-20,
       points, by half again.  The materials' heights are a thousandth or so (made for a bump), so the amount is a
       multiplier, 0 to SCULPT_DISPLACEMENT_MAX 50 (EditorPlan.txt's E33).  CSculptNodes keeps it beside each step's
       graph (SetGraph takes it, SetDisplacement, a setting's step) and shows it as a Displacement number field in the
-      Output node's box; it isn't on the graph or its node, as files without descriptions hold those (E32).
+      Output node's box; it isn't on the graph or its node, as files without descriptions then held those (E32);
+      EditorPlan.txt's F9 (planned 2026-12-20) moves it onto the Output node now that they don't.
       CSculptPage::DisplaceShape gives the bake a CShapeDisplaced over the panel's shape, over the baker's copy of the
       graph when there's a baker; with none, or a height that moves it nowhere (marble), the shape itself, so a
       primitive is still its own mesh.  The Sculpt file keeps it (CSculptDescribedDocument::mfDisplacement), and

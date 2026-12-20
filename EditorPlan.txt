@@ -1,4 +1,4 @@
-Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3)
+Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built
 Next: Stage 2 when the user says
 Waiting on the user: question E12 (which other generators), when the user raises it; the questions found while building Stage 1 (E24 to E36) all answered 2026-12-20
 
@@ -214,6 +214,22 @@ Stage 2: foundations
     with its light turned and the rest as it was; a shape Sculpt never makes isn't turned.
   - Taken out 2026-12-20 (E31): no file an older Sculpt wrote exists but OlderSculpt.DRG, which Sculpt refuses; the
     evolver (StandardLib's SchemaPlan.txt) is the one way files will be brought over.
+- F9. The material's Displacement moves onto the Output node (the user 2026-12-20: "Move it onto the Output node, as a
+  planned step in EditorPlan.txt"). Not built. M4 kept it apart, in CSculptNodes beside each step of the graph's
+  history (mfDisplacement, SetDisplacement as a setting's change, SetGraph's fDisplacement) and in CSculptDocument's
+  own mfDisplacement, because files without field descriptions then held the graph's classes (E32). Since
+  2026-12-20 Sculpt reads only described files, so a class gains a field freely (F1).
+  - The Displacement becomes a field of the graph's output, CSculptNode (the first node, mpTexture NULL), declared in
+    its Class(), so CSculptGraph's Copy carries it and each step of the history has it with the graph.
+  - CSculptNodes' mfDisplacement, SetGraph's fDisplacement and the setting's own undo step go: a change of it is a
+    change of the graph, undone as any other. The Output box's number field reads and writes the node's field.
+  - CSculptDocument's mfDisplacement goes; the file has it in the graph. Export Material still writes it as
+    CSolidMaterial's mfDisplacement, so ReadSolidMaterial's pfDisplacement and other programs are unchanged.
+  - Sculpt files written since E32 hold the old field: as F1b refuses a mismatched class, a file written before F9
+    fails to open, as E31 and E32 allow (no such file is tracked; any the user keeps are made again).
+  - Tests: undo and redo of a Displacement change with the graph's; a saved and opened document keeps it; Export
+    Material's file reads back with it; the bake displaces as before, byte for byte for the same settings.
+  - Before F5, whose one history records per step what changed: F9 first means F5 sees one graph change, not two.
 
 Stage 3: select, see, move, create
 ----------------------------------

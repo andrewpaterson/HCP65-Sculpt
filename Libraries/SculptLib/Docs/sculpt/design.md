@@ -295,9 +295,11 @@ The heights are in world units, and the materials' heights are a thousandth or s
 
 The Displacement is the material's, so it's a setting of the graph's history ([`CSculptNodes::SetDisplacement`]),
 kept beside each step's graph, and it is in the Sculpt file and in Export Material's file. It isn't a field of the
-graph or of its Output node: when it was built (2026-12-19), files without descriptions held those classes (E32), and
-Sculpt has read no such file since 2026-12-20. With a baker, the shape is displaced by the copy of the graph the
-baker is given, so the baker's thread samples its own textures.
+graph or of its Output node because, when it was built (2026-12-19), files without descriptions held those classes
+(E32). That reason has gone, and `EditorPlan.txt`'s F9 (planned, not built) moves it onto the Output node.
+
+With a baker, the shape is displaced by the copy of the graph the baker is given, so the baker's thread samples its
+own textures.
 
 A change of the shape, the material or the panel is baked at once at a quarter of the density (32 texels a unit, a
 sixteenth of the texels) with one sample a texel, and at the whole density (128 texels a unit, the panel's samples)
