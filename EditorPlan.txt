@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E29 on, found while building, answers assumed (E24 to E28 answered 2026-12-20); whether to build F1b (E28's answer)
+Waiting on the user: question E12 (which other generators), when the user raises it; E30 on, found while building, answers assumed (E24 to E29 and E35, E36 answered 2026-12-20); whether to build F1b (E28's answer)
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -553,6 +553,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
 - E29. The bake's light (F7): SupportLib's CMeshBake lit relief from z up, which in a y up Sculpt is from below.
   (a) Turn SupportLib's default to y up (above, left and in front: -0.5, 0.62, 0.6), as y is up everywhere; only relief
   is lit, so no test image changes. (b) Leave SupportLib's and give Sculpt a light of its own. [(a), built.]
+  Answered 2026-12-20: (a), as built.
 - E30. What F7's old files are told to use (F8's tool), and what turning to y up means for ProceduralLib's textures.
   (a) The tool is SculptUpgrade, named in Sculpt's message; the textures' own axes are turned (a gradient's rings round
   y, a brick's height along y, a slope facing y), not the materials placed on their sides, so a texture made in code
