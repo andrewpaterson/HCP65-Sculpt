@@ -114,13 +114,14 @@ Stage 2: foundations
     lost, or one whose kind changed, fails the whole load, the error naming the file, the class and the field. Nothing
     is zeroed and nothing skipped. What the descriptions then buy is the check itself (a file without them reads
     whatever is there), and an old file readable by what it says it holds: the evolver's input.
-  - The evolver, the user's "database evolver": a separate program that walks a file of an older version and writes
-    it as the classes are now, answering each new field's value however costly that is. Its own plan, later.
-    SculptUpgrade (F8) is one such evolving, by hand, of one change.
+  - The evolver, the user's "database evolver", which brings an old file to the new version, isn't this plan's or
+    Stage 1's: it is part of CommonLibraries' Libraries/StandardLib/SchemaPlan.txt, a plan of its own (the user
+    2026-12-20). Until it is built a file written before a class changed doesn't open.
   - What fails once it is built: a Sculpt file saved between M3 and M4 (CSculptDescribedDocument has gained M4's
     displacement since); none is kept in the tests.
   - Tests: TestStandardLib's class with a field added, and with one removed, now fail to load, the whole file with
-    them; one changed in kind too; the same fields in another order fail too (E35); a block of an older version fails too (E36).
+    them; one changed in kind too; the same fields in another order fail too (E35); a block of an older version
+    fails too (E36).
 - F2. The document: a scene of objects. Each has a name, a base, a stack, a material, a transform and a parent, plus
   hidden and frozen flags, and owns what it puts in SupportLib's scene: one instance for most, several meshes in it for
   a generator with parts (bark, leaves), and many instances for a scatter. A click on any of them selects the object.
@@ -549,7 +550,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
   write a separate database evolver that will walk an old version of a DB file and re-write it into a new version,
   this is because sometimes answering what value a field should take can be quite a costly (and complicated)
   operation." (Question 3, E3, had promised "a field the class has gained gets its default", and zero was built: the
-  user was shown both.) Step F1b, not built until the user says; the evolver has its own plan, later.
+  user was shown both.) Step F1b, not built until the user says; the evolver is SchemaPlan.txt's, not this plan's.
 - E29. The bake's light (F7): SupportLib's CMeshBake lit relief from z up, which in a y up Sculpt is from below.
   (a) Turn SupportLib's default to y up (above, left and in front: -0.5, 0.62, 0.6), as y is up everywhere; only relief
   is lit, so no test image changes. (b) Leave SupportLib's and give Sculpt a light of its own. [(a), built.]
