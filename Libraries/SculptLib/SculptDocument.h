@@ -32,8 +32,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What a Sculpt file holds: the material's graph, its nodes where they were, the spheres dropped, the panel's settings,
 //the view, the user's modifiers and the material's displacement.  It's the named object of the file
-//(WriteNamedObjectFile), there only while it's written and read.  It gains fields as Sculpt does, and a file written
-//before it gained one doesn't open (EditorPlan.txt E28, E32).  A file that holds a material alone (ProceduralLib's
+//(WriteNamedObjectFile).  The page keeps one from the start, the material's database object, held by the root, and
+//holding what's shown as the page's history moves (CSculptPage::KeepDocument); a file read takes its place.  It gains
+//fields as Sculpt does, and a file written before it gained one doesn't open (EditorPlan.txt E28, E32).  A file that holds a material alone (ProceduralLib's
 //WriteSolidMaterial) is opened too, as a graph to arrange.
 class CSculptDocument : public CObject
 {

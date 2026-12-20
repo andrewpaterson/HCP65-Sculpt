@@ -262,7 +262,13 @@ Objects with enums saved before 2026-11-17 don't load, and nothing reads them: S
 
 The document is written as the named object of a chunk file of objects with field descriptions
 ([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files that describe themselves").
-It is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files without
+The page keeps its document from the start, persistent and held by the root, as a program's database objects are,
+while the page and everything else on it are transient. The document holds the graph, the spheres, the user's
+modifiers and the displacement of the step of the history shown ([`CSculptPage::KeepDocument`]); Save sets the
+panel's settings and the view in it and writes it. A file opened takes the document's place, in the root and the
+page, as a named object read takes the place of the one of its name.
+
+The document is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files without
 descriptions, the view's and the modifiers', were folded into it on 2026-12-20).
 
 A file another version of Sculpt wrote isn't opened, and the app says so ([`SCULPT_OLD_FILE`]). Such a file is

@@ -34,6 +34,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneView.h"
 #include "SculptBaker.h"
+#include "SculptDocument.h"
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
@@ -52,7 +53,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What else than the graph a step of the page's history had: the spheres dropped and the user's modifiers.  Shapes are
 //never changed once made (a sphere dropped makes a new union), nor are a CSculptModifiers' values, so the steps share
-//them.
+//them.  The steps' modifiers are the page's, transient; the page's document has its own (CSculptPage::KeepDocument).
 class CSculptStep : public CObject
 {
 CONSTRUCTABLE(CSculptStep);
@@ -123,8 +124,13 @@ public:
 //step, as it changes what's looked at rather than what's made.  The view's changes are undone on their own (Shift+Z),
 //as Max's are.
 //
-//Save writes all of it, the user's modifiers and the view too, to one file (a CSculptDocument), and Open reads one, or a
-//file of a material alone; ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
+//Save writes all of it, the user's modifiers and the view too, to one file (a CSculptDocument), and Open reads one, or
+//a file of a material alone.  The page keeps the document, the material's database object, from Init on, and the root
+//holds it, as it holds every program's database objects: the page's own objects are transient, and never saved.  The
+//document holds the graph, the spheres, the user's modifiers and the displacement as each step of the history is kept
+//or shown (KeepDocument), and Save sets the panel's settings and the view in it and writes it.  Open reads a Sculpt
+//file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers with
+//it.  ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
 //Opening a file, and New, start the history again: as Blender's, they aren't undone.
 //Design page: Docs/sculpt/design.md
 class CSculptPage : public CGridContainer
@@ -148,6 +154,7 @@ protected:
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
 	CArray<CSculptBake>			mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
 	CArray<CSculptStep>			mapSteps;  //The spheres and modifiers at each step of mpNodes' history, by its index.
+	Ptr<CSculptDocument>		mpDocument;  //What Save writes, persistent and held by the root too: the step shown.
 	int32						miSpheres;
 	bool						mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
 	bool						mbCoarse;  //The last bake asked for is at the coarse density, and the whole one is posted.
@@ -163,6 +170,7 @@ public:
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
 	Ptr<CMeshEditor>			GetMeshEditor(void) const;
+	Ptr<CSculptDocument>		GetDocument(void) const;
 	Ptr<CMeshBake>				GetBake(void);  //The stack's, which has the last bake's settings.
 	void						SetJobs(CJobs* pcJobs);  //Threads to bake on (CMeshBake::SetJobs).  They outlive the page.
 	void						SetBaker(Ptr<CSculptBaker> pBaker);  //A thread to bake on, in place of this one.
@@ -200,6 +208,7 @@ protected:
 	void						Show(bool bShape, bool bCoarse);
 	void						ShowShapeInStack(Ptr<CShape> pShape);
 	void						ShowModifiers(Ptr<CSculptModifiers> pModifiers);
+	void						KeepDocument(Ptr<CSculptStep> pStep);
 };
 
 

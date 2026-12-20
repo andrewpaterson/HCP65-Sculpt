@@ -241,6 +241,8 @@ void TestSculptPageSpheres(void)
 		pView->ReleaseAction(&sEvent);
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->IsCoarse());
+		AssertInt(2, pPage->GetDocument()->miSpheres);  //The page's document holds the spheres shown.
+		AssertTrue(pPage->GetDocument()->mpSculpted == pPage->GetShape());
 
 		pView->PressAction(&sEvent);
 		sEvent = TestSculptPageEvent(80, 30);
@@ -258,12 +260,15 @@ void TestSculptPageSpheres(void)
 		AssertString("Shape.Clear", pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT)->GetName());
 		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
+		AssertTrue(pPage->GetDocument()->mpSculpted.IsNull());
 
 		//Each drop and the clear are undone, and redone, with the material's changes.
 		AssertSize(3, pPage->GetNodes()->GetHistoryIndex());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->GetShape().IsNotNull());
+		AssertInt(2, pPage->GetDocument()->miSpheres);
+		AssertTrue(pPage->GetDocument()->mpSculpted == pPage->GetShape());
 		AssertTrue(pPage->IsCoarse());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(1, pPage->NumSpheres());
@@ -608,7 +613,7 @@ void TestSculptPageFile(void)
 		AssertFalse(pPage->Open(szOldSculpt, NULL, &bOld));
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertFalse(gcObjects.Contains(SCULPT_DOCUMENT_NAME));
+		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);  //The page's document, not one read.
 		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 		pOldMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
 		AssertTrue(WriteNamedObjectFile(&pOldMaterial, szOldMaterial, false));
@@ -625,7 +630,7 @@ void TestSculptPageFile(void)
 		AssertFalse(pPage->Open(szOtherSculpt, NULL, &bOld));
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertFalse(gcObjects.Contains(SCULPT_DOCUMENT_NAME));
+		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);  //The page's document, not one read.
 		AssertInt(1, TestSculptPageRenameField(szMaterial, szOtherMaterial, "mfDisplacement", "mfDisplacemenT"));
 		bOld = false;
 		AssertNull(ReadSolidMaterial(szOtherMaterial, &bOld).BaseObject());
@@ -1425,6 +1430,112 @@ void TestSculptPageModifyBaked(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The page keeps its document, the material's database object, from the
+// start: persistent, named for Sculpt files and held by the root, where
+// the page is transient.  It holds the graph shown and the user's
+// modifiers, its own, as the history is kept, undone and redone.  A file
+// opened takes its place, in the root as in the page.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageDocument(void)
+{
+	char		szDirectory[] = "Output" _FS_ "TestSculptPageDocument";
+	char		szFile[] = "Output" _FS_ "TestSculptPageDocument" _FS_ "Mine";
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptNodes>			pNodes;
+		Ptr<CModifierStackPanel>	pModifiers;
+		Ptr<CSculptDocument>		pDocument;
+		Ptr<CSculptGraph>			pGraph;
+		Ptr<CSculptModifiers>		pKept;
+		SDialogLook					sLook;
+		size						uiRootObjects;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pNodes = pPage->GetNodes();
+		pModifiers = pPage->GetModifierPanel();
+
+		//Persistent and the root's; the page is transient.
+		pDocument = pPage->GetDocument();
+		AssertTrue(pDocument.IsNotNull());
+		AssertTrue(pPage->IsTransient());
+		AssertFalse(pDocument->IsTransient());
+		AssertString(SCULPT_DOCUMENT_NAME, pDocument->GetName());
+		AssertTrue(ORoot()->GetAll()->Contains(pDocument));
+		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
+		AssertFalse(pDocument->mpGraph->IsTransient());
+		AssertTrue(pDocument->mpModifiers.IsNotNull());
+		AssertFalse(pDocument->mpModifiers->IsTransient());
+		AssertTrue(pDocument->mpModifiers->Same(&pPage->GetMeshEditor()));
+
+		//Another graph, and back: it holds the one shown, persistent as the graph it replaced.
+		pGraph = pNodes->GetGraph();
+		pPage->WeatherMaterial();
+		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
+		AssertTrue(pDocument->mpGraph != pGraph);
+		AssertTrue(pNodes->Undo());
+		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
+		AssertFalse(pDocument->mpGraph->IsTransient());
+
+		//A modifier added, undone and redone: the document's modifiers are its own, persistent.
+		pKept = pDocument->mpModifiers;
+		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
+		AssertTrue(pDocument->mpModifiers != pKept);
+		AssertInt(1, pDocument->mpModifiers->NumModifiers());
+		AssertFalse(pDocument->mpModifiers->IsTransient());
+		AssertTrue(pNodes->Undo());
+		AssertInt(0, pDocument->mpModifiers->NumModifiers());
+		AssertTrue(pNodes->Redo());
+		AssertInt(1, pDocument->mpModifiers->NumModifiers());
+		pKept = NULL;
+
+		//Saved, another material, then opened: what's read takes the document's place, and the root holds no more.
+		AssertTrue(pPage->Save(szFile));
+		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4));
+		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
+		pGraph = pNodes->GetGraph();
+		uiRootObjects = ORoot()->NumObjects();
+		pDocument = NULL;
+		AssertTrue(pPage->Open(szFile));
+		pDocument = pPage->GetDocument();
+		AssertTrue(pNodes->GetGraph() != pGraph);
+		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
+		AssertInt(1, pDocument->mpModifiers->NumModifiers());
+		AssertTrue(ORoot()->GetAll()->Contains(pDocument));
+		AssertSize(uiRootObjects, ORoot()->NumObjects());
+
+		pDocument = NULL;
+		pGraph = NULL;
+		pModifiers = NULL;
+		pNodes = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPage(void)
@@ -1436,6 +1547,7 @@ void TestSculptPage(void)
 	TestSculptPageModify();
 	TestSculptPageModifyBaked();
 	TestSculptPageFile();
+	TestSculptPageDocument();
 	TestSculptPageRebaked(false, false);
 	TestSculptPageRebaked(false, true);
 	TestSculptPageNormals(false);

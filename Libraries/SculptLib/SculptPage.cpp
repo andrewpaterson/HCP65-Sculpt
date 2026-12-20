@@ -99,6 +99,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	mapBakes.Init();
 	mapSteps.Init();
+	mpDocument = OPNMalloc<CSculptDocument>(SCULPT_DOCUMENT_NAME);  //One page an object system: the name is the document's.
+	ORoot()->Add(mpDocument);
 	MakeScene();
 	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);  //After MakeScene gives it the editor, which is a change.
 	mpPanel->SetBake(GetBake()->miSamples, GetBake()->mfRelief, &GetBake()->msLight);
@@ -132,6 +134,7 @@ void CSculptPage::Class(void)
 	W_Pointer(mwCommands);
 	M_Embedded(mapBakes);
 	M_Embedded(mapSteps);
+	M_Pointer(mpDocument);
 	U_Int32(miSpheres);
 	U_Bool(mbInScene);
 	U_Bool(mbCoarse);
@@ -576,40 +579,28 @@ void CSculptPage::WeatherMaterial(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The material's graph with its nodes where they are, the spheres
-// dropped, the panel's settings and the view, written to szFilename (with the
-// object files' extension, given or not).  What's written is the page's
-// own objects: nothing is copied.
+// The page's document written to szFilename (with the object files'
+// extension, given or not): the material's graph with its nodes where
+// they are, the spheres dropped and the user's modifiers, as it holds
+// them (KeepDocument), and the panel's settings and the view, set in it
+// now.  Nothing is copied.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Save(const char* szFilename)
 {
-	Ptr<CSculptDocument>	pDocument;
-
-	pDocument = gcObjects.Malloc<CSculptDocument>(LT_Persistent, SCULPT_DOCUMENT_NAME);
-	if (pDocument.IsNull())
-	{
-		return false;
-	}
-	pDocument->Init();
-	pDocument->mpGraph = mpNodes->GetGraph();
-	pDocument->mpSculpted = mpSculpted;
-	pDocument->miSpheres = miSpheres;
-	pDocument->miShape = mpPanel->GetShape();
-	pDocument->miShow = mpPanel->GetShow();
-	pDocument->miSamples = mpPanel->GetSamples();
-	pDocument->mfRelief = mpPanel->GetRelief();
-	mpPanel->GetLight(&pDocument->msLight);
-	pDocument->msView = mpView->GetDraw()->GetView();
-	pDocument->mpModifiers = OMalloc<CSculptModifiers>(&mpMesh);
-	pDocument->mfDisplacement = mpNodes->GetDisplacement();
-	return WriteNamedObjectFile(&pDocument, szFilename, true);
+	mpDocument->miShape = mpPanel->GetShape();
+	mpDocument->miShow = mpPanel->GetShow();
+	mpDocument->miSamples = mpPanel->GetSamples();
+	mpDocument->mfRelief = mpPanel->GetRelief();
+	mpPanel->GetLight(&mpDocument->msLight);
+	mpDocument->msView = mpView->GetDraw()->GetView();
+	return WriteNamedObjectFile(&mpDocument, szFilename, true);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file read: its graph is shown, its spheres are the sculpted
+// A Sculpt file read, in place of the page's document: its graph is shown, its spheres are the sculpted
 // shape, its modifiers the user's, its settings the panel's and its view
 // the view's (a change Shift+Z undoes, as any other of the view's).  The history of changes
 // starts again, as Blender's does.  A file of a material alone is
@@ -797,6 +788,7 @@ Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
 Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CMeshEditor> CSculptPage::GetMeshEditor(void) const { return mpMesh; }
+Ptr<CSculptDocument> CSculptPage::GetDocument(void) const { return mpDocument; }
 Ptr<CMeshBake> CSculptPage::GetBake(void) { return CSculptBake::GetBake(&mpMesh); }
 void CSculptPage::SetJobs(CJobs* pcJobs) { GetBake()->SetJobs(pcJobs); }
 
@@ -912,14 +904,16 @@ int32 CSculptPage::NumSpheres(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The graph's history kept a step: the spheres as they are now are kept
-// beside it, and those of any step it forgot are forgotten.
+// The graph's history kept a step: the spheres and the user's modifiers
+// as they are now are kept beside it, and those of any step it forgot
+// are forgotten.  The document holds the step.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::HistoryKept(void)
 {
 	size					uiIndex;
 	Ptr<CSculptModifiers>	pModifiers;
+	Ptr<CSculptStep>		pStep;
 
 	uiIndex = mpNodes->GetHistoryIndex();
 	while (mapSteps.NumElements() > uiIndex)
@@ -932,17 +926,19 @@ void CSculptPage::HistoryKept(void)
 	}
 	else
 	{
-		pModifiers = OMalloc<CSculptModifiers>(&mpMesh);
+		pModifiers = OLMalloc<CSculptModifiers>(Lifetime(), &mpMesh);
 	}
-	mapSteps.Add(OMalloc<CSculptStep>(mpSculpted, miSpheres, pModifiers));
+	pStep = OLMalloc<CSculptStep>(Lifetime(), mpSculpted, miSpheres, pModifiers);
+	mapSteps.Add(pStep);
+	KeepDocument(pStep);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // An undo or a redo shows a step of the graph's history: the spheres and
-// the user's modifiers are as they were then.  The change event, after,
-// bakes them.
+// the user's modifiers are as they were then, and the document holds
+// them.  The change event, after, bakes them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::HistoryShown(void)
@@ -955,6 +951,28 @@ void CSculptPage::HistoryShown(void)
 		mpSculpted = pStep->mpSculpted;
 		miSpheres = pStep->miSpheres;
 		ShowModifiers(pStep->mpModifiers);
+		KeepDocument(pStep);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The document holds pStep, the step of the history shown: the graph
+// shown, its displacement, pStep's spheres and the user's modifiers.
+// The modifiers are its own, persistent, as pStep's are transient: made
+// again only when the stack's differ from them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::KeepDocument(Ptr<CSculptStep> pStep)
+{
+	mpDocument->mpGraph = mpNodes->GetGraph();
+	mpDocument->mfDisplacement = mpNodes->GetDisplacement();
+	mpDocument->mpSculpted = pStep->mpSculpted;
+	mpDocument->miSpheres = pStep->miSpheres;
+	if (mpDocument->mpModifiers.IsNull() || !mpDocument->mpModifiers->Same(&mpMesh))
+	{
+		mpDocument->mpModifiers = OPMalloc<CSculptModifiers>(&mpMesh);
 	}
 }
 
