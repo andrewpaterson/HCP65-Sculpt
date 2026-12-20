@@ -104,6 +104,7 @@ Stage 1: what is already planned (SculptPlan.txt)
     Found no fault, left as it is: SetSilent only takes the console's copy of a message away, and every suite logs
     the errors it provokes into Log.txt (TestBaseLib 111 lines, TestStandardLib 156, TestSupportLib 210, TestWindowLib
     52); the two lines are already silenced from the console. Log.txt's ERROR lines aren't failures; the totals say.
+    Confirmed by the user 2026-12-20: "(a) - it's consistent with a lot of existing tests."
   - D3. TestSculptBake is TestSculptLib's slowest file (12.6 s of about 35 to 48 s, Release x64). What takes the time
     measured, and cut without losing what is tested.
     Built: 13.2 s of TestSculptBaker's 15.9 s was its displaced bricks meshed at a smallest cell of 0.05; at 0.1 the
