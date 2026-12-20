@@ -5,6 +5,11 @@ graph of ProceduralLib's solid textures, three ways at once: baked onto a shape 
 editor under it, and through tabs beside them: the modifier stack of what's looked at, and a panel of what isn't the
 material's. A change in any of them bakes the material again.
 
+Sculpt is a program of its own, in its own repository, HCP65-Sculpt, with WindowInputTester as its inspiration: its
+isosurface page was a tab there.  The view both draw with is SceneViewLib's, its turntable a plain struct so it is
+tested without a window.  Two repositories can't share a source file, so what both want is in CommonLibraries, and
+the rest (the app's start, about 500 lines) is written again.
+
 ## The page
 
 The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
@@ -34,6 +39,10 @@ shape takes far longer (see [Speed](#speed)). A bake carries the meshing to the 
 The faces line is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on the window's
 thread. With a baker, a change in the tab keeps the mesh drawn until the baker's mesh is shown
 ([`CSceneCanvasDraw::KeepMesh`]), as the view would otherwise make the stack's output then and there, bake and all.
+
+Elsewhere Sculpt takes Blender's way where it is unambiguous, as the more used now: its layout, nodes, links,
+unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour ramp, the picker, undo keys, node titles and
+one file.
 
 The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, my decision of
 2026-12-06; the rest of Sculpt follows Blender):
@@ -101,11 +110,12 @@ material is) and one for each texture, each with where its box is in the editor.
 graph is how they are looked at. ProceduralLib's [`CSolidTexture`] knows nothing of editors, so where a node is
 lives in Sculpt.
 
-A texture's inputs are found from its Class(): its texture pointers, less any SolidShow's table hides. A link from
-a node to an input is that input pointing at the node's texture. An input is never NULL: with no link it points at
-a flat texture of its own ([`CSolidFlat`]), which is the input's value and not a node ([`CSculptGraph::IsValue`]).
-So a saved material is nothing but textures, and a program reading one needn't know of values. When a graph is
-made, inputs that point at nothing, or share one flat, are each given their own.
+A texture's inputs are found from its Class(): its texture pointers, less any SolidShow's table hides. A link from a
+node to an input is that input pointing at the node's texture. An input is never NULL: with no link it points at a
+flat texture of its own ([`CSolidFlat`]), which is the input's value and not a node ([`CSculptGraph::IsValue`]),
+rather than a new field on every operator.  So a saved material is nothing but textures, and a program reading one
+needn't know of values. When a graph is made, inputs that point at nothing, or share one flat, are each given their
+own.
 
 A node can't be linked to an input of itself or of anything it is made from, however far down, and the output feeds
 nothing. Nodes not linked through to the output are kept and do nothing, as Blender's.
@@ -121,6 +131,11 @@ reach.
 [`CSculptNodes`] shows the graph in WindowLib's [`CNodeEditor`] and is the editor's [`CNodeEditorListener`]: a link
 made, taken off or refused, and nodes moved, deleted, copied or added, are the graph's. The editor holds its boxes
 and links itself, as a tree holds its rows, and knows nothing of textures.
+
+The editor pans and has Home, but doesn't zoom: a node's settings are WindowLib components, drawn at one size, and
+zoom would mean fonts at several sizes and every component's measurements scaled.  It stays so unless a material
+doesn't fit.  Shift and the left button reach a component as [`CIC_StartDragSelect`], not a press, so the node editor
+takes that too ([`CNodeEditor::StartDragSelect`]).
 
 A node's rows come from its texture's Class(), so a new operator needs nothing written in Sculpt. Each field a node
 can show is a [`CSculptField`], whose component is a number field for a number, three for a vector (or one colour
@@ -169,7 +184,9 @@ object, and redo shows the one after. A change after an undo forgets what was un
 second of each other are one step, so a drag is one.
 
 Undo and Redo are Control+Z and Control+Shift+Z, and the Edit menu. The keys give the standard Undo and Redo, so a
-field being typed in undoes its own typing. The page, or the window's content when nothing is focussed, undoes the
+field being typed in undoes its own typing.  A real Control+Z arrives only as the window's undo command
+([`CWindow::InputCommand`]), never as a Z key, so undo is bound to the command; a test calling the action itself
+hides this. The page, or the window's content when nothing is focussed, undoes the
 graph.
 
 Dropping a sphere, clearing the spheres and weathering the material are steps too. The history says when it keeps a
@@ -237,6 +254,12 @@ A Sculpt file is a [`CSculptDocument`]. It holds:
 - the panel's settings;
 - the view.
 
+A material is data, not code: the graph itself, each node naming its operator and holding its settings, which may be
+written to disk.  Sculpt writes no C++ to paste in; ProceduralLib's material functions stay as a help to programmers.
+
+Objects with enums saved before 2026-11-17 don't load, and nothing reads them: StandardLib registered an enum field as
+16 bytes where it is 4, so saving read and loading wrote 12 bytes past it.  It passes the enum's size now.
+
 The document is written as the named object of a chunk file of objects with field descriptions
 ([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files that describe themselves").
 It is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files without
@@ -301,10 +324,15 @@ graph or of its Output node because, when it was built (2026-12-19), files witho
 With a baker, the shape is displaced by the copy of the graph the baker is given, so the baker's thread samples its
 own textures.
 
+The material is baked into the mesh's texels on the processor, not worked out a pixel at a time on the graphics card
+as Blender does.  A whole bake's size needn't be a power of two: its mip levels halve rounding down, as a GPU's do
+([`CTextureLevels::Init`]); rounding up, Vulkan lost the device.
+
 A change of the shape, the material or the panel is baked at once at a quarter of the density (32 texels a unit, a
 sixteenth of the texels) with one sample a texel, and at the whole density (128 texels a unit, the panel's samples)
 once nothing has changed for 330 ms ([`CSculptPage::Rebake`], posted with [`CWindow::PostAfter`]; a new change
-cancels the post). The status line says "coarse" while the coarse bake is shown.
+cancels the post). The status line says "coarse" while the coarse bake is shown.  The coarse and whole densities
+follow from the step 12 times ([Speed](#speed)).
 
 Two kinds of threads make a bake, and both are the app's:
 
@@ -314,24 +342,26 @@ Two kinds of threads make a bake, and both are the app's:
   [`CShape::Distance`] must not copy, assign or let go of a [`Ptr`]: a Debug build reports one that does, and
   TestSculptBakeJobs bakes every starting material that way. How this is safe is on [Objects and
   Threads](../libraries/standardlib/threads.md#using-objects-from-threads).
-- **The baker.** [`CSculptBaker`] is a thread with an object system of its own ([`ObjectsWorkerInit()`]) that
-  makes each bake's mesh ([`CSculptBake::Make`]) behind the window. The page gives it the bake with a copy of the
-  graph and of the user's modifiers that are on and shown ([`CSculptBake::CopyModifiers`]: each made again of its
-  class from SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on
-  changing its own, and leaves the view showing the last mesh. The thread copies the modifiers again, into its own
-  object system, so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. The baker's thread
-  makes the mesh and cooks it as the renderer wants it ([`CCookedMesh`]); both are adopted by the main object
-  system ([`ObjectsAdopt`]) before the bake is said to be baked. The page looks every 2 ms
-  ([`CSculptPage::ShowBaked`]), makes the newest mesh made its stack's output ([`CMeshEditor::SetOutput`]) and
-  gives the view the cooked mesh ([`CSceneCanvasDraw::SetCooked`]); with Vulkan only the copy to the graphics card
-  is left to the window's thread.
+- **The baker.** [`CSculptBaker`] is a thread with an object system of its own ([`ObjectsWorkerInit()`]) that makes
+  each bake's mesh ([`CSculptBake::Make`]) behind the window. The page gives it the bake with a copy of the graph and
+  of the user's modifiers that are on and shown ([`CSculptBake::CopyModifiers`]: each made again of its class from
+  SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on changing its
+  own, and leaves the view showing the last mesh. The thread copies the modifiers again, into its own object system,
+  so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. The baker's thread
+  makes the mesh and cooks it as the renderer wants it ([`CCookedMesh`]), as Sculpt's scenes will get larger; both are
+  adopted by the main object system ([`ObjectsAdopt`]) before the bake is said to be baked. The page looks every 2 ms
+  ([`CSculptPage::ShowBaked`]), as WindowLib has no way for another thread to wake a window, and none is to be built
+  for this; it makes the newest mesh made its stack's output ([`CMeshEditor::SetOutput`]) and gives the view the
+  cooked mesh ([`CSceneCanvasDraw::SetCooked`]); with Vulkan only the copy to the graphics card is left to the
+  window's thread.
 
 The baker makes one bake at a time and keeps one waiting ([`CSculptBaker::Bake`]). A bake given while another waits
 takes its place and that one is dropped, as it is already out of date. One at the whole density being made is
 stopped ([`CSculptBake::Stop`], through [`CMeshBake::SetStop`]); a coarse one is finished, so something shows while
 changes keep coming. A bake's state ([`ESculptBakeState`]) and its stop are the only things both threads write.
 
-The objects' locking ([`ObjectsLocking`]) is on while the app runs with a baker. [`CSculptBaker::Stop`] waits for
+The objects' locking ([`ObjectsLocking`]) is on while the app runs with a baker: a pointer's copy on the window's
+thread takes about 25 ns against 12. [`CSculptBaker::Stop`] waits for
 the thread and must not be called from a Free, as the thread may be waiting for the objects' lock a Free holds; the
 app stops it when the window closes. `HCP65_SCULPT_NO_BAKER` turns the baker and the locking off: the page's stack
 then bakes when the view next asks for its mesh, in the window's frame.
@@ -413,68 +443,14 @@ the baker and cooking on its thread followed on 2026-11-19.
 | 23: tune the materials | not done as written: each was looked at in Sculpt, which found the view looking from above and the all-mortar box, both mended; the numbers are unchanged |
 | 24: clean up | done |
 
-## Decisions
-
-- **A program of its own** (my decision, 2026-11-17). Looking at materials isn't a tab in WindowInputTester: it is
-  HCP65-Sculpt, its own repository, with WindowInputTester as its inspiration; the isosurface tab comes out of the
-  tester. The view both draw with goes to SceneViewLib, its turntable a plain struct so it is tested without a
-  window. Two repositories can't share a source file, so what both want went to CommonLibraries and the rest (the
-  app's start, about 500 lines) was written again.
-- **Blender where it is unambiguous** (my decision, 2026-11-17). Its layout, the view's buttons, nodes, links,
-  unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour ramp, the picker, undo keys, node
-  titles and one file are all taken from Blender without asking; only where Blender has no answer am I asked.
-  Blender is followed as the more used now; I know 3D Studio Max.
-- **A material is a configuration, not code** (my decision, 2026-11-17). No C++ is written out to paste in: a
-  material is data saying what to call with what settings, per node (the graph itself, each node naming its
-  operator and holding its settings), which may be written to disk. ProceduralLib's material functions stay as a
-  help to programmers.
-- **Baked, not drawn live** (2026-11-17). Blender works a procedural texture out per pixel on the graphics card;
-  ours is baked into the mesh's texels on the processor, coarse at once and whole after a pause, from the step 12
-  times.
-- **An input's value is a flat texture** (2026-11-17, step 8). Not a new field on every operator: a saved material
-  is only textures.
-- **Settings from Class()** (2026-11-17). A node's rows are made from its texture's Class(); only what Class()
-  can't say is in SolidShow's table, so a new operator needs nothing in Sculpt.
-- **The node editor holds its nodes** (2026-11-17, step 7). Not an interface asked for what nodes there are:
-  whoever owns them adds boxes and links and is told of changes through a listener; a node's settings are real
-  components.
-- **Undo keeps copies of the graph** (2026-11-17, step 18), and settings changed within half a second are one
-  step. The spheres are kept beside them (2026-12-06).
-- **Opening a file starts the history again** (2026-12-06, taken from Blender), and so does New: neither is undone.
-- **No zoom in the node editor for now** (my decision, 2026-11-17). A node's settings are WindowLib components, drawn
-  at one size; zoom would mean fonts at several sizes and every component's measurements scaled. Pan and Home only;
-  not to be offered again unless a material doesn't fit.
-- **No reader for enums saved at the old size** (my decision, 2026-11-17). Step 13 found StandardLib registering an
-  enum field as 16 bytes where it is 4, so saving read and loading wrote 12 bytes past it; it passes the enum's
-  size now. Objects with enums saved before don't load; I probably have none.
-- **The materials are tuned by me** (2026-11-17: "I'll try"). Tuning is by eye on a screen.
-- **Trying it by hand in Xephyr** (my decision, 2026-11-17). It found two faults: a real Control+Z arrives only as
-  the window's undo command ([`CWindow::InputCommand`]), never as a Z key, so undo is bound to the command, and a
-  test calling the action itself hides this; and Vulkan lost the device on a whole bake whose size wasn't a power
-  of two, as a GPU halves mip levels rounding down and ours rounded up ([`CTextureLevels::Init`]'s round down).
-  Tried again 2026-12-06 (Shift+click and the file choosers), it found two more: Shift and the left button reach a
-  component as [`CIC_StartDragSelect`], not a press, so the node editor takes that too
-  ([`CNodeEditor::StartDragSelect`]); and no file opened while the baker ran, as Sculpt's constructors were added
-  as a file was read, which isn't allowed once objects are shared between threads; the page adds them as it's
-  made.
-- **The bake on threads** (my decision, 2026-11-17, by asking for the thread safety plan's step 17). The cost is
-  threads in SupportLib's bake with no [`Ptr`] copied on them.
-- **The baker on by default** (my decision, 2026-11-19), with the objects' locking on while the app runs (a pointer's
-  copy on the window's thread about 25 ns against 12); `HCP65_SCULPT_NO_BAKER` turns both off.
-- **A cavity is copied with its graph** (my decision, 2026-11-19), so Duplicate copies a Cavity node and Undo puts
-  back its reach.
-- **The page polls for a finished bake every 2 ms** (my decision, 2026-11-19: "fine as it is"). WindowLib has no way
-  for another thread to wake a window, and none is to be built for this.
-- **The baker's thread cooks the mesh** (my decision, 2026-11-19), as Sculpt's scenes will get larger.
-- **Not in it** (2026-11-17): groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes,
-  and any sculpting beyond dropping spheres.
-
 ## Not done
 
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged (`EditorPlan.txt`'s E34).
 - The materials aren't tuned: mine to try in Sculpt. What I send or name becomes the starting materials
-  in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.
-- The node editor doesn't zoom (decided above, for now).
+  in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.  Tuning is by eye on a screen.
+- The node editor doesn't zoom (for now: [The nodes](#the-nodes)).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
+- None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and
+  any sculpting beyond dropping spheres.
