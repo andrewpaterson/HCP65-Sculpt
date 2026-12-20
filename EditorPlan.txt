@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E28 on, found while building, answers assumed (E24 to E27 answered 2026-12-20)
+Waiting on the user: question E12 (which other generators), when the user raises it; E29 on, found while building, answers assumed (E24 to E28 answered 2026-12-20); whether to build F1b (E28's answer), and E35 and E36 before it
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -109,6 +109,18 @@ Stage 2: foundations
     HCP65, where StandardLib is used; its 65 suites run at the next sweep, not for this.
   - Built 2026-12-19, in CommonLibraries' StandardLib: objects.md's "Files that describe themselves" says how. The bit
     is the descriptions' chunk being in the file; WriteNamedObjectFile and ReadNamedObjectFile take it (E27, E28).
+- F1b. A mismatched class fails the load (question E28, the user 2026-12-20). Not built until the user says.
+  - Reading a file with descriptions compares each class's description with the class as it is now. A field gained or
+    lost, or one whose kind changed, fails the whole load, the error naming the file, the class and the field. Nothing
+    is zeroed and nothing skipped. What the descriptions then buy is the check itself (a file without them reads
+    whatever is there), and an old file readable by what it says it holds: the evolver's input.
+  - The evolver, the user's "database evolver": a separate program that walks a file of an older version and writes
+    it as the classes are now, answering each new field's value however costly that is. Its own plan, later.
+    SculptUpgrade (F8) is one such evolving, by hand, of one change.
+  - What fails once it is built: a Sculpt file saved between M3 and M4 (CSculptDescribedDocument has gained M4's
+    displacement since); none is kept in the tests.
+  - Tests: TestStandardLib's class with a field added, and with one removed, now fail to load, the whole file with
+    them; one changed in kind too; the same fields in another order as E35 says; a block as E36 says.
 - F2. The document: a scene of objects. Each has a name, a base, a stack, a material, a transform and a parent, plus
   hidden and frozen flags, and owns what it puts in SupportLib's scene: one instance for most, several meshes in it for
   a generator with parts (bark, leaves), and many instances for a scatter. A click on any of them selects the object.
@@ -533,6 +545,11 @@ Found while building, each built with the answer in brackets assumed; say if ano
   Load from the block's version (CObjectReader::GetBlockVersion). (a) Zero, documented (objects.md, "Files that
   describe themselves"). (b) Run a class's own defaults for gained fields, a virtual each class would write. [(a),
   built.]
+  Answered 2026-12-20: neither. "No, a mismatched class must fail to load, failing the entire load. We'll plan and
+  write a separate database evolver that will walk an old version of a DB file and re-write it into a new version,
+  this is because sometimes answering what value a field should take can be quite a costly (and complicated)
+  operation." (Question 3, E3, had promised "a field the class has gained gets its default", and zero was built: the
+  user was shown both.) Step F1b, not built until the user says; the evolver has its own plan, later.
 - E29. The bake's light (F7): SupportLib's CMeshBake lit relief from z up, which in a y up Sculpt is from below.
   (a) Turn SupportLib's default to y up (above, left and in front: -0.5, 0.62, 0.6), as y is up everywhere; only relief
   is lit, so no test image changes. (b) Leave SupportLib's and give Sculpt a light of its own. [(a), built.]
@@ -570,6 +587,13 @@ Found while building, each built with the answer in brackets assumed; say if ano
   larger, about four times faster for each doubling. (b) Mesh at twice the smallest cell for the coarse bake.
   (c) Keep the mesh when a change leaves the height as it was (a colour), which needs telling which of a graph's
   changes reach its height. [(a), as built; (b) and (c) noted in design.md's Not done.]
+- E35. F1b: a class whose fields are the same, names and kinds, but declared in another order (found answering E28).
+  (a) Loads: the fields are matched by name, and the order says nothing about what a value means. (b) Fails as any
+  mismatch does. [(a)]
+- E36. F1b: a class's own block (a hand-written Save and Load) of an older version, CObjectReader::GetBlockVersion,
+  which M5's CSculptModifiers reads now (version 0 has no meshing settings). (a) Fails as a field does: the block's
+  version is part of the class's description, and the reading of old versions moves to the evolver. (b) Left to the
+  class, which reads the versions it knows. [(a)]
 
 Found on reading it again (2026-12-19)
 --------------------------------------
