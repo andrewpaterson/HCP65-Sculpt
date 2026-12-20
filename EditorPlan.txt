@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E30 on, found while building, answers assumed (E24 to E29 and E35, E36 answered 2026-12-20); whether to build F1b (E28's answer)
+Waiting on the user: question E12 (which other generators), when the user raises it; E31 on, found while building, answers assumed (E24 to E30 and E35, E36 answered 2026-12-20); whether to build F1b (E28's answer)
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -558,6 +558,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
   (a) The tool is SculptUpgrade, named in Sculpt's message; the textures' own axes are turned (a gradient's rings round
   y, a brick's height along y, a slope facing y), not the materials placed on their sides, so a texture made in code
   means y up too. (b) Another name; or the materials turned by placing them, the textures left z up. [(a), built.]
+  Answered 2026-12-20: (a), as built.
 - E31. What SculptUpgrade (F8) does with a noise, and with the file it reads. Turning a file turns each texture's own
   space with the world, so a gradient, a slope, bricks, the spheres, Cavity's shapes and the light land where they were
   on the turned shape; a noise's code wasn't turned by F7, so it stays where it is in space and falls differently on
