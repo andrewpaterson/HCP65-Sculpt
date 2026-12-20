@@ -48,6 +48,7 @@ void CSculptValue::Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size u
 //////////////////////////////////////////////////////////////////////////
 void CSculptValue::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpGraph);
 	M_Pointer(mpNode);
 	U_Size(muiInput);

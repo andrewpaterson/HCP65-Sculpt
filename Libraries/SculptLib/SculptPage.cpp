@@ -998,6 +998,7 @@ void CSculptStep::Init(Ptr<CShape> pSculpted, int32 iSpheres, Ptr<CSculptModifie
 
 void CSculptStep::Class(void)
 {
+	Transient();  //A step of the page's history: never saved.
 	M_Pointer(mpSculpted);
 	U_Int32(miSpheres);
 	M_Pointer(mpModifiers);

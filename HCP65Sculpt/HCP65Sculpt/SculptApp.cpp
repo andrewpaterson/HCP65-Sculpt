@@ -306,6 +306,7 @@ void CSculptApp::MakeMenus(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpFontColours);
 	M_Pointer(mpTheme);

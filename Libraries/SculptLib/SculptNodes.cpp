@@ -66,6 +66,7 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpEditor);
 	M_Pointer(mpGraph);
 	M_Embedded(mapFields);

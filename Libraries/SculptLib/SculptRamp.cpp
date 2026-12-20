@@ -48,6 +48,7 @@ void CSculptRamp::Init(Ptr<CSolidRamp> pRamp, CSculptNodes* pcNodes)
 //////////////////////////////////////////////////////////////////////////
 void CSculptRamp::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpRamp);
 	M_Pointer(mpBar);
 	M_Pointer(mapExtras[0]);

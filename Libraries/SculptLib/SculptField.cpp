@@ -49,6 +49,7 @@ void CSculptField::Init(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, s
 //////////////////////////////////////////////////////////////////////////
 void CSculptField::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpTexture);
 	U_Pointer(mpcField);
 	U_Size(muiElement);
