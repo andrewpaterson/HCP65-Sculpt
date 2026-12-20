@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E32 on, found while building, answers assumed (E24 to E31 and E35, E36 answered 2026-12-20); whether to build F1b (E28's answer)
+Waiting on the user: question E12 (which other generators), when the user raises it; E33 on, found while building, answers assumed (E24 to E32 and E35, E36 answered 2026-12-20); whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -583,6 +583,11 @@ Found while building, each built with the answer in brackets assumed; say if ano
   other way when that comes (M4's Displacement setting on the Output node is the next). (b) Give the tool old copies
   of the classes, registered under their names while it reads (StandardLib has no such thing yet). (c) Bring every
   file over now and drop reading files without descriptions. [(a), built in M3.]
+  Answered 2026-12-20, put again after E31 (SculptUpgrade removed) and E28 (a mismatched class fails the load): fold
+  each chain back into one class. CSculptDocument holds what CSculptViewDocument and CSculptDescribedDocument hold, and
+  CSolidMaterial what CSolidDescribedMaterial holds; classes gain fields in the ordinary way, and a file written before
+  a change fails to open until the evolver brings it over. Not yet done: built with F1b and E31's removal when the user
+  says.
 - E33. What the Output node's Displacement is (found building SculptPlan.txt's M4). A texture's height is in world
   units, and the starting materials' are a thousandth or so (bricks 0.0004 to 0.0017), made for a bump. (a) A
   multiplier of the material's height, 0 to 50, starting at 0: the materials stay as they are, and 20 to 40 shows
