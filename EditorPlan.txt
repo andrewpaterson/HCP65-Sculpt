@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E27 on, found while building, answers assumed (E24 to E26 answered 2026-12-20)
+Waiting on the user: question E12 (which other generators), when the user raises it; E28 on, found while building, answers assumed (E24 to E27 answered 2026-12-20)
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -527,6 +527,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
   theirs to bring over. (a) Leave them as they are; the editor's own files (Sculpt's, the material files) are the
   object files F1 and F7 are for. (b) Make scene files object files too, a step of their own. [(a), assumed: nothing
   built for them.]
+  Answered 2026-12-20: (a).
 - E28. A field a class has gained since a file was written (F1: "keeps its default") is read as the allocation leaves
   it, zero, because objects are allocated for loading without their Init; a class wanting another value sets it in its
   Load from the block's version (CObjectReader::GetBlockVersion). (a) Zero, documented (objects.md, "Files that
