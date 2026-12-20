@@ -26,7 +26,8 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   paragraphs are short, one idea each and at most about eight lines; things alike (modifiers, checks, cases) go in a
   list, and a subject with several ideas gets a heading of its own.
   It has no Decisions section: a decision is said where its subject is, as what the code does and why (the user:
-  "it reads really strangely", 2026-12-20).
+  "it reads really strangely", 2026-12-20).  Nor does it say who chose what or when ("I asked for", "my ruling",
+  "the user's choice", "(decided 2026-12-04)"); something chosen but not yet confirmed is listed in Not done.
 - `SculptPlan.txt`: the plan, still being built from; its "Questions for the user" are kept as they come up, and work
   carries on with the answer assumed in brackets.
 - `EditorPlan.txt`: the plan for Sculpt as a 3D editor for procedural content, in the style of 3ds Max (approved by the

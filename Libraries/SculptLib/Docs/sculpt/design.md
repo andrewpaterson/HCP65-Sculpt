@@ -44,8 +44,8 @@ Elsewhere Sculpt takes Blender's way where it is unambiguous, as the more used n
 unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour ramp, the picker, undo keys, node titles and
 one file.
 
-The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, my decision of
-2026-12-06; the rest of Sculpt follows Blender):
+The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max; the rest of Sculpt follows
+Blender):
 
 - The middle button's drag pans. With Alt it turns the view about its target, and with Shift as well it turns only
   the way it first moved. With Control+Alt it zooms, up nearer.
@@ -156,12 +156,12 @@ factor (a ramp's, a mask's, a warp's) a number from 0 to 1, which is a grey. A r
 gloss and glow, which a colour doesn't say. Each key keeps the rest of its sample wherever its stop is dragged, and
 a stop added is the ramp's whole sample there.
 
-A linked input has no value of its own to change (Blender's way, the user's choice of 2026-12-19). A number or a
-colour to link to inputs is a node of the Input kind, first in the Add menu as Blender's: Value, a number from 0 to
-1 that is a grey raised by it as an input's own number is ([`CSolidValue`]), and RGB, one colour ([`CSolidColour`]),
-its row a colour field. One feeds any number of inputs, so one number can drive several. They aren't flat textures,
-which the graph takes for inputs' own values ([`CSculptGraph::IsValue`]), so they stay nodes when the graph is
-copied, undone, saved and exported, and come back as nodes from both files.
+A linked input has no value of its own to change (Blender's way). A number or a colour to link to inputs is a node of
+the Input kind, first in the Add menu as Blender's: Value, a number from 0 to 1 that is a grey raised by it as an
+input's own number is ([`CSolidValue`]), and RGB, one colour ([`CSolidColour`]), its row a colour field. One feeds any
+number of inputs, so one number can drive several. They aren't flat textures, which the graph takes for inputs' own
+values ([`CSculptGraph::IsValue`]), so they stay nodes when the graph is copied, undone, saved and exported, and come
+back as nodes from both files.
 
 Nodes are added from an Add menu ([`CSculptNodes::MakeAddMenu`]): the menu bar's, and the editor's own at Shift+A
 or the right button, under the pointer. X or Delete removes the selected nodes (never the output), each input they
@@ -384,8 +384,8 @@ All but a few milliseconds of each is the bake: meshing and unwrapping cost next
 by keeping the mesh between bakes. A quarter of the density is a sixteenth of the time, 17 to 64 ms, which follows
 a drag: so the coarse density and the pause above.
 
-On 2026-11-17 I found Sculpt "extremely slow" in use. Measured in the running app (the starting marble, a
-1080 by 400 view, a GTX 1050 Ti, 24 hardware threads; the build not recorded), and what was done:
+On 2026-11-17 Sculpt was extremely slow in use. Measured in the running app (the starting marble, a 1080 by 400 view,
+a GTX 1050 Ti, 24 hardware threads; the build not recorded), and what was done:
 
 | Found | Done | After |
 |---|---|---|
@@ -447,8 +447,9 @@ the baker and cooking on its thread followed on 2026-11-19.
 
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged (`EditorPlan.txt`'s E34).
-- The materials aren't tuned: mine to try in Sculpt. What I send or name becomes the starting materials
-  in ProceduralLib's SolidMaterials.cpp, and the gallery is made again.  Tuning is by eye on a screen.
+- The materials aren't tuned: they are to be tried in Sculpt, and what comes of that becomes the starting materials
+  in ProceduralLib's SolidMaterials.cpp, with the gallery made again.  Tuning is by eye on a
+  screen.
 - The node editor doesn't zoom (for now: [The nodes](#the-nodes)).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
