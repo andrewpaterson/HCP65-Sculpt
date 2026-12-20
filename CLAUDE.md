@@ -21,6 +21,10 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   ("Initialises the map and marks it active", never "The map, active"), though one that only answers a question may
   start with what it returns ("Whether ...", "How many ..."), and no section leaves its reader to work out what a word
   stands for from another section (J9).
+- A design page is written as a class's description is (J9): plain sentences a reader new to its subject can follow,
+  each verb saying what the code it names does, and a claim the code doesn't settle marked as unsettled.  Its
+  paragraphs are short, one idea each and at most about eight lines; things alike (modifiers, checks, cases) go in a
+  list, and a subject with several ideas gets a heading of its own.
 - `SculptPlan.txt`: the plan, still being built from; its "Questions for the user" are kept as they come up, and work
   carries on with the answer assumed in brackets.
 - `EditorPlan.txt`: the plan for Sculpt as a 3D editor for procedural content, in the style of 3ds Max (approved by the
