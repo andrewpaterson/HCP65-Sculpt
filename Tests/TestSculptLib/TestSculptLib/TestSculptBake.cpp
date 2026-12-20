@@ -266,17 +266,19 @@ static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, flo
 //////////////////////////////////////////////////////////////////////////
 //
 // A bake of a unit sphere moved by pTexture's height fAmount times over
-// (the Output node's Displacement), as the page describes one.
+// (the Output node's Displacement), as the page describes one, meshed
+// with fSmallest the smallest cell (the shape row's Smallest cell).
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSculptBake> TestSculptBakeDisplaced(Ptr<CSolidTexture> pTexture, float32 fAmount)
+static Ptr<CSculptBake> TestSculptBakeDisplaced(Ptr<CSolidTexture> pTexture, float32 fAmount, float32 fSmallest)
 {
 	Ptr<CSculptBake>	pBake;
 	Ptr<CShape>			pSphere;
 
 	pBake = TestSculptBakeDescribed(pTexture, 16.0f);
+	pBake->mfSmallest = fSmallest;
 	pSphere = pBake->mpShape;
-	pBake->mpShape = OMalloc<CShapeDisplaced>(pSphere, pTexture, fAmount, SCULPT_SMALLEST_CELL);
+	pBake->mpShape = OMalloc<CShapeDisplaced>(pSphere, pTexture, fAmount, fSmallest);
 	return pBake;
 }
 
@@ -521,14 +523,15 @@ void TestSculptBaker(void)
 	pEditor = NULL;
 
 	//Displaced: the thread meshes the sphere moved by the bricks' height, as this thread does, and it isn't the sphere.
+	//Meshed coarser than the page's start, as the shape row may: at the smallest cell it takes seconds, twice over.
 	pBricks = MakeSolidBricks(1);
 	ORoot()->Add(pBricks);
-	pBake = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pBake = TestSculptBakeDisplaced(pBricks, 20.0f, 0.1f);
 	pBaker->Bake(pBake);
 	AssertTrue(TestSculptBakeWait(pBake));
 	AssertTrue(pBake->IsBaked());
 	AssertTrue(pBake->mpMesh->GetObjectsThisIn() == &gcObjects);
-	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f);
+	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f, 0.1f);
 	pAlone2->Make(NULL);
 	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
 	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pAlone2), TestSculptBakeImage(pBake)));
