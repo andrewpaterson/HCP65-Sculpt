@@ -171,7 +171,7 @@ void TestSculptModifiersValues(void)
 		AssertFalse(pNone->Same(&pEditor));
 
 		//Read back from a file.
-		pModifiers = gcObjects.Malloc<CSculptModifiers>("Modifiers");
+		pModifiers = gcObjects.Malloc<CSculptModifiers>(LT_Persistent, "Modifiers");
 		pModifiers->Init(&pEditor);
 		AssertTrue(WriteNamedObjectFile(&pModifiers, szFile, true));
 		pModifiers = NULL;

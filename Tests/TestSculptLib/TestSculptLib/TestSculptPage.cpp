@@ -609,7 +609,7 @@ void TestSculptPageFile(void)
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertFalse(gcObjects.Contains(SCULPT_DOCUMENT_NAME));
-		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
+		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 		pOldMaterial->Init(MakeSolidRust(4), 0.0f);
 		AssertTrue(WriteNamedObjectFile(&pOldMaterial, szOldMaterial, false));
 		pOldMaterial = NULL;

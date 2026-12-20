@@ -586,7 +586,7 @@ bool CSculptPage::Save(const char* szFilename)
 {
 	Ptr<CSculptDocument>	pDocument;
 
-	pDocument = gcObjects.Malloc<CSculptDocument>(SCULPT_DOCUMENT_NAME);
+	pDocument = gcObjects.Malloc<CSculptDocument>(LT_Persistent, SCULPT_DOCUMENT_NAME);
 	if (pDocument.IsNull())
 	{
 		return false;
