@@ -5,8 +5,8 @@ Waiting on the user: question E12 (which other generators), when the user raises
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
 Planned with the user 2026-12-19.  Nothing here is built, and nothing is built until the user says.  SculptPlan.txt,
-beside it, is the record of what Sculpt is now and holds Stage 1's steps (the modifier stack, M1 to M5, with M6 for
-later, and the Value and RGB nodes, V1 to V3).  Its questions are E1 to E23, SculptPlan.txt having its own 1 to 23.
+beside it, is the record of what Sculpt is now and holds Stage 1's steps (the modifier stack, M1 to M5, M6 having
+moved to Stage 3, and the Value and RGB nodes, V1 to V3).  Its questions are E1 to E23, SculptPlan.txt having its own 1 to 23.
 
 The aim
 -------
@@ -226,8 +226,8 @@ Stage 3: select, see, move, create
     until put in a compound or given a displacing material. From then they are meshed from the shape: the base's rollout
     shows the meshing settings (M5) where the segments were, and says why. Out of the compound again, or with the
     displacement back at 0, it is its exact mesh again.
-  - The four without a shape can't be compounded or displaced until M6: the menu that would do it and the Output node
-    say so.
+  - The four without a shape can't be compounded, and are displaced only once M6 is built, straight after: until
+    then the menu that would do it and the Output node say so.
   - The capsule gets a mesh primitive, having only its shape today (SupportLib).
   - The half space is made only as a compound's cutting plane (S9a). The convex hull isn't in Create: it comes of a
     generator (G2's rocks).
@@ -245,6 +245,12 @@ Stage 3: select, see, move, create
   - Max's Keyboard Entry rollout beside it: the place and dimensions typed, and Create.
   - A generator, whose settings aren't dimensions, is made by one click or drag for its place and size, the rest in its
     rollout.
+- M6. Max's Displace as a mesh modifier (SculptPlan.txt's M6; the user 2026-12-20: in Stage 3, straight after S9),
+  for the meshes S9 brings that have no distance shape (GeoSphere, Plane, Disc, Ring) and any other mesh without one.
+  - In the Modifier list (SupportLib): each vertex moved along its normal by a texture's height, and the normals made
+    again after.
+  - With a modifier that divides the faces first, so a coarse mesh has vertices enough to move (SupportLib has none).
+  - Planned in full when it is reached, with its own questions.
 - S9a. Compound Shape (question E4), as Max's Boolean: its operands are shape objects, its children in the Scene
   Explorer, each a union, subtraction, intersection or smooth union with a blend radius.
   - Only the compound is meshed; an operand selected is drawn as an outline, and moving or changing one meshes the
@@ -363,7 +369,6 @@ Later, each a plan of its own when reached
   start.
 - Trees: growth that knows its environment and its energy (question E8), planned with the user from the start, after
   landscapes or beside them.
-- M6: Max's Displace as a mesh modifier, with a modifier that divides faces.
 - Shadows in both renderers, Vulkan and the rasteriser (question E13).
 - Editing meshes by hand (question E5), and animation (question E6).
 - Level of detail and culling for large scenes, when measurements ask for them.

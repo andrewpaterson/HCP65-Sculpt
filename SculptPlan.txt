@@ -1,5 +1,5 @@
 Status: in progress 2026-12-20 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 to M5 and V1 to V3 built, and EditorPlan.txt's F1, F7 and F8: Stage 1 is built
-Next: M6 (planned later) when the user says; open the solutions in Visual Studio itself (Outstanding 7's last part)
+Next: M6 with EditorPlan.txt's Stage 3, straight after S9 (the user 2026-12-20); open the solutions in Visual Studio itself (Outstanding 7's last part)
 Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; whether to build EditorPlan.txt's F1b, E31 and E32 (answered 2026-12-20)
 
 HCP65-Sculpt: the plan
@@ -514,7 +514,8 @@ The modifier stack (planned with the user 2026-12-19; M1 to M5 built 2026-12-20,
       (kept, given, the same kinds, none gives MakeEditor's, read back); TestSculptPageModifyMeshing (the rollout, a
       finer cell more faces, a step, a drag one, undone and redone, the file); TestSculptBaker (a finer meshing
       copied to the baker's thread).
-  M6. Later (question 20's (b), the user 2026-12-19: "add (b) later"): 3ds Max's Displace as a mesh modifier in the
+  M6. Later (question 20's (b), the user 2026-12-19: "add (b) later"); in EditorPlan.txt's Stage 3, straight after S9
+      (the user 2026-12-20): 3ds Max's Displace as a mesh modifier in the
       Modifier list (SupportLib), each vertex moved along its normal by a texture's height and the normals made again
       after, with a modifier that divides the faces first (SupportLib has none), for meshes that aren't shapes: the
       primitives' (CMeshBoxEditor and the others) once the scene editor has them.  Planned in full when it's reached.
