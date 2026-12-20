@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E34, found while building, answer assumed (E24 to E33 and E35, E36 answered 2026-12-20); whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes
+Waiting on the user: question E12 (which other generators), when the user raises it; the questions found while building Stage 1 (E24 to E36) all answered 2026-12-20; whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -601,6 +601,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
   larger, about four times faster for each doubling. (b) Mesh at twice the smallest cell for the coarse bake.
   (c) Keep the mesh when a change leaves the height as it was (a colour), which needs telling which of a graph's
   changes reach its height. [(a), as built; (b) and (c) noted in design.md's Not done.]
+  Answered 2026-12-20: (a), as built.
 - E35. F1b: a class whose fields are the same, names and kinds, but declared in another order (found answering E28).
   (a) Loads: the fields are matched by name, and the order says nothing about what a value means. (b) Fails as any
   mismatch does. [(a)]
