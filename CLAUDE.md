@@ -13,8 +13,8 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   carries on with the answer assumed in brackets.
 - `EditorPlan.txt`: the plan for Sculpt as a 3D editor for procedural content, in the style of 3ds Max (approved by the
   user 2026-12-19, built only when the user says).  Its first stage is `SculptPlan.txt`'s modifier stack and Value
-  nodes; its questions are E1 to E23, then E24 on found while building Stage 1 (answers assumed), `SculptPlan.txt`
-  having its own.
+  nodes; its questions are E1 to E23, then E24 to E36 found while building Stage 1 (all answered by the user
+  2026-12-20), `SculptPlan.txt` having its own.
 - `HCP65Sculpt/`: the app.  `Libraries/SculptLib`: its library.  `Tests/TestSculptLib`.
 - The texture generators and isosurfaces it shows are CommonLibraries' ProceduralLib
   (`Libraries/ProceduralLib/TexturePlan.txt`, `Isosurface.txt`); shapes and drawing are SupportLib.
@@ -25,9 +25,10 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   unambiguously is done without asking and recorded in the plan as "taken from Max" or "taken from Blender".  Ask only
   where neither has an answer or Sculpt genuinely differs (materials are C++ code, not files).  Explain Blender's
   terms plainly; the user knows 3ds Max, not Blender.
-- Old files fail to open (the user, 2026-12-19, `EditorPlan.txt`'s question E22): no program converts a file as it
-  opens it.  A file is brought to a new format by a tool run by hand, which loads it the old way, corrects it and
-  saves it again.
+- Old files fail to open (the user, 2026-12-19 and 2026-12-20, `EditorPlan.txt`'s questions E22, E28 and E31): a
+  file whose classes aren't as it was written with (a field gained, lost, moved or changed, or a Save's version
+  another) fails the whole read, and nothing in Sculpt converts one.  Bringing files to a new version is the job of a
+  separate database evolver, CommonLibraries' `Libraries/StandardLib/SchemaPlan.txt`, a plan of its own.
 
 ## Building and testing
 

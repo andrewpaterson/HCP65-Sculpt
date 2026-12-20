@@ -1,6 +1,6 @@
-Status: in progress 2026-12-20 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 to M5 and V1 to V3 built, and EditorPlan.txt's F1, F7 and F8: Stage 1 is built
+Status: in progress 2026-12-20 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 to M5 and V1 to V3 built, and EditorPlan.txt's F1, F7 and F8: Stage 1 is built, with its outstanding work (EditorPlan.txt's F1b, E31, E32 and D1 to D3, 2026-12-20)
 Next: M6 with EditorPlan.txt's Stage 3, straight after S9 (the user 2026-12-20); open the solutions in Visual Studio itself (Outstanding 7's last part)
-Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's; whether to build EditorPlan.txt's F1b, E31 and E32 (answered 2026-12-20)
+Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's
 
 HCP65-Sculpt: the plan
 ======================
@@ -464,7 +464,8 @@ The modifier stack (planned with the user 2026-12-19; M1 to M5 built 2026-12-20,
       and the same kinds, given, an unlisted class passed over, the file; every change in the tab undone and redone, a
       drag one step, Show end result and Settings not steps; the Sculpt file keeps them, an empty one and one
       SculptUpgrade brought over open with none), TestSculptPageModifyBaked (undone with a baker) and
-      TestModifierStackPanelStacksChanged.
+      TestModifierStackPanelStacksChanged.  Since 2026-12-20 (EditorPlan.txt's E31, E32, F1b) SculptUpgrade is gone,
+      the subclasses are folded into CSculptDocument, and a file written before a class changed doesn't open.
   M4. Displace, the first thing for playing with rather than tidying: the material's height moves the surface
       itself, not only its shading.  The shape is displaced before it's meshed (question 20, the user 2026-12-19): a
       CShape in ProceduralLib whose distance is another's with a texture's height added, its bounds grown by the
@@ -489,6 +490,7 @@ The modifier stack (planned with the user 2026-12-19; M1 to M5 built 2026-12-20,
       graph when there's a baker; with none, or a height that moves it nowhere (marble), the shape itself, so a
       primitive is still its own mesh.  The Sculpt file keeps it (CSculptDescribedDocument::mfDisplacement), and
       Export Material's (ProceduralLib's CSolidDescribedMaterial, ReadSolidMaterial's pfDisplacement); New is 0.
+      (Both folded into CSculptDocument and CSolidMaterial 2026-12-20, EditorPlan.txt's E32.)
       Measured (design.md's Speed): displaced, a sphere takes 0.2 to 8 s to mesh on one thread (stone the slowest),
       against 1 ms as its own mesh (EditorPlan.txt's E34).  Tests: TestShapeDisplaced (ProceduralLib), the material
       file's in TestSolidMaterials, TestSculptDisplacement (the field, the mesh, undone and redone, New, marble, the
@@ -796,7 +798,8 @@ Outstanding (2026-11-17, when the work was left for something else; pick up from
   5. Done 2026-12-06: a Sculpt file keeps the view, and dropping and clearing spheres and weathering are undone.
      The view is a CSculptViewDocument's, a subclass of CSculptDocument: reading an object needs every field its
      class names, so a file written before holds a CSculptDocument, which still opens (tried on one saved by the
-     build before), and leaves the view as it is.  Opening it is a change Shift+Z undoes, as any other of the view's
+     build before), and leaves the view as it is.  (Folded into CSculptDocument 2026-12-20, EditorPlan.txt's E32: a
+     file written before a class changes no longer opens.)  Opening it is a change Shift+Z undoes, as any other of the view's
      (CSceneCanvasDraw::SetView).  The spheres are undone with the material: CSculptNodes' history says when it keeps
      a step and when it shows one (its kept and shown events), and the page keeps the spheres beside each step
      (CSculptSpheres; shapes are never changed once made, so the steps share them).  Weather is a change to the graph

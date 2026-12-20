@@ -1,6 +1,6 @@
-Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
+Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; the questions found while building Stage 1 (E24 to E36) all answered 2026-12-20; whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes, and Stage 1's drive-by fixes D1 to D3
+Waiting on the user: question E12 (which other generators), when the user raises it; the questions found while building Stage 1 (E24 to E36) all answered 2026-12-20
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -89,17 +89,25 @@ Stage 1: what is already planned (SculptPlan.txt)
 - M4's displacement is of distance shapes only. A material that displaces does nothing to a mesh with no shape (a
   geosphere, a plane, an imported mesh) until M6, and the Output node says so.
 - Drive-by fixes, problems found building Stage 1 that it didn't cause (the user 2026-12-20: "Add the problems found
-  along the way as drive-by fixes into stage 1"). Not built until the user says, with F1b, E31 and E32:
+  along the way as drive-by fixes into stage 1"). Built 2026-12-20 with F1b, E31 and E32 (the user: "Build all of
+  Stage 1 outstanding work 1 to 5"):
   - D1. TestSupportLib's TestVectorPathEllipseArc (TestVectorPath.cpp, lines 194 to 196) fails in Release x64 on
     Windows: it compares the arc's end points with exact ==, so the likely cause, not yet confirmed, is the arc's own
     working differing from the test's cos and sin in the last bits. If so, compared within a tolerance, as CommonLibraries' CLAUDE.md asks of floats
     across configurations; the function itself checked to be right.
+    Built: the ends are compared to 12 decimals (AssertDouble); the old test failed 3, the new none (TestSupportLib
+    109503 passed, Release x64). The difference is in the last bits only, as from contracting a multiply and add.
   - D2. TestSculptBake's checks that the baker refuses to start without the objects' locking and twice write two
     ERROR lines into Log.txt, so a clean run's log reads as failing. The logger silenced (SLogConfig SetSilent) around
     the two refusals the test means. (A report of Number Control messages in TestSculptNodes, made while building, was
     wrong: a run on 2026-12-20 logged none.)
+    Found no fault, left as it is: SetSilent only takes the console's copy of a message away, and every suite logs
+    the errors it provokes into Log.txt (TestBaseLib 111 lines, TestStandardLib 156, TestSupportLib 210, TestWindowLib
+    52); the two lines are already silenced from the console. Log.txt's ERROR lines aren't failures; the totals say.
   - D3. TestSculptBake is TestSculptLib's slowest file (12.6 s of about 35 to 48 s, Release x64). What takes the time
     measured, and cut without losing what is tested.
+    Built: 13.2 s of TestSculptBaker's 15.9 s was its displaced bricks meshed at a smallest cell of 0.05; at 0.1 the
+    same things are checked. TestSculptLib took 23.9 s, not 47.7 s.
 
 Stage 2: foundations
 --------------------
@@ -121,7 +129,7 @@ Stage 2: foundations
     HCP65, where StandardLib is used; its 65 suites run at the next sweep, not for this.
   - Built 2026-12-19, in CommonLibraries' StandardLib: objects.md's "Files that describe themselves" says how. The bit
     is the descriptions' chunk being in the file; WriteNamedObjectFile and ReadNamedObjectFile take it (E27, E28).
-- F1b. A mismatched class fails the load (question E28, the user 2026-12-20). Not built until the user says.
+- F1b. A mismatched class fails the load (question E28, the user 2026-12-20). Built 2026-12-20.
   - Reading a file with descriptions compares each class's description with the class as it is now. A field gained or
     lost, or one whose kind changed, fails the whole load, the error naming the file, the class and the field. Nothing
     is zeroed and nothing skipped. What the descriptions then buy is the check itself (a file without them reads
@@ -134,6 +142,14 @@ Stage 2: foundations
   - Tests: TestStandardLib's class with a field added, and with one removed, now fail to load, the whole file with
     them; one changed in kind too; the same fields in another order fail too (E35); a block of an older version
     fails too (E36).
+  - Built 2026-12-20 in CommonLibraries' StandardLib (objects.md, "Files that describe themselves"): a class's
+    description holds its Save's version too, and before any object is read every class the file describes is
+    compared with the class as it is now (CObjects::MatchDescriptions, CObjectClassDescription::Differs), so a file
+    that doesn't read leaves nothing in memory; ReadNamedObjectFile's pbMismatched says so. Sculpt and
+    ReadSolidMaterial refuse such a file as old (SCULPT_OLD_FILE now "Couldn't open it: another version of Sculpt wrote
+    it."), and CSculptModifiers reads only its own version. Tested: TestStandardLib (each difference; the root's class
+    changed; a leaf's class gained a field or saves a later version), TestSculptLib (a field renamed in a saved file
+    and in a material).
 - F2. The document: a scene of objects. Each has a name, a base, a stack, a material, a transform and a parent, plus
   hidden and frozen flags, and owns what it puts in SupportLib's scene: one instance for most, several meshes in it for
   a generator with parts (bark, leaves), and many instances for a scatter. A click on any of them selects the object.
@@ -193,6 +209,8 @@ Stage 2: foundations
     the user keeps are brought over by running the tool on them. Tested: each of ProceduralLib's six materials and a
     weathered one, turned back and written old, comes back as what ProceduralLib makes now; OlderSculpt.DRG comes back
     with its light turned and the rest as it was; a shape Sculpt never makes isn't turned.
+  - Taken out 2026-12-20 (E31): no file an older Sculpt wrote exists but OlderSculpt.DRG, which Sculpt refuses; the
+    evolver (StandardLib's SchemaPlan.txt) is the one way files will be brought over.
 
 Stage 3: select, see, move, create
 ----------------------------------
@@ -589,7 +607,8 @@ Found while building, each built with the answer in brackets assumed; say if ano
   (beside copies in a session's scratch folder). "They can probably just be rewritten." So SculptUpgrade,
   SculptUpgradeFile, SculptTurnObjectsUp and their tests go; OlderSculpt.DRG stays as the old file Sculpt refuses; the
   user's database evolver, planned later (CommonLibraries' StandardLib/SchemaPlan.txt), is the one way files are
-  brought over. Not yet done: built with F1b when the user says. E32's freeze was for SculptUpgrade and is put again.
+  brought over. Built 2026-12-20 (SculptUpgrade's program, SculptLib's SculptUpgrade.cpp/.h and
+  TestSculptUpgrade.cpp gone). E32's freeze was for SculptUpgrade and is put again.
 - E32. Where the fields a Sculpt file gains from now on go (found building SculptPlan.txt's M3). F1 lets a file with
   descriptions open once a class gains a field, so E21 planned the modifiers as a field CSculptDocument gains. But a
   file without descriptions, one SculptUpgrade (F8) brings over, is read field by field as its classes name them now,
@@ -604,8 +623,7 @@ Found while building, each built with the answer in brackets assumed; say if ano
   Answered 2026-12-20, put again after E31 (SculptUpgrade removed) and E28 (a mismatched class fails the load): fold
   each chain back into one class. CSculptDocument holds what CSculptViewDocument and CSculptDescribedDocument hold, and
   CSolidMaterial what CSolidDescribedMaterial holds; classes gain fields in the ordinary way, and a file written before
-  a change fails to open until the evolver brings it over. Not yet done: built with F1b and E31's removal when the user
-  says.
+  a change fails to open until the evolver brings it over. Built 2026-12-20.
 - E33. What the Output node's Displacement is (found building SculptPlan.txt's M4). A texture's height is in world
   units, and the starting materials' are a thousandth or so (bricks 0.0004 to 0.0017), made for a bump. (a) A
   multiplier of the material's height, 0 to 50, starting at 0: the materials stay as they are, and 20 to 40 shows
