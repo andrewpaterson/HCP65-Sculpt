@@ -1297,6 +1297,8 @@ struct STestSculptModifyBaked
 	CSculptPage*	pcPage;  //Held by the test.
 	int32			iTick;
 	int32			iBaking;
+	bool			bAddedBaking;  //A bake was given to the baker as the modifier was added,
+	bool			bUndoneBaking;  //and as it was undone.
 	uint32			uiSeen;  //The middle of the view once the modifier's bake is shown,
 	uint32			uiUndone;  //and once it's undone.
 };
@@ -1327,6 +1329,7 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	{
 		psTest->pcPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse"));
 		psTest->pcPage->GetModifierPanel()->SetParameter(0, 0.05);
+		psTest->bAddedBaking = psTest->pcPage->IsBaking();
 	}
 	if (psTest->iTick == 8)
 	{
@@ -1338,6 +1341,7 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	{
 		psTest->pcPage->GetNodes()->Undo();
 		psTest->pcPage->GetNodes()->Undo();
+		psTest->bUndoneBaking = psTest->pcPage->IsBaking();
 	}
 	if (psTest->iTick == 12)
 	{
@@ -1387,12 +1391,15 @@ void TestSculptPageModifyBaked(void)
 		sTest.pcPage = &pPage;
 		sTest.iTick = 0;
 		sTest.iBaking = 0;
+		sTest.bAddedBaking = false;
+		sTest.bUndoneBaking = false;
 		sTest.uiSeen = 0;
 		sTest.uiUndone = 0;
 		pWindow->SetContainer(pPage);
 		pWindow->Show();
 		AssertInt(12, sTest.iTick);
-		AssertTrue(sTest.iBaking > 0);
+		AssertTrue(sTest.bAddedBaking);  //Not iBaking > 0: a bake made within one look (SCULPT_BAKED_PAUSE) is shown before a tick sees it.
+		AssertTrue(sTest.bUndoneBaking);
 		AssertFalse(pPage->IsBaking());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pPage->GetMeshEditor()->mcModifiers.NumModifiers());
 		AssertInt(0, pPage->GetModifierPanel()->NumModifiers());
