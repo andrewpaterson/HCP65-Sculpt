@@ -38,16 +38,23 @@ Made in CommonLibraries for Sculpt, and used by others since:
 
 ## What it is built on
 
-What is looked at is a stack of mesh modifiers ([`CSculptBake::MakeEditor`]): ProceduralLib's [`CMeshShapeEditor`]
-meshes a [`CShape`] as an isosurface and [`CMeshShapeNormals`] gives it the shape's normals
-([Isosurfaces](../libraries/procedurallib/isosurface.md)); SupportLib's [`CMeshUnwrap`] unwraps it and
-[`CMeshBake`] bakes the material into its texels ([Unwrapping and Virtual
-Textures](../libraries/supportlib/unwrapping.md)). The shapes are SupportLib's
-([Shapes](../libraries/supportlib/shapes.md)): a sphere, a box, the two met, or the spheres dropped by clicking,
-joined by a smooth union ([`CShapeSmoothUnion`]). The Modify tab is SceneViewLib's [`CModifierStackPanel`], and what
-it adds between the shape and the unwrap is from SupportLib's Modifier list, undone with the rest and kept in the
-Sculpt file; its bottom row, the shape, has the shape's meshing, the isosurface's cells. The material's Output node has a Displacement, how many times the material's height moves the shape before
-it's meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' relief in the mesh itself.
+What is looked at is a stack of mesh modifiers ([`CSculptBake::MakeEditor`]):
+
+- ProceduralLib's [`CMeshShapeEditor`] meshes a [`CShape`]: a sphere or a box alone by its own mesh editor, anything
+  else as an isosurface.
+- [`CMeshShapeNormals`] gives the mesh the shape's normals ([Isosurfaces](../libraries/procedurallib/isosurface.md)).
+- SupportLib's [`CMeshUnwrap`] unwraps it, and [`CMeshBake`] bakes the material into its texels ([Unwrapping and
+  Virtual Textures](../libraries/supportlib/unwrapping.md)).
+
+The shapes are SupportLib's ([Shapes](../libraries/supportlib/shapes.md)): a sphere, a box, the two met, or the
+spheres dropped by clicking, joined by a smooth union ([`CShapeSmoothUnion`]).
+
+The Modify tab is SceneViewLib's [`CModifierStackPanel`]. What it adds between the shape and the unwrap is from
+SupportLib's Modifier list, is undone with the rest and is kept in the Sculpt file. Its bottom row, the shape, has the
+shape's meshing, the isosurface's cells.
+
+The material's Output node has a Displacement, how many times the material's height moves the shape before it's
+meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' relief in the mesh itself.
 
 The material is ProceduralLib's ([Texture Generators](../libraries/procedurallib/textures.md)): the generators and
 operators are the nodes, with a Value and an RGB node to link one number or colour to several inputs, File's New starts from one of its materials ([`MakeSolidMarble`] and the rest), File's

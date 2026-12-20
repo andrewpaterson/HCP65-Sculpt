@@ -13,40 +13,58 @@ The page is laid out as Blender's Shading workspace: the view above and the node
 [`CSculptPanel`]. The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab
 shown isn't kept in the file. A line over the view says what is drawn, and a line of help.
 
-The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor`]). Its bottom row is the shape,
-named for it (Sphere, Box, Sphere and Box, Sculpted), standing for the two modifiers that mesh it, as 3ds Max shows a
-base object; the unwrap and bake at the top aren't listed ([`CModifierStackPanel::SetFixed`]). What is added from
-the Modifier list goes between them and is baked onto as the shape is; its distances are shown as percentages of the
-shape's size, half the longest side of its bounds ([`CModifierStackPanel::SetSize`]). "Show end result" off with a
-row selected shows the stack up to it, still unwrapped and baked, as the unwrap and bake are always shown
-([`CMeshModifierStack::SetAlwaysShown`]). The base row's rollout is the shape's meshing, as 3ds Max shows a base
-object's parameters: the isosurface's smallest and largest cells and centre tolerance, as percentages of the
-shape's size, and its split angle ([`CMeshShapeEditor`]'s parameters; a sphere or a box alone is its own mesh and
-doesn't use them). The smallest cell goes down to a hundredth of the size, where two spheres take half a second to
-mesh ([`MESH_SHAPE_LEAST_CELL`]); a displaced shape takes far longer (Speed). A bake carries the meshing to the
-baker's stack ([`CSculptBake::CopyMeshing`]), and the displacement is averaged over the smallest cell. The faces line
-is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on
-the window's thread. With a baker, a change in the tab keeps the mesh drawn until the baker's is shown
+The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor`]):
+
+- Its bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted). The row stands for the two
+  modifiers that mesh the shape, as 3ds Max shows a base object.
+- The unwrap and the bake at the top aren't listed ([`CModifierStackPanel::SetFixed`]).
+- What is added from the Modifier list goes between them, and is baked onto as the shape is.
+
+The tab shows distances as percentages of the shape's size, which is half the longest side of its bounds
+([`CModifierStackPanel::SetSize`]). With "Show end result" off and a row selected, the tab shows the stack up to that
+row, still unwrapped and baked, as the unwrap and the bake are always shown ([`CMeshModifierStack::SetAlwaysShown`]).
+
+The base row's rollout is the shape's meshing, as 3ds Max shows a base object's parameters ([`CMeshShapeEditor`]'s
+parameters): the isosurface's smallest and largest cells and its centre tolerance, as percentages of the shape's
+size, and its split angle. A sphere or a box alone is its own mesh and doesn't use them. The smallest cell goes down
+to a hundredth of the size, where two spheres take half a second to mesh ([`MESH_SHAPE_LEAST_CELL`]); a displaced
+shape takes far longer (see [Speed](#speed)). A bake carries the meshing to the baker's stack
+([`CSculptBake::CopyMeshing`]), and the displacement is averaged over the smallest cell.
+
+The faces line is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on the window's
+thread. With a baker, a change in the tab keeps the mesh drawn until the baker's mesh is shown
 ([`CSceneCanvasDraw::KeepMesh`]), as the view would otherwise make the stack's output then and there, bake and all.
 
 The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max, my decision of
-2026-12-06; the rest of Sculpt follows Blender). The middle button's drag pans; with Alt it turns the view about its
-target, with Shift too only the way it first moved; with Control+Alt it zooms, up nearer. The wheel zooms towards
-the point under the pointer ([`STurntable::ZoomAbout`]). Z fits the shape to the view the way it looks, as Max's
-Zoom Extents ([`CSceneCanvasDraw::ZoomExtents`]), and Home puts the view back where it started. Each drag, run of
-the wheel, Z and Home can be undone with Shift+Z and redone with Shift+Y, apart from the material's undo
-([`CSceneCanvasDraw::KeepView`]). The up arrow starts walking, as Max's Walkthrough: W, A, S, D (or the arrows) walk
-level; Space (or Shift+up) rises and the right button (or C, or Shift+down) falls; Q rolls left and E right
-([`STurntable::Roll`]); a step every frame while a key or the right button is held. The left button's drag looks
-about from the eye ([`STurntable::Look`]) and Shift+Space looks level and unrolled; Z walks slower, ] and [ change
-the step; Esc ends it, and the walk is one change for undoing. R switches between Vulkan and the
-rasteriser. These keys are the view's commands, read in its contexts, "3D View" and "Walking", so they reach the
-view while it has the focus, or while the pointer is over it and what has the focus doesn't take typing; the right
-button is one of Fall's keys while walking, so it too can be moved or taken away. They can be changed (see
-[Keys](#keys)). Otherwise the left button is for what is being worked on, not for the view: a click drops a sphere a
-unit in radius where the pointer is, on the plane of the screen through what the view turns about
-([`CSculptPage::Clicked`]). The spheres dropped are joined by a smooth
-union ([`CShapeSmoothUnion`], blending half a unit), and Delete or X takes them all away.
+2026-12-06; the rest of Sculpt follows Blender):
+
+- The middle button's drag pans. With Alt it turns the view about its target, and with Shift as well it turns only
+  the way it first moved. With Control+Alt it zooms, up nearer.
+- The wheel zooms towards the point under the pointer ([`STurntable::ZoomAbout`]).
+- Z fits the shape to the view the way it looks, as Max's Zoom Extents does ([`CSceneCanvasDraw::ZoomExtents`]), and
+  Home puts the view back where it started.
+- Each drag, run of the wheel, Z and Home can be undone with Shift+Z and redone with Shift+Y, apart from the
+  material's undo ([`CSceneCanvasDraw::KeepView`]).
+- R switches between Vulkan and the rasteriser.
+
+The up arrow starts walking, as Max's Walkthrough does:
+
+- W, A, S and D (or the arrows) walk level.
+- Space (or Shift+up) rises, and the right button (or C, or Shift+down) falls.
+- Q rolls left and E right ([`STurntable::Roll`]).
+- The view takes a step every frame while a key or the right button is held.
+- The left button's drag looks about from the eye ([`STurntable::Look`]), and Shift+Space looks level and unrolled.
+- Z turns a slower walk on and off; ] and [ double and halve the step, and Alt+[ puts it back.
+- Esc ends the walk, and the whole walk is one change for undoing.
+
+These keys are the view's commands, read in its contexts, "3D View" and "Walking". So they reach the view while it
+has the focus, or while the pointer is over it and what has the focus doesn't take typing. The right button is one
+of Fall's keys while walking, so it too can be moved or taken away. The keys can be changed (see [Keys](#keys)).
+
+Otherwise the left button is for what is being worked on, not for the view. A click drops a sphere a unit in radius
+where the pointer is, on the plane of the screen through what the view turns about ([`CSculptPage::Clicked`]). The
+spheres dropped are joined by a smooth union ([`CShapeSmoothUnion`], blending half a unit), and Delete or X takes
+them all away.
 
 The Settings panel chooses what the material is looked at on, what of it is shown and how it is baked:
 
@@ -58,16 +76,22 @@ The Settings panel chooses what the material is looked at on, what of it is show
 | View | the look speed: how fast the left button's drag looks about while walking, 0.1 to 4 times what orbiting turns (1 to start); it bakes nothing and isn't kept in the file |
 
 A channel is shown by baking a [`CSolidChannel`] of the material; the colour alone is the material baked with no
-relief. Lit Bumps bakes the height's tilted normals, in the mesh's space, as the material's bump image (CMeshBake's
-mbNormals, which [`CSculptBake`]'s meNormals asks for) and no relief in the colour; the renderer lights each pixel by
-them, as Blender's Material Preview does. The scene has no lights, so it's the renderers' default light, over the
-camera's shoulder, which moves as the view turns. Normals bakes the same normals as the colour instead (CMeshBake's
-mbNormalColours): x, y and z as red, green and blue, -1 at 0 to 1 at 255, so a sphere's top is (128, 255, 128) and
-its front, +z, (128, 128, 255); its material is unlit (mbUnlit), so both renderers draw the colours as they are,
-whatever the light, as the view turns. y is up, in the materials (bricks' courses, wood's grain, moss on what faces up),
-the shape and the view, as in scenes and games (`EditorPlan.txt` F7, 2026-12-19; before then the materials were z up
-and the shape was stood up in the view): the view turns about y and the shape's front, +z, faces it at the start. A
-box's top and bottom are kept off the tenths of a unit, where bricks' courses meet, as a face lying in the mortar
+relief.
+
+Lit Bumps bakes the height's tilted normals, in the mesh's space, as the material's bump image (CMeshBake's mbNormals,
+which [`CSculptBake`]'s meNormals asks for), and puts no relief in the colour. The renderer lights each pixel by
+them, as Blender's Material Preview does. The scene has no lights, so it is lit by the renderers' default light, over
+the camera's shoulder, which moves as the view turns.
+
+Normals bakes the same normals as the colour instead (CMeshBake's mbNormalColours): x, y and z as red, green and
+blue, -1 at 0 to 1 at 255. So a sphere's top is (128, 255, 128) and its front, +z, is (128, 128, 255). Its
+material is unlit (mbUnlit), so both renderers draw the colours as they are, whatever the light, as the view turns.
+
+y is up in the materials (bricks' courses, wood's grain, moss on what faces up), in the shape and in the view, as in
+scenes and games (`EditorPlan.txt` F7, 2026-12-19; before then the materials were z up and the shape was stood up in
+the view). The view turns about y, and the shape's front, +z, faces it at the start.
+
+A box's top and bottom are kept off the tenths of a unit, where bricks' courses meet, as a face lying in the mortar
 between two courses is all mortar.
 
 ## The graph
@@ -139,41 +163,63 @@ or putting channels from several textures together, is [`CSolidChannel`] and [`C
 
 ## Undo
 
-Undo keeps the graph, not the changes: [`CSculptNodes`] keeps a copy ([`CSculptGraph::Copy`]) after every change,
-the first the graph as given. Undo shows a copy of the one before, so the graph is then another object; redo the
-one after; a change after an undo forgets what was undone. Settings changed within half a second of each other are
-one step, so a drag is one. Control+Z and Control+Shift+Z, and the Edit menu: the keys give the standard Undo and
-Redo, so a field being typed in undoes its own typing, and the page, or with nothing focussed the window's content,
-undoes the graph. Dropping a sphere, clearing them and weathering the material are steps too: the history says
-when it keeps a step and when it shows one (the kept and shown events of [`CSculptNodes`]), and the page keeps the
-spheres and the user's modifiers as they were beside each step ([`CSculptStep`]; shapes are never changed once made,
-nor are the modifiers' values, so the steps share them). Each change in the Modify tab is a step, as in Blender's one
-history: a modifier added, removed, moved, turned off or on, or a parameter changed, a parameter dragged being one
-step as a setting is ([`CSculptNodes::KeepChange`]), and so is the base row's meshing. The stack is kept as values
-([`CSculptModifiers`]: the base row's parameters, then each of the user's modifiers' class, flags and parameters),
-and an undo gives the stack new modifiers made from them, so the Modify tab is
-told the stacks changed ([`CModifierStackPanel::StacksChanged`]). "Show end result" isn't a step, nor kept in the
-file: it says what's looked at, not what's made. Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]). Opening a file and New
-start the history again and aren't undone, as Blender's. The view's changes are undone on their own, with Shift+Z.
+Undo keeps the graph, not the changes. [`CSculptNodes`] keeps a copy of the graph ([`CSculptGraph::Copy`]) after
+every change; the first copy is the graph as given. Undo shows a copy of the one before, so the graph is then another
+object, and redo shows the one after. A change after an undo forgets what was undone. Settings changed within half a
+second of each other are one step, so a drag is one.
+
+Undo and Redo are Control+Z and Control+Shift+Z, and the Edit menu. The keys give the standard Undo and Redo, so a
+field being typed in undoes its own typing. The page, or the window's content when nothing is focussed, undoes the
+graph.
+
+Dropping a sphere, clearing the spheres and weathering the material are steps too. The history says when it keeps a
+step and when it shows one (the kept and shown events of [`CSculptNodes`]). Beside each step the page keeps the
+spheres and the user's modifiers as they were ([`CSculptStep`]). Shapes are never changed once made, nor are the
+modifiers' values, so the steps share them.
+
+Each change in the Modify tab is a step, as Blender has one history: a modifier added, removed, moved, turned off or
+on, or a parameter changed. A parameter dragged is one step, as a setting is ([`CSculptNodes::KeepChange`]), and a
+change of the base row's meshing is a step too.
+
+The stack is kept as values ([`CSculptModifiers`]: the base row's parameters, and each of the user's modifiers' class,
+flags and parameters). An undo gives the stack new modifiers made from them, so the Modify tab is told that the
+stacks changed ([`CModifierStackPanel::StacksChanged`]).
+
+- "Show end result" isn't a step, and isn't kept in the file: it says what's looked at, not what's made.
+- Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]).
+- Opening a file and New start the history again, and aren't undone, as in Blender.
+- The view's changes are undone on their own, with Shift+Z.
 
 ## Keys
 
-Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from
-them, so they show the user's keys: File's Open, Save, Save As, Export Material, Weather and Exit (Control+O,
-Control+S, Control+Shift+S and Control+Q, as Blender's); Edit's Undo, Redo and Preferences; the view's (View.* and
-Walk.*, SceneViewLib's); and the page's Shape.Clear (Delete and X in the 3D View context,
-[`CSculptPage::AddCommands`]). Edit > Preferences... opens a settings dialog with WindowLib's Keymap page, the HCP65 IDE's
-([`CKeymapPage`]), its groups File, Edit, View (3D View), Walk (Walking) and Shape
-([`CSculptApp::PreferencesCommand`]). Its OK binds the keys and writes those the user changed to
-%APPDATA%\HCP65Sculpt\Keymap.xml on Windows or ~/.config/HCP65Sculpt/Keymap.xml on Linux, Sculpt's own, not the
-IDE's; HCP65_SCULPT_KEYMAP names another file. The file is read as Sculpt starts ([`CSculptApp::BindKeys`]); one that
-can't be read is logged and the defaults kept. The groups and the file's place are SculptLib's
-([`GetSculptKeymapGroups`], [`GetSculptKeymapFile`]), so the tests reach them. New's and Add's menu items aren't
-commands. The line of help over the view says the keys the commands have now, made again at start and after
-Preferences' OK ([`CSculptPage::KeysChanged`], from [`CSceneView::AppendHelp`]), and so does the status while walking.
-A game controller's buttons and sticks can be given to any command there too ("Gamepad A", "Gamepad Left Stick Up";
-[`CComponentInput::AddGamepads`]), none by default; a stick given to a way of walking walks as fast as it's pushed.
-On Linux a controller is read from the kernel's event device, so the user must be able to open it (the `input` group).
+Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from them,
+so the menus show the user's keys. The commands are:
+
+- File's Open, Save, Save As, Export Material, Weather and Exit (Control+O, Control+S, Control+Shift+S and Control+Q,
+  as Blender's);
+- Edit's Undo, Redo and Preferences;
+- the view's (View.* and Walk.*, SceneViewLib's);
+- the page's Shape.Clear (Delete and X in the 3D View context, [`CSculptPage::AddCommands`]).
+
+New's and Add's menu items aren't commands.
+
+Edit > Preferences... opens a settings dialog with WindowLib's Keymap page, the HCP65 IDE's ([`CKeymapPage`]). Its
+groups are File, Edit, View (3D View), Walk (Walking) and Shape ([`CSculptApp::PreferencesCommand`]).
+
+Its OK binds the keys, and writes the commands whose keys differ from their defaults to Sculpt's own keymap file, not
+the IDE's: %APPDATA%\HCP65Sculpt\Keymap.xml on Windows, or ~/.config/HCP65Sculpt/Keymap.xml on Linux.
+HCP65_SCULPT_KEYMAP names another file. The file is read as Sculpt starts ([`CSculptApp::BindKeys`]); one that can't
+be read is logged and the defaults are kept. The groups and the file's place are SculptLib's
+([`GetSculptKeymapGroups`], [`GetSculptKeymapFile`]), so the tests reach them.
+
+The line of help over the view says the keys the commands have now. It is made again at start and after
+Preferences' OK ([`CSculptPage::KeysChanged`], from [`CSceneView::AppendHelp`]), and the status says them too while
+walking.
+
+A game controller's buttons and sticks can be given to any command on the Keymap page too ("Gamepad A", "Gamepad Left
+Stick Up"; [`CComponentInput::AddGamepads`]); none has one by default. A stick given to a way of walking walks as
+fast as it's pushed. On Linux a controller is read from the kernel's event device, so the user must be able to open
+it (the `input` group).
 
 With a graph kept for every change there are too many objects to validate them all at each change, so the tests'
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
@@ -181,21 +227,35 @@ while it runs (its own reason is the text's glyphs).
 
 ## Files
 
-A Sculpt file is a [`CSculptDocument`]: the graph with its nodes where they were, the spheres dropped, the
-user's modifiers and the shape's meshing ([`CSculptModifiers`], each modifier's class, flags and parameters and the
-base row's parameters, written by its own Save so the file holds no modifier objects), the material's displacement, the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
+A Sculpt file is a [`CSculptDocument`]. It holds:
+
+- the graph, with its nodes where they were;
+- the spheres dropped;
+- the user's modifiers and the shape's meshing ([`CSculptModifiers`]: each modifier's class, flags and parameters, and
+  the base row's parameters, written by its own Save so the file holds no modifier objects);
+- the material's displacement;
+- the panel's settings;
+- the view.
+
+The document is written as the named object of a chunk file of objects with field descriptions
 ([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files that describe themselves").
-The document is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files
-without descriptions, the view's and the modifiers', were folded into it on 2026-12-20). A file another version of
-Sculpt wrote isn't opened, and the app says so ([`SCULPT_OLD_FILE`]): one without descriptions, written before y was up,
-which [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about before anything is read (`EditorPlan.txt` F7), or one
-holding a class that isn't as it was written with, a field gained, lost, moved or changed or its Save's version
-another, which fails the whole read with nothing read (F1b; questions E28, E35, E36). Old files fail to open, and nothing in Sculpt turns or converts one
-(questions E22 and E31: the only file an older Sculpt wrote is the tests' `Input/OlderSculpt.DRG`, so the tool that
-brought such files over, SculptUpgrade, was taken out on 2026-12-20). The view opened is a
-change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for undo. The classes a file may hold are
-added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are shared between threads and
-no constructor may be added.
+It is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files without
+descriptions, the view's and the modifiers', were folded into it on 2026-12-20).
+
+A file another version of Sculpt wrote isn't opened, and the app says so ([`SCULPT_OLD_FILE`]). Such a file is
+either:
+
+- one without descriptions, written before y was up, which [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about
+  before anything is read (`EditorPlan.txt` F7); or
+- one holding a class that isn't as it was written with (a field gained, lost, moved or changed, or its Save's version
+  another), which fails the whole read with nothing read (F1b; questions E28, E35, E36).
+
+Nothing in Sculpt turns or converts an old file (questions E22 and E31). The only file an older Sculpt wrote is the
+tests' `Input/OlderSculpt.DRG`, so the tool that brought such files over, SculptUpgrade, was taken out on 2026-12-20.
+
+The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
+classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are
+shared between threads and no constructor may be added.
 
 A Sculpt file and a material's are both DRG files, so neither is let to be written over by the other without being
 chosen. A material's file opened is imported, as Blender imports: Save doesn't write to it, but asks, starting beside
@@ -220,17 +280,24 @@ bottom ([`SCULPT_SHAPE_MODIFIERS`]) and two at the top ([`SCULPT_BAKE_MODIFIERS`
 user may add an unwrap of their own; the user's are between them ([`CSculptBake::UserModifierIndex`]).
 
 The material's Output node has a Displacement, as Blender's material has "Displacement and Bump" (Blender's Material
-Output node takes a displacement; 3ds Max's Displace modifier is a mesh's, `SculptPlan.txt` M6). It is how many times
-the material's height moves the shape out along its normal before it's meshed: the bake is given ProceduralLib's
-[`CShapeDisplaced`] over the panel's shape ([`CSculptPage::DisplaceShape`]), sampling the height over the smallest
-cell, so the octree makes the relief and the shape's normals follow it, and the bake's relief and Lit Bumps still
-shade what's finer. 0, as a material starts and as File's New gives one, is the bump alone, and meshes the shape
-itself; so does a material whose height moves it nowhere (marble), so a primitive is still its own mesh. The
-heights are in world units and the materials' are a thousandth or so, so the field runs 0 to
-[`SCULPT_DISPLACEMENT_MAX`] (`EditorPlan.txt`'s E33). It's the material's, so it's a setting of the graph's history
-([`CSculptNodes::SetDisplacement`], kept beside each step's graph) and is in the Sculpt file and Export Material's file;
-it isn't a field of the graph or its Output node, as files without descriptions hold those (E32). With a baker, the
-copy of the graph it's given is what the shape is displaced by, so the baker's thread samples its own textures.
+Output node takes a displacement; 3ds Max's Displace modifier is a mesh's, `SculptPlan.txt` M6). The Displacement is
+how many times the material's height moves the shape out along its normal before the shape is meshed.
+
+The bake is given ProceduralLib's [`CShapeDisplaced`] over the panel's shape ([`CSculptPage::DisplaceShape`]). It
+samples the height over the smallest cell, so the octree makes the relief and the shape's normals follow it. The
+bake's relief and Lit Bumps still shade what's finer.
+
+A Displacement of 0, as a material starts and as File's New gives one, is the bump alone, and the shape itself is
+meshed. So is a shape that the material's height moves nowhere (marble), so a primitive is still its own mesh.
+
+The heights are in world units, and the materials' heights are a thousandth or so, so the field runs from 0 to
+[`SCULPT_DISPLACEMENT_MAX`] (`EditorPlan.txt`'s E33).
+
+The Displacement is the material's, so it's a setting of the graph's history ([`CSculptNodes::SetDisplacement`]),
+kept beside each step's graph, and it is in the Sculpt file and in Export Material's file. It isn't a field of the
+graph or of its Output node: when it was built (2026-12-19), files without descriptions held those classes (E32), and
+Sculpt has read no such file since 2026-12-20. With a baker, the shape is displaced by the copy of the graph the
+baker is given, so the baker's thread samples its own textures.
 
 A change of the shape, the material or the panel is baked at once at a quarter of the density (32 texels a unit, a
 sixteenth of the texels) with one sample a texel, and at the whole density (128 texels a unit, the panel's samples)
