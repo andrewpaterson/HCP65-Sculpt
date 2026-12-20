@@ -351,7 +351,7 @@ void TestSculptPageModifyFile(void)
 		Ptr<CSculptPage>				pPage;
 		Ptr<CModifierStackPanel>		pModifiers;
 		Ptr<CMeshEditor>				pEditor;
-		Ptr<CSculptDescribedDocument>	pDocument;
+		Ptr<CSculptDocument>			pDocument;
 		SDialogLook					sLook;
 		int32						iIndex;
 
@@ -391,7 +391,7 @@ void TestSculptPageModifyFile(void)
 		AssertFalse(pModifiers->IsModifierEnabled(1));
 
 		//A file whose document has no modifiers opens with none.
-		pDocument = Ptr<CSculptDescribedDocument>(dynamic_cast<CSculptDescribedDocument*>(ReadNamedObjectFile(szFile, SCULPT_DOCUMENT_NAME)));
+		pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFile, SCULPT_DOCUMENT_NAME)));
 		AssertTrue(pDocument.IsNotNull());
 		AssertTrue(pDocument->mpModifiers.IsNotNull());
 		pDocument->mpModifiers = NULL;

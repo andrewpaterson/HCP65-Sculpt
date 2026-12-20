@@ -584,9 +584,9 @@ void CSculptPage::WeatherMaterial(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Save(const char* szFilename)
 {
-	Ptr<CSculptDescribedDocument>	pDocument;
+	Ptr<CSculptDocument>	pDocument;
 
-	pDocument = gcObjects.Malloc<CSculptDescribedDocument>(SCULPT_DOCUMENT_NAME);
+	pDocument = gcObjects.Malloc<CSculptDocument>(SCULPT_DOCUMENT_NAME);
 	if (pDocument.IsNull())
 	{
 		return false;
@@ -610,9 +610,8 @@ bool CSculptPage::Save(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 //
 // A Sculpt file read: its graph is shown, its spheres are the sculpted
-// shape, its modifiers the user's (none in a file written before they
-// were kept), its settings the panel's and its view the view's (a change
-// Shift+Z undoes, as any other of the view's).  The history of changes
+// shape, its modifiers the user's, its settings the panel's and its view
+// the view's (a change Shift+Z undoes, as any other of the view's).  The history of changes
 // starts again, as Blender's does.  A file of a material alone is
 // its graph, arranged, and nothing else changes; pbMaterial, if given,
 // says which it was.  False, with nothing changed, if the file is
@@ -624,12 +623,10 @@ bool CSculptPage::Save(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 {
-	Ptr<CSculptDocument>			pDocument;
-	Ptr<CSculptViewDocument>		pViewed;
-	Ptr<CSculptDescribedDocument>	pDescribed;
-	Ptr<CSolidTexture>				pSurface;
-	ENamedObjectFile				eKind;
-	float32							fDisplacement;
+	Ptr<CSculptDocument>	pDocument;
+	Ptr<CSolidTexture>		pSurface;
+	ENamedObjectFile		eKind;
+	float32					fDisplacement;
 
 	eKind = NamedObjectFileKind(szFilename);
 	if (pbOld != NULL)
@@ -666,14 +663,9 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	mpPanel->SetShape((ESculptShape)pDocument->miShape);
 	mpPanel->SetShow((ESculptShow)pDocument->miShow);
 	mpPanel->SetBake(pDocument->miSamples, pDocument->mfRelief, &pDocument->msLight);
-	pDescribed = Ptr<CSculptDescribedDocument>(dynamic_cast<CSculptDescribedDocument*>(&pDocument));
-	ShowModifiers(pDescribed.IsNotNull() && pDescribed->mpModifiers.IsNotNull() ? pDescribed->mpModifiers : OMalloc<CSculptModifiers>());
-	mpNodes->SetGraph(pDocument->mpGraph, pDescribed.IsNotNull() ? pDescribed->mfDisplacement : 0.0f);
-	pViewed = Ptr<CSculptViewDocument>(dynamic_cast<CSculptViewDocument*>(&pDocument));
-	if (pViewed.IsNotNull())
-	{
-		mpView->GetDraw()->SetView(&pViewed->msView);
-	}
+	ShowModifiers(pDocument->mpModifiers.IsNotNull() ? pDocument->mpModifiers : OMalloc<CSculptModifiers>());
+	mpNodes->SetGraph(pDocument->mpGraph, pDocument->mfDisplacement);
+	mpView->GetDraw()->SetView(&pDocument->msView);
 	Rebake(true);
 	return true;
 }

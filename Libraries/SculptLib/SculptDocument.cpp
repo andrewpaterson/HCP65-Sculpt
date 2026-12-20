@@ -39,6 +39,8 @@ void CSculptDocument::Init(void)
 	miSamples = 1;
 	mfRelief = 0.0f;
 	msLight.Init(0, 0, 1);
+	msView.Init();
+	mfDisplacement = 0.0f;
 
 	PostInit();
 }
@@ -58,47 +60,13 @@ void CSculptDocument::Class(void)
 	U_Int32(miSamples);
 	U_Float32(mfRelief);
 	U_3Float32(msLight);
+	U_Data(STurntable, msView);
+	M_Pointer(mpModifiers);
+	U_Float32(mfDisplacement);
 }
 
 
 void CSculptDocument::Free(void) {}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptViewDocument::Init(void)
-{
-	msView.Init();
-	CSculptDocument::Init();
-}
-
-
-void CSculptViewDocument::Class(void)
-{
-	CSculptDocument::Class();
-	U_Data(STurntable, msView);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptDescribedDocument::Init(void)
-{
-	mfDisplacement = 0.0f;
-	CSculptViewDocument::Init();
-}
-
-
-void CSculptDescribedDocument::Class(void)
-{
-	CSculptViewDocument::Class();
-	M_Pointer(mpModifiers);
-	U_Float32(mfDisplacement);
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -110,8 +78,6 @@ void AddSculptConstructors(void)
 {
 	AddSolidTextureConstructors();
 	gcObjects.AddConstructor<CSculptDocument>();
-	gcObjects.AddConstructor<CSculptViewDocument>();
-	gcObjects.AddConstructor<CSculptDescribedDocument>();
 	gcObjects.AddConstructor<CSculptGraph>();
 	gcObjects.AddConstructor<CSculptNode>();
 	gcObjects.AddConstructor<CSculptModifiers>();

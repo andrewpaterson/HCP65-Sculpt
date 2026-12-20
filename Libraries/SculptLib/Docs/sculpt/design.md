@@ -181,17 +181,14 @@ while it runs (its own reason is the text's glyphs).
 
 ## Files
 
-A Sculpt file is a [`CSculptDescribedDocument`]: the graph with its nodes where they were, the spheres dropped, the
+A Sculpt file is a [`CSculptDocument`]: the graph with its nodes where they were, the spheres dropped, the
 user's modifiers and the shape's meshing ([`CSculptModifiers`], each modifier's class, flags and parameters and the
 base row's parameters, written by its own Save so the file holds no modifier objects; a file written before the
 meshing was kept meshes as Sculpt always had), the material's displacement, the panel's settings and the view, written as the named object of a chunk file of objects with field descriptions
-([`WriteNamedObjectFile`]; DRG, as every object file), so a file still opens once a class in it gains a field
-(StandardLib's objects.md, "Files that describe themselves"). The view is a subclass's, [`CSculptViewDocument`], from
-before files had descriptions, and the modifiers are another's, [`CSculptDescribedDocument`], below it: a file
-without descriptions is read field by field as its classes name them, so the two classes they hold stayed as they
-were and what Sculpt kept after them went on [`CSculptDescribedDocument`] (`EditorPlan.txt`'s E32). A file holding one
-of the two opens with no modifiers and no displacement. A file without them was written by an older Sculpt, before y
-was up, and isn't opened: [`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says
+([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files that describe themselves").
+The document is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files
+without descriptions, the view's and the modifiers', were folded into it on 2026-12-20). A file without descriptions
+was written by an older Sculpt, before y was up, and isn't opened: [`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says
 so ([`SCULPT_OLD_FILE`]; `EditorPlan.txt` F7). Old files fail to open, and nothing in Sculpt turns or converts one
 (questions E22 and E31: the only file an older Sculpt wrote is the tests' `Input/OlderSculpt.DRG`, so the tool that
 brought such files over, SculptUpgrade, was taken out on 2026-12-20). The view opened is a

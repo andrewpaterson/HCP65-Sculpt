@@ -79,9 +79,7 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //
 //The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
 //how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's the material's, so it's
-//kept with each step of the history beside the graph, and given with a graph (SetGraph), but it isn't a field of the
-//graph or a node: files without descriptions hold those, and SculptUpgrade reads them as their classes are now
-//(EditorPlan.txt E32).
+//kept with each step of the history beside the graph, and given with a graph (SetGraph).
 //
 //A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
 //CGraphLayout in columns by their longest path to the output, the output on the right, as Blender's graphs read.
