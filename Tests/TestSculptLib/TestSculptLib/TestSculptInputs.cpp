@@ -141,11 +141,11 @@ void TestSculptInputsValue(void)
 		AssertFloat(0.64f, sSample.sColour.x, 5);
 
 		//Copied, it's still a node, and so is a copy of its own.
-		pGraph = pGraph->Copy();
+		pGraph = pGraph->Copy(LT_Persistent);
 		pNode = TestSculptInputsNode(pGraph, "CSolidValue");
 		AssertTrue(pNode.IsNotNull());
 		AssertFloat(0.8f, ((CSolidValue*)&pNode->mpTexture)->mfValue, 6);
-		pCopy = SolidCopy(&pNode->mpTexture);
+		pCopy = SolidCopy(LT_Persistent, &pNode->mpTexture);
 		AssertTrue(pCopy.IsNotNull());
 		AssertFloat(0.8f, ((CSolidValue*)&pCopy)->mfValue, 6);
 
@@ -248,7 +248,7 @@ void TestSculptInputsPage(void)
 		//Saved in both files, and opened: nodes, as they were.
 		AssertTrue(pPage->Save(szFile));
 		AssertTrue(pPage->ExportMaterial(szMaterial));
-		pPage->SetMaterial(MakeSolidMarble(1));
+		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertTrue(TestSculptInputsNode(pNodes->GetGraph(), "CSolidValue").IsNull());
 		AssertTrue(pPage->Open(szFile));
 		pNode = TestSculptInputsNode(pNodes->GetGraph(), "CSolidValue");
@@ -257,7 +257,7 @@ void TestSculptInputsPage(void)
 		pNode = TestSculptInputsNode(pNodes->GetGraph(), "CSolidColour");
 		AssertTrue(pNode.IsNotNull());
 		AssertFloat(0.6f, ((CSolidColour*)&pNode->mpTexture)->msColour.y, 6);
-		pPage->SetMaterial(MakeSolidMarble(1));
+		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		bMaterial = false;
 		AssertTrue(pPage->Open(szMaterial, &bMaterial));
 		AssertTrue(bMaterial);

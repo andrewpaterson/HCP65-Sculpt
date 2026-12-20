@@ -60,10 +60,10 @@ static Ptr<CMeshEditor> TestSculptModifiersEditor(void)
 
 	pEditor = CSculptBake::MakeEditor();
 	iIndex = CSculptBake::UserModifierIndex(0);
-	pModifier = MakeListedMeshModifier(SculptTestListed("Edge collapse"), 1);
+	pModifier = MakeListedMeshModifier(LT_Persistent, SculptTestListed("Edge collapse"), 1);
 	pModifier->SetParameterValue(0, 0.05);
 	pEditor->mcModifiers.InsertModifier(iIndex, pModifier);
-	pModifier = MakeListedMeshModifier(SculptTestListed("Quantise"), 1);
+	pModifier = MakeListedMeshModifier(LT_Persistent, SculptTestListed("Quantise"), 1);
 	pModifier->SetParameterValue(2, 1);
 	pEditor->mcModifiers.InsertModifier(iIndex + 1, pModifier);
 	pEditor->mcModifiers.SetEnabled(iIndex + 1, false);
@@ -151,7 +151,7 @@ void TestSculptModifiersValues(void)
 
 		//Given to a stack, its own between Sculpt's: new modifiers, the same.
 		pOther = CSculptBake::MakeEditor();
-		pOther->mcModifiers.InsertModifier(iIndex, MakeListedMeshModifier(SculptTestListed("Smooth faces"), 1));
+		pOther->mcModifiers.InsertModifier(iIndex, MakeListedMeshModifier(LT_Persistent, SculptTestListed("Smooth faces"), 1));
 		pModifiers->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 2, pOther->mcModifiers.NumModifiers());
 		AssertTrue(pModifiers->Same(&pOther));

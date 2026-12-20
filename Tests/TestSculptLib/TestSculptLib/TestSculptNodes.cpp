@@ -115,7 +115,7 @@ void TestSculptNodesMarble(void)
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
 
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(3));
+		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 		AssertInt(0, sChanges.iChanges);
@@ -208,7 +208,7 @@ void TestSculptNodesMarble(void)
 		AssertInt(3, sChanges.iChanges);  //Moving a node bakes nothing again.
 
 		//Another graph takes the first's place.
-		pNodes->SetGraph(OMalloc<CSculptGraph>(MakeSolidRust(2)));
+		pNodes->SetGraph(OMalloc<CSculptGraph>(MakeSolidRust(LT_Persistent, 2)));
 		pWindow->Layout();
 		AssertTrue(pEditor->NumNodes() > 5);
 		AssertString("Material Output", pEditor->GetNode(0)->GetTitle());
@@ -646,7 +646,7 @@ void TestSculptNodesAddCopyRemove(void)
 		pNodes = OMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(3));
+		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 		sPan = pEditor->GetPan();
@@ -666,7 +666,7 @@ void TestSculptNodesAddCopyRemove(void)
 		AssertSize(1, pEditor->NumSelected());
 		pKindMenu = NULL;
 		pMenu = NULL;
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(3));
+		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 
@@ -824,7 +824,7 @@ void TestSculptNodesUndo(void)
 		pNodes = OMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(3));
+		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 
@@ -900,7 +900,7 @@ void TestSculptNodesUndo(void)
 		AssertFalse(pNodes->Redo());
 
 		//A new graph has nothing to undo.
-		pNodes->SetGraph(OMalloc<CSculptGraph>(MakeSolidWood(1)));
+		pNodes->SetGraph(OMalloc<CSculptGraph>(MakeSolidWood(LT_Persistent, 1)));
 		AssertFalse(pNodes->CanUndo());
 
 		pNodes->GetChangeEvent()->Remove(&sChanges);

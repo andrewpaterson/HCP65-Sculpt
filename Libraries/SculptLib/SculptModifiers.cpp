@@ -449,7 +449,7 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 			continue;
 		}
 
-		pModifier = MakeListedMeshModifier(iListed, 1);
+		pModifier = MakeListedMeshModifier(pcEditor->Lifetime(), iListed, 1);  //One of pcEditor's stack.
 		iNumParameters = maiNumParameters.GetValue(i);
 		for (j = 0; (j < iNumParameters) && (j < pModifier->NumParameters()); j++)
 		{

@@ -49,36 +49,36 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 // nothing linked to it, and settings that show something.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSolidTexture> SolidMakeNoise(void) { return OMalloc<CSolidNoise>(FN_Sum, 4, 1); }
-static Ptr<CSolidTexture> SolidMakeCells(void) { return OMalloc<CSolidCells>(SC_Nearest, 1); }
-static Ptr<CSolidTexture> SolidMakeGradient(void) { return OMalloc<CSolidGradient>(SG_Plane, SR_Once); }
-static Ptr<CSolidTexture> SolidMakeChecker(void) { return OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)230, (uint8)230, (uint8)230), Set32BitColour((uint8)40, (uint8)40, (uint8)40)); }
-static Ptr<CSolidTexture> SolidMakeSlope(void) { return OMalloc<CSolidSlope>(); }
-static Ptr<CSolidTexture> SolidMakeAdjust(void) { return OMalloc<CSolidAdjust>(Ptr<CSolidTexture>()); }
-static Ptr<CSolidTexture> SolidMakeMerge(void) { return OMalloc<CSolidMerge>(SM_Multiply, Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
-static Ptr<CSolidTexture> SolidMakeMask(void) { return OMalloc<CSolidMask>(Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
-static Ptr<CSolidTexture> SolidMakeChannel(void) { return OMalloc<CSolidChannel>(SCH_Height, Ptr<CSolidTexture>()); }
-static Ptr<CSolidTexture> SolidMakeCombine(void) { return OMalloc<CSolidCombine>(Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
-static Ptr<CSolidTexture> SolidMakeWarp(void) { return OMalloc<CSolidWarp>(Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), 0.5f); }
-static Ptr<CSolidTexture> SolidMakeValue(void) { return OMalloc<CSolidValue>(0.5f); }
-static Ptr<CSolidTexture> SolidMakeColour(void) { return OMalloc<CSolidColour>(0.5f, 0.5f, 0.5f); }
+static Ptr<CSolidTexture> SolidMakeNoise(ELifetime eLifetime) { return OLMalloc<CSolidNoise>(eLifetime, FN_Sum, 4, 1); }
+static Ptr<CSolidTexture> SolidMakeCells(ELifetime eLifetime) { return OLMalloc<CSolidCells>(eLifetime, SC_Nearest, 1); }
+static Ptr<CSolidTexture> SolidMakeGradient(ELifetime eLifetime) { return OLMalloc<CSolidGradient>(eLifetime, SG_Plane, SR_Once); }
+static Ptr<CSolidTexture> SolidMakeChecker(ELifetime eLifetime) { return OLMalloc<CSolidChecker>(eLifetime, 0.25f, Set32BitColour((uint8)230, (uint8)230, (uint8)230), Set32BitColour((uint8)40, (uint8)40, (uint8)40)); }
+static Ptr<CSolidTexture> SolidMakeSlope(ELifetime eLifetime) { return OLMalloc<CSolidSlope>(eLifetime); }
+static Ptr<CSolidTexture> SolidMakeAdjust(ELifetime eLifetime) { return OLMalloc<CSolidAdjust>(eLifetime, Ptr<CSolidTexture>()); }
+static Ptr<CSolidTexture> SolidMakeMerge(ELifetime eLifetime) { return OLMalloc<CSolidMerge>(eLifetime, SM_Multiply, Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
+static Ptr<CSolidTexture> SolidMakeMask(ELifetime eLifetime) { return OLMalloc<CSolidMask>(eLifetime, Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
+static Ptr<CSolidTexture> SolidMakeChannel(ELifetime eLifetime) { return OLMalloc<CSolidChannel>(eLifetime, SCH_Height, Ptr<CSolidTexture>()); }
+static Ptr<CSolidTexture> SolidMakeCombine(ELifetime eLifetime) { return OLMalloc<CSolidCombine>(eLifetime, Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
+static Ptr<CSolidTexture> SolidMakeWarp(ELifetime eLifetime) { return OLMalloc<CSolidWarp>(eLifetime, Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), 0.5f); }
+static Ptr<CSolidTexture> SolidMakeValue(ELifetime eLifetime) { return OLMalloc<CSolidValue>(eLifetime, 0.5f); }
+static Ptr<CSolidTexture> SolidMakeColour(ELifetime eLifetime) { return OLMalloc<CSolidColour>(eLifetime, 0.5f, 0.5f, 0.5f); }
 
 
-static Ptr<CSolidTexture> SolidMakeBricks(void)
+static Ptr<CSolidTexture> SolidMakeBricks(ELifetime eLifetime)
 {
 	SFloat32Vec3	sSize;
 
 	sSize.Init(0.3f, 0.15f, 0.1f);
-	return OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 1);
+	return OLMalloc<CSolidBricks>(eLifetime, SB_Brick, &sSize, 0.1f, 0.5f, 1);
 }
 
 
 //Black at 0 to white at 1.
-static Ptr<CSolidTexture> SolidMakeRamp(void)
+static Ptr<CSolidTexture> SolidMakeRamp(ELifetime eLifetime)
 {
 	Ptr<CSolidRamp>	pRamp;
 
-	pRamp = OMalloc<CSolidRamp>(Ptr<CSolidTexture>());
+	pRamp = OLMalloc<CSolidRamp>(eLifetime, Ptr<CSolidTexture>());
 	pRamp->AddKey(0.0f, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 	pRamp->AddKey(1.0f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 	return pRamp;
@@ -300,14 +300,14 @@ static bool SolidFieldIsPlain(CUnmanagedField* pcField)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Another texture as pcTexture is: its class's new texture given
+// Another texture, of eLifetime, as pcTexture is: its class's new texture given
 // pcTexture's plain fields, its inputs (which the two then share) and, of
 // a ramp, its keys.  A cavity, which a node can't make new for want of a
 // shape, is copied all the same: the copy's shape is pcTexture's.  NULL
 // for a class that isn't shown (SSolidNodeShow).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> SolidCopy(CSolidTexture* pcTexture)
+Ptr<CSolidTexture> SolidCopy(ELifetime eLifetime, CSolidTexture* pcTexture)
 {
 	Ptr<CSolidTexture>	pCopy;
 	SSolidNodeShow*		psShow;
@@ -324,11 +324,11 @@ Ptr<CSolidTexture> SolidCopy(CSolidTexture* pcTexture)
 	}
 	if (psShow->fMake != NULL)
 	{
-		pCopy = psShow->fMake();
+		pCopy = psShow->fMake(eLifetime);
 	}
 	else if (dynamic_cast<CSolidCavity*>(pcTexture) != NULL)
 	{
-		pCopy = OMalloc<CSolidCavity>(Ptr<CShape>(), 0.0f);
+		pCopy = OLMalloc<CSolidCavity>(eLifetime, Ptr<CShape>(), 0.0f);
 	}
 	else
 	{

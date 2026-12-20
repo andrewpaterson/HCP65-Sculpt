@@ -94,7 +94,7 @@ void TestSculptDisplacementUndo(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
-		pPage->SetMaterial(MakeSolidBricks(1));
+		pPage->SetMaterial(MakeSolidBricks(LT_Persistent, 1));
 		pPage->GetPanel()->SetShape(SS_Box);
 		pPage->PanelChanged();
 
@@ -141,14 +141,14 @@ void TestSculptDisplacementUndo(void)
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
 
 		//A new material has none.
-		pPage->SetMaterial(MakeSolidStone(1));
+		pPage->SetMaterial(MakeSolidStone(LT_Persistent, 1));
 		AssertFloat(0.0f, pNodes->GetDisplacement(), 6);
 		AssertFalse(pNodes->CanUndo());
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) == NULL);
 
 		//Marble has no height: displaced, it's the box still.
-		pPage->SetMaterial(MakeSolidMarble(1));
+		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		pNodes->SetDisplacement(20.0f);
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) == NULL);
@@ -205,7 +205,7 @@ void TestSculptDisplacementFile(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
-		pPage->SetMaterial(MakeSolidTiles(1));
+		pPage->SetMaterial(MakeSolidTiles(LT_Persistent, 1));
 		pNodes->SetDisplacement(12.5f);
 		AssertTrue(pPage->Save(szFile));
 		AssertTrue(pPage->ExportMaterial(szMaterial));
@@ -215,7 +215,7 @@ void TestSculptDisplacementFile(void)
 		AssertFloat(12.5f, fDisplacement, 6);
 
 		//Something else, then each opened.
-		pPage->SetMaterial(MakeSolidMarble(1));
+		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertTrue(pPage->Open(szFile));
 		AssertFloat(12.5f, pNodes->GetDisplacement(), 6);
 		AssertDouble(12.5, pNodes->GetDisplacementField()->GetValue(), 6);
@@ -223,7 +223,7 @@ void TestSculptDisplacementFile(void)
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);
 
-		pPage->SetMaterial(MakeSolidMarble(1));
+		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		bMaterial = false;
 		AssertTrue(pPage->Open(szMaterial, &bMaterial));
 		AssertTrue(bMaterial);

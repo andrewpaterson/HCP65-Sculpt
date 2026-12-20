@@ -129,7 +129,7 @@ void TestSculptGraphMarble(void)
 	CChars				szText;
 	float32				fRed;
 
-	pMarble = MakeSolidMarble(3);
+	pMarble = MakeSolidMarble(LT_Persistent, 3);
 	fRed = TestSculptGraphRed(pMarble);
 	pGraph = OMalloc<CSculptGraph>(pMarble);
 	AssertTrue(pGraph->GetSurface() == pMarble);
@@ -203,7 +203,7 @@ void TestSculptGraphLinks(void)
 	Ptr<CSolidTexture>	pValue;
 	SSolidSample		sSample;
 
-	pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(3));
+	pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 	pOutput = pGraph->GetOutput();
 	pRamp = pGraph->GetNode(1);
 	pWarp = pGraph->GetNode(2);
@@ -300,7 +300,7 @@ void TestSculptGraphCopyCavity(void)
 	pGraph = OMalloc<CSculptGraph>(pCavity);
 	AssertSize(2, pGraph->NumNodes());
 
-	pCopy = pGraph->Copy();
+	pCopy = pGraph->Copy(LT_Persistent);
 	AssertSize(2, pCopy->NumNodes());
 	pCavityCopy = pCopy->GetSurface();
 	AssertTrue(pCavityCopy.IsNotNull());
@@ -331,12 +331,12 @@ void TestSculptGraphCopy(void)
 	float32				fRed;
 	size				i;
 
-	pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(3));
+	pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 	pGraph->GetNode(2)->Place(-200, 35);
 	pGraph->Unlink(&pGraph->GetNode(2), 1);  //The warp is by a value of its own.
 	fRed = TestSculptGraphRed(pGraph->GetSurface());
 
-	pCopy = pGraph->Copy();
+	pCopy = pGraph->Copy(LT_Persistent);
 	AssertSize(pGraph->NumNodes(), pCopy->NumNodes());
 	AssertFloat(fRed, TestSculptGraphRed(pCopy->GetSurface()), 6);
 	AssertTrue(pCopy->GetSurface() != pGraph->GetSurface());
@@ -373,6 +373,48 @@ void TestSculptGraphCopy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A copy is of the lifetime it's asked for, not the graph's: a database
+// object's graph copied for an undo or a bake is transient to its last
+// texture, and so is what the copy makes after (a node added, a value
+// left where a link was); copied again it can be persistent.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptGraphCopyLifetime(void)
+{
+	Ptr<CSculptGraph>	pGraph;
+	Ptr<CSculptGraph>	pCopy;
+	Ptr<CSculptGraph>	pBack;
+	Ptr<CSculptNode>	pAdded;
+	size				i;
+
+	pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
+	pCopy = pGraph->Copy(LT_Transient);
+	AssertFalse(pGraph->IsTransient());
+	AssertTrue(pCopy->IsTransient());
+	for (i = 0; i < pCopy->NumNodes(); i++)
+	{
+		AssertTrue(pCopy->GetNode(i)->IsTransient());
+		if (pCopy->GetNode(i)->mpTexture.IsNotNull())
+		{
+			AssertTrue(pCopy->GetNode(i)->mpTexture->IsTransient());
+		}
+	}
+
+	pAdded = pCopy->AddNode(SolidCopy(pCopy->Lifetime(), &pCopy->GetNode(1)->mpTexture));
+	AssertTrue(pAdded->IsTransient());
+	AssertTrue(pAdded->mpTexture->IsTransient());
+	pCopy->Unlink(&pCopy->GetNode(2), 1);
+	AssertTrue(pCopy->GetInput(&pCopy->GetNode(2), 1)->IsTransient());
+
+	pBack = pCopy->Copy(LT_Persistent);
+	AssertFalse(pBack->IsTransient());
+	AssertFalse(pBack->GetNode(1)->IsTransient());
+	AssertFalse(pBack->GetNode(1)->mpTexture->IsTransient());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptGraph(void)
@@ -385,6 +427,7 @@ void TestSculptGraph(void)
 	TestSculptGraphLinks();
 	TestSculptGraphCopy();
 	TestSculptGraphCopyCavity();
+	TestSculptGraphCopyLifetime();
 
 	ObjectsDiscard();
 	ObjectsKill(false);

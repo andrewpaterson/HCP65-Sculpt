@@ -102,7 +102,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	MakeScene();
 	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);  //After MakeScene gives it the editor, which is a change.
 	mpPanel->SetBake(GetBake()->miSamples, GetBake()->mfRelief, &GetBake()->msLight);
-	SetMaterial(MakeSolidMarble(SCULPT_MATERIAL_SEED));
+	SetMaterial(MakeSolidMarble(LT_Persistent, SCULPT_MATERIAL_SEED));  //The graph's, a database object.
 
 	PostInit();
 }
@@ -400,7 +400,7 @@ void CSculptPage::Rebake(bool bCoarse)
 
 	if (mpBaker.IsNotNull() && pBake->mpShape.IsNotNull())
 	{
-		pSurface = mpNodes->GetGraph()->Copy()->GetSurface();
+		pSurface = mpNodes->GetGraph()->Copy(Lifetime())->GetSurface();
 		pBake->mpTexture = GetShown(pSurface);
 		pBake->mpShape = DisplaceShape(pShape, pSurface);
 		pBake->CopyModifiers(&mpMesh);
@@ -569,7 +569,7 @@ void CSculptPage::WeatherMaterial(void)
 	pShape = GetShape();
 	if (pShape.IsNotNull())
 	{
-		mpNodes->ChangeGraph(OMalloc<CSculptGraph>(MakeSolidWeathered(mpNodes->GetGraph()->GetSurface(), pShape, SCULPT_MATERIAL_SEED)));
+		mpNodes->ChangeGraph(OMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, mpNodes->GetGraph()->GetSurface(), pShape, SCULPT_MATERIAL_SEED)));
 	}
 }
 

@@ -27,7 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //The materials Sculpt starts a graph from: ProceduralLib's (SolidMaterials.h), by name, for a menu.
 size				NumSculptMaterials(void);
 const char*			GetSculptMaterialName(size uiMaterial);
-Ptr<CSolidTexture>	MakeSculptMaterial(size uiMaterial, uint32 uiSeed);  //NULL if there's no such material.
+Ptr<CSolidTexture>	MakeSculptMaterial(ELifetime eLifetime, size uiMaterial, uint32 uiSeed);  //NULL if there's no such material.
 
 
 #endif // __SCULPT_MATERIALS_H__

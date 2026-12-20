@@ -161,12 +161,12 @@ void CSculptGraph::Init(Ptr<CSolidTexture> pSurface)
 	PreInit();
 
 	mapNodes.Init();
-	mapNodes.Add(OMalloc<CSculptNode>(Ptr<CSolidTexture>()));
+	mapNodes.Add(OLMalloc<CSculptNode>(Lifetime(), Ptr<CSolidTexture>()));
 	mpSurface = pSurface;
 	if (mpSurface.IsNull())
 	{
 		sBlack.Init();
-		mpSurface = OMalloc<CSolidFlat>(&sBlack);
+		mpSurface = OLMalloc<CSolidFlat>(Lifetime(), &sBlack);
 	}
 	AddNodesOf(mpSurface);
 
@@ -241,7 +241,7 @@ void CSculptGraph::AddNodesOf(Ptr<CSolidTexture> pTexture)
 	{
 		return;
 	}
-	pNode = OMalloc<CSculptNode>(pTexture);
+	pNode = OLMalloc<CSculptNode>(Lifetime(), pTexture);
 	mapNodes.Add(pNode);
 	GiveInputsValues(&pNode);
 	for (i = 0; i < SolidNumInputs(&pTexture); i++)
@@ -272,12 +272,12 @@ void CSculptGraph::GiveInputsValues(CSculptNode* pcNode)
 		if (pInput.IsNull())
 		{
 			sSample.Init();
-			SolidSetInput(&pcNode->mpTexture, i, OMalloc<CSolidFlat>(&sSample));
+			SolidSetInput(&pcNode->mpTexture, i, OLMalloc<CSolidFlat>(Lifetime(), &sSample));
 		}
 		else if (IsValue(pInput) && (pInput->NumHeapFroms() > 1))
 		{
 			pFlat = pInput;
-			SolidSetInput(&pcNode->mpTexture, i, OMalloc<CSolidFlat>(&pFlat->msSample));
+			SolidSetInput(&pcNode->mpTexture, i, OLMalloc<CSolidFlat>(Lifetime(), &pFlat->msSample));
 		}
 	}
 }
@@ -420,7 +420,7 @@ void CSculptGraph::Unlink(CSculptNode* pcTo, size uiInput)
 	{
 		sGrey.InitValue(0.5f);
 		sGrey.fHeight = 0.0f;
-		SetInput(pcTo, uiInput, OMalloc<CSolidFlat>(&sGrey));
+		SetInput(pcTo, uiInput, OLMalloc<CSolidFlat>(Lifetime(), &sGrey));
 	}
 }
 
@@ -526,12 +526,12 @@ size CSculptGraph::IndexOf(CSculptNode* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each node's texture is copied (SolidCopy), then each copy's inputs are
+// A copy of eLifetime.  Each node's texture is copied (SolidCopy), then each copy's inputs are
 // pointed at the copies of what the original's point at: a node's, or a
 // value of its own.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptGraph> CSculptGraph::Copy(void)
+Ptr<CSculptGraph> CSculptGraph::Copy(ELifetime eLifetime)
 {
 	Ptr<CSculptGraph>	pCopy;
 	Ptr<CSculptNode>	pNode;
@@ -542,14 +542,14 @@ Ptr<CSculptGraph> CSculptGraph::Copy(void)
 	size				i;
 	size				j;
 
-	pCopy = OMalloc<CSculptGraph>(Ptr<CSolidTexture>());
+	pCopy = OLMalloc<CSculptGraph>(eLifetime, Ptr<CSolidTexture>());
 	pCopy->GetOutput()->msPosition = GetOutput()->msPosition;
 	pCopy->GetOutput()->mbPlaced = GetOutput()->mbPlaced;
 	for (i = 1; i < mapNodes.NumElements(); i++)
 	{
 		pNode = mapNodes.Get(i);
-		pTexture = SolidCopy(&pNode->mpTexture);
-		pNew = OMalloc<CSculptNode>(pTexture.IsNotNull() ? pTexture : pNode->mpTexture);
+		pTexture = SolidCopy(eLifetime, &pNode->mpTexture);
+		pNew = OLMalloc<CSculptNode>(eLifetime, pTexture.IsNotNull() ? pTexture : pNode->mpTexture);
 		pNew->msPosition = pNode->msPosition;
 		pNew->mbPlaced = pNode->mbPlaced;
 		pCopy->mapNodes.Add(pNew);
@@ -570,7 +570,7 @@ Ptr<CSculptGraph> CSculptGraph::Copy(void)
 			else
 			{
 				pFlat = pTexture;
-				pCopy->SetInput(&pNew, j, OMalloc<CSolidFlat>(&pFlat->msSample));
+				pCopy->SetInput(&pNew, j, OLMalloc<CSolidFlat>(eLifetime, &pFlat->msSample));
 			}
 		}
 	}

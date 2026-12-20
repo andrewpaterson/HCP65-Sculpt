@@ -101,7 +101,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 	mpWindow->SetPartialRedraw(true);
 
 	//The font is white and coloured as it is drawn.
-	pWhite = ReadTrueTypeFont("Resources/InterVariable.ttf", "Inter 13px", 13.0f, mpWindow->GetColourOrder());
+	pWhite = ReadTrueTypeFont(Lifetime(), "Resources/InterVariable.ttf", "Inter 13px", 13.0f, mpWindow->GetColourOrder());
 	mbValid = pWhite.IsNotNull();
 	if (mbValid)
 	{
@@ -688,7 +688,7 @@ void CSculptApp::NewMenuItemClicked(CMenuItem* pcItem)
 	{
 		if (&mpNewMenu->GetItem(i) == pcItem)
 		{
-			mpPage->SetMaterial(MakeSculptMaterial(i, SCULPT_MATERIAL_SEED));
+			mpPage->SetMaterial(MakeSculptMaterial(LT_Persistent, i, SCULPT_MATERIAL_SEED));  //The graph's, a database object.
 		}
 	}
 }

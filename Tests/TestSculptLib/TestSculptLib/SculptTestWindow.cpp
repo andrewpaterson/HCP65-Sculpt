@@ -118,7 +118,7 @@ bool SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>
 	Ptr<CFont>	pWhite;
 
 	memset(psLook, 0, sizeof(SDialogLook));
-	pWhite = ReadTrueTypeFont(SCULPT_TEST_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder());
+	pWhite = ReadTrueTypeFont(LT_Persistent, SCULPT_TEST_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder());
 	if (pWhite.IsNull())
 	{
 		return false;

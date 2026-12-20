@@ -52,7 +52,7 @@ enum ESolidFieldShow
 
 
 //A new texture of a class, as a node added in the editor starts.
-typedef Ptr<CSolidTexture> (*SolidMakeFunc)(void);
+typedef Ptr<CSolidTexture> (*SolidMakeFunc)(ELifetime eLifetime);
 
 
 //How a class of solid texture is shown as a node: what it's called (Blender's name where it has the same thing), its
@@ -85,7 +85,7 @@ struct SSolidFieldShow
 
 size				NumSolidNodeShows(void);
 SSolidNodeShow*		GetSolidNodeShow(size uiIndex);
-Ptr<CSolidTexture>	SolidCopy(CSolidTexture* pcTexture);
+Ptr<CSolidTexture>	SolidCopy(ELifetime eLifetime, CSolidTexture* pcTexture);
 void				SolidNodeTitle(CChars* pszDest, CSolidTexture* pcTexture);
 ESolidNodeKind		SolidNodeKind(CSolidTexture* pcTexture);
 const char*			SolidNodeKindName(ESolidNodeKind eKind);

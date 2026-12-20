@@ -238,7 +238,7 @@ void CSculptBake::CopyModifiers(CMeshEditor* pcEditor)
 		iIndex = UserModifierIndex(i);
 		if (pcStack->IsEnabled(iIndex) && ((pcStack->GetShown() == MESH_MODIFIER_STACK_ALL) || (iIndex < pcStack->GetShown())))
 		{
-			pCopy = CopyListedMeshModifier(&pcStack->GetModifier(iIndex));
+			pCopy = CopyListedMeshModifier(Lifetime(), &pcStack->GetModifier(iIndex));
 			if (pCopy.IsNotNull())
 			{
 				mapModifiers.Add(pCopy);
@@ -301,7 +301,7 @@ void CSculptBake::Make(CJobs* pcJobs)
 	pEditor = MakeEditor();
 	for (i = 0; i < mapModifiers.NumElements(); i++)
 	{
-		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), CopyListedMeshModifier(&mapModifiers.Get(i)));
+		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), CopyListedMeshModifier(Lifetime(), &mapModifiers.Get(i)));
 	}
 	Apply(&pEditor);
 	pBake = GetBake(&pEditor);

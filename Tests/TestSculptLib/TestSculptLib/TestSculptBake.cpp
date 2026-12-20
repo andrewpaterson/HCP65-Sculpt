@@ -87,12 +87,12 @@ static Ptr<CSolidTexture> TestSculptBakeMaterial(size uiIndex, const char** pszN
 	*pszName = aszNames[uiIndex];
 	switch (uiIndex)
 	{
-	case 0:		return MakeSolidMarble(1);
-	case 1:		return MakeSolidWood(1);
-	case 2:		return MakeSolidStone(1);
-	case 3:		return MakeSolidRust(1);
-	case 4:		return MakeSolidBricks(1);
-	default:	return MakeSolidTiles(1);
+	case 0:		return MakeSolidMarble(LT_Persistent, 1);
+	case 1:		return MakeSolidWood(LT_Persistent, 1);
+	case 2:		return MakeSolidStone(LT_Persistent, 1);
+	case 3:		return MakeSolidRust(LT_Persistent, 1);
+	case 4:		return MakeSolidBricks(LT_Persistent, 1);
+	default:	return MakeSolidTiles(LT_Persistent, 1);
 	}
 }
 
@@ -133,9 +133,9 @@ static Ptr<CImage> TestSculptBakeTimes(Ptr<CSolidTexture> pTexture, float32 fTex
 	pEditor->GetOutput();
 	*piWhole = GetDebugTickCount() - iStart;
 
-	pUnwrapped = pUnwrap->Modify(pNormals->Modify(pShape->Modify(pEditor->mpMesh)));
+	pUnwrapped = pUnwrap->Modify(LT_Persistent, pNormals->Modify(LT_Persistent, pShape->Modify(LT_Persistent, pEditor->mpMesh)));
 	iStart = GetDebugTickCount();
-	pBake->Modify(pUnwrapped);
+	pBake->Modify(LT_Persistent, pUnwrapped);
 	*piBake = GetDebugTickCount() - iStart;
 	return pBake->mpImage;
 }
@@ -198,7 +198,7 @@ static Ptr<CSolidTexture> TestSculptBakeHeldMarble(void)
 {
 	Ptr<CTestSculptHolder>	pHolder;
 
-	pHolder = OMalloc<CTestSculptHolder>(MakeSolidMarble(1));
+	pHolder = OMalloc<CTestSculptHolder>(MakeSolidMarble(LT_Persistent, 1));
 	ORoot()->Add(pHolder);
 	return pHolder;
 }
@@ -383,7 +383,7 @@ static Ptr<CMeshModifier> TestSculptBakeListed(const char* szClassName, float64 
 	{
 		if (StringCompare(GetListedMeshModifier(i)->szClassName, szClassName) == 0)
 		{
-			return MakeListedMeshModifier(i, fSize);
+			return MakeListedMeshModifier(LT_Persistent, i, fSize);
 		}
 	}
 	return NULL;
@@ -428,7 +428,7 @@ void TestSculptBaker(void)
 
 	uiThreadErrors = ObjectsNumThreadErrors();
 	iObjects = gcObjects.NumMemoryIndexes();
-	pMaterial = MakeSolidMarble(1);
+	pMaterial = MakeSolidMarble(LT_Persistent, 1);
 	ORoot()->Add(pMaterial);
 	pAlone = TestSculptBakeDescribed(pMaterial, 16.0f);
 	pAlone->Make(NULL);
@@ -524,7 +524,7 @@ void TestSculptBaker(void)
 
 	//Displaced: the thread meshes the sphere moved by the bricks' height, as this thread does, and it isn't the sphere.
 	//Meshed coarser than the page's start, as the shape row may: at the smallest cell it takes seconds, twice over.
-	pBricks = MakeSolidBricks(1);
+	pBricks = MakeSolidBricks(LT_Persistent, 1);
 	ORoot()->Add(pBricks);
 	pBake = TestSculptBakeDisplaced(pBricks, 20.0f, 0.1f);
 	pBaker->Bake(pBake);
@@ -601,7 +601,7 @@ void TestSculptBakeModifiers(void)
 	int					iNoneFaces;
 	int					iCollapsedFaces;
 
-	pMaterial = MakeSolidMarble(1);
+	pMaterial = MakeSolidMarble(LT_Persistent, 1);
 	ORoot()->Add(pMaterial);
 	pNone = TestSculptBakeDescribed(pMaterial, 16.0f);
 	pNone->Make(NULL);
@@ -699,7 +699,7 @@ void TestSculptBakeReport(void)
 
 	if (getenv("SCULPT_BAKE_REPORT") == NULL)
 	{
-		TestSculptBakeTimes(MakeSolidMarble(1), 8.0f, 1, NULL, &iWhole, &iBake);
+		TestSculptBakeTimes(MakeSolidMarble(LT_Persistent, 1), 8.0f, 1, NULL, &iWhole, &iBake);
 		AssertTrue(iWhole >= 0);
 		return;
 	}
@@ -799,8 +799,8 @@ void TestSculptBakeNormals(void)
 	int					x;
 	int					y;
 
-	pMarble = MakeSolidMarble(1);
-	pBricks = MakeSolidBricks(1);
+	pMarble = MakeSolidMarble(LT_Persistent, 1);
+	pBricks = MakeSolidBricks(LT_Persistent, 1);
 	ORoot()->Add(pMarble);
 	ORoot()->Add(pBricks);
 	pShaded = TestSculptBakeDescribed(pBricks, 16.0f);

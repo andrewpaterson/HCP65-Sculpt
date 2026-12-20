@@ -90,7 +90,7 @@ public:
 	Ptr<CSculptNode>	AddNode(Ptr<CSolidTexture> pTexture);
 	bool				RemoveNode(Ptr<CSculptNode> pNode);
 	size				GetDepth(CSculptNode* pcNode);
-	Ptr<CSculptGraph>	Copy(void);
+	Ptr<CSculptGraph>	Copy(ELifetime eLifetime);
 
 	static bool			IsValue(Ptr<CSolidTexture> pTexture);
 

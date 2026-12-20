@@ -145,7 +145,7 @@ void CSculptNodes::SetGraph(Ptr<CSculptGraph> pGraph, float32 fDisplacement)
 	miSettingTime = 0;
 	if (mpGraph.IsNotNull())
 	{
-		mapHistory.Add(mpGraph->Copy());
+		mapHistory.Add(mpGraph->Copy(Lifetime()));
 		mafHistoryDisplacements.Add(mfDisplacement);
 		mcKept.Call(this);
 	}
@@ -462,7 +462,7 @@ void CSculptNodes::Keep(bool bSetting)
 		mapHistory.RemoveAt(mapHistory.NumElements() - 1);
 		mafHistoryDisplacements.RemoveAt(mafHistoryDisplacements.NumElements() - 1);
 	}
-	mapHistory.Add(mpGraph->Copy());
+	mapHistory.Add(mpGraph->Copy(Lifetime()));
 	mafHistoryDisplacements.Add(mfDisplacement);
 	muiHistory = mapHistory.NumElements() - 1;
 	mcKept.Call(this);
@@ -492,7 +492,7 @@ void CSculptNodes::KeepChange(bool bSetting)
 void CSculptNodes::ShowHistory(void)
 {
 	miSettingTime = 0;
-	mpGraph = mapHistory.Get(muiHistory)->Copy();
+	mpGraph = mapHistory.Get(muiHistory)->Copy(mpGraph->Lifetime());  //As the graph it replaces.
 	mfDisplacement = mafHistoryDisplacements.GetValue(muiHistory);
 	Rebuild();
 	mcShown.Call(this);
@@ -823,7 +823,7 @@ Ptr<CSculptNode> CSculptNodes::AddNodeOf(size uiShow)
 	}
 	mbAddAtPointer = false;
 
-	pNode = mpGraph->AddNode(psShow->fMake());
+	pNode = mpGraph->AddNode(psShow->fMake(mpGraph->Lifetime()));
 	pNode->Place(msAddPosition.x, msAddPosition.y);
 	Keep(false);
 	Rebuild();
@@ -906,7 +906,7 @@ void CSculptNodes::DuplicateSelected(void)
 		pNode = GetNode(&pBox);
 		if (pBox->IsSelected() && !pNode->IsOutput())
 		{
-			pTexture = SolidCopy(&pNode->mpTexture);
+			pTexture = SolidCopy(mpGraph->Lifetime(), &pNode->mpTexture);
 			if (pTexture.IsNotNull())
 			{
 				pCopy = mpGraph->AddNode(pTexture);

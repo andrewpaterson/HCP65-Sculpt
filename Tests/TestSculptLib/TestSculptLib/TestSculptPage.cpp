@@ -298,7 +298,7 @@ void TestSculptPageSpheres(void)
 		AssertInt(0, pPage->NumSpheres());
 
 		//Another material: its graph is in the editor.
-		pPage->SetMaterial(MakeSolidWood(1));
+		pPage->SetMaterial(MakeSolidWood(LT_Persistent, 1));
 		AssertTrue(pPage->GetNodes()->GetGraph()->GetNode(1)->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
 		AssertString("Material Output", pPage->GetNodes()->GetEditor()->GetNode(0)->GetTitle());
 		AssertTrue(pPage->IsCoarse());
@@ -307,10 +307,10 @@ void TestSculptPageSpheres(void)
 		AssertSize(6, NumSculptMaterials());
 		AssertString("Marble", GetSculptMaterialName(0));
 		AssertNull((void*)GetSculptMaterialName(6));
-		AssertTrue(MakeSculptMaterial(6, 1).IsNull());
+		AssertTrue(MakeSculptMaterial(LT_Persistent, 6, 1).IsNull());
 		for (i = 0; i < NumSculptMaterials(); i++)
 		{
-			pPage->SetMaterial(MakeSculptMaterial(i, 1));
+			pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, i, 1));
 			AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > 2);
 			AssertFalse(pPage->GetNodes()->CanUndo());
 		}
@@ -318,7 +318,7 @@ void TestSculptPageSpheres(void)
 		//Weathered on a sphere it's a larger graph round the same material; with no shape nothing is.
 		pPage->GetPanel()->SetShape(SS_Sphere);
 		pPage->PanelChanged();
-		pPage->SetMaterial(MakeSculptMaterial(0, 1));
+		pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, 0, 1));
 		uiNodes = pPage->GetNodes()->GetEditor()->NumNodes();
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
@@ -491,7 +491,7 @@ void TestSculptPageFile(void)
 		pWindow->Layout();
 
 		//Rust on a box, its height shown, a node moved and a link taken off.
-		pPage->SetMaterial(MakeSolidRust(4));
+		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4));
 		pGraph = pPage->GetNodes()->GetGraph();
 		uiNodes = pGraph->NumNodes();
 		pGraph->GetNode(2)->Place(-123, 45);
@@ -517,7 +517,7 @@ void TestSculptPageFile(void)
 		}
 
 		//Something else, then the file opened: it's all back, in other objects.
-		pPage->SetMaterial(MakeSolidMarble(1));
+		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		pPage->GetPanel()->SetShape(SS_Sphere);
 		pPage->GetPanel()->SetShow(SSH_Baked);
 		pPage->PanelChanged();
@@ -578,7 +578,7 @@ void TestSculptPageFile(void)
 			{
 				szMaterials.Init(getenv("SCULPT_MATERIAL_FILES"));
 				cFileUtil.AppendToPath(&szMaterials, GetSculptMaterialName(i));
-				pPage->SetMaterial(MakeSculptMaterial(i, 1));
+				pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, i, 1));
 				AssertTrue(pPage->Save(szMaterials.Text()));
 				szMaterials.Kill();
 			}
@@ -610,7 +610,7 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertFalse(gcObjects.Contains(SCULPT_DOCUMENT_NAME));
 		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
-		pOldMaterial->Init(MakeSolidRust(4), 0.0f);
+		pOldMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
 		AssertTrue(WriteNamedObjectFile(&pOldMaterial, szOldMaterial, false));
 		pOldMaterial = NULL;
 		bOld = false;
@@ -732,7 +732,7 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 		psTest->auiSeen[3] = SculptTestViewPixel(pView->GetDraw()->GetImage(), sSize.x / 2, sSize.y / 2);
 		if (psTest->bMarble)
 		{
-			psTest->pcPage->SetMaterial(MakeSolidMarble(1));
+			psTest->pcPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		}
 	}
 	if (iTick == 24)

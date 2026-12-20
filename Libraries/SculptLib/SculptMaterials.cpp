@@ -22,7 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptMaterials.h"
 
 
-typedef Ptr<CSolidTexture> (*SculptMaterialFunc)(uint32 uiSeed);
+typedef Ptr<CSolidTexture> (*SculptMaterialFunc)(ELifetime eLifetime, uint32 uiSeed);
 
 
 struct SSculptMaterial
@@ -51,12 +51,12 @@ const char* GetSculptMaterialName(size uiMaterial) { return (uiMaterial < NumScu
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSculptMaterial(size uiMaterial, uint32 uiSeed)
+Ptr<CSolidTexture> MakeSculptMaterial(ELifetime eLifetime, size uiMaterial, uint32 uiSeed)
 {
 	if (uiMaterial >= NumSculptMaterials())
 	{
 		return NULL;
 	}
-	return gasSculptMaterials[uiMaterial].fMake(uiSeed);
+	return gasSculptMaterials[uiMaterial].fMake(eLifetime, uiSeed);
 }
 
