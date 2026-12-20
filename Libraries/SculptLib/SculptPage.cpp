@@ -618,8 +618,8 @@ bool CSculptPage::Save(const char* szFilename)
 // says which it was.  False, with nothing changed, if the file is
 // neither, or if an older Sculpt wrote it: one without field
 // descriptions, written before y was up (EditorPlan.txt F7), which
-// *pbOld says.  Such a file isn't read: SCULPT_UPGRADE_TOOL brings it
-// over, and nothing here turns it.
+// *pbOld says.  Such a file isn't read, and nothing here turns it: old
+// files fail to open (EditorPlan.txt E22, E31).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)

@@ -20,9 +20,8 @@ Sculpt does what Blender does; navigating the 3D view is 3D Studio Max's (my dec
 | Part | Where | Is |
 |---|---|---|
 | The app | `HCP65Sculpt/HCP65Sculpt` | [`CSculptApp`]: the window, its menu bar (File, Edit, Add) over the page, the thread pool and the baker; Windows', X11's and the reference screen's mains |
-| SculptUpgrade | `HCP65Sculpt/SculptUpgrade` | a command-line tool that brings a file written before y was up over to y up ([`SculptUpgradeFile`]) |
-| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptBake`], [`CSculptBaker`]), files ([`CSculptDocument`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]); the upgrade's turning ([`SculptTurnObjectsUp`]) |
-| TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake, the page and the upgrade, in windows drawn into memory with no screen |
+| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptBake`], [`CSculptBaker`]), files ([`CSculptDocument`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
+| TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake and the page, in windows drawn into memory with no screen |
 
 The page is SculptLib's rather than the app's so that it is tested without the app: SculptTestWindow
 ([`TestSculptLib/SculptTestWindow.h`]) makes a window on WinRefLib's reference screen with Sculpt's font and theme.
@@ -81,16 +80,8 @@ marble on a sphere. The build is 64-bit only on Linux; Visual Studio's solution 
 | `HCP65_SCULPT_EXIT` | with the snapshot, closes the window after saving it |
 | `HCP65_SCULPT_NO_BAKER` | bakes on the window's thread, in its frames, with the objects' locking off |
 
-A Sculpt file or a material's saved before y was up (2026-12-19) isn't opened: Sculpt says to bring it over with
-SculptUpgrade, built beside HCP65Sculpt:
-
-```text
-SculptUpgrade Mine.DRG "Old Material.DRG"
-```
-
-Each file named is turned to y up and written again, and the file as it was is kept beside it with `.zup` after its
-name. A file written since is left as it is, as is one that isn't Sculpt's; the exit code is how many of those there
-were, and of files that couldn't be turned or written.
+A Sculpt file or a material's saved before y was up (2026-12-19) isn't opened, and Sculpt says why: old files fail
+to open, and nothing converts them.
 
 HCP65SculptRef (built beside HCP65Sculpt; with Visual Studio it is the Reference|x64 configuration's
 `x64\Reference\HCP65Sculpt.exe`) draws the same window on WinRefLib's reference screen, in memory: with

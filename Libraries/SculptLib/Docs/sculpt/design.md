@@ -188,12 +188,13 @@ meshing was kept meshes as Sculpt always had), the material's displacement, the 
 ([`WriteNamedObjectFile`]; DRG, as every object file), so a file still opens once a class in it gains a field
 (StandardLib's objects.md, "Files that describe themselves"). The view is a subclass's, [`CSculptViewDocument`], from
 before files had descriptions, and the modifiers are another's, [`CSculptDescribedDocument`], below it: a file
-without descriptions is read field by field as its classes name them, and SculptUpgrade reads such files, so the two
-classes they hold stay as they were and what Sculpt keeps from now on goes on [`CSculptDescribedDocument`], which
-gains fields freely (`EditorPlan.txt`'s E32). A file holding one of the two opens with no modifiers and no
-displacement. A file without them was written by an older Sculpt, before y was up, and isn't opened:
-[`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says to bring it over with
-SculptUpgrade ([`SCULPT_OLD_FILE`]; `EditorPlan.txt` F7 and F8). Nothing in Sculpt turns a file. The view opened is a
+without descriptions is read field by field as its classes name them, so the two classes they hold stayed as they
+were and what Sculpt kept after them went on [`CSculptDescribedDocument`] (`EditorPlan.txt`'s E32). A file holding one
+of the two opens with no modifiers and no displacement. A file without them was written by an older Sculpt, before y
+was up, and isn't opened: [`CSculptPage::Open`] asks [`NamedObjectFileKind`] before anything is read, and the app says
+so ([`SCULPT_OLD_FILE`]; `EditorPlan.txt` F7). Old files fail to open, and nothing in Sculpt turns or converts one
+(questions E22 and E31: the only file an older Sculpt wrote is the tests' `Input/OlderSculpt.DRG`, so the tool that
+brought such files over, SculptUpgrade, was taken out on 2026-12-20). The view opened is a
 change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). Not kept: the history for undo. The classes a file may hold are
 added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are shared between threads and
 no constructor may be added.
@@ -210,21 +211,6 @@ Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with
 `pfDisplacement`); nodes not linked through to the output aren't in it. Open ([`CSculptPage::Open`]) reads either kind of file. File's New is a menu of ProceduralLib's six
 materials ([`MakeSculptMaterial`]); Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on
 the shape shown, giving it Cavity nodes of that shape.
-
-SculptUpgrade (`HCP65Sculpt/SculptUpgrade`, [`SculptUpgradeFile`]) brings a file written before y was up over, run by
-hand on the files named to it (`EditorPlan.txt` F8; questions E22 and E31). It reads the file the old way, as the
-classes still read a file without descriptions, turns it, keeps the file as it was beside it (its name and
-[`SCULPT_UPGRADE_KEPT`]) and writes it again with descriptions. Turning ([`SculptTurnObjectsUp`]) visits every object
-the file's named one reaches, once each, and turns none unless all can be: a point or direction (x, y, z) becomes
-(x, z, -y), for the sculpted spheres, the boxes and spheres a Cavity is of, and the light; each texture's own space is
-turned with the world (its origin by the turn R, its axes as a matrix by R A R^T), and a value in it as a point is (a
-slope's direction; a brick's size, its height and depth swapped). With F7's code, which turned a gradient's rings,
-a texture then samples at a turned point what it did at the point before (bricks count their layers in depth from the
-other side), but a noise or cells: a placement as it starts turns into itself, so a noise stays where it is in space,
-the same in kind on the turned shape. A material
-made by ProceduralLib's functions turns into what they make now, which the tests check for all six and a weathered
-one, everywhere they sample. A shape Sculpt never makes (a half space) isn't guessed at, and a file holding a class
-neither file may isn't read.
 
 ## Baking
 

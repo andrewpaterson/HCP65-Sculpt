@@ -28,7 +28,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptDocument.h"
 #include "SculptLib/SculptModifiers.h"
 #include "SculptLib/SculptPage.h"
-#include "SculptLib/SculptUpgrade.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -331,27 +330,17 @@ void TestSculptPageModifyUndo(void)
 //
 // The Sculpt file keeps the user's modifiers, their parameters and which
 // are off; opened, they're the stack's and the tab's, and the history
-// starts with them.  A file with no modifiers in it opens with none, as
-// does one written before they were kept, which SculptUpgrade brought
-// over (a CSculptViewDocument).
+// starts with them.  A file with no modifiers in it opens with none.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageModifyFile(void)
 {
 	char		szFile[] = TEST_SCULPT_MODIFIERS_DIRECTORY _FS_ "Mine";
 	char		szNone[] = TEST_SCULPT_MODIFIERS_DIRECTORY _FS_ "None";
-	char		szOlder[] = TEST_SCULPT_MODIFIERS_DIRECTORY _FS_ "OlderSculpt.DRG";
 	CFileUtil	cFileUtil;
-	CChars		szMessage;
 
 	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
-	AssertTrue(cFileUtil.Copy("Input" _FS_ "OlderSculpt.DRG", szOlder));
-	szMessage.Init();
-	ObjectsInit();
-	AssertInt(SU_Upgraded, SculptUpgradeFile(szOlder, &szMessage));
-	ObjectsKill();
-	szMessage.Kill();
 
 	ObjectsInit();
 	{
@@ -409,13 +398,6 @@ void TestSculptPageModifyFile(void)
 		AssertTrue(WriteNamedObjectFile(&pDocument, szNone, true));
 		pDocument = NULL;
 		AssertTrue(pPage->Open(szNone));
-		AssertInt(0, pModifiers->NumModifiers());
-		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pEditor->mcModifiers.NumModifiers());
-
-		//So does one SculptUpgrade brought over.
-		AssertTrue(pPage->Open(szFile));
-		AssertInt(2, pModifiers->NumModifiers());
-		AssertTrue(pPage->Open(szOlder));
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pEditor->mcModifiers.NumModifiers());
 

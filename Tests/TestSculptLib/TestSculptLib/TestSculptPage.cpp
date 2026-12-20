@@ -563,7 +563,7 @@ void TestSculptPageFile(void)
 		AssertFalse(pPage->Open(szOldMaterial, NULL, &bOld));
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertString("Couldn't open it: an older Sculpt wrote it, before y was up.  Bring it over with SculptUpgrade first.", SCULPT_OLD_FILE);
+		AssertString("Couldn't open it: an older Sculpt wrote it, before y was up.", SCULPT_OLD_FILE);
 
 		pGraph = NULL;
 		pPage = NULL;

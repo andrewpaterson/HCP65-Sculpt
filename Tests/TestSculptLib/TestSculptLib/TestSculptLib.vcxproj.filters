@@ -24,9 +24,6 @@
     <ClCompile Include="TestSculptBake.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestSculptUpgrade.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="TestSculptModifiers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -13,7 +13,6 @@ void TestSculptGraph(void);
 void TestSculptNodes(void);
 void TestSculptBake(void);
 void TestSculptPage(void);
-void TestSculptUpgrade(void);
 void TestSculptModifiers(void);
 void TestSculptDisplacement(void);
 void TestSculptInputs(void);
@@ -35,7 +34,6 @@ int __cdecl main(void)
 	TestSculptNodes();
 	TestSculptBake();
 	TestSculptPage();
-	TestSculptUpgrade();
 	TestSculptModifiers();
 	TestSculptDisplacement();
 	TestSculptInputs();

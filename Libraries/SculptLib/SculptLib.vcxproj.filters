@@ -51,9 +51,6 @@
     <ClCompile Include="SculptDocument.cpp">
       <Filter>Source</Filter>
     </ClCompile>
-    <ClCompile Include="SculptUpgrade.cpp">
-      <Filter>Source</Filter>
-    </ClCompile>
     <ClCompile Include="SculptModifiers.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -96,9 +93,6 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SculptDocument.h">
-      <Filter>Source</Filter>
-    </ClInclude>
-    <ClInclude Include="SculptUpgrade.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SculptModifiers.h">
