@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; the questions found while building Stage 1 (E24 to E36) all answered 2026-12-20; whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes
+Waiting on the user: question E12 (which other generators), when the user raises it; the questions found while building Stage 1 (E24 to E36) all answered 2026-12-20; whether to build F1b (E28), E31's removal of SculptUpgrade and E32's folding of the document and material classes, and Stage 1's drive-by fixes D1 to D3
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -88,6 +88,18 @@ Stage 1: what is already planned (SculptPlan.txt)
 - M3's undo is of Sculpt's whole-graph copies, which F5 replaces: that much of M3 is written twice, and it is small.
 - M4's displacement is of distance shapes only. A material that displaces does nothing to a mesh with no shape (a
   geosphere, a plane, an imported mesh) until M6, and the Output node says so.
+- Drive-by fixes, problems found building Stage 1 that it didn't cause (the user 2026-12-20: "Add the problems found
+  along the way as drive-by fixes into stage 1"). Not built until the user says, with F1b, E31 and E32:
+  - D1. TestSupportLib's TestVectorPathEllipseArc (TestVectorPath.cpp, lines 194 to 196) fails in Release x64 on
+    Windows: it compares the arc's end points with exact ==, so the likely cause, not yet confirmed, is the arc's own
+    working differing from the test's cos and sin in the last bits. If so, compared within a tolerance, as CommonLibraries' CLAUDE.md asks of floats
+    across configurations; the function itself checked to be right.
+  - D2. TestSculptBake's checks that the baker refuses to start without the objects' locking and twice write two
+    ERROR lines into Log.txt, so a clean run's log reads as failing. The logger silenced (SLogConfig SetSilent) around
+    the two refusals the test means. (A report of Number Control messages in TestSculptNodes, made while building, was
+    wrong: a run on 2026-12-20 logged none.)
+  - D3. TestSculptBake is TestSculptLib's slowest file (12.6 s of about 35 to 48 s, Release x64). What takes the time
+    measured, and cut without losing what is tested.
 
 Stage 2: foundations
 --------------------
