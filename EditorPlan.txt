@@ -1,6 +1,6 @@
 Status: in progress 2026-12-20 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3)
 Next: Stage 2 when the user says
-Waiting on the user: question E12 (which other generators), when the user raises it; E24 on, found while building, answers assumed
+Waiting on the user: question E12 (which other generators), when the user raises it; E27 on, found while building, answers assumed (E24 to E26 answered 2026-12-20)
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -512,13 +512,16 @@ Found while building, each built with the answer in brackets assumed; say if ano
   of the stack, so one the user adds unwraps the mesh again in the middle, which Sculpt's own unwrap then replaces.
   (a) Keep it listed: it does no harm, and a later modifier (a UV-based one) may want the mesh unwrapped. (b) Leave it
   out of Sculpt's list. [(a), built.]
+  Answered 2026-12-20: (a), as built ("E24, E25, E26 are fine as you built them").
 - E25. The Modify tab's faces line ("Faces: 1,234 -> 980 in 12 ms") asks the stack for its output, which would bake
   on the window's thread while the baker bakes on its own. (a) Off in Sculpt (CModifierStackPanel::SetCountsShown),
   until the baker reports the faces of the mesh it made. (b) Shown, the window waiting for a bake of its own. [(a),
   built.]
+  Answered 2026-12-20: (a), as built.
 - E26. What the Modify tab's distances are a share of (M2: "the shape's radius"): (a) half the longest side of the
   shape's bounds, 1 for the sphere, 0.8 for the box, so a percentage means the same on a long shape as across its
   length; (b) the radius of the sphere around the bounds, a little larger on boxes. [(a), built.]
+  Answered 2026-12-20: (a), as built.
 - E27. Scene files (.DRG: GOOBER.DRG, the board scenes) aren't object files: SupportLib writes them with a chunk format
   of its own (CSceneFileWriter), not StandardLib's objects, so F1's descriptions don't reach them and F8 has nothing of
   theirs to bring over. (a) Leave them as they are; the editor's own files (Sculpt's, the material files) are the
