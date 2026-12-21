@@ -16,6 +16,7 @@ void TestSculptPage(void);
 void TestSculptModifiers(void);
 void TestSculptDisplacement(void);
 void TestSculptInputs(void);
+void TestTransientTools(void);
 
 
 int __cdecl main(void)
@@ -37,6 +38,7 @@ int __cdecl main(void)
 	TestSculptModifiers();
 	TestSculptDisplacement();
 	TestSculptInputs();
+	TestTransientTools();
 
 	DataIOKill();
 	MemoryKill();

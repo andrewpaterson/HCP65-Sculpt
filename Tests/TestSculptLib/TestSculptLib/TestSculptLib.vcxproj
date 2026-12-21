@@ -75,6 +75,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="TestSculptLib.cpp" />
+    <ClCompile Include="TestTransientTools.cpp" />
     <ClCompile Include="SculptTestWindow.cpp" />
     <ClCompile Include="TestSculptPage.cpp" />
     <ClCompile Include="TestSculptGraph.cpp" />
