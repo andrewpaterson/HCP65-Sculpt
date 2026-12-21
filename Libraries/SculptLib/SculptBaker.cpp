@@ -49,6 +49,7 @@ void CSculptBaker::Init(CJobs* pcJobs)
 //////////////////////////////////////////////////////////////////////////
 void CSculptBaker::Class(void)
 {
+	Transient();  //A thread: never saved.
 	M_Pointer(mpWaiting);
 	M_Pointer(mpBaking);
 	U_Pointer(mpcJobs);

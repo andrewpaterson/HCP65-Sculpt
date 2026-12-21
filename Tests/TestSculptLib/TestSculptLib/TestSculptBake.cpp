@@ -443,7 +443,7 @@ void TestSculptBaker(void)
 	AssertTrue(pBake->mpMesh.IsNull());
 
 	//No thread: dropped.
-	pBaker = OPMalloc<CSculptBaker>(&cJobs);
+	pBaker = OTMalloc<CSculptBaker>(&cJobs);
 	ORoot()->Add(pBaker);
 	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
 	AssertInt(SBS_Described, pBake->GetState());

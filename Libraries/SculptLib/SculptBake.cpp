@@ -76,7 +76,7 @@ void CSculptBake::Class(void)
 	U_Float32(mfSplitAngle);
 	U_Float32(mfCentreTolerance);
 	M_Pointer(mpMesh);
-	M_Pointer(mpCooked);
+	M_TransientPointer(mpCooked);  //Not saved: after a load the draw cooks the mesh itself (CRenderSceneMesh::TakeCooked).
 	U_Int32(miState);
 	U_Int32(miStop);
 }
@@ -314,7 +314,7 @@ void CSculptBake::Make(CJobs* pcJobs)
 		return;
 	}
 
-	pCooked = OPMalloc<CCookedMesh>();
+	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
 	if ((ObjectsOwn() != NULL) && (!ObjectsAdopt(pMesh) || !ObjectsAdopt(pCooked)))
 	{

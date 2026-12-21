@@ -898,7 +898,7 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 		if (bBaker)
 		{
 			AssertTrue(ObjectsLocking(true));
-			pBaker = OPMalloc<CSculptBaker>(pcJobs);
+			pBaker = OTMalloc<CSculptBaker>(pcJobs);
 			ORoot()->Add(pBaker);
 			AssertTrue(pBaker->Start());
 			pPage->SetBaker(pBaker);
@@ -1493,7 +1493,7 @@ void TestSculptPageModifyBaked(void)
 		sSample.Init(Set32BitColour((uint8)255, (uint8)0, (uint8)0));
 		pPage->SetMaterial(OPMalloc<CSolidFlat>(&sSample));
 		AssertTrue(ObjectsLocking(true));
-		pBaker = OPMalloc<CSculptBaker>((CJobs*)NULL);
+		pBaker = OTMalloc<CSculptBaker>((CJobs*)NULL);
 		ORoot()->Add(pBaker);
 		AssertTrue(pBaker->Start());
 		pPage->SetBaker(pBaker);
