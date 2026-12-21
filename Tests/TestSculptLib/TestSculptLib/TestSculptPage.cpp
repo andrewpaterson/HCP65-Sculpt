@@ -488,6 +488,7 @@ void TestSculptPageFile(void)
 		float32						fRed;
 		size						uiNodes;
 		size						i;
+		SLogConfig					sLogConfig;
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
@@ -624,19 +625,23 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertString("Couldn't open it: another version of Sculpt wrote it.", SCULPT_OLD_FILE);
 
-		//Files whose classes differ from those that wrote them are refused, and nothing changes.
+		//Files whose classes differ from those that wrote them are refused, and nothing changes.  Each refusal is logged.
 		AssertInt(1, TestSculptPageRenameField("Output" _FS_ "TestSculptPageFile" _FS_ "Mine.DRG", szOtherSculpt, "msView", "msVieW"));
 		bOld = false;
+		sLogConfig = gcLogger.SetSilent();
 		AssertFalse(pPage->Open(szOtherSculpt, NULL, &bOld));
+		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);  //The page's document, not one read.
 		AssertInt(1, TestSculptPageRenameField(szMaterial, szOtherMaterial, "mfDisplacement", "mfDisplacemenT"));
 		bOld = false;
+		sLogConfig = gcLogger.SetSilent();
 		AssertNull(ReadSolidMaterial(szOtherMaterial, &bOld).BaseObject());
 		AssertTrue(bOld);
 		bOld = false;
 		AssertFalse(pPage->Open(szOtherMaterial, NULL, &bOld));
+		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 
@@ -1256,7 +1261,7 @@ void TestSculptPageModify(void)
 		AssertDouble(0.01, pModifiers->GetModifier(0)->GetParameterValue(0), 6);  //A hundredth of the sphere's radius.
 		pModifiers->SetParameter(0, 0.05);
 		pPage->BakeFine();
-		AssertTrue(pEditor->GetOutput()->NumFaces() < uiFaces);
+		AssertTrue((size)pEditor->GetOutput()->NumFaces() < uiFaces);
 		AssertTrue(pEditor->GetOutput()->mcUVs.mcLayers.NumElements() > 0);
 
 		//Show end result off, the shape selected: the shape alone, baked.
