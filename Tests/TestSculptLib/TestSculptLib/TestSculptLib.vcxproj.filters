@@ -4,6 +4,9 @@
     <Filter Include="Source">
       <UniqueIdentifier>{1840ecd0-4f0b-4cc3-9c04-9e2af92961eb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{f3730ec9-673d-4b5f-96a0-7d33009c0424}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestSculptLib.cpp">
@@ -41,5 +44,10 @@
     <ClInclude Include="SculptTestWindow.h">
       <Filter>Source</Filter>
     </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
 </Project>
