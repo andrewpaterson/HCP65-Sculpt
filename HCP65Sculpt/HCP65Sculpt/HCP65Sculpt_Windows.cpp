@@ -48,7 +48,7 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 		CWinInput					cWinInput;
 
 		//Rooted while Sculpt runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CWinGDIWindowFactory>(&gcMemoryAllocator, hInstance, hPrevInstance, nCmdShow, "HCP65Sculpt");
+		pNativeFactory = OTMalloc<CWinGDIWindowFactory>(&gcMemoryAllocator, hInstance, hPrevInstance, nCmdShow, "HCP65Sculpt");
 		ORoot()->Add(pNativeFactory);
 
 		//The app's input reads the devices from the XML, then adds these.

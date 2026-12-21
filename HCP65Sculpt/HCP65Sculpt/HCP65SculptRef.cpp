@@ -55,7 +55,7 @@ int __cdecl main(int argc, char* argv[])
 		CInt32Rect					cScreen;
 
 		//Rooted while Sculpt runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, SCULPT_REF_WINDOW_WIDTH, SCULPT_REF_WINDOW_HEIGHT, (char*)NULL);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, SCULPT_REF_WINDOW_WIDTH, SCULPT_REF_WINDOW_HEIGHT, (char*)NULL);
 		ORoot()->Add(pNativeFactory);
 		cScreen.Init(0, 0, SCULPT_REF_SCREEN_WIDTH, SCULPT_REF_SCREEN_HEIGHT);
 		pNativeFactory->SetScreenArea(&cScreen);

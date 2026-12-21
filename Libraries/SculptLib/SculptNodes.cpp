@@ -252,7 +252,7 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 		eKind = SolidNodeKind(&pNode->mpTexture);
 		SolidNodeTitle(&szText, &pNode->mpTexture);
 	}
-	pBox = OMalloc<CNodeBox>(mpEditor->GetWindow(), mpEditor->GetTheme(), szText.Text(), SolidNodeKindColour(eKind));
+	pBox = OTMalloc<CNodeBox>(mpEditor->GetWindow(), mpEditor->GetTheme(), szText.Text(), SolidNodeKindColour(eKind));
 	pBox->SetData((int64)(size)&pNode);
 	pBox->SetNodePosition(pNode->msPosition.x, pNode->msPosition.y);
 
@@ -263,7 +263,7 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 	}
 	else
 	{
-		mpDisplacement = OMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Displacement", (float64)mfDisplacement);
+		mpDisplacement = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Displacement", (float64)mfDisplacement);
 		mpDisplacement->SetRange(0.0, SCULPT_DISPLACEMENT_MAX);
 		mpDisplacement->GetChangeEvent()->Add(this, &CSculptNodes::DisplacementChanged);
 		pBox->AddRow(mpDisplacement);
@@ -272,7 +272,7 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 	{
 		szText.Clear();
 		mpGraph->GetInputLabel(&szText, &pNode, i);
-		pValue = OMalloc<CSculptValue>(mpGraph, pNode, i, this);
+		pValue = OTMalloc<CSculptValue>(mpGraph, pNode, i, this);
 		mapValues.Add(pValue);
 		pBox->AddInput(szText.Text(), SOLID_SOCKET_COLOUR, pValue->Make(mpEditor->GetWindow(), mpEditor->GetTheme(), szText.Text()));
 	}
@@ -350,7 +350,7 @@ void CSculptNodes::MakeSettings(Ptr<CNodeBox> pBox, Ptr<CSolidTexture> pTexture)
 		}
 		else if (eKind == SFK_Vector)
 		{
-			pBox->AddRow(OMalloc<CLabel>(pWindow, pTheme->GetFont(), szLabel.Text()));
+			pBox->AddRow(OTMalloc<CLabel>(pWindow, pTheme->GetFont(), szLabel.Text()));
 			for (j = 0; j < 3; j++)
 			{
 				pBox->AddRow(AddField(pTexture, pcField, j)->MakeNumber(pWindow, pTheme, aszAxes[j]));
@@ -363,7 +363,7 @@ void CSculptNodes::MakeSettings(Ptr<CNodeBox> pBox, Ptr<CSolidTexture> pTexture)
 	pRampTexture = Ptr<CSolidRamp>(dynamic_cast<CSolidRamp*>(&pTexture));
 	if (pRampTexture.IsNotNull())
 	{
-		pRamp = OMalloc<CSculptRamp>(pRampTexture, this);
+		pRamp = OTMalloc<CSculptRamp>(pRampTexture, this);
 		mapRamps.Add(pRamp);
 		pRamp->AddRows(pBox, pWindow, pTheme);
 	}
@@ -402,7 +402,7 @@ Ptr<CSculptField> CSculptNodes::AddField(Ptr<CSolidTexture> pTexture, CUnmanaged
 {
 	Ptr<CSculptField>	pField;
 
-	pField = OMalloc<CSculptField>(pTexture, pcField, uiElement, this);
+	pField = OTMalloc<CSculptField>(pTexture, pcField, uiElement, this);
 	mapFields.Add(pField);
 	return pField;
 }
@@ -754,10 +754,10 @@ Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 	size					uiKind;
 	size					i;
 
-	pMenu = OMalloc<CMenuContainer>(mpEditor->GetWindow(), mpEditor->GetTheme());
+	pMenu = OTMalloc<CMenuContainer>(mpEditor->GetWindow(), mpEditor->GetTheme());
 	for (uiKind = 0; uiKind < SNK_Output; uiKind++)
 	{
-		pKindMenu = OMalloc<CMenuContainer>(mpEditor->GetWindow(), mpEditor->GetTheme());
+		pKindMenu = OTMalloc<CMenuContainer>(mpEditor->GetWindow(), mpEditor->GetTheme());
 		for (i = 0; i < NumSolidNodeShows(); i++)
 		{
 			psShow = GetSolidNodeShow(i);

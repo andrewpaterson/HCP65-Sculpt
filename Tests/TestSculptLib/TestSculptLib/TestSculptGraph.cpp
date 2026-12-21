@@ -64,9 +64,9 @@ void TestSculptGraphShow(void)
 	Ptr<CSolidTexture>	pWarp;
 	CChars				szText;
 
-	pNoise = OMalloc<CSolidNoise>(FN_Sum, 4, 7);
-	pCavity = OMalloc<CSolidCavity>(Ptr<CShape>(), 0.1f);
-	pWarp = OMalloc<CSolidWarp>(pNoise, pCavity, 0.5f);
+	pNoise = OPMalloc<CSolidNoise>(FN_Sum, 4, 7);
+	pCavity = OPMalloc<CSolidCavity>(Ptr<CShape>(), 0.1f);
+	pWarp = OPMalloc<CSolidWarp>(pNoise, pCavity, 0.5f);
 
 	szText.Init();
 	SolidNodeTitle(&szText, &pNoise);
@@ -131,7 +131,7 @@ void TestSculptGraphMarble(void)
 
 	pMarble = MakeSolidMarble(LT_Persistent, 3);
 	fRed = TestSculptGraphRed(pMarble);
-	pGraph = OMalloc<CSculptGraph>(pMarble);
+	pGraph = OPMalloc<CSculptGraph>(pMarble);
 	AssertTrue(pGraph->GetSurface() == pMarble);
 	AssertFloat(fRed, TestSculptGraphRed(pGraph->GetSurface()), 6);
 
@@ -203,7 +203,7 @@ void TestSculptGraphLinks(void)
 	Ptr<CSolidTexture>	pValue;
 	SSolidSample		sSample;
 
-	pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
+	pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 	pOutput = pGraph->GetOutput();
 	pRamp = pGraph->GetNode(1);
 	pWarp = pGraph->GetNode(2);
@@ -258,19 +258,19 @@ void TestSculptGraphLinks(void)
 
 	//A new node, with inputs that point at nothing and at one flat: each is given a value of its own.
 	sSample.InitValue(0.25f);
-	pValue = OMalloc<CSolidFlat>(&sSample);
-	pMerge = pGraph->AddNode(OMalloc<CSolidMerge>(SM_Add, pValue, pValue));
+	pValue = OPMalloc<CSolidFlat>(&sSample);
+	pMerge = pGraph->AddNode(OPMalloc<CSolidMerge>(SM_Add, pValue, pValue));
 	AssertSize(5, pGraph->NumNodes());
 	AssertTrue(CSculptGraph::IsValue(pGraph->GetInput(&pMerge, 0)));
 	AssertTrue(CSculptGraph::IsValue(pGraph->GetInput(&pMerge, 1)));
 	AssertTrue(pGraph->GetInput(&pMerge, 0) != pGraph->GetInput(&pMerge, 1));
 	AssertFloat(0.5f, TestSculptGraphRed(pMerge->mpTexture), 6);
-	pMerge = pGraph->AddNode(OMalloc<CSolidMerge>(SM_Add, Ptr<CSolidTexture>(), Ptr<CSolidTexture>()));
+	pMerge = pGraph->AddNode(OPMalloc<CSolidMerge>(SM_Add, Ptr<CSolidTexture>(), Ptr<CSolidTexture>()));
 	AssertTrue(CSculptGraph::IsValue(pGraph->GetInput(&pMerge, 0)));
 	AssertFloat(0.0f, TestSculptGraphRed(pMerge->mpTexture), 6);
 
 	//A material of nothing is the output and a black value.
-	pGraph = OMalloc<CSculptGraph>(Ptr<CSolidTexture>());
+	pGraph = OPMalloc<CSculptGraph>(Ptr<CSolidTexture>());
 	AssertSize(1, pGraph->NumNodes());
 	AssertTrue(CSculptGraph::IsValue(pGraph->GetSurface()));
 	AssertFloat(0.0f, TestSculptGraphRed(pGraph->GetSurface()), 6);
@@ -295,9 +295,9 @@ void TestSculptGraphCopyCavity(void)
 	SFloat32Vec3		sCentre;
 
 	sCentre.Init(0, 0, 0);
-	pSphere = OMalloc<CSphere>(&sCentre, 1.0f);
-	pCavity = OMalloc<CSolidCavity>(pSphere, 0.15f);
-	pGraph = OMalloc<CSculptGraph>(pCavity);
+	pSphere = OPMalloc<CSphere>(&sCentre, 1.0f);
+	pCavity = OPMalloc<CSolidCavity>(pSphere, 0.15f);
+	pGraph = OPMalloc<CSculptGraph>(pCavity);
 	AssertSize(2, pGraph->NumNodes());
 
 	pCopy = pGraph->Copy(LT_Persistent);
@@ -331,7 +331,7 @@ void TestSculptGraphCopy(void)
 	float32				fRed;
 	size				i;
 
-	pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
+	pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 	pGraph->GetNode(2)->Place(-200, 35);
 	pGraph->Unlink(&pGraph->GetNode(2), 1);  //The warp is by a value of its own.
 	fRed = TestSculptGraphRed(pGraph->GetSurface());

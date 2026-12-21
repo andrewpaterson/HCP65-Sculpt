@@ -45,7 +45,7 @@ int main(int argc, char* argv[])
 		CX11Input				cX11Input;
 
 		//Rooted while Sculpt runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CX11WindowFactory>(&gcMemoryAllocator, (const char*)NULL);
+		pNativeFactory = OTMalloc<CX11WindowFactory>(&gcMemoryAllocator, (const char*)NULL);
 		ORoot()->Add(pNativeFactory);
 		bResult = pNativeFactory->IsOpen();
 		if (bResult)

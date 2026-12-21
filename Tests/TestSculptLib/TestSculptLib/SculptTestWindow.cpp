@@ -100,8 +100,8 @@ Ptr<CWindow> SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth,
 	Ptr<CWindow>	pWindow;
 
 	gcObjects.DisableValidation();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, (char*)NULL);
-	pWindow = OMalloc<CWindow>("Sculpt Test", &pFactory, OMalloc<CSculptTestTick>(fTick, pvData), OMalloc<CClearCanvasDraw>(JEWEL_PANEL), CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, (char*)NULL);
+	pWindow = OTMalloc<CWindow>("Sculpt Test", &pFactory, OTMalloc<CSculptTestTick>(fTick, pvData), OTMalloc<CClearCanvasDraw>(JEWEL_PANEL), CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 	ORoot()->Add(pWindow);
 	return pWindow;
 }
@@ -123,7 +123,7 @@ bool SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>
 	{
 		return false;
 	}
-	pFontColours = OMalloc<CFontColours>(pWhite);
+	pFontColours = OPMalloc<CFontColours>(pWhite);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, pFontColours);
 	psLook->Init(&pTheme, &pFontColours->GetFont(pTheme->GetColour(TC_Icon)));
 	return true;

@@ -109,13 +109,13 @@ void TestSculptNodesMarble(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 400, TestSculptNodesTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pEditor = OMalloc<CNodeEditor>(pWindow, pTheme);
+		pEditor = OTMalloc<CNodeEditor>(pWindow, pTheme);
 		pWindow->SetContainer(pEditor);
-		pNodes = OMalloc<CSculptNodes>(pEditor);
+		pNodes = OTMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
 
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
+		pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 		AssertInt(0, sChanges.iChanges);
@@ -208,7 +208,7 @@ void TestSculptNodesMarble(void)
 		AssertInt(3, sChanges.iChanges);  //Moving a node bakes nothing again.
 
 		//Another graph takes the first's place.
-		pNodes->SetGraph(OMalloc<CSculptGraph>(MakeSolidRust(LT_Persistent, 2)));
+		pNodes->SetGraph(OPMalloc<CSculptGraph>(MakeSolidRust(LT_Persistent, 2)));
 		pWindow->Layout();
 		AssertTrue(pEditor->NumNodes() > 5);
 		AssertString("Material Output", pEditor->GetNode(0)->GetTitle());
@@ -298,20 +298,20 @@ void TestSculptNodesSettings(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 600, TestSculptNodesTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pEditor = OMalloc<CNodeEditor>(pWindow, pTheme);
+		pEditor = OTMalloc<CNodeEditor>(pWindow, pTheme);
 		pWindow->SetContainer(pEditor);
-		pNodes = OMalloc<CSculptNodes>(pEditor);
+		pNodes = OTMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
 
 		//An adjust of a merge of bricks, a noise and... a slope warped by the noise.
 		sSize.Init(0.3f, 0.15f, 0.1f);
-		pBricks = OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 9);
-		pNoise = OMalloc<CSolidNoise>(FN_Turbulence, 6, 11);
-		pSlope = OMalloc<CSolidSlope>();
-		pMerge = OMalloc<CSolidMerge>(SM_Add, pBricks, OMalloc<CSolidWarp>(pSlope, pNoise, 0.25f));
-		pAdjust = OMalloc<CSolidAdjust>(pMerge);
-		pNodes->SetGraph(OMalloc<CSculptGraph>(pAdjust));
+		pBricks = OPMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 9);
+		pNoise = OPMalloc<CSolidNoise>(FN_Turbulence, 6, 11);
+		pSlope = OPMalloc<CSolidSlope>();
+		pMerge = OPMalloc<CSolidMerge>(SM_Add, pBricks, OPMalloc<CSolidWarp>(pSlope, pNoise, 0.25f));
+		pAdjust = OPMalloc<CSolidAdjust>(pMerge);
+		pNodes->SetGraph(OPMalloc<CSculptGraph>(pAdjust));
 		pWindow->Layout();
 		AssertSize(7, pEditor->NumNodes());
 
@@ -407,13 +407,13 @@ void TestSculptNodesSettings(void)
 		AssertInt(3, sChanges.iChanges);
 
 		//Another graph: the first's settings are gone.
-		pNodes->SetGraph(OMalloc<CSculptGraph>(OMalloc<CSolidSlope>()));
+		pNodes->SetGraph(OPMalloc<CSculptGraph>(OPMalloc<CSolidSlope>()));
 		AssertSize(4, pNodes->NumFields());  //A scale and a direction.
 
 		//A merge of two flat textures: each is its input's own colour, changed with a colour field.
 		sSample.Init(Set32BitColour((uint8)255, (uint8)128, (uint8)0));
-		pMerge = OMalloc<CSolidMerge>(SM_Add, OMalloc<CSolidFlat>(&sSample), Ptr<CSolidTexture>());
-		pNodes->SetGraph(OMalloc<CSculptGraph>(pMerge));
+		pMerge = OPMalloc<CSolidMerge>(SM_Add, OPMalloc<CSolidFlat>(&sSample), Ptr<CSolidTexture>());
+		pNodes->SetGraph(OPMalloc<CSculptGraph>(pMerge));
 		AssertSize(2, pEditor->NumNodes());
 		AssertSize(1, pEditor->NumLinks());
 		pValue = pNodes->FindValue(&pNodes->GetGraph()->GetNode(1), 0);
@@ -482,14 +482,14 @@ void TestSculptNodesRamp(void)
 
 		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptNodesTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pEditor = OMalloc<CNodeEditor>(pWindow, pTheme);
+		pEditor = OTMalloc<CNodeEditor>(pWindow, pTheme);
 		pWindow->SetContainer(pEditor);
-		pNodes = OMalloc<CSculptNodes>(pEditor);
+		pNodes = OTMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
 
 		//Black and flat at 0, red and raised at 0.5, white and shiny at 1.
-		pRamp = OMalloc<CSolidRamp>(Ptr<CSolidTexture>());
+		pRamp = OPMalloc<CSolidRamp>(Ptr<CSolidTexture>());
 		sSample.Init();
 		pRamp->AddKey(0.0f, &sSample);
 		sSample.Init(Set32BitColour((uint8)255, (uint8)0, (uint8)0));
@@ -498,7 +498,7 @@ void TestSculptNodesRamp(void)
 		sSample.Init(Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 		sSample.fShine = 0.8f;
 		pRamp->AddKey(1.0f, &sSample);
-		pNodes->SetGraph(OMalloc<CSculptGraph>(pRamp));
+		pNodes->SetGraph(OPMalloc<CSculptGraph>(pRamp));
 		pWindow->Layout();
 
 		AssertTrue(pNodes->FindRamp(NULL).IsNull());
@@ -535,7 +535,7 @@ void TestSculptNodesRamp(void)
 		pBar->PlaceChanged(&pBar->GetPlace());
 		AssertFloat(0.25f, pRamp->masKeys.Get(1)->fValue, 6);
 		pRamp->masKeys.Get(2)->fValue = 0.75f;  //The white key, by hand,
-		pNodes->SetGraph(OMalloc<CSculptGraph>(pRamp));  //and its node made again.
+		pNodes->SetGraph(OPMalloc<CSculptGraph>(pRamp));  //and its node made again.
 		pKeys = pNodes->FindRamp(&pRamp);
 		pBar = pKeys->GetBar();
 		pBar->Choose(1);
@@ -641,12 +641,12 @@ void TestSculptNodesAddCopyRemove(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 600, TestSculptNodesTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pEditor = OMalloc<CNodeEditor>(pWindow, pTheme);
+		pEditor = OTMalloc<CNodeEditor>(pWindow, pTheme);
 		pWindow->SetContainer(pEditor);
-		pNodes = OMalloc<CSculptNodes>(pEditor);
+		pNodes = OTMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
+		pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 		sPan = pEditor->GetPan();
@@ -666,7 +666,7 @@ void TestSculptNodesAddCopyRemove(void)
 		AssertSize(1, pEditor->NumSelected());
 		pKindMenu = NULL;
 		pMenu = NULL;
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
+		pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 
@@ -819,12 +819,12 @@ void TestSculptNodesUndo(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 600, TestSculptNodesTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pEditor = OMalloc<CNodeEditor>(pWindow, pTheme);
+		pEditor = OTMalloc<CNodeEditor>(pWindow, pTheme);
 		pWindow->SetContainer(pEditor);
-		pNodes = OMalloc<CSculptNodes>(pEditor);
+		pNodes = OTMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
-		pGraph = OMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
+		pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
 
@@ -900,7 +900,7 @@ void TestSculptNodesUndo(void)
 		AssertFalse(pNodes->Redo());
 
 		//A new graph has nothing to undo.
-		pNodes->SetGraph(OMalloc<CSculptGraph>(MakeSolidWood(LT_Persistent, 1)));
+		pNodes->SetGraph(OPMalloc<CSculptGraph>(MakeSolidWood(LT_Persistent, 1)));
 		AssertFalse(pNodes->CanUndo());
 
 		pNodes->GetChangeEvent()->Remove(&sChanges);

@@ -90,7 +90,7 @@ void TestSculptDisplacementUndo(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptDisplacementNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
@@ -201,7 +201,7 @@ void TestSculptDisplacementFile(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptDisplacementNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();

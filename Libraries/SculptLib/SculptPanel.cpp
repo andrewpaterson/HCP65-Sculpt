@@ -47,7 +47,7 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mcViewChanged.Init();
 
 	AddHeading(pTheme, "Shape");
-	mpShape = OMalloc<CComboBox>(pWindow, pTheme);
+	mpShape = OTMalloc<CComboBox>(pWindow, pTheme);
 	for (i = 0; i < SS_NumShapes; i++)
 	{
 		mpShape->AddItem(gaszSculptShapes[i]);
@@ -57,7 +57,7 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	AddRow(mpShape);
 
 	AddHeading(pTheme, "Show");
-	mpShow = OMalloc<CComboBox>(pWindow, pTheme);
+	mpShow = OTMalloc<CComboBox>(pWindow, pTheme);
 	for (i = 0; i < SSH_NumShows; i++)
 	{
 		mpShow->AddItem(gaszSculptShows[i]);
@@ -82,7 +82,7 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpLookSpeed->SetValue(1.0);
 
 	//What room is left is under the rows, not shared out between them.
-	AddComponent(OMalloc<CLabel>(pWindow, pTheme->GetFont(), ""), 0, miNumRows, 1, 1, 1, 1);
+	AddComponent(OTMalloc<CLabel>(pWindow, pTheme->GetFont(), ""), 0, miNumRows, 1, 1, 1, 1);
 
 	SetInsets(4, 6, 4, 6);
 	SetDesiredSize(SCULPT_PANEL_WIDTH, -1);
@@ -145,7 +145,7 @@ void CSculptPanel::AddRow(Ptr<CComponent> pComponent)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPanel::AddHeading(Ptr<CWindowTheme> pTheme, const char* szText)
 {
-	AddRow(OMalloc<CLabel>(mpWindow, pTheme->GetFont(), szText));
+	AddRow(OTMalloc<CLabel>(mpWindow, pTheme->GetFont(), szText));
 }
 
 
@@ -157,7 +157,7 @@ Ptr<CNumberField> CSculptPanel::AddNumber(Ptr<CWindowTheme> pTheme, const char* 
 {
 	Ptr<CNumberField>	pNumber;
 
-	pNumber = OMalloc<CNumberField>(mpWindow, pTheme, szName, fMinimum);
+	pNumber = OTMalloc<CNumberField>(mpWindow, pTheme, szName, fMinimum);
 	pNumber->SetRange(fMinimum, fMaximum);
 	pNumber->GetChangeEvent()->Add(this, &CSculptPanel::NumberChanged);
 	AddRow(pNumber);

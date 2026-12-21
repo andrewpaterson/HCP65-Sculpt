@@ -122,13 +122,13 @@ void TestSculptInputsValue(void)
 		SSolidSample		sSample;
 
 		AssertString("Input", SolidNodeKindName(SNK_Input));
-		pValue = OMalloc<CSolidValue>(0.5f);
+		pValue = OPMalloc<CSolidValue>(0.5f);
 		AssertInt(SNK_Input, SolidNodeKind(&pValue));
 		AssertFalse(CSculptGraph::IsValue(pValue));
 
 		//Linked to both of a multiply's inputs: the square.
-		pMerge = OMalloc<CSolidMerge>(SM_Multiply, pValue, pValue);
-		pGraph = OMalloc<CSculptGraph>(pMerge);
+		pMerge = OPMalloc<CSolidMerge>(SM_Multiply, pValue, pValue);
+		pGraph = OPMalloc<CSculptGraph>(pMerge);
 		pNode = pGraph->FindNode(&pValue);
 		AssertTrue(pNode.IsNotNull());
 		AssertTrue(pGraph->GetLinked(&pGraph->FindNode(&pMerge), 0) == pNode);
@@ -204,17 +204,17 @@ void TestSculptInputsPage(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptInputsNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
 
-		pValue = OMalloc<CSolidValue>(0.5f);
-		pRamp = OMalloc<CSolidRamp>(pValue);
+		pValue = OPMalloc<CSolidValue>(0.5f);
+		pRamp = OPMalloc<CSolidRamp>(pValue);
 		pRamp->AddKey(0.0f, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 		pRamp->AddKey(1.0f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
-		pColour = OMalloc<CSolidColour>(0.8f, 0.4f, 0.2f);
-		pPage->SetMaterial(OMalloc<CSolidMerge>(SM_Multiply, pRamp, pColour));
+		pColour = OPMalloc<CSolidColour>(0.8f, 0.4f, 0.2f);
+		pPage->SetMaterial(OPMalloc<CSolidMerge>(SM_Multiply, pRamp, pColour));
 		pWindow->Layout();
 		AssertTrue(pNodes->GetGraph()->FindNode(&pValue).IsNotNull());
 		AssertTrue(pNodes->GetGraph()->FindNode(&pColour).IsNotNull());

@@ -130,7 +130,7 @@ void TestSculptPageSpheres(void)
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pView = pPage->GetView();
 		AssertInt(0, pPage->NumSpheres());
 
@@ -251,7 +251,7 @@ void TestSculptPageSpheres(void)
 		AssertInt(2, pPage->NumSpheres());
 
 		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Sculpted: click drops a sphere.", pPage->GetHelp());
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pPage->AddCommands(pCommands);
 		pPage->KeysChanged();
 		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, Up walks, R switches the renderer.  Sculpted: click drops a sphere, Delete or X clears.", pPage->GetHelp());
@@ -491,7 +491,7 @@ void TestSculptPageFile(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
@@ -714,12 +714,12 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 		if (iStep == 1)
 		{
 			sSample.Init(Set32BitColour((uint8)255, (uint8)0, (uint8)0));
-			psTest->pcPage->SetMaterial(OMalloc<CSolidFlat>(&sSample));
+			psTest->pcPage->SetMaterial(OPMalloc<CSolidFlat>(&sSample));
 		}
 		else if (iStep == 2)
 		{
 			sSample.Init(Set32BitColour((uint8)0, (uint8)255, (uint8)0));
-			psTest->pcPage->SetMaterial(OMalloc<CSolidFlat>(&sSample));
+			psTest->pcPage->SetMaterial(OPMalloc<CSolidFlat>(&sSample));
 		}
 		else if (iStep == 3)
 		{
@@ -728,7 +728,7 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 		else
 		{
 			sSample.Init(Set32BitColour((uint8)0, (uint8)0, (uint8)255));
-			psTest->pcPage->SetMaterial(OMalloc<CSolidFlat>(&sSample));
+			psTest->pcPage->SetMaterial(OPMalloc<CSolidFlat>(&sSample));
 		}
 	}
 	if (iTick == 20)
@@ -789,12 +789,12 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 		uiThreadErrors = ObjectsNumThreadErrors();
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageRebakeTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
 		pPage->SetJobs(pcJobs);
 		if (bBaker)
 		{
 			AssertTrue(ObjectsLocking(true));
-			pBaker = OMalloc<CSculptBaker>(pcJobs);
+			pBaker = OPMalloc<CSculptBaker>(pcJobs);
 			ORoot()->Add(pBaker);
 			AssertTrue(pBaker->Start());
 			pPage->SetBaker(pBaker);
@@ -931,7 +931,7 @@ void TestSculptPageNormals(bool bVulkan)
 
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageNormalsTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
 		pPage->GetPanel()->SetShow(SSH_Normals);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetBake()->mbNormalColours);
@@ -1036,12 +1036,12 @@ void TestSculptPageKeymap(void)
 
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pView = pPage->GetView();
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
-		pInput = OMalloc<CInput>((CNativeInput*)NULL);
+		pInput = OPMalloc<CInput>((CNativeInput*)NULL);
 		ORoot()->Add(pInput);
 		pcProgram = pInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
@@ -1054,13 +1054,13 @@ void TestSculptPageKeymap(void)
 		}
 		pcGamepad->AddSource("Gamepad Left Stick Up");
 		pInput->AddProgramInput();
-		pInputSource = OMalloc<CWindowInputSource>(pInput);
+		pInputSource = OTMalloc<CWindowInputSource>(pInput);
 		cInput.Init(&pInputSource, &pWindow);
 		AssertTrue(cInput.AddKeyboard(pInput->GetDevices()->GetDevice(pcKeyboard->miUniqueID)));
 		AssertTrue(cInput.AddGamepad(pInput->GetDevices()->GetDevice(pcGamepad->miUniqueID)));
 		pWindow->SetComponentInput(&cInput);
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pWindow->SetCommands(pCommands);
 		pPage->AddCommands(pCommands);
 		AssertTrue(CSceneView::AddContexts(&cInput));
@@ -1088,8 +1088,8 @@ void TestSculptPageKeymap(void)
 		pCommand = NULL;
 
 		//Preferences' Keymap gives Zoom Extents F, as a user does; once kept and bound, F fits and the help says so.
-		pDialog = OMalloc<CSettingsDialog>(pWindow, &sLook);
-		pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), pCommands, &cInput, asGroups, uiNumGroups);
+		pDialog = OTMalloc<CSettingsDialog>(pWindow, &sLook);
+		pKeymap = OTMalloc<CKeymapPage>(pDialog->GetDialog(), pCommands, &cInput, asGroups, uiNumGroups);
 		pDialog->AddPage(pKeymap);
 		pKeymap->ApplyEdits("select:View.ZoomExtents;add:F");
 		pKeymap->Keep();
@@ -1108,8 +1108,8 @@ void TestSculptPageKeymap(void)
 		AssertSize(uiUndos + 1, pView->GetDraw()->NumViewUndos());
 
 		//A controller's stick given to Walk Forward: pushed while walking, the view walks; let go, it stops.
-		pDialog = OMalloc<CSettingsDialog>(pWindow, &sLook);
-		pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), pCommands, &cInput, asGroups, uiNumGroups);
+		pDialog = OTMalloc<CSettingsDialog>(pWindow, &sLook);
+		pKeymap = OTMalloc<CKeymapPage>(pDialog->GetDialog(), pCommands, &cInput, asGroups, uiNumGroups);
 		pDialog->AddPage(pKeymap);
 		pKeymap->ApplyEdits("select:Walk.Forward;add:Walking:Gamepad Left Stick Up");
 		pKeymap->Keep();
@@ -1205,7 +1205,7 @@ void TestSculptPageModify(void)
 
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pTabs = pPage->GetTabs();
@@ -1385,11 +1385,11 @@ void TestSculptPageModifyBaked(void)
 		uiThreadErrors = ObjectsNumThreadErrors();
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageModifyBakedTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		sSample.Init(Set32BitColour((uint8)255, (uint8)0, (uint8)0));
-		pPage->SetMaterial(OMalloc<CSolidFlat>(&sSample));
+		pPage->SetMaterial(OPMalloc<CSolidFlat>(&sSample));
 		AssertTrue(ObjectsLocking(true));
-		pBaker = OMalloc<CSculptBaker>((CJobs*)NULL);
+		pBaker = OPMalloc<CSculptBaker>((CJobs*)NULL);
 		ORoot()->Add(pBaker);
 		AssertTrue(pBaker->Start());
 		pPage->SetBaker(pBaker);
@@ -1463,7 +1463,7 @@ void TestSculptPageDocument(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();

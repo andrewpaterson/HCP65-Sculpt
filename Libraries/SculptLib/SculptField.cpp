@@ -195,7 +195,7 @@ Ptr<CNumberField> CSculptField::MakeNumber(Ptr<CWindow> pWindow, Ptr<CWindowThem
 	Ptr<CNumberField>	pNumber;
 	SSolidFieldShow*	psShow;
 
-	pNumber = OMalloc<CNumberField>(pWindow, pTheme, szLabel, Get());
+	pNumber = OTMalloc<CNumberField>(pWindow, pTheme, szLabel, Get());
 	pNumber->SetWhole(Kind(mpcField) == SFK_Whole);
 	psShow = FindSolidFieldShow(&mpTexture, mpcField->GetName());
 	if ((psShow != NULL) && (psShow->eShow == SFS_Range))
@@ -215,7 +215,7 @@ Ptr<CCheckBox> CSculptField::MakeTick(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pT
 {
 	Ptr<CCheckBox>	pTick;
 
-	pTick = OMalloc<CCheckBox>(pWindow, pTheme, szLabel, Get() != 0.0);
+	pTick = OTMalloc<CCheckBox>(pWindow, pTheme, szLabel, Get() != 0.0);
 	pTick->GetChangeEvent()->Add(this, &CSculptField::Ticked);
 	return pTick;
 }
@@ -240,7 +240,7 @@ Ptr<CComboBox> CSculptField::MakeChoice(Ptr<CWindow> pWindow, Ptr<CWindowTheme> 
 		return NULL;
 	}
 
-	pChoice = OMalloc<CComboBox>(pWindow, pTheme);
+	pChoice = OTMalloc<CComboBox>(pWindow, pTheme);
 	szName.Init();
 	for (szNames = psShow->szNames; ; szNames++)
 	{
@@ -276,7 +276,7 @@ Ptr<CColourField> CSculptField::MakeColour(Ptr<CWindow> pWindow, Ptr<CWindowThem
 	float32				afColour[3];
 
 	memcpy(afColour, mpcField->GetData(&mpTexture), sizeof(afColour));
-	pColour = OMalloc<CColourField>(pWindow, pTheme, szLabel, afColour[0], afColour[1], afColour[2]);
+	pColour = OTMalloc<CColourField>(pWindow, pTheme, szLabel, afColour[0], afColour[1], afColour[2]);
 	pColour->GetChangeEvent()->Add(this, &CSculptField::ColourChanged);
 	return pColour;
 }

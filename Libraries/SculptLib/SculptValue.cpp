@@ -109,13 +109,13 @@ Ptr<CComponent> CSculptValue::Make(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pThem
 	psShow = mpNode->IsOutput() ? NULL : FindSolidFieldShow(&mpNode->mpTexture, SolidInputField(&mpNode->mpTexture, muiInput));
 	if ((psShow != NULL) && (psShow->eShow == SFS_Range))
 	{
-		mpNumber = OMalloc<CNumberField>(pWindow, pTheme, szLabel, 0.0);
+		mpNumber = OTMalloc<CNumberField>(pWindow, pTheme, szLabel, 0.0);
 		mpNumber->SetRange(psShow->fMinimum, psShow->fMaximum);
 		mpNumber->GetChangeEvent()->Add(this, &CSculptValue::NumberChanged);
 		Show();
 		return mpNumber;
 	}
-	mpColour = OMalloc<CColourField>(pWindow, pTheme, szLabel, 0.0f, 0.0f, 0.0f);
+	mpColour = OTMalloc<CColourField>(pWindow, pTheme, szLabel, 0.0f, 0.0f, 0.0f);
 	mpColour->GetChangeEvent()->Add(this, &CSculptValue::ColourChanged);
 	Show();
 	return mpColour;

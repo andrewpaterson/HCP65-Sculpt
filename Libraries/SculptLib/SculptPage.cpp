@@ -58,35 +58,35 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mbInScene = false;
 	mbCoarse = false;
 
-	mpStatus = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Text)), "No spheres.");
+	mpStatus = OTMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Text)), "No spheres.");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
-	mpHelp = OMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "");  //KeysChanged says it.
+	mpHelp = OTMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "");  //KeysChanged says it.
 	mpHelp->SetAlignment(CSH_Left, CSV_Center);
 
-	mpView = OMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
+	mpView = OTMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
 	mpView->GetDraw()->UseVulkan(bVulkan);
 	mpView->GetClickEvent()->Add(this, &CSculptPage::Clicked);
 	KeysChanged();
 
-	mpEditor = OMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
-	mpNodes = OMalloc<CSculptNodes>(mpEditor);
+	mpEditor = OTMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
+	mpNodes = OTMalloc<CSculptNodes>(mpEditor);
 	mpNodes->GetChangeEvent()->Add(this, &CSculptPage::MaterialChanged);
 	mpNodes->GetKeptEvent()->Add(this, &CSculptPage::HistoryKept);
 	mpNodes->GetShownEvent()->Add(this, &CSculptPage::HistoryShown);
 	AddInputAction(CIC_Undo, &mpNodes, &CSculptNodes::UndoCommand);  //Wherever in the page the focus is; the editor has its own.
 	AddInputAction(CIC_Redo, &mpNodes, &CSculptNodes::RedoCommand);
-	mpSplit = OMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);
+	mpSplit = OTMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);
 	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpSplit->SetComponents(mpView, mpEditor);
 	mpSplit->SetShare(SCULPT_VIEW_SHARE);
-	mpPanel = OMalloc<CSculptPanel>(pWindow, psLook->pcTheme);
+	mpPanel = OTMalloc<CSculptPanel>(pWindow, psLook->pcTheme);
 	mpPanel->GetChangeEvent()->Add(this, &CSculptPage::PanelChanged);
 	mpPanel->GetViewChangeEvent()->Add(this, &CSculptPage::ViewChanged);
 	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
-	mpModifiers = OMalloc<CModifierStackPanel>(pWindow, psLook);
+	mpModifiers = OTMalloc<CModifierStackPanel>(pWindow, psLook);
 	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
 	mpModifiers->SetCountsShown(false);  //They'd make the mesh on this thread, which a baker makes on its own.
-	mpTabs = OMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
+	mpTabs = OTMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
 	mpTabs->AddTab("Modify", mpModifiers);
 	mpTabs->AddTab("Settings", mpPanel);
 	mpTabs->SetDesiredSize(MODIFIER_STACK_PANEL_WIDTH, -1);
@@ -193,17 +193,17 @@ void CSculptPage::MakeScene(void)
 	Ptr<CCamera>				pCamera;
 	Ptr<CArray<CMeshEditor>>	pEditors;
 
-	mpScene = OMalloc<CScene>();
+	mpScene = OTMalloc<CScene>();
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OTMalloc<CCamera>();
 	pCamera->mfFOV = SCULPT_CAMERA_FOV;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OTMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, SCULPT_CAMERA_DISTANCE);
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	mpScene->mapCameras.Add(pCamera);
 
 	mpMesh = CSculptBake::MakeEditor();
-	pEditors = OMalloc<CArray<CMeshEditor>>();
+	pEditors = OTMalloc<CArray<CMeshEditor>>();
 	pEditors->Add(mpMesh);
 	mpModifiers->SetEditors(&pEditors, SCULPT_SPHERE_RADIUS);
 	pEditors = NULL;
@@ -225,12 +225,12 @@ static Ptr<CInstance> SculptInstance(Ptr<CMeshEditor> pEditor)
 	Ptr<CInstanceMesh>	pInstanceMesh;
 	Ptr<CConnection>	pConnection;
 
-	pConnection = OMalloc<CConnection>();
+	pConnection = OTMalloc<CConnection>();
 	pConnection->msWorldMatrix.Identity();
 	pConnection->msLocalMatrix = pConnection->msWorldMatrix;
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OTMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OTMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	return pInstance;
@@ -263,7 +263,7 @@ Ptr<CShape> CSculptPage::GetShape(void)
 	if (eShape == SS_Sphere)
 	{
 		sCentre.Init(0, 0, 0);
-		return OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+		return OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
 	}
 	if (eShape == SS_Box)
 	{
@@ -272,18 +272,18 @@ Ptr<CShape> CSculptPage::GetShape(void)
 		asAxes[1].Init(0, 1, 0);
 		asAxes[2].Init(0, 0, 1);
 		sBox.Init(&sCentre, &asAxes[0], 0.8f, &asAxes[1], 0.75f, &asAxes[2], 0.8f);
-		return OMalloc<CBox>(&sBox);
+		return OPMalloc<CBox>(&sBox);
 	}
 
-	pUnion = OMalloc<CShapeUnion>();
+	pUnion = OPMalloc<CShapeUnion>();
 	sCentre.Init(-1.05f, 0.0f, 0.0f);
-	pUnion->Add(OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
+	pUnion->Add(OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
 	sCentre.Init(1.0f, -0.25f, 0.0f);
 	asAxes[0].Init(0.5f, 0.0f, -0.8660254f);
 	asAxes[1].Init(-0.8660254f, 0.0f, -0.5f);
 	asAxes[2].Init(0, 1, 0);
 	sBox.Init(&sCentre, &asAxes[0], 0.8f, &asAxes[1], 0.8f, &asAxes[2], 0.8f);
-	pUnion->Add(OMalloc<CBox>(&sBox));
+	pUnion->Add(OPMalloc<CBox>(&sBox));
 	return pUnion;
 }
 
@@ -298,10 +298,10 @@ Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 {
 	switch (mpPanel->GetShow())
 	{
-	case SSH_Height:	return OMalloc<CSolidChannel>(SCH_Height, pSurface);
-	case SSH_Shine:		return OMalloc<CSolidChannel>(SCH_Shine, pSurface);
-	case SSH_Gloss:		return OMalloc<CSolidChannel>(SCH_Gloss, pSurface);
-	case SSH_Glow:		return OMalloc<CSolidChannel>(SCH_Glow, pSurface);
+	case SSH_Height:	return OTMalloc<CSolidChannel>(SCH_Height, pSurface);
+	case SSH_Shine:		return OTMalloc<CSolidChannel>(SCH_Shine, pSurface);
+	case SSH_Gloss:		return OTMalloc<CSolidChannel>(SCH_Gloss, pSurface);
+	case SSH_Glow:		return OTMalloc<CSolidChannel>(SCH_Glow, pSurface);
 	default:			return pSurface;
 	}
 }
@@ -324,7 +324,7 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 	{
 		return pShape;
 	}
-	pDisplaced = OMalloc<CShapeDisplaced>(pShape, pSurface, mpNodes->GetDisplacement(), CSculptBake::GetShapeEditor(&mpMesh)->mfSmallest);
+	pDisplaced = OTMalloc<CShapeDisplaced>(pShape, pSurface, mpNodes->GetDisplacement(), CSculptBake::GetShapeEditor(&mpMesh)->mfSmallest);
 	if (pDisplaced->mfReach == 0.0f)
 	{
 		return pShape;
@@ -359,7 +359,7 @@ Ptr<CSculptBake> CSculptPage::DescribeBake(Ptr<CShape> pShape, bool bCoarse)
 	{
 		sLight = GetBake()->msLight;
 	}
-	pBake = OMalloc<CSculptBake>(mpBaker.IsNull() ? DisplaceShape(pShape, mpNodes->GetGraph()->GetSurface()) : pShape, GetShown(mpNodes->GetGraph()->GetSurface()),
+	pBake = OTMalloc<CSculptBake>(mpBaker.IsNull() ? DisplaceShape(pShape, mpNodes->GetGraph()->GetSurface()) : pShape, GetShown(mpNodes->GetGraph()->GetSurface()),
 			SCULPT_TEXELS_PER_UNIT * (bCoarse ? SCULPT_COARSE_SHARE : 1.0f),
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
 			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
@@ -552,7 +552,7 @@ Ptr<CSculptNodes> CSculptPage::GetNodes(void) const
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement)
 {
-	mpNodes->SetGraph(OMalloc<CSculptGraph>(pSurface), fDisplacement);
+	mpNodes->SetGraph(OPMalloc<CSculptGraph>(pSurface), fDisplacement);
 	MaterialChanged();
 }
 
@@ -572,7 +572,7 @@ void CSculptPage::WeatherMaterial(void)
 	pShape = GetShape();
 	if (pShape.IsNotNull())
 	{
-		mpNodes->ChangeGraph(OMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, mpNodes->GetGraph()->GetSurface(), pShape, SCULPT_MATERIAL_SEED)));
+		mpNodes->ChangeGraph(OPMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, mpNodes->GetGraph()->GetSurface(), pShape, SCULPT_MATERIAL_SEED)));
 	}
 }
 
@@ -664,7 +664,7 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	mpPanel->SetShape((ESculptShape)pDocument->miShape);
 	mpPanel->SetShow((ESculptShow)pDocument->miShow);
 	mpPanel->SetBake(pDocument->miSamples, pDocument->mfRelief, &pDocument->msLight);
-	ShowModifiers(pDocument->mpModifiers.IsNotNull() ? pDocument->mpModifiers : OMalloc<CSculptModifiers>());
+	ShowModifiers(pDocument->mpModifiers.IsNotNull() ? pDocument->mpModifiers : OTMalloc<CSculptModifiers>());
 	mpNodes->SetGraph(pDocument->mpGraph, pDocument->mfDisplacement);
 	mpView->GetDraw()->SetView(&pDocument->msView);
 	Rebake(true);
@@ -859,14 +859,14 @@ bool CSculptPage::DropSphere(int32 x, int32 y)
 		return false;
 	}
 
-	pSphere = OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pSphere = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
 	if (mpSculpted.IsNull())
 	{
 		mpSculpted = pSphere;
 	}
 	else
 	{
-		mpSculpted = OMalloc<CShapeSmoothUnion>(mpSculpted, pSphere, SCULPT_BLEND_RADIUS);
+		mpSculpted = OPMalloc<CShapeSmoothUnion>(mpSculpted, pSphere, SCULPT_BLEND_RADIUS);
 	}
 	miSpheres++;
 	mpNodes->KeepChange();

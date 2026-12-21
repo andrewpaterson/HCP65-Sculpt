@@ -120,8 +120,8 @@ static Ptr<CImage> TestSculptBakeTimes(Ptr<CSolidTexture> pTexture, float32 fTex
 	int64					iStart;
 
 	sCentre.Init(0, 0, 0);
-	pSphere = OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pSphere = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pShape = pEditor->AddModifier<CMeshShapeEditor>(pSphere, SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
 	pNormals = pEditor->AddModifier<CMeshShapeNormals>(pSphere);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(fTexelsPerUnit);
@@ -198,7 +198,7 @@ static Ptr<CSolidTexture> TestSculptBakeHeldMarble(void)
 {
 	Ptr<CTestSculptHolder>	pHolder;
 
-	pHolder = OMalloc<CTestSculptHolder>(MakeSolidMarble(LT_Persistent, 1));
+	pHolder = OPMalloc<CTestSculptHolder>(MakeSolidMarble(LT_Persistent, 1));
 	ORoot()->Add(pHolder);
 	return pHolder;
 }
@@ -256,10 +256,10 @@ static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, flo
 	SFloat32Vec3	sLight;
 
 	sCentre.Init(0, 0, 0);
-	pSphere = OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pSphere = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
 	sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	sLight.Normalize();
-	return OMalloc<CSculptBake>(pSphere, pTexture, fTexelsPerUnit, 2, fRelief, &sLight, false, eNormals);
+	return OPMalloc<CSculptBake>(pSphere, pTexture, fTexelsPerUnit, 2, fRelief, &sLight, false, eNormals);
 }
 
 
@@ -278,7 +278,7 @@ static Ptr<CSculptBake> TestSculptBakeDisplaced(Ptr<CSolidTexture> pTexture, flo
 	pBake = TestSculptBakeDescribed(pTexture, 16.0f);
 	pBake->mfSmallest = fSmallest;
 	pSphere = pBake->mpShape;
-	pBake->mpShape = OMalloc<CShapeDisplaced>(pSphere, pTexture, fAmount, fSmallest);
+	pBake->mpShape = OPMalloc<CShapeDisplaced>(pSphere, pTexture, fAmount, fSmallest);
 	return pBake;
 }
 
@@ -295,11 +295,11 @@ static Ptr<CSculptBake> TestSculptBakeUnion(Ptr<CSolidTexture> pTexture)
 	SFloat32Vec3		sCentre;
 
 	pBake = TestSculptBakeDescribed(pTexture, 16.0f);
-	pUnion = OMalloc<CShapeUnion>();
+	pUnion = OPMalloc<CShapeUnion>();
 	sCentre.Init(-0.5f, 0.0f, 0.0f);
-	pUnion->Add(OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
+	pUnion->Add(OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
 	sCentre.Init(0.6f, 0.1f, 0.0f);
-	pUnion->Add(OMalloc<CSphere>(&sCentre, 0.8f));
+	pUnion->Add(OPMalloc<CSphere>(&sCentre, 0.8f));
 	pBake->mpShape = pUnion;
 	return pBake;
 }
@@ -322,16 +322,16 @@ static int64 TestSculptBakeMeshTime(Ptr<CSolidTexture> pTexture, float32 fAmount
 	int64					iStart;
 
 	sCentre.Init(0, 0, 0);
-	pShape = OMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pShape = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
 	if (fAmount != 0.0f)
 	{
-		pDisplaced = OMalloc<CShapeDisplaced>(pShape, pTexture, fAmount, SCULPT_SMALLEST_CELL);
+		pDisplaced = OPMalloc<CShapeDisplaced>(pShape, pTexture, fAmount, SCULPT_SMALLEST_CELL);
 		if (pDisplaced->mfReach != 0.0f)
 		{
 			pShape = pDisplaced;
 		}
 	}
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pShape, SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
 	pEditor->AddModifier<CMeshShapeNormals>(pShape);
 	iStart = GetDebugTickCount();
@@ -443,7 +443,7 @@ void TestSculptBaker(void)
 	AssertTrue(pBake->mpMesh.IsNull());
 
 	//No thread: dropped.
-	pBaker = OMalloc<CSculptBaker>(&cJobs);
+	pBaker = OPMalloc<CSculptBaker>(&cJobs);
 	ORoot()->Add(pBaker);
 	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
 	AssertInt(SBS_Described, pBake->GetState());

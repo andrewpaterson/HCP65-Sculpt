@@ -103,7 +103,7 @@ Ptr<CMeshEditor> CSculptBake::MakeEditor(void)
 {
 	Ptr<CMeshEditor>	pEditor;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
 	pEditor->AddModifier<CMeshShapeNormals>(Ptr<CShape>());
 	pEditor->AddModifier<CMeshUnwrap>(1.0f);
@@ -314,7 +314,7 @@ void CSculptBake::Make(CJobs* pcJobs)
 		return;
 	}
 
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
 	if ((ObjectsOwn() != NULL) && (!ObjectsAdopt(pMesh) || !ObjectsAdopt(pCooked)))
 	{

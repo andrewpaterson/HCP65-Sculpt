@@ -96,8 +96,8 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 	Ptr<CFont>				pWhite;
 	Ptr<CClearCanvasDraw>	pBackground;
 
-	pBackground = OMalloc<CClearCanvasDraw>(0);  //Coloured once there is a theme.
-	mpWindow = OMalloc<CWindow>("HCP65 Sculpt", pcNativeFactory, OMalloc<CSculptTick>(this), pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once there is a theme.
+	mpWindow = OTMalloc<CWindow>("HCP65 Sculpt", pcNativeFactory, OTMalloc<CSculptTick>(this), pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 	mpWindow->SetPartialRedraw(true);
 
 	//The font is white and coloured as it is drawn.
@@ -105,16 +105,16 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 	mbValid = pWhite.IsNotNull();
 	if (mbValid)
 	{
-		mpFontColours = OMalloc<CFontColours>(pWhite);
+		mpFontColours = OTMalloc<CFontColours>(pWhite);
 		mpTheme = CJewelTheme::CreateDarkTheme(mpWindow, mpFontColours);
 		pBackground->SetColour(mpTheme->GetColour(TC_Panel));
 		msDialogLook.Init(&mpTheme, &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
 
-		mpPage = OMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours);
+		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours);
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
-			mpBaker = OMalloc<CSculptBaker>(&gcSculptJobs);
+			mpBaker = OTMalloc<CSculptBaker>(&gcSculptJobs);
 			if (mpBaker->Start())
 			{
 				mpPage->SetBaker(mpBaker);
@@ -123,17 +123,17 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		MakeIcons();
 		MakeCommands();
 		MakeMenus();
-		mpMain = OMalloc<CGridContainer>(mpWindow);
+		mpMain = OTMalloc<CGridContainer>(mpWindow);
 		mpMain->AddComponent(mpMenuBar, 0, 0, 1, 1, 1, 0);
 		mpMain->AddComponent(mpPage, 0, 1, 1, 1, 1, 1);
 		mpMain->AddInputAction(CIC_Undo, &mpPage->GetNodes(), &CSculptNodes::UndoCommand);  //With nothing focussed Undo's keys come to the content, not the page.
 		mpMain->AddInputAction(CIC_Redo, &mpPage->GetNodes(), &CSculptNodes::RedoCommand);
 		mpWindow->SetContainer(mpMain);
 
-		mpInput = OMalloc<CInput>((CNativeInput*)NULL);
+		mpInput = OTMalloc<CInput>((CNativeInput*)NULL);
 		mbValid = mpInput->Read((char*)szInputDirectory);
 		mpInput->AddNativeInput(pcNativeInput);
-		mpInputSource = OMalloc<CWindowInputSource>(mpInput);
+		mpInputSource = OTMalloc<CWindowInputSource>(mpInput);
 		mcComponentInput.Init(&mpInputSource, &mpWindow);
 		mbInputs = true;
 		mcComponentInput.AddKeyboards();
@@ -205,7 +205,7 @@ void CSculptApp::MakeCommands(void)
 {
 	Ptr<CCommand>	pCommand;
 
-	mpCommands = OMalloc<CCommandSet>();
+	mpCommands = OTMalloc<CCommandSet>();
 	mpCommands->SetPostWindow(mpWindow);
 	mpWindow->SetCommands(mpCommands);
 
@@ -272,11 +272,11 @@ void CSculptApp::MakeMenus(void)
 	Ptr<CMenuContainer>	pEditMenu;
 	size				i;
 
-	mpMenuBar = OMalloc<CMenuBar>(mpWindow, mpTheme);
+	mpMenuBar = OTMalloc<CMenuBar>(mpWindow, mpTheme);
 	mpMenuBar->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pFileMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	pFileMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("File", pFileMenu);
-	mpNewMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	mpNewMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	for (i = 0; i < NumSculptMaterials(); i++)
 	{
 		mpNewMenu->AddItem(GetSculptMaterialName(i))->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
@@ -290,7 +290,7 @@ void CSculptApp::MakeMenus(void)
 	pFileMenu->AddItem(mpCommands->Find("File.Weather"));
 	pFileMenu->AddSeparator();
 	pFileMenu->AddItem(mpCommands->Find("File.Exit"));
-	pEditMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	pEditMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Edit", pEditMenu);
 	pEditMenu->AddItem(mpCommands->Find("Edit.Undo"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
@@ -554,9 +554,9 @@ void CSculptApp::PreferencesCommand(void)
 	SKeymapGroup*			asGroups;
 	size					uiNumGroups;
 
-	pDialog = OMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
+	pDialog = OTMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
 	asGroups = GetSculptKeymapGroups(&uiNumGroups);
-	pKeymap = OMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, &mcComponentInput, asGroups, uiNumGroups);
+	pKeymap = OTMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, &mcComponentInput, asGroups, uiNumGroups);
 	pDialog->AddPage(pKeymap);
 	bOK = pDialog->Show();
 	pKeymap = NULL;
@@ -589,7 +589,7 @@ bool CSculptApp::ChooseFile(const char* szTitle, bool bSave, const char* szStart
 	};
 	bool	bChosen;
 
-	mpChooser = OMalloc<CFileChooser>(mpWindow, &msDialogLook, szTitle, bSave, szStart, asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpFolderIcon, mpFileIcon);
+	mpChooser = OTMalloc<CFileChooser>(mpWindow, &msDialogLook, szTitle, bSave, szStart, asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpFolderIcon, mpFileIcon);
 	bChosen = mpChooser->Show();
 	if (bChosen)
 	{
@@ -613,7 +613,7 @@ void CSculptApp::Report(const char* szMessage, const char* szFilename)
 	szText.Init(szMessage);
 	szText.Append("\n");
 	szText.Append(szFilename);
-	pMessage = OMalloc<CMessageDialog>(mpWindow, &msDialogLook, "HCP65 Sculpt", szText.Text());
+	pMessage = OTMalloc<CMessageDialog>(mpWindow, &msDialogLook, "HCP65 Sculpt", szText.Text());
 	pMessage->Show();
 	szText.Kill();
 }
@@ -728,7 +728,7 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 	//Validating every object each time one changes is too slow for the text's glyphs.  They are validated once at the end.
 	gcObjects.DisableValidation();
 
-	pApp = OMalloc<CSculptApp>();
+	pApp = OTMalloc<CSculptApp>();
 	ORoot()->Add(pApp);
 	bResult = pApp->Setup(pcNativeFactory, pcNativeInput, szInputDirectory);
 	bOld = false;

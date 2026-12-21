@@ -117,7 +117,7 @@ void CSculptRamp::AddRows(Ptr<CNodeBox> pBox, Ptr<CWindow> pWindow, Ptr<CWindowT
 	SSolidRampKey*	psKey;
 	size			i;
 
-	mpBar = OMalloc<CColourRampBar>(pWindow, pTheme);
+	mpBar = OTMalloc<CColourRampBar>(pWindow, pTheme);
 	for (i = 0; i < mpRamp->masKeys.NumElements(); i++)
 	{
 		psKey = mpRamp->masKeys.Get(i);
@@ -130,7 +130,7 @@ void CSculptRamp::AddRows(Ptr<CNodeBox> pBox, Ptr<CWindow> pWindow, Ptr<CWindowT
 
 	for (i = 0; i < SCULPT_RAMP_EXTRAS; i++)
 	{
-		mapExtras[i] = OMalloc<CNumberField>(pWindow, pTheme, gaszSculptRampExtras[i], 0.0);
+		mapExtras[i] = OTMalloc<CNumberField>(pWindow, pTheme, gaszSculptRampExtras[i], 0.0);
 		if (i > 0)
 		{
 			mapExtras[i]->SetRange(0.0, 1.0);

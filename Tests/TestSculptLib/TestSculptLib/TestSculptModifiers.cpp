@@ -105,7 +105,7 @@ void TestSculptModifiersValues(void)
 
 		pEditor = TestSculptModifiersEditor();
 		iIndex = CSculptBake::UserModifierIndex(0);
-		pModifiers = OMalloc<CSculptModifiers>(&pEditor);
+		pModifiers = OPMalloc<CSculptModifiers>(&pEditor);
 		AssertInt(2, pModifiers->NumModifiers());
 		AssertString("CMeshEdgeCollapse", pModifiers->GetModifierClass(0));
 		AssertString("CMeshQuantise", pModifiers->GetModifierClass(1));
@@ -119,7 +119,7 @@ void TestSculptModifiersValues(void)
 		AssertDouble(30.0, pModifiers->GetBaseParameter(2), 3);
 		AssertDouble(SCULPT_SMALLEST_CELL * 0.1, pModifiers->GetBaseParameter(3), 6);
 
-		pNone = OMalloc<CSculptModifiers>();
+		pNone = OPMalloc<CSculptModifiers>();
 		AssertInt(0, pNone->NumModifiers());
 		AssertFalse(pNone->Same(&pEditor, &bSameKinds));
 		AssertFalse(bSameKinds);
@@ -146,7 +146,7 @@ void TestSculptModifiersValues(void)
 		pEditor->mcModifiers.GetModifier(0)->SetParameterValue(0, 0.03);
 		AssertFalse(pModifiers->Same(&pEditor, &bSameKinds));
 		AssertTrue(bSameKinds);
-		pModifiers = OMalloc<CSculptModifiers>(&pEditor);
+		pModifiers = OPMalloc<CSculptModifiers>(&pEditor);
 		AssertDouble(0.03, pModifiers->GetBaseParameter(0), 6);
 
 		//Given to a stack, its own between Sculpt's: new modifiers, the same.
@@ -185,8 +185,8 @@ void TestSculptModifiersValues(void)
 		AssertTrue(pRead->Same(&pOther));
 
 		//A class that isn't in the Modifier list is kept, but not given.
-		pEditor->mcModifiers.InsertModifier(iIndex, OMalloc<CMeshShapeNormals>(Ptr<CShape>()));
-		pModifiers = OMalloc<CSculptModifiers>(&pEditor);
+		pEditor->mcModifiers.InsertModifier(iIndex, OPMalloc<CMeshShapeNormals>(Ptr<CShape>()));
+		pModifiers = OPMalloc<CSculptModifiers>(&pEditor);
 		AssertInt(3, pModifiers->NumModifiers());
 		AssertString("CMeshShapeNormals", pModifiers->GetModifierClass(0));
 		pModifiers->Give(&pOther);
@@ -235,7 +235,7 @@ void TestSculptPageModifyUndo(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
@@ -357,7 +357,7 @@ void TestSculptPageModifyFile(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pModifiers = pPage->GetModifierPanel();
@@ -450,7 +450,7 @@ void TestSculptPageModifyMeshing(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
