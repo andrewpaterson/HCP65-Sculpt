@@ -118,12 +118,12 @@ bool SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>
 	Ptr<CFont>	pWhite;
 
 	memset(psLook, 0, sizeof(SDialogLook));
-	pWhite = ReadTrueTypeFont(LT_Persistent, SCULPT_TEST_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder());
+	pWhite = ReadTrueTypeFont(SCULPT_TEST_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder());
 	if (pWhite.IsNull())
 	{
 		return false;
 	}
-	pFontColours = OPMalloc<CFontColours>(pWhite);
+	pFontColours = OTMalloc<CFontColours>(pWhite);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, pFontColours);
 	psLook->Init(&pTheme, &pFontColours->GetFont(pTheme->GetColour(TC_Icon)));
 	return true;
