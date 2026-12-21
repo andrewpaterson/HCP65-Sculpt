@@ -10,93 +10,108 @@
     <Filter Include="Source">
       <UniqueIdentifier>{a3e59eb3-fc60-429c-97d1-43f46499aaf7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Document">
+      <UniqueIdentifier>{30fc1205-1f3d-4eef-b13c-aa756ad6dd53}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Graph">
+      <UniqueIdentifier>{79e7ae71-5435-4480-95c4-24cac9229e99}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Bake">
+      <UniqueIdentifier>{6af3b723-007e-4f19-a1c4-4918d8735d3f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Modifiers">
+      <UniqueIdentifier>{ba4c84dc-8bc7-45bb-b54f-eb86e6ef23f8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Page">
+      <UniqueIdentifier>{531689c3-5ffd-4e74-85f1-e32c2f865efe}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SculptKeys.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SolidShow.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SculptGraph.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SculptNodes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SculptField.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SculptValue.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SculptRamp.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SculptPanel.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptMaterials.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SculptBake.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Bake</Filter>
     </ClCompile>
     <ClCompile Include="SculptBaker.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Bake</Filter>
     </ClCompile>
     <ClCompile Include="SculptDocument.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Document</Filter>
     </ClCompile>
     <ClCompile Include="SculptModifiers.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Modifiers</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="SculptKeys.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptPage.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SolidShow.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptGraph.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptNodes.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptField.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptValue.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptRamp.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptPanel.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptMaterials.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptBake.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Bake</Filter>
     </ClInclude>
     <ClInclude Include="SculptBaker.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Bake</Filter>
     </ClInclude>
     <ClInclude Include="SculptDocument.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Document</Filter>
     </ClInclude>
     <ClInclude Include="SculptModifiers.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Modifiers</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

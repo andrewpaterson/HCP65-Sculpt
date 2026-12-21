@@ -7,30 +7,33 @@
     <Filter Include="Source">
       <UniqueIdentifier>{85a80237-f931-4395-8921-8ed8b3fb905f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\App">
+      <UniqueIdentifier>{cde44d94-636d-46e5-886e-eb02e6e28ef9}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="HCP65Sculpt_Windows.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="HCP65Sculpt_Linux.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="HCP65SculptRef.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="SculptApp.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="SculptTick.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="SculptApp.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="SculptTick.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

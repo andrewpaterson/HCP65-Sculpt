@@ -7,42 +7,60 @@
     <Filter Include="Output">
       <UniqueIdentifier>{f3730ec9-673d-4b5f-96a0-7d33009c0424}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Harness">
+      <UniqueIdentifier>{489ec951-ed67-4d71-884e-912b65376c05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Graph">
+      <UniqueIdentifier>{1909006b-88aa-4c14-85ab-ee550ed1b292}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Bake">
+      <UniqueIdentifier>{5ccd8925-0c7c-4dd0-bc2d-d35de55f7edf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Modifiers">
+      <UniqueIdentifier>{2e47ab57-3f7a-461d-9272-6fc7c29c31ee}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Page">
+      <UniqueIdentifier>{ce33017e-1892-4362-8fd1-cbb04e0bfa0d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Lifetime">
+      <UniqueIdentifier>{875fc12c-4a0e-4966-b359-4cae75899f33}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestSculptLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientTools.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lifetime</Filter>
     </ClCompile>
     <ClCompile Include="SculptTestWindow.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Harness</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptPage.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptGraph.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptNodes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptBake.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Bake</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptModifiers.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Modifiers</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptDisplacement.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Modifiers</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptInputs.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Graph</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="SculptTestWindow.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Harness</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
