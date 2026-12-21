@@ -1145,7 +1145,7 @@ void TestSculptPageKeymap(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
-		pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+		pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 		ORoot()->Add(pInput);
 		pcProgram = pInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
