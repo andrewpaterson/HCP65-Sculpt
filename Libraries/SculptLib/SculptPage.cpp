@@ -595,7 +595,7 @@ bool CSculptPage::Save(const char* szFilename)
 	mpDocument->mfRelief = mpPanel->GetRelief();
 	mpPanel->GetLight(&mpDocument->msLight);
 	mpDocument->msView = mpView->GetDraw()->GetView();
-	return WriteNamedObjectFile(&mpDocument, szFilename, true);
+	return WriteNamedObjectFile(&mpDocument, szFilename);
 }
 
 
@@ -608,9 +608,10 @@ bool CSculptPage::Save(const char* szFilename)
 // its graph, arranged, and nothing else changes; pbMaterial, if given,
 // says which it was.  False, with nothing changed, if the file is
 // neither, or if another version of Sculpt wrote it, which *pbOld says:
-// one without field descriptions, written before y was up
-// (EditorPlan.txt F7), or one holding a class that isn't as it was
-// written with (E28).  Such a file isn't read: old files fail to open,
+// one without a schema, written before files held theirs (among them
+// those written before y was up, EditorPlan.txt F7), or one its schema
+// refuses: another schema name or major version, or a class that isn't
+// as it was written with (E28).  Such a file isn't read: old files fail to open,
 // and nothing converts them (E22, E31).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -632,7 +633,7 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 		return false;
 	}
 
-	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME, NULL, &bMismatched)));
+	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME, &bMismatched)));
 	if (bMismatched)
 	{
 		if (pbOld != NULL)

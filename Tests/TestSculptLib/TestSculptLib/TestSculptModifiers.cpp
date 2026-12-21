@@ -80,7 +80,7 @@ static Ptr<CMeshEditor> TestSculptModifiersEditor(void)
 // class that isn't listed is passed over.  The base row's parameters
 // (the shape's meshing) are kept and given too, a change to them the
 // same kinds, and none gives MakeEditor's.  Saved and read back through
-// a file with descriptions they're the same.
+// a file they're the same.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptModifiersValues(void)
@@ -173,7 +173,7 @@ void TestSculptModifiersValues(void)
 		//Read back from a file.
 		pModifiers = gcObjects.Malloc<CSculptModifiers>(LT_Persistent, "Modifiers");
 		pModifiers->Init(&pEditor);
-		AssertTrue(WriteNamedObjectFile(&pModifiers, szFile, true));
+		AssertTrue(WriteNamedObjectFile(&pModifiers, szFile));
 		pModifiers = NULL;
 		pRead = Ptr<CSculptModifiers>(dynamic_cast<CSculptModifiers*>(ReadNamedObjectFile(szFile, "Modifiers")));
 		AssertTrue(pRead.IsNotNull());
@@ -395,7 +395,7 @@ void TestSculptPageModifyFile(void)
 		AssertTrue(pDocument.IsNotNull());
 		AssertTrue(pDocument->mpModifiers.IsNotNull());
 		pDocument->mpModifiers = NULL;
-		AssertTrue(WriteNamedObjectFile(&pDocument, szNone, true));
+		AssertTrue(WriteNamedObjectFile(&pDocument, szNone));
 		pDocument = NULL;
 		AssertTrue(pPage->Open(szNone));
 		AssertInt(0, pModifiers->NumModifiers());

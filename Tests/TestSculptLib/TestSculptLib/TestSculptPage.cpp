@@ -26,6 +26,8 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "StandardLib/ChunkFileObjectWriter.h"
+#include "StandardLib/ExternalObjectSerialiser.h"
 #include "SupportLib/MeshModifierList.h"
 #include "SupportLib/PNGWriter.h"
 #include "InputLib/Input.h"
@@ -451,6 +453,42 @@ static bool TestSculptPageNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk file of objects as Sculpt wrote one before files held their
+// schema.
+//
+//////////////////////////////////////////////////////////////////////////
+class CChunkFileObjectWriterWithoutSchema : public CChunkFileObjectWriter
+{
+CONSTRUCTABLE(CChunkFileObjectWriterWithoutSchema)
+public:
+	bool	HoldsSchema(void) override
+	{
+		return false;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptPageWriteWithoutSchema(CBaseObject* pcObject, const char* szDirectory, const char* szName)
+{
+	CExternalObjectSerialiser				cSerialiser;
+	CChunkFileObjectWriterWithoutSchema		cWriter;
+	bool									bResult;
+
+	cWriter.Init(szDirectory, "", szName);
+	cSerialiser.Init(&cWriter);
+	bResult = cSerialiser.Write(pcObject);
+	cSerialiser.Kill();
+	cWriter.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A copy of szFrom written as szTo, in which each szField is szRenamed
 // (as long): a file as a Sculpt whose class had another field would
 // have written.  The number of szField changed.
@@ -507,7 +545,8 @@ int TestSculptPageRenameField(const char* szFrom, const char* szTo, const char* 
 // what another program reads, and a file of one opens as a graph.  A
 // file that's neither changes nothing, nor does one another version of
 // Sculpt wrote: it's refused as old.  That's one written before y was up
-// (Input's OlderSculpt.DRG, and a material's written as it then was), or
+// (Input's OlderSculpt.DRG, and a material's written as it then was,
+// before files held their schema), or
 // one whose classes aren't as they are now, here a field renamed in the
 // document's class and in the material's (EditorPlan.txt F1b).
 //
@@ -677,7 +716,7 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);  //The page's document, not one read.
 		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 		pOldMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
-		AssertTrue(WriteNamedObjectFile(&pOldMaterial, szOldMaterial, false));
+		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldMaterial, szDirectory, "Old Rust"));
 		pOldMaterial = NULL;
 		bOld = false;
 		AssertFalse(pPage->Open(szOldMaterial, NULL, &bOld));

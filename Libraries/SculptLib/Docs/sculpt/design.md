@@ -272,18 +272,19 @@ modifiers and the displacement of the step of the history shown ([`CSculptPage::
 panel's settings and the view in it and writes it. A file opened takes the document's place, in the root and the
 page, as a named object read takes the place of the one of its name.
 
-The document is written as the named object of a chunk file of objects with field descriptions
-([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files that describe themselves").
+The document is written as the named object of a chunk file of objects, which holds its schema
+([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files hold their schema").
 It is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files without
 descriptions, the view's and the modifiers', were folded into it on 2026-12-20).
 
 A file another version of Sculpt wrote isn't opened, and the app says so ([`SCULPT_OLD_FILE`]). Such a file is
 either:
 
-- one without descriptions, written before y was up, which [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about
-  before anything is read (`EditorPlan.txt` F7); or
-- one holding a class that isn't as it was written with (a field gained, lost, moved or changed, or its Save's version
-  another), which fails the whole read with nothing read (F1b; questions E28, E35, E36).
+- one without a schema, written before files held theirs (among them those written before y was up), which
+  [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about before anything is read (`EditorPlan.txt` F7); or
+- one its schema refuses: of another schema name or major version, or holding a class that isn't as it was written
+  with (a field gained, lost, moved or changed, or its Save's version another), which fails the whole read with
+  nothing read (F1b; questions E28, E35, E36).
 
 Nothing in Sculpt turns or converts an old file (questions E22 and E31). The only file an older Sculpt wrote is the
 tests' `Input/OlderSculpt.DRG`, so the tool that brought such files over, SculptUpgrade, was taken out on 2026-12-20.

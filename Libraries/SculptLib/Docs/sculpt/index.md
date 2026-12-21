@@ -34,7 +34,7 @@ Made in CommonLibraries for Sculpt, and used by others since:
 | WindowLib | [`CNodeEditor`] and [`CNodeBox`], [`CNumberField`], [`CColourField`] and [`CColourPicker`], [`CColourRampBar`], [`CCelCanvasDraw`] |
 | ProceduralLib | [`CSolidChannel`] and [`CSolidCombine`] (Blender's Separate and Combine), materials as files ([`WriteSolidMaterial`], [`ReadSolidMaterial`]) |
 | SupportLib | [`CSolidTexture::Changed`], [`ReadTrueTypeFont`], [`VectorLevelCubic`] (the link's curve, shared with the diff divider), [`ColourRGBToHSV`] |
-| StandardLib | [`WriteNamedObjectFile`] and [`ReadNamedObjectFile`]; files that describe themselves and [`NamedObjectFileKind`] |
+| StandardLib | [`WriteNamedObjectFile`] and [`ReadNamedObjectFile`]; files holding their schema and [`NamedObjectFileKind`] |
 
 ## What it is built on
 

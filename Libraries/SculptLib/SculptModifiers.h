@@ -43,7 +43,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //"Show end result" isn't kept: it says what's looked at, not what's made, as which tab is shown.
 //
 //Its own Save writes the values, so a file holds no modifier objects and needs none of their classes to be read; in a
-//file with field descriptions that's a block of the version SaveVersion says (1: the base row's parameters follow the
+//file that's a block of the version SaveVersion says (1: the base row's parameters follow the
 //user's modifiers).  A file written with another version doesn't open (EditorPlan.txt E36), so Load reads only this.
 //Design page: Docs/sculpt/design.md
 class CSculptModifiers : public CObject
