@@ -194,6 +194,12 @@ step and when it shows one (the kept and shown events of [`CSculptNodes`]). Besi
 spheres and the user's modifiers as they were ([`CSculptStep`]). Shapes are never changed once made, nor are the
 modifiers' values, so the steps share them.
 
+The steps' spheres are transient, as the steps are, and the page makes them so ([`CSculptPage::DropSphere`]). The
+document has its own persistent copy of the spheres of the step shown ([`CSculptPage::KeepDocument`]). A drop copies
+only the sphere it adds; a clear, an undo or a redo copies them all, and a file opened gives the page a transient copy
+of the document's. [`CSculptPage::GetShape`] gives the document's copy, as a weathered material's graph keeps the shape
+it was made round, and the graph is saved.
+
 Each change in the Modify tab is a step, as Blender has one history: a modifier added, removed, moved, turned off or
 on, or a parameter changed. A parameter dragged is one step, as a setting is ([`CSculptNodes::KeepChange`]), and a
 change of the base row's meshing is a step too.

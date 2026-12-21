@@ -98,16 +98,65 @@ static SComponentInputEvent TestSculptPageEvent(int32 x, int32 y)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pCopy is as far as pShape from each of a few points.
+//
+//////////////////////////////////////////////////////////////////////////
+bool TestSculptPageSameShape(Ptr<CShape> pShape, Ptr<CShape> pCopy)
+{
+	SFloat32Vec3	asPoints[3];
+	size			i;
+
+	asPoints[0].Init(0, 0, 0);
+	asPoints[1].Init(1.0f, 0.5f, -0.25f);
+	asPoints[2].Init(-2.0f, 1.0f, 3.0f);
+	for (i = 0; i < 3; i++)
+	{
+		if (pShape->Distance(&asPoints[i]) != pCopy->Distance(&asPoints[i]))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page's spheres are transient, as the history's steps sharing them
+// are; the document's are a persistent copy of them, and GetShape's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageSpheresCopied(Ptr<CSculptPage> pPage)
+{
+	AssertTrue(pPage->GetSculpted()->IsTransient());
+	AssertFalse(pPage->GetDocument()->mpSculpted->IsTransient());
+	AssertTrue(pPage->GetDocument()->mpSculpted == pPage->GetShape());
+	AssertTrue(pPage->GetSculpted() != pPage->GetShape());
+	AssertTrue(TestSculptPageSameShape(pPage->GetSculpted(), pPage->GetShape()));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A sphere can't be dropped before the view's drawn (there's no plane
 // of the screen yet).  Dropped in the middle it's drawn there, with the
 // background at the view's corners.  A click on the view drops another,
 // and Delete (Shape.Clear, a command of the page's, over the view, with
 // the view's commands) takes them away.  The page's material is marble, its graph
-// in the node editor under the view, until it's given another.
+// in the node editor under the view, until it's given another.  The
+// page's spheres are transient and the document's a persistent copy of
+// them, after an undo and a save and an open too.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageSpheres(void)
 {
+	char		szDirectory[] = "Output" _FS_ "TestSculptPageSpheres";
+	char		szFile[] = "Output" _FS_ "TestSculptPageSpheres" _FS_ "Spheres";
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+
 	ObjectsInit();
 	{
 		Ptr<CWinRefWindowFactory>	pFactory;
@@ -242,7 +291,7 @@ void TestSculptPageSpheres(void)
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->IsCoarse());
 		AssertInt(2, pPage->GetDocument()->miSpheres);  //The page's document holds the spheres shown.
-		AssertTrue(pPage->GetDocument()->mpSculpted == pPage->GetShape());
+		TestSculptPageSpheresCopied(pPage);
 
 		pView->PressAction(&sEvent);
 		sEvent = TestSculptPageEvent(80, 30);
@@ -268,7 +317,7 @@ void TestSculptPageSpheres(void)
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->GetShape().IsNotNull());
 		AssertInt(2, pPage->GetDocument()->miSpheres);
-		AssertTrue(pPage->GetDocument()->mpSculpted == pPage->GetShape());
+		TestSculptPageSpheresCopied(pPage);  //Copied again, as the cleared step's were none.
 		AssertTrue(pPage->IsCoarse());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(1, pPage->NumSpheres());
@@ -299,6 +348,15 @@ void TestSculptPageSpheres(void)
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->GetNodes()->Redo());
 		AssertInt(3, pPage->NumSpheres());
+		TestSculptPageSpheresCopied(pPage);
+
+		//Saved and opened, the spheres read are the document's, and the page's a transient copy of them.
+		AssertTrue(pPage->Save(szFile));
+		AssertTrue(pCommands->Run("Shape.Clear"));
+		AssertInt(0, pPage->NumSpheres());
+		AssertTrue(pPage->Open(szFile));
+		AssertInt(3, pPage->NumSpheres());
+		TestSculptPageSpheresCopied(pPage);
 		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
 
@@ -357,6 +415,8 @@ void TestSculptPageSpheres(void)
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();
 	ObjectsKill();
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
 }
 
 

@@ -53,7 +53,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What else than the graph a step of the page's history had: the spheres dropped and the user's modifiers.  Shapes are
 //never changed once made (a sphere dropped makes a new union), nor are a CSculptModifiers' values, so the steps share
-//them.  The steps' modifiers are the page's, transient; the page's document has its own (CSculptPage::KeepDocument).
+//them.  The steps' spheres and modifiers are the page's, transient; the page's document has its own
+//(CSculptPage::KeepDocument).
 class CSculptStep : public CObject
 {
 CONSTRUCTABLE(CSculptStep);
@@ -149,12 +150,13 @@ protected:
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CScene>					mpScene;
 	Ptr<CMeshEditor>			mpMesh;  //Whose stack meshes the shape and bakes the material on it (CSculptBake::MakeEditor).
-	Ptr<CShape>					mpSculpted;  //The spheres dropped so far, NULL for none.
+	Ptr<CShape>					mpSculpted;  //The spheres dropped so far, NULL for none: transient, as the history's steps sharing them are.
 	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
 	CArray<CSculptBake>			mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
 	CArray<CSculptStep>			mapSteps;  //The spheres and modifiers at each step of mpNodes' history, by its index.
 	Ptr<CSculptDocument>		mpDocument;  //What Save writes, persistent and held by the root too: the step shown.
+	Ptr<CShape>					mpCopied;  //The page's spheres the document's are a persistent copy of.
 	int32						miSpheres;
 	bool						mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
 	bool						mbCoarse;  //The last bake asked for is at the coarse density, and the whole one is posted.
@@ -177,6 +179,7 @@ public:
 	bool						IsBaking(void);  //A baker has bakes of the page's still to make or to show.
 	void						ShowBaked(void);
 	Ptr<CShape>					GetShape(void);
+	Ptr<CShape>					GetSculpted(void) const;
 	void						PanelChanged(void);
 	void						ViewChanged(void);
 	void						ModifiersChanged(void);
@@ -209,6 +212,7 @@ protected:
 	void						ShowShapeInStack(Ptr<CShape> pShape);
 	void						ShowModifiers(Ptr<CSculptModifiers> pModifiers);
 	void						KeepDocument(Ptr<CSculptStep> pStep);
+	Ptr<CShape>					CopySculpted(ELifetime eLifetime, Ptr<CShape> pShape);
 };
 
 

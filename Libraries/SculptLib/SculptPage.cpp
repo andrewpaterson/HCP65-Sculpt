@@ -135,6 +135,7 @@ void CSculptPage::Class(void)
 	M_Embedded(mapBakes);
 	M_Embedded(mapSteps);
 	M_Pointer(mpDocument);
+	M_Pointer(mpCopied);
 	U_Int32(miSpheres);
 	U_Bool(mbInScene);
 	U_Bool(mbCoarse);
@@ -258,7 +259,7 @@ Ptr<CShape> CSculptPage::GetShape(void)
 	eShape = mpPanel->GetShape();
 	if (eShape == SS_Sculpted)
 	{
-		return mpSculpted;
+		return mpDocument->mpSculpted;  //Persistent, as WeatherMaterial's graph may keep it.
 	}
 	if (eShape == SS_Sphere)
 	{
@@ -659,7 +660,8 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 		*pbMaterial = false;
 	}
 
-	mpSculpted = pDocument->mpSculpted;
+	mpSculpted = CopySculpted(Lifetime(), pDocument->mpSculpted);
+	mpCopied = mpSculpted;
 	miSpheres = pDocument->miSpheres;
 	mpPanel->SetShape((ESculptShape)pDocument->miShape);
 	mpPanel->SetShow((ESculptShow)pDocument->miShow);
@@ -789,6 +791,7 @@ Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpMo
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CMeshEditor> CSculptPage::GetMeshEditor(void) const { return mpMesh; }
 Ptr<CSculptDocument> CSculptPage::GetDocument(void) const { return mpDocument; }
+Ptr<CShape> CSculptPage::GetSculpted(void) const { return mpSculpted; }
 Ptr<CMeshBake> CSculptPage::GetBake(void) { return CSculptBake::GetBake(&mpMesh); }
 void CSculptPage::SetJobs(CJobs* pcJobs) { GetBake()->SetJobs(pcJobs); }
 
@@ -859,14 +862,14 @@ bool CSculptPage::DropSphere(int32 x, int32 y)
 		return false;
 	}
 
-	pSphere = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pSphere = OLMalloc<CSphere>(Lifetime(), &sCentre, SCULPT_SPHERE_RADIUS);
 	if (mpSculpted.IsNull())
 	{
 		mpSculpted = pSphere;
 	}
 	else
 	{
-		mpSculpted = OPMalloc<CShapeSmoothUnion>(mpSculpted, pSphere, SCULPT_BLEND_RADIUS);
+		mpSculpted = OLMalloc<CShapeSmoothUnion>(Lifetime(), mpSculpted, pSphere, SCULPT_BLEND_RADIUS);
 	}
 	miSpheres++;
 	mpNodes->KeepChange();
@@ -960,20 +963,64 @@ void CSculptPage::HistoryShown(void)
 //
 // The document holds pStep, the step of the history shown: the graph
 // shown, its displacement, pStep's spheres and the user's modifiers.
-// The modifiers are its own, persistent, as pStep's are transient: made
-// again only when the stack's differ from them.
+// The spheres and the modifiers are its own, persistent, as pStep's are
+// transient.  The spheres are copied when pStep's aren't those copied
+// last (mpCopied): only the sphere added when pStep's are those and one
+// more, as a drop makes them, else all of them (a clear, an undo or a
+// redo).  The modifiers are made again only when the stack's differ from
+// them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepDocument(Ptr<CSculptStep> pStep)
 {
+	CShapeSmoothUnion*	pcUnion;
+
 	mpDocument->mpGraph = mpNodes->GetGraph();
 	mpDocument->mfDisplacement = mpNodes->GetDisplacement();
-	mpDocument->mpSculpted = pStep->mpSculpted;
+	if (pStep->mpSculpted.Object() != mpCopied.Object())
+	{
+		pcUnion = dynamic_cast<CShapeSmoothUnion*>(&pStep->mpSculpted);
+		if ((pcUnion != NULL) && mpCopied.IsNotNull() && (pcUnion->mpShape1.Object() == mpCopied.Object()))
+		{
+			mpDocument->mpSculpted = OPMalloc<CShapeSmoothUnion>(mpDocument->mpSculpted, CopySculpted(LT_Persistent, pcUnion->mpShape2), pcUnion->mfRadius);
+		}
+		else
+		{
+			mpDocument->mpSculpted = CopySculpted(LT_Persistent, pStep->mpSculpted);
+		}
+		mpCopied = pStep->mpSculpted;
+	}
 	mpDocument->miSpheres = pStep->miSpheres;
 	if (mpDocument->mpModifiers.IsNull() || !mpDocument->mpModifiers->Same(&mpMesh))
 	{
 		mpDocument->mpModifiers = OPMalloc<CSculptModifiers>(&mpMesh);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of pShape, spheres dropped, each object of it made with
+// eLifetime: its spheres and the smooth unions joining them, which are
+// all a drop makes.  NULL for no spheres.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CShape> CSculptPage::CopySculpted(ELifetime eLifetime, Ptr<CShape> pShape)
+{
+	CSphere*			pcSphere;
+	CShapeSmoothUnion*	pcUnion;
+
+	pcSphere = dynamic_cast<CSphere*>(&pShape);
+	if (pcSphere != NULL)
+	{
+		return OLMalloc<CSphere>(eLifetime, &pcSphere->msSphere);
+	}
+	pcUnion = dynamic_cast<CShapeSmoothUnion*>(&pShape);
+	if (pcUnion != NULL)
+	{
+		return OLMalloc<CShapeSmoothUnion>(eLifetime, CopySculpted(eLifetime, pcUnion->mpShape1), CopySculpted(eLifetime, pcUnion->mpShape2), pcUnion->mfRadius);
+	}
+	return NULL;
 }
 
 
