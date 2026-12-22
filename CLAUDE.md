@@ -9,6 +9,10 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   `design.md`: how it works, its speed, decisions and what isn't done); the website gathers them.  Read them first.
 - A design page's main classes name it in their headers, one line above the class, `//Design page: Docs/...`
   (`DocsPlan.txt` G1); a new design page adds it to its own.
+- A page names a file of its own folder, the one its `Docs` folder is in, by its path in that folder: on
+  ProceduralLib's pages [`SolidFlat.h`] and `TexturePlan.txt`, never [`ProceduralLib/SolidFlat.h`].  The site build
+  fails on a reference that names a file of the page's own folder with more than that, and a name that files in
+  several folders end with is the page's own folder's.
 - A class's description, `Name.md` beside `Name.h` (a `##` section a class, a `###` section a member), is made into
   its class page on the website; `../HCP65/Website/DocsPlan.txt` J8 is their standard, and only the classes the user
   names as stable are described.  Before writing or changing a member's description, read its body, then ask the index

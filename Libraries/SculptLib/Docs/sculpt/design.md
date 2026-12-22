@@ -142,7 +142,7 @@ can show is a [`CSculptField`], whose component is a number field for a number, 
 field for a vector the table says is a colour), a tick for a bool and a combo box for an enum
 ([`CSculptField::Kind`]). A setting changed is put in the texture, the texture is
 told ([`CSolidTexture::Changed`], which remakes a placement's axes, a slope's direction and a ramp's key order) and
-the material is baked. What Class() doesn't say is SolidShow's table ([`SculptLib/SolidShow.h`]), by class and
+the material is baked. What Class() doesn't say is SolidShow's table ([`SolidShow.h`]), by class and
 field:
 
 | Table | Says |
