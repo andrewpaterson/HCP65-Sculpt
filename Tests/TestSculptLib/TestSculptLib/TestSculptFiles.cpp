@@ -218,7 +218,7 @@ void TestSculptFilesNew(void)
 		AssertTrue(pPage->GetCurrent() != pFirst);
 		AssertFalse(pPage->GetScene()->mpObjects->Contains(pFirst));
 		AssertTrue(pPage->GetScene() == pScene);  //The new scene took the old one's place, and the name's.
-		AssertTrue(ORoot()->GetAll()->Contains(pPage->GetScene()));
+		AssertTrue(ORoot()->GetAll()->Contains(pScene));
 		AssertString(SCULPT_SCENE_NAME, pPage->GetScene()->GetName());
 		pScene = NULL;
 		pFirst = NULL;
