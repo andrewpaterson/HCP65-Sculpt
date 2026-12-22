@@ -34,7 +34,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_NODES_COLUMN_GAP		60	//Between a column of nodes and the next, when they're arranged.
 #define SCULPT_NODES_ROW_GAP		20	//Between a node and the one under it.
 #define SCULPT_NODES_COPY_OFFSET	30	//Right and down from a node to its copy.
-#define SCULPT_NODES_UNDO_PAUSE		500	//Milliseconds: settings changed closer together than this are undone as one, so a drag is one step.
 #define SCULPT_DISPLACEMENT_MAX		50.0f	//The Output node's Displacement field's largest: the materials' heights are a thousandth or so.
 
 
@@ -66,19 +65,12 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //X or Delete removes the selected nodes (never the output), each input they fed having its own value again; Shift+D
 //copies them, a little to the right and down, the copies sharing the originals' inputs.
 //
-//Every change is kept for undoing (Control+Z, and Control+Shift+Z to redo): the graph as it was after each, a copy
-//(CSculptGraph::Copy), the first being the graph as it was given.  Undo shows a copy of the one before, so GetGraph is
-//then another graph.  A setting dragged changes many times a second: changes of settings closer together than
-//SCULPT_NODES_UNDO_PAUSE are one step, timed from when the last was handled (SettingHandled, after the change event
-//for a setting of the graph's), not from when it was kept, as the time the program took to show it isn't the user's:
-//without a queue's thread a change is meshed and baked before the next comes, up to seconds.  A change after an undo
-//forgets what was undone.
-//
-//What else a program undoes with the graph it keeps beside the history: the kept event is called when a step is kept
-//(GetHistoryIndex is which, and any after it are forgotten), the shown event when one is shown by an undo or a redo,
-//before the change event.  A change of the program's own is kept as a step by KeepChange, as a setting's if it's one
-//of a setting of the program's, so that one dragged is a step (the program calls SettingHandled once it has shown
-//it); ChangeGraph gives the editor another graph as a change to undo, where SetGraph starts the history again.
+//Every change is an edit for the page's history (EditorPlan.txt F5): the edit event is called after each, with its name
+//(GetEditName, which Edit's Undo says) and whether it was a setting's (IsSettingEdit: a field of a node, a ramp's key or
+//the Displacement), which the history makes one step of while one is dragged.  The change event is called when the
+//material is another, to be baked again: not for nodes moved, or a node added or copied, which feed nothing.  The
+//editor keeps no history of its own: ShowGraph gives it a graph as an undo does, telling no one, ChangeGraph another as
+//an edit, and SetGraph one to show from the start, framed.
 //
 //The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
 //how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's a field of the output
@@ -97,19 +89,15 @@ protected:
 	CArray<CSculptField>			mapFields;  //The settings the boxes show.
 	CArray<CSculptValue>			mapValues;  //The inputs' own values.
 	CArray<CSculptRamp>				mapRamps;  //The ramps' keys.
-	CArray<CSculptGraph>			mapHistory;  //The graph after each change, the first as it was given.
 	Ptr<CNumberField>				mpDisplacement;  //The Output node's Displacement's field, in its box.
-	size							muiHistory;  //Which of them the graph now is.
-	int64							miSettingTime;  //When a setting last changed, 0 if the last change wasn't one.
-	Ptr<CInputAction>				mpUndoAction;  //The editor's undo and redo commands.
-	Ptr<CInputAction>				mpRedoAction;
+	CChars							mszEdit;  //The last edit's name,
+	bool							mbSettingEdit;  //and whether it was a setting's.
 	CArraySculptAddItem				masAddItems;  //Of every Add menu made.
 	Ptr<CMenuContainer>				mpAddMenu;  //The editor's context menu.
 	SInt32Vec2						msAddPosition;  //Where the next node added goes, in the editor's space.
 	bool							mbAddAtPointer;  //It's where Shift+A was pressed; otherwise the middle of the editor.
 	CComponentEvent<CSculptNodes>	mcChanged;
-	CComponentEvent<CSculptNodes>	mcKept;
-	CComponentEvent<CSculptNodes>	mcShown;
+	CComponentEvent<CSculptNodes>	mcEdited;
 
 public:
 	void							Init(Ptr<CNodeEditor> pEditor);
@@ -120,12 +108,14 @@ public:
 	float32							GetDisplacement(void);  //The Output node's.
 	void							SetDisplacement(float32 fDisplacement);  //A change of the graph's to undo, as a setting's.
 	Ptr<CNumberField>				GetDisplacementField(void) const;
-	void							ChangeGraph(Ptr<CSculptGraph> pGraph);
+	void							ChangeGraph(Ptr<CSculptGraph> pGraph, const char* szName);
+	void							ShowGraph(Ptr<CSculptGraph> pGraph);
 	Ptr<CSculptGraph>				GetGraph(void) const;
 	Ptr<CNodeEditor>				GetEditor(void) const;
 	CComponentEvent<CSculptNodes>*	GetChangeEvent(void);
-	CComponentEvent<CSculptNodes>*	GetKeptEvent(void);
-	CComponentEvent<CSculptNodes>*	GetShownEvent(void);
+	CComponentEvent<CSculptNodes>*	GetEditEvent(void);
+	const char*						GetEditName(void);
+	bool							IsSettingEdit(void) const;
 
 	Ptr<CNodeBox>					FindBox(CSculptNode* pcNode);
 	static CSculptNode*				GetNode(CNodeBox* pcBox);
@@ -137,15 +127,6 @@ public:
 	Ptr<CSculptNode>				AddNodeOf(size uiShow);
 	void							FieldChanged(void);
 	void							DisplacementChanged(CNumberField* pcField);
-	void							KeepChange(bool bSetting = false);
-	void							SettingHandled(void);
-	size							GetHistoryIndex(void) const;
-	bool							Undo(void);
-	bool							Redo(void);
-	bool							CanUndo(void);
-	bool							CanRedo(void);
-	void							UndoCommand(void);
-	void							RedoCommand(void);
 	size							NumFields(void);
 	Ptr<CSculptField>				GetField(size uiIndex);
 	Ptr<CSculptValue>				FindValue(CSculptNode* pcNode, size uiInput);
@@ -163,8 +144,7 @@ protected:
 	Ptr<CNodeBox>					MakeBox(Ptr<CSculptNode> pNode);
 	void							MakeSettings(Ptr<CNodeBox> pBox, Ptr<CSolidTexture> pTexture);
 	Ptr<CSculptField>				AddField(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement);
-	void							Keep(bool bSetting);
-	void							ShowHistory(void);
+	void							Edited(const char* szName, bool bSetting);
 	void							MakeLinks(void);
 };
 

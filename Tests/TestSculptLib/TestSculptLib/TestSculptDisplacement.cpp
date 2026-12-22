@@ -112,7 +112,7 @@ void TestSculptDisplacementUndo(void)
 		pField->SetValue(20.0);
 		pNodes->DisplacementChanged(&pField);
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
-		AssertSize(2, pNodes->GetHistoryIndex());
+		AssertSize(2, pPage->GetHistory()->NumDone());
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);
 		pShape->GetBounds(&sDisplaced);
@@ -122,13 +122,13 @@ void TestSculptDisplacementUndo(void)
 		AssertTrue(pPage->GetMeshEditor()->GetOutput()->NumFaces() != iPlainFaces);
 
 		//Undone and redone, the field and the mesh with it.
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
 		AssertFloat(0.0f, pNodes->GetDisplacement(), 6);
 		AssertDouble(0.0, pNodes->GetDisplacementField()->GetValue(), 6);
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) == NULL);
 		AssertInt(iPlainFaces, pPage->GetMeshEditor()->GetOutput()->NumFaces());
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
 		AssertDouble(20.0, pNodes->GetDisplacementField()->GetValue(), 6);
 		pShape = TestSculptDisplacementMeshed(pPage);
@@ -141,20 +141,20 @@ void TestSculptDisplacementUndo(void)
 
 		//Set again: undone back to it.
 		pNodes->SetDisplacement(10.0f);
-		AssertSize(3, pNodes->GetHistoryIndex());
-		AssertTrue(pNodes->Undo());
+		AssertSize(3, pPage->GetHistory()->NumDone());
+		AssertTrue(pPage->Undo());
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
 
 		//A graph given with its own Displacement shows it, and starts the history again.
 		pPage->SetMaterial(MakeSolidBricks(LT_Persistent, 1), 7.5f);
 		AssertFloat(7.5f, pNodes->GetDisplacement(), 6);
 		AssertDouble(7.5, pNodes->GetDisplacementField()->GetValue(), 6);
-		AssertFalse(pNodes->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 
 		//A new material has none.
 		pPage->SetMaterial(MakeSolidStone(LT_Persistent, 1));
 		AssertFloat(0.0f, pNodes->GetDisplacement(), 6);
-		AssertFalse(pNodes->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) == NULL);
 
@@ -229,7 +229,7 @@ void TestSculptDisplacementFile(void)
 		AssertTrue(pPage->Open(szFile));
 		AssertFloat(12.5f, pNodes->GetDisplacement(), 6);
 		AssertDouble(12.5, pNodes->GetDisplacementField()->GetValue(), 6);
-		AssertFalse(pNodes->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);
 

@@ -19,6 +19,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "ProceduralLib/SolidAdjust.h"
 #include "ProceduralLib/SolidBricks.h"
@@ -35,14 +36,24 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TestLib/Assert.h"
 
 
-//Counts the nodes' changes.
+//Counts the nodes' changes, and their edits with the last's name and whether it was a setting's.
 struct STestSculptNodesChanges
 {
 	int32	iChanges;
+	int32	iEdits;
+	char	szEdit[64];
+	bool	bSetting;
 
 	void Changed(CSculptNodes* pcNodes)
 	{
 		iChanges++;
+	}
+
+	void Edited(CSculptNodes* pcNodes)
+	{
+		iEdits++;
+		StrCpySafe(szEdit, pcNodes->GetEditName(), 64);
+		bSetting = pcNodes->IsSettingEdit();
 	}
 };
 
@@ -794,13 +805,13 @@ void TestSculptNodesAddCopyRemove(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each change is undone and redone: a setting, a link, a node added and
-// a node moved.  Settings changed close together are one step.  A change
-// after an undo forgets what was undone.  What's shown after an undo is
-// another graph, baked.
+// Each change is an edit, named, a setting's or not, for the page's
+// history (EditorPlan.txt F5): a setting, a link taken off, a node added,
+// a node moved, and another graph given.  A graph set or shown is none.
+// The editor keeps no history: Control+Z in it is the page's.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptNodesUndo(void)
+void TestSculptNodesEdits(void)
 {
 	ObjectsInit();
 	{
@@ -823,87 +834,73 @@ void TestSculptNodesUndo(void)
 		pWindow->SetContainer(pEditor);
 		pNodes = OTMalloc<CSculptNodes>(pEditor);
 		sChanges.iChanges = 0;
+		sChanges.iEdits = 0;
+		sChanges.szEdit[0] = '\0';
+		sChanges.bSetting = false;
 		pNodes->GetChangeEvent()->Add(&sChanges, &STestSculptNodesChanges::Changed);
+		pNodes->GetEditEvent()->Add(&sChanges, &STestSculptNodesChanges::Edited);
 		pGraph = OPMalloc<CSculptGraph>(MakeSolidMarble(LT_Persistent, 3));
 		pNodes->SetGraph(pGraph);
 		pWindow->Layout();
+		AssertInt(0, sChanges.iEdits);
+		AssertInt(0, sChanges.iChanges);
 
-		AssertFalse(pNodes->CanUndo());
-		AssertFalse(pNodes->CanRedo());
-		AssertFalse(pNodes->Undo());
-		AssertFalse(pNodes->Redo());
-
-		//The warp's amount changed twice in a moment (a drag): one step.
+		//A setting: a setting's edit, and the material changed.
 		pField = TestSculptNodesField(pNodes, "mfAmount", 0);
 		pNumber = pField->MakeNumber(pWindow, pTheme, "Amount");
 		pNumber->SetValue(0.5);
 		pField->NumberChanged(&pNumber);
-		pNumber->SetValue(0.25);
-		pField->NumberChanged(&pNumber);
-		AssertInt(2, sChanges.iChanges);
-		AssertTrue(pNodes->CanUndo());
-		AssertFalse(pNodes->CanRedo());
+		AssertInt(1, sChanges.iEdits);
+		AssertInt(1, sChanges.iChanges);
+		AssertString("Setting", sChanges.szEdit);
+		AssertTrue(sChanges.bSetting);
+		pNodes->SetDisplacement(0.5f);
+		AssertInt(2, sChanges.iEdits);
+		AssertString("Displacement", sChanges.szEdit);
+		AssertTrue(sChanges.bSetting);
 
-		//Undone: another graph, as the first was, shown and baked.
-		AssertTrue(pNodes->Undo());
-		AssertTrue(pNodes->GetGraph() != pGraph);
-		AssertFloat(0.9f, Ptr<CSolidWarp>(pNodes->GetGraph()->GetNode(2)->mpTexture)->mfAmount, 6);
-		AssertSize(5, pEditor->NumNodes());
-		AssertSize(4, pEditor->NumLinks());
-		AssertInt(3, sChanges.iChanges);
-		AssertFalse(pNodes->CanUndo());
-		AssertTrue(pNodes->CanRedo());
-		pField = TestSculptNodesField(pNodes, "mfAmount", 0);
-		AssertDouble(0.9, pField->Get(), 6);
-
-		//Redone and undone by the window's commands, which Control+Shift+Z and Control+Z give, and redone again.
+		//Control+Z in the editor alone does nothing: the history is the page's.
 		pWindow->GetFocus()->SetFocus(pEditor);
-		pWindow->InputCommand(CIC_Redo, true);
-		AssertFloat(0.25f, Ptr<CSolidWarp>(pNodes->GetGraph()->GetNode(2)->mpTexture)->mfAmount, 6);
-		AssertFalse(pNodes->CanRedo());
 		pWindow->InputCommand(CIC_Undo, true);
-		AssertFloat(0.9f, Ptr<CSolidWarp>(pNodes->GetGraph()->GetNode(2)->mpTexture)->mfAmount, 6);
-		AssertTrue(pNodes->CanRedo());
-		pWindow->InputCommand(CIC_Redo, true);
-		AssertFloat(0.25f, Ptr<CSolidWarp>(pNodes->GetGraph()->GetNode(2)->mpTexture)->mfAmount, 6);
+		AssertFloat(0.5f, Ptr<CSolidWarp>(pNodes->GetGraph()->GetNode(2)->mpTexture)->mfAmount, 6);
+		AssertInt(2, sChanges.iEdits);
 
-		//A link taken off and a node added are a step each.
+		//A link taken off, and a node added: an edit each, not a setting's.
 		pWindow->Layout();
 		TestSculptNodesDrag(pWindow, pEditor->GetNode(1)->GetSocketPosition(true, 0), SInt32Vec2(500, 580));
 		AssertSize(3, pEditor->NumLinks());
+		AssertInt(3, sChanges.iEdits);
+		AssertString("Unlink", sChanges.szEdit);
+		AssertFalse(sChanges.bSetting);
 		pNodes->AddNodeOf(TestSculptNodesShow("Noise Texture"));
-		AssertSize(6, pEditor->NumNodes());
-		AssertTrue(pNodes->Undo());
-		AssertSize(5, pEditor->NumNodes());
-		AssertSize(3, pEditor->NumLinks());
-		AssertTrue(pNodes->Undo());
-		AssertSize(4, pEditor->NumLinks());
-		AssertTrue(pNodes->GetGraph()->GetLinked(&pNodes->GetGraph()->GetNode(1), 0) == pNodes->GetGraph()->GetNode(2));
-		AssertTrue(pNodes->Redo());
-		AssertSize(3, pEditor->NumLinks());
+		AssertInt(4, sChanges.iEdits);
+		AssertString("Add Node", sChanges.szEdit);
 
-		//A node moved is a step, and undone it's back where it was.
+		//A node moved is an edit, but the material isn't changed.
 		pWindow->Layout();
+		sChanges.iChanges = 0;
 		sFrom = pEditor->GetNode(3)->GetPosition();
 		sFrom.Init(sFrom.x + NODE_BOX_WIDTH / 2, sFrom.y + pEditor->GetNode(3)->GetHeaderHeight() / 2);
 		TestSculptNodesDrag(pWindow, sFrom, SInt32Vec2(sFrom.x + 60, sFrom.y + 10));
-		AssertInt(-3 * (NODE_BOX_WIDTH + SCULPT_NODES_COLUMN_GAP) + 60, pNodes->GetGraph()->GetNode(3)->msPosition.x);
+		AssertInt(5, sChanges.iEdits);
+		AssertString("Move Nodes", sChanges.szEdit);
+		AssertInt(0, sChanges.iChanges);
 
-		//A change after an undo: what was undone (the noise added, and now the move) can't be redone.
-		AssertFalse(pNodes->CanRedo());
-		AssertTrue(pNodes->Undo());
-		AssertInt(-3 * (NODE_BOX_WIDTH + SCULPT_NODES_COLUMN_GAP), pNodes->GetGraph()->GetNode(3)->msPosition.x);
-		AssertInt(-3 * (NODE_BOX_WIDTH + SCULPT_NODES_COLUMN_GAP), pEditor->GetNode(3)->GetNodePosition().x);
-		AssertTrue(pNodes->CanRedo());
-		pNodes->AddNodeOf(TestSculptNodesShow("Mix"));
-		AssertFalse(pNodes->CanRedo());
-		AssertFalse(pNodes->Redo());
-
-		//A new graph has nothing to undo.
+		//Another graph given as an edit is named by who gave it; one shown, as an undo does, is no edit and no change.
+		pNodes->ChangeGraph(OPMalloc<CSculptGraph>(MakeSolidWood(LT_Persistent, 1)), "Weather");
+		AssertInt(6, sChanges.iEdits);
+		AssertString("Weather", sChanges.szEdit);
+		AssertInt(1, sChanges.iChanges);
+		pNodes->ShowGraph(pGraph);
+		AssertTrue(pNodes->GetGraph() == pGraph);
+		AssertSize(6, pEditor->NumNodes());
+		AssertInt(6, sChanges.iEdits);
+		AssertInt(1, sChanges.iChanges);
 		pNodes->SetGraph(OPMalloc<CSculptGraph>(MakeSolidWood(LT_Persistent, 1)));
-		AssertFalse(pNodes->CanUndo());
+		AssertInt(6, sChanges.iEdits);
 
 		pNodes->GetChangeEvent()->Remove(&sChanges);
+		pNodes->GetEditEvent()->Remove(&sChanges);
 		pNumber = NULL;
 		pField = NULL;
 		pGraph = NULL;
@@ -932,7 +929,7 @@ void TestSculptNodes(void)
 	TestSculptNodesSettings();
 	TestSculptNodesRamp();
 	TestSculptNodesAddCopyRemove();
-	TestSculptNodesUndo();
+	TestSculptNodesEdits();
 
 	TestStatistics();
 }

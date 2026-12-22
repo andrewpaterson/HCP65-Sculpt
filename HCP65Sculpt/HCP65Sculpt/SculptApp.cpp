@@ -21,6 +21,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
@@ -77,6 +78,7 @@ void CSculptApp::Init(void)
 	muiRecent = 0;
 	mszTitle.Init();
 	GetSculptKeymapFile(&mszKeymapFile);
+	GetSculptSettingsFile(&mszSettingsFile);
 	miSnapshotTicks = (getenv(SCULPT_SNAPSHOT_VARIABLE) != NULL) ? SCULPT_SNAPSHOT_TICKS : -1;
 
 	PostInit();
@@ -113,6 +115,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		msDialogLook.Init(&mpTheme, &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
 
 		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours);
+		mpPage->GetHistory()->SetLimit(ReadSculptUndoLevels(mszSettingsFile.Text()));
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
@@ -133,8 +136,8 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mpMain = OTMalloc<CGridContainer>(mpWindow);
 		mpMain->AddComponent(mpMenuBar, 0, 0, 1, 1, 1, 0);
 		mpMain->AddComponent(mpPage, 0, 1, 1, 1, 1, 1);
-		mpMain->AddInputAction(CIC_Undo, &mpPage->GetNodes(), &CSculptNodes::UndoCommand);  //With nothing focussed Undo's keys come to the content, not the page.
-		mpMain->AddInputAction(CIC_Redo, &mpPage->GetNodes(), &CSculptNodes::RedoCommand);
+		mpMain->AddInputAction(CIC_Undo, &mpPage, &CSculptPage::UndoCommand);  //With nothing focussed Undo's keys come to the content, not the page.
+		mpMain->AddInputAction(CIC_Redo, &mpPage, &CSculptPage::RedoCommand);
 		mpWindow->SetContainer(mpMain);
 
 		mpInput = OTMalloc<CInput>((CNativeInput*)NULL);
@@ -219,9 +222,11 @@ void CSculptApp::MakeCommands(void)
 	pCommand = mpCommands->Add("Edit.Undo", "Undo", "Control+Z", Ptr<CImageCel>(), this, &CSculptApp::UndoCommand);
 	pCommand->SetStandardCommand(CIC_Undo);
 	pCommand->SetGivesStandard(true);
+	pCommand->SetEnabledCheck(this, &CSculptApp::CanUndo);
 	pCommand = mpCommands->Add("Edit.Redo", "Redo", "Control+Shift+Z", Ptr<CImageCel>(), this, &CSculptApp::RedoCommand);
 	pCommand->SetStandardCommand(CIC_Redo);
 	pCommand->SetGivesStandard(true);
+	pCommand->SetEnabledCheck(this, &CSculptApp::CanRedo);
 	mpCommands->AddPosted("Edit.Preferences", "Preferences...", NULL, Ptr<CImageCel>(), this, &CSculptApp::PreferencesCommand);
 
 	mpPage->AddCommands(mpCommands);
@@ -258,8 +263,8 @@ void CSculptApp::BindKeys(void)
 // Open, Open Recent, Save and Save As (a Sculpt file), Import Material
 // and Export Material (the material alone, as another program reads
 // it), Weather (the material there is, weathered on the shape shown) and
-// Exit, in Max's order; Edit has Undo and Redo of the material's graph,
-// and Preferences; and Add the nodes that can be added to it (the page's
+// Exit, in Max's order; Edit has Undo and Redo, each saying the step's
+// name (ShowUndoNames), and Preferences; and Add the nodes that can be added to it (the page's
 // nodes make it and take its clicks).  Its items are the commands'
 // (MakeCommands), but New's, Open Recent's and Add's.  New's items each
 // call NewMenuItemClicked, and Open Recent's RecentItemClicked: a sub
@@ -296,8 +301,8 @@ void CSculptApp::MakeMenus(void)
 	pFileMenu->AddItem(mpCommands->Find("File.Exit"));
 	pEditMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Edit", pEditMenu);
-	pEditMenu->AddItem(mpCommands->Find("Edit.Undo"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
+	mpUndoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Undo"));
+	mpRedoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
 	mpMenuBar->AddMenu("Add", mpPage->GetNodes()->MakeAddMenu());
@@ -318,11 +323,14 @@ void CSculptApp::Class(void)
 	M_Pointer(mpMenuBar);
 	M_Pointer(mpCommands);
 	U_String(mszKeymapFile);
+	U_String(mszSettingsFile);
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpFiles);
 	M_Pointer(mpNewMenu);
 	M_Pointer(mpRecentMenu);
+	M_Pointer(mpUndoItem);
+	M_Pointer(mpRedoItem);
 	U_Size(muiNewMaterial);
 	U_Size(muiRecent);
 	U_String(mszTitle);
@@ -353,6 +361,7 @@ void CSculptApp::Free(void)
 	}
 	msDialogLook.Kill();
 	mszTitle.Kill();
+	mszSettingsFile.Kill();
 	mszKeymapFile.Kill();
 }
 
@@ -400,12 +409,14 @@ bool CSculptApp::Run(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window's tick: the title, the snapshot, and Exit.
+// The window's tick: the title, Undo's and Redo's names, the snapshot,
+// and Exit.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::Tick(Ptr<CWindow> pWindow)
 {
 	ShowTitle();
+	ShowUndoNames();
 	if (miSnapshotTicks >= 0)
 	{
 		Snapshot(pWindow);
@@ -475,39 +486,58 @@ void CSculptApp::AskToClose(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Weather, and Edit's Undo and Redo of the material's graph.
+// File's Weather, and Edit's Undo and Redo of the scene's history, each
+// enabled while there's a step to undo or redo.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::WeatherCommand(void) { mpPage->WeatherMaterial(); }
-void CSculptApp::UndoCommand(void) { mpPage->GetNodes()->Undo(); }
-void CSculptApp::RedoCommand(void) { mpPage->GetNodes()->Redo(); }
+void CSculptApp::UndoCommand(void) { mpPage->Undo(); }
+void CSculptApp::RedoCommand(void) { mpPage->Redo(); }
+bool CSculptApp::CanUndo(void) { return mpPage->GetHistory()->CanUndo(); }
+bool CSculptApp::CanRedo(void) { return mpPage->GetHistory()->CanRedo(); }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Edit's Preferences (posted): the Keymap, as the HCP65 IDE's Settings
-// has it.  What OK keeps is bound now and written to the user's keymap
+// Edit's Preferences (posted): General, as Max's, with Scene Undo's
+// Levels, and the Keymap, as the HCP65 IDE's Settings has it.  Levels
+// changed are the history's at once, and written to the user's settings
+// file.  What OK keeps is bound now and written to the user's keymap
 // file for next time; one that can't be written is said.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::PreferencesCommand(void)
 {
 	Ptr<CSettingsDialog>	pDialog;
+	Ptr<CSculptGeneralPage>	pGeneral;
 	Ptr<CKeymapPage>		pKeymap;
+	size					uiLevels;
 	bool					bOK;
 	SKeymapGroup*			asGroups;
 	size					uiNumGroups;
 
 	pDialog = OTMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
+	pGeneral = OTMalloc<CSculptGeneralPage>(pDialog->GetDialog(), mpPage->GetHistory()->GetLimit());
+	pDialog->AddPage(pGeneral);
 	asGroups = GetSculptKeymapGroups(&uiNumGroups);
 	pKeymap = OTMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, &mcComponentInput, asGroups, uiNumGroups);
 	pDialog->AddPage(pKeymap);
 	bOK = pDialog->Show();
+	uiLevels = pGeneral->GetUndoLevels();
+	pGeneral = NULL;
 	pKeymap = NULL;
 	pDialog = NULL;
 
 	if (bOK)
 	{
+		if (uiLevels != mpPage->GetHistory()->GetLimit())
+		{
+			mpPage->GetHistory()->SetLimit(uiLevels);
+			if (!mszSettingsFile.Empty() && !WriteSculptSettings(mszSettingsFile.Text(), uiLevels))
+			{
+				Report("The undo levels are changed, but couldn't be kept for next time.", mszSettingsFile.Text());
+			}
+		}
 		mpCommands->BindKeys(&mcComponentInput);
 		mpPage->KeysChanged();
 		if (!mszKeymapFile.Empty() && !mpCommands->WriteKeys(mszKeymapFile.Text()))
@@ -572,6 +602,45 @@ void CSculptApp::ShowTitle(void)
 		mpWindow->SetWindowTitle(szTitle.Text());
 	}
 	szTitle.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Edit's Undo and Redo say the step they'd undo or redo, as Max's do:
+// "Undo Drop Sphere"; "Undo" alone with none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::ShowUndoNames(void)
+{
+	CChars		szText;
+	const char*	szName;
+
+	szText.Init();
+	szName = mpPage->GetHistory()->GetUndoName();
+	szText.Append("Undo");
+	if (szName != NULL)
+	{
+		szText.Append(" ");
+		szText.Append(szName);
+	}
+	if (StringCompare(mpUndoItem->GetText(), szText.Text()) != 0)
+	{
+		mpUndoItem->SetText(szText.Text());
+	}
+	szText.Clear();
+	szName = mpPage->GetHistory()->GetRedoName();
+	szText.Append("Redo");
+	if (szName != NULL)
+	{
+		szText.Append(" ");
+		szText.Append(szName);
+	}
+	if (StringCompare(mpRedoItem->GetText(), szText.Text()) != 0)
+	{
+		mpRedoItem->SetText(szText.Text());
+	}
+	szText.Kill();
 }
 
 

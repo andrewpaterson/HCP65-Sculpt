@@ -22,6 +22,8 @@
     <ClCompile Include="SculptKeys.cpp" />
     <ClCompile Include="SculptPage.cpp" />
     <ClCompile Include="SculptFiles.cpp" />
+    <ClCompile Include="SculptGeneralPage.cpp" />
+    <ClCompile Include="SculptHistory.cpp" />
     <ClCompile Include="SolidShow.cpp" />
     <ClCompile Include="SculptGraph.cpp" />
     <ClCompile Include="SculptNodes.cpp" />
@@ -42,6 +44,8 @@
     <ClInclude Include="SculptKeys.h" />
     <ClInclude Include="SculptPage.h" />
     <ClInclude Include="SculptFiles.h" />
+    <ClInclude Include="SculptGeneralPage.h" />
+    <ClInclude Include="SculptHistory.h" />
     <ClInclude Include="SolidShow.h" />
     <ClInclude Include="SculptGraph.h" />
     <ClInclude Include="SculptNodes.h" />

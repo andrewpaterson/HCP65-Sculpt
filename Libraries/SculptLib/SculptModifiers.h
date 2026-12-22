@@ -33,7 +33,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //The Modify tab's stack (CSculptJob::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
 //(the shape's meshing, SculptPlan.txt M5), and the user's modifiers between them and Sculpt's at the top, each one's
 //class, its flags (on, always shown) and its parameters.  It holds no modifier, so the stack changing
-//doesn't change it: a step of the page's history keeps one (CSculptStep), and a Sculpt file holds one (CSculptObject).
+//doesn't change it: an edit of the history keeps two (CSculptStackEdit), and a Sculpt file holds one (CSculptObject).
 //Give puts the base row's parameters in a stack's own modifiers at the bottom, MakeEditor's if it has none (it was
 //written before they were kept), and modifiers of those classes, made from SupportLib's Modifier list and given those
 //parameters, in place of a stack's own user's, as every listed modifier's settings are its parameters; a class that isn't listed (a newer Sculpt's) is

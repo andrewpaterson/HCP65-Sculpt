@@ -224,10 +224,10 @@ void TestSculptInputsPage(void)
 		//The Value's field: the ramp's factor.
 		pField = TestSculptInputsField(pNodes, "mfValue");
 		AssertTrue(pField.IsNotNull());
-		uiHistory = pNodes->GetHistoryIndex();
+		uiHistory = pPage->GetHistory()->NumDone();
 		pField->Set(1.0);
 		pNodes->FieldChanged();
-		AssertSize(uiHistory + 1, pNodes->GetHistoryIndex());
+		AssertSize(uiHistory + 1, pPage->GetHistory()->NumDone());
 		TestSculptInputsColour(pNodes->GetGraph()->GetSurface(), &sSample);
 		AssertFloat(0.8f, sSample.sColour.x, 2);
 

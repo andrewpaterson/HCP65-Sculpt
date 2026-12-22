@@ -319,47 +319,47 @@ void TestSculptPageSpheres(void)
 
 		//Each drop and the clear are undone, and redone, with the material's changes.  The Shape's three changes before
 		//them are steps too (EditorPlan.txt E53).
-		AssertSize(6, pPage->GetNodes()->GetHistoryIndex());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertSize(6, pPage->GetHistory()->NumDone());
+		AssertTrue(pPage->Undo());
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->GetShape().IsNotNull());
 		AssertInt(2, pPage->GetShapeBase()->miSpheres);
 		TestSculptPageSpheresKept(pPage);
 		AssertTrue(pPage->IsCoarse());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertInt(1, pPage->NumSpheres());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertInt(0, pPage->NumSpheres());
 		AssertTrue(pPage->GetShape().IsNull());
 		AssertInt(SS_Sculpted, pPage->GetPanel()->GetShape());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertInt(SS_Both, pPage->GetPanel()->GetShape());
 		AssertInt(SS_Both, pPage->GetShapeBase()->GetShape());
 		AssertFalse(pPage->DropSphere(10, 10));
-		AssertTrue(pPage->GetNodes()->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(SS_Sculpted, pPage->GetPanel()->GetShape());
-		AssertTrue(pPage->GetNodes()->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(1, pPage->NumSpheres());
-		AssertTrue(pPage->GetNodes()->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(2, pPage->NumSpheres());
-		AssertTrue(pPage->GetNodes()->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(0, pPage->NumSpheres());
-		AssertFalse(pPage->GetNodes()->CanRedo());
+		AssertFalse(pPage->GetHistory()->CanRedo());
 
 		//Clearing nothing is no step; a drop after an undo forgets what was undone.
 		pPage->Clear();
-		AssertSize(6, pPage->GetNodes()->GetHistoryIndex());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertSize(6, pPage->GetHistory()->NumDone());
+		AssertTrue(pPage->Undo());
 		AssertInt(2, pPage->NumSpheres());
 		sEvent = TestSculptPageEvent(40, 30);
 		pView->PressAction(&sEvent);
 		pView->ReleaseAction(&sEvent);
 		AssertInt(3, pPage->NumSpheres());
-		AssertSize(6, pPage->GetNodes()->GetHistoryIndex());
-		AssertFalse(pPage->GetNodes()->CanRedo());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertSize(6, pPage->GetHistory()->NumDone());
+		AssertFalse(pPage->GetHistory()->CanRedo());
+		AssertTrue(pPage->Undo());
 		AssertInt(2, pPage->NumSpheres());
-		AssertTrue(pPage->GetNodes()->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(3, pPage->NumSpheres());
 		TestSculptPageSpheresKept(pPage);
 
@@ -388,7 +388,7 @@ void TestSculptPageSpheres(void)
 		{
 			pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, i, 1));
 			AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > 2);
-			AssertFalse(pPage->GetNodes()->CanUndo());
+			AssertFalse(pPage->GetHistory()->CanUndo());
 		}
 
 		//Weathered on a sphere it's a larger graph round the same material; with no shape nothing is.
@@ -400,10 +400,10 @@ void TestSculptPageSpheres(void)
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
 
 		//Weathering is undone, and redone.
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertSize(uiNodes, pPage->GetNodes()->GetEditor()->NumNodes());
-		AssertFalse(pPage->GetNodes()->CanUndo());
-		AssertTrue(pPage->GetNodes()->Redo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
+		AssertTrue(pPage->Redo());
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
 		uiNodes = pPage->GetNodes()->GetEditor()->NumNodes();
 		pPage->GetPanel()->SetShape(SS_Sculpted);
@@ -667,7 +667,7 @@ void TestSculptPageFile(void)
 		AssertInt(SSH_Height, pPage->GetPanel()->GetShow());
 		AssertInt(2, pPage->GetPanel()->GetSamples());
 		AssertFloat3(SFloat32Vec3(1, 0, 0), &pPage->GetBake()->msLight, 6);
-		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 		AssertFloat(sSaved.fYaw, pPage->GetView()->GetDraw()->GetView().fYaw, 4);
 		AssertFloat(sSaved.fDistance, pPage->GetView()->GetDraw()->GetView().fDistance, 4);
 		AssertSize(uiViewUndos + 1, pPage->GetView()->GetDraw()->NumViewUndos());
@@ -1515,8 +1515,8 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	}
 	if (psTest->iTick == 9)
 	{
-		psTest->pcPage->GetNodes()->Undo();
-		psTest->pcPage->GetNodes()->Undo();
+		psTest->pcPage->Undo();
+		psTest->pcPage->Undo();
 		psTest->bUndoneBaking = psTest->pcPage->IsBaking();
 	}
 	if (psTest->iTick == 12)
@@ -1672,7 +1672,7 @@ void TestSculptPageScene(void)
 		pPage->WeatherMaterial();
 		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
 		AssertTrue(pObject->mpMaterial->mpGraph != pGraph);
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
 		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
 		AssertFalse(pObject->mpMaterial->mpGraph->IsTransient());
 
@@ -1682,10 +1682,10 @@ void TestSculptPageScene(void)
 		AssertTrue(pObject->mpModifiers != pKept);
 		AssertInt(1, pObject->mpModifiers->NumModifiers());
 		AssertFalse(pObject->mpModifiers->IsTransient());
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
 		AssertTrue(pObject->mpModifiers == pKept);
 		AssertInt(0, pObject->mpModifiers->NumModifiers());
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(1, pObject->mpModifiers->NumModifiers());
 		pKept = NULL;
 
@@ -1694,13 +1694,13 @@ void TestSculptPageScene(void)
 		pPage->PanelChanged();
 		AssertInt(SS_Box, pPage->GetShapeBase()->GetShape());
 		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
 		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());
 		AssertInt(SS_Sphere, pPage->GetPanel()->GetShape());
 		AssertString("Sphere", pPage->GetModifierPanel()->GetBaseName());
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(SS_Box, pPage->GetPanel()->GetShape());
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
 
 		//Saved, another material, then opened: what's read takes the scene's place, and the root holds no more.
 		AssertTrue(pPage->Save(szFile));

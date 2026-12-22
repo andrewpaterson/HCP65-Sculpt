@@ -34,6 +34,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneView.h"
 #include "SculptBuilder.h"
+#include "SculptHistory.h"
 #include "SculptQueue.h"
 #include "SculptScene.h"
 #include "SculptModifiers.h"
@@ -69,24 +70,6 @@ enum ESculptOpen
 	SOP_Old,		//Another version of Sculpt wrote it (SCULPT_OLD_FILE).
 	SOP_Material,	//A material's file, which Import Material reads.
 	SOP_Scene,		//A scene file of SupportLib's (CScene::WriteFile's), which Sculpt doesn't read yet.
-};
-
-
-//What else than the graph a step of the page's history had: the current object's base and the user's modifiers.
-//Neither is changed once made (a sphere dropped makes a new base, a change in the Modify tab new modifiers), so the
-//steps share them with the object, whose they were then (EditorPlan.txt F2a; F5 replaces this with a step of one
-//history).
-class CSculptStep : public CObject
-{
-CONSTRUCTABLE(CSculptStep);
-DESTRUCTABLE(CSculptStep);
-public:
-	Ptr<CSculptBase>		mpBase;
-	Ptr<CSculptModifiers>	mpModifiers;
-
-	void	Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers);
-	void	Class(void) override;
-	void	Free(void) override;
 };
 
 
@@ -143,13 +126,14 @@ public:
 //for what was made every SCULPT_BAKED_PAUSE (CSculptBuilder::ShowMade).  A job asked for before the mesh shown is
 //not shown.
 //
-//The material's changes, the object's and the stack's are undone together (Control+Z, Control+Shift+Z), as Blender has
-//one history: the graph's history is the page's (CSculptNodes), and beside each of its steps the page keeps the current
-//object's base and the user's modifiers as they were then (CSculptStep).  Dropping a sphere, clearing them and the
-//Shape are steps, as they make another base, and so is weathering the material; so is each change in the Modify tab (a
-//modifier added, removed, moved, turned off or on, a parameter changed), a parameter dragged being one step as a
-//setting of the graph's is.  "Show end result" isn't a step, as it changes what's looked at rather than what's made, nor
-//are the panel's other settings.  The view's changes are undone on their own (Shift+Z), as Max's are.
+//What's edited is undone in one history (CSculptHistory; Control+Z, Control+Shift+Z), as Max's Edit, Undo: each step
+//holds only what it changed (EditorPlan.txt F5).  The node editor's edits are steps (NodesEdited), and so are the
+//current object's base (dropping a sphere, clearing them and the Shape) and each change in the Modify tab (a modifier
+//added, removed, moved, turned off or on, a parameter changed), a parameter or a setting of the graph's dragged being
+//one step; and the editing functions' changes (AddObject, PlaceObject, SetObjectFlags, RemoveObject).  A step is done
+//(Do) and undone through the Apply functions, which change the scene and what's drawn and record nothing.  "Show end
+//result" isn't a step, as it changes what's looked at rather than what's made, nor are the panel's other settings.
+//The view's changes are undone on their own (Shift+Z), as Max's are.
 //
 //What's edited is the scene (CSculptScene), the database objects themselves: the page keeps it from Init on, and the
 //root holds it, as it holds every program's database objects; the page's own objects are transient, and never saved.
@@ -162,9 +146,9 @@ public:
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
 //with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial gives the current object's material the graph
 //of a material's file, as a step undone, and ExportMaterial writes the material alone, as another program reads it
-//(ProceduralLib's ReadSolidMaterial).  Opening a file, and New, start the history again: as Blender's, they aren't
-//undone.  IsChanged says whether there's unsaved work: a step since the scene was saved, opened or made new, or
-//another of the panel's settings than the scene's.
+//(ProceduralLib's ReadSolidMaterial).  Opening a file, and New, start the history again: as Max's Reset, they aren't
+//undone.  IsChanged says whether there's unsaved work: the history isn't at the step the scene was saved, opened or
+//made new at, or the panel's settings aren't the scene's.
 //Design page: Docs/sculpt/design.md
 class CSculptPage : public CGridContainer
 {
@@ -184,10 +168,11 @@ protected:
 	Ptr<CMeshEditor>			mpMesh;  //The current object's editor, the Modify tab's (CSculptJob::MakeEditor).
 	Ptr<CSculptQueue>			mpQueue;  //What makes the bakes: one of the page's own, not started, until SetQueue.
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
-	CArray<CSculptStep>			mapSteps;  //The spheres and modifiers at each step of mpNodes' history, by its index.
+	Ptr<CSculptHistory>			mpHistory;  //The scene's undo history.
+	Ptr<CInputAction>			mpEditorUndo;  //The node editor's undo and redo commands, which are the page's.
+	Ptr<CInputAction>			mpEditorRedo;
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show: its first.
-	Ptr<CSculptStep>			mpSaved;  //The step of mapSteps the scene was saved, opened or made new at.
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	float32						mfTexelsPerUnit;  //The whole density: SCULPT_TEXELS_PER_UNIT, less in tests of many objects.
 
@@ -237,8 +222,22 @@ public:
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptInstance>		PickObject(int32 x, int32 y);
-	void						HistoryKept(void);
-	void						HistoryShown(void);
+	void						PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName);
+	void						NodesEdited(void);
+	Ptr<CSculptHistory>			GetHistory(void) const;
+	void						Do(Ptr<CSculptStep> pStep);
+	bool						Undo(void);
+	bool						Redo(void);
+	void						UndoCommand(void);
+	void						RedoCommand(void);
+
+	void						ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> pGraph);
+	void						ApplyModifiers(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pModifiers);
+	void						ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase);
+	void						ApplyPlace(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
+	void						ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pProperties);
+	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
+	void						ApplyRemove(Ptr<CSculptInstance> pObject);
 
 	void						Clicked(CSceneView* pcView);
 	void						AddCommands(Ptr<CCommandSet> pCommands);
@@ -249,8 +248,9 @@ protected:
 	void						MakeDrawnScene(void);
 	void						ShowScene(bool bView);
 	void						KeepSettings(void);
-	Ptr<CSculptStep>			GetStep(void);
-	void						SetBase(Ptr<CSculptBase> pBase);
+	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
+	void						RebakeObject(Ptr<CSculptObject> pObject);
+	size						FindObject(Ptr<CSculptInstance> pObject);
 	void						ShowBaseInPanel(void);
 	void						Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly = Ptr<CSculptBuilt>());
 	bool						IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly);

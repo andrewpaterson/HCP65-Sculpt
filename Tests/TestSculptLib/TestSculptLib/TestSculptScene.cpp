@@ -97,7 +97,7 @@ static void TestSculptSceneAppend(CChars* psz, float32 f)
 // shows.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
+void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 {
 	CArrayVoidPtr			apObjects;
 	CArrayVoidPtr			apBases;
@@ -192,7 +192,7 @@ static void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 // in every combination.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects)
+void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects)
 {
 	Ptr<CSculptMaterial>	apMaterials[3];
 	Ptr<CSculptObject>		pObject;

@@ -243,16 +243,16 @@ void TestSculptPageModifyUndo(void)
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
 		iIndex = CSculptJob::UserModifierIndex(0);
-		AssertFalse(pNodes->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 
 		//Added: a step.
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
-		AssertSize(1, pNodes->GetHistoryIndex());
-		AssertTrue(pNodes->Undo());
+		AssertSize(1, pPage->GetHistory()->NumDone());
+		AssertTrue(pPage->Undo());
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pEditor->mcModifiers.NumModifiers());
 		AssertTrue(pPage->IsCoarse());
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertInt(1, pModifiers->NumModifiers());
 		AssertInt(0, pModifiers->GetSelected());
 		AssertString("CMeshEdgeCollapse", pEditor->mcModifiers.GetModifier(iIndex)->ClassName());
@@ -262,52 +262,52 @@ void TestSculptPageModifyUndo(void)
 		pModifiers->SetParameter(0, 0.03);
 		pModifiers->SetParameter(0, 0.04);
 		pModifiers->SetParameter(0, 0.05);
-		AssertSize(2, pNodes->GetHistoryIndex());
-		AssertTrue(pNodes->Undo());
+		AssertSize(2, pPage->GetHistory()->NumDone());
+		AssertTrue(pPage->Undo());
 		AssertDouble(0.01, pModifiers->GetModifier(0)->GetParameterValue(0), 6);
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertDouble(0.05, pModifiers->GetModifier(0)->GetParameterValue(0), 6);
 
 		//Show end result isn't a step; turned off is.
 		pModifiers->SetShowEndResult(false);
 		pModifiers->SetShowEndResult(true);
-		AssertSize(2, pNodes->GetHistoryIndex());
+		AssertSize(2, pPage->GetHistory()->NumDone());
 		pModifiers->SetModifierEnabled(0, false);
-		AssertSize(3, pNodes->GetHistoryIndex());
-		AssertTrue(pNodes->Undo());
+		AssertSize(3, pPage->GetHistory()->NumDone());
+		AssertTrue(pPage->Undo());
 		AssertTrue(pModifiers->IsModifierEnabled(0));
 		AssertTrue(pEditor->mcModifiers.IsEnabled(iIndex));
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertFalse(pModifiers->IsModifierEnabled(0));
 		pModifiers->SetModifierEnabled(0, true);
 
 		//The Shape is a step, as it makes the object another base (EditorPlan.txt E53); moved and removed are.
 		pPage->GetPanel()->SetShape(SS_Box);
 		pPage->PanelChanged();
-		AssertSize(5, pNodes->GetHistoryIndex());
+		AssertSize(5, pPage->GetHistory()->NumDone());
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Smooth faces")));
 		AssertInt(1, pModifiers->GetSelected());
 		AssertTrue(pModifiers->MoveSelected(false));
 		AssertString("CMeshSmoothFaces", pEditor->mcModifiers.GetModifier(iIndex)->ClassName());
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
 		AssertString("CMeshEdgeCollapse", pEditor->mcModifiers.GetModifier(iIndex)->ClassName());
 		AssertString("CMeshSmoothFaces", pEditor->mcModifiers.GetModifier(iIndex + 1)->ClassName());
 		AssertInt(2, pModifiers->NumModifiers());
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertTrue(pModifiers->RemoveSelected());
 		AssertInt(1, pModifiers->NumModifiers());
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
 		AssertInt(2, pModifiers->NumModifiers());
-		AssertTrue(pNodes->Undo());
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->Undo());
 		AssertInt(1, pModifiers->NumModifiers());
 		AssertDouble(0.05, pModifiers->GetModifier(0)->GetParameterValue(0), 6);
 		AssertTrue(pModifiers->IsModifierEnabled(0));
 
 		//Undone past the first: none, and the baked mesh as before any.
-		while (pNodes->CanUndo())
+		while (pPage->GetHistory()->CanUndo())
 		{
-			AssertTrue(pNodes->Undo());
+			AssertTrue(pPage->Undo());
 		}
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertInt(-1, pModifiers->GetSelected());
@@ -376,7 +376,7 @@ void TestSculptPageModifyFile(void)
 		AssertTrue(pModifiers->RemoveSelected());
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertTrue(pPage->Open(szFile));
-		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 		AssertInt(2, pModifiers->NumModifiers());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 2, pEditor->mcModifiers.NumModifiers());
 		AssertString("CMeshEdgeCollapse", pEditor->mcModifiers.GetModifier(iIndex)->ClassName());
@@ -388,7 +388,7 @@ void TestSculptPageModifyFile(void)
 
 		//A change after opening is a step back to the file's.
 		pModifiers->SetModifierEnabled(1, true);
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertFalse(pModifiers->IsModifierEnabled(1));
 
 		//A file whose object has no modifiers opens with none.
@@ -472,25 +472,25 @@ void TestSculptPageModifyMeshing(void)
 		//A smaller smallest cell: more faces, a step.
 		pModifiers->SetParameter(0, 0.025);
 		AssertFloat(0.025f, pShapeEditor->mfSmallest, 6);
-		AssertSize(2, pNodes->GetHistoryIndex());
+		AssertSize(2, pPage->GetHistory()->NumDone());
 		iFiner = pEditor->GetOutput()->NumFaces();
 		AssertTrue(iFiner > iFaces);
 
 		//Dragged a while later (the history makes settings changed closer together one step): one step.
-		ThreadSleep(SCULPT_NODES_UNDO_PAUSE + 50);
+		ThreadSleep(SCULPT_UNDO_PAUSE + 50);
 		pModifiers->SetParameter(3, 0.004);
 		pModifiers->SetParameter(3, 0.003);
-		AssertSize(3, pNodes->GetHistoryIndex());
+		AssertSize(3, pPage->GetHistory()->NumDone());
 		AssertFloat(0.003f, pShapeEditor->mfCentreTolerance, 6);
 
 		//Undone, then redone.
-		AssertTrue(pNodes->Undo());
-		AssertTrue(pNodes->Undo());
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->Undo());
 		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
 		AssertTrue(CSculptJob::IsDefaultMeshing(&pEditor));
 		AssertInt(iFaces, pEditor->GetOutput()->NumFaces());
 		AssertDouble(SCULPT_SMALLEST_CELL, pShapeEditor->GetParameterValue(0), 6);
-		AssertTrue(pNodes->Redo());
+		AssertTrue(pPage->Redo());
 		AssertFloat(0.025f, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest, 6);
 		AssertInt(iFiner, pEditor->GetOutput()->NumFaces());
 
@@ -499,7 +499,7 @@ void TestSculptPageModifyMeshing(void)
 		CSculptJob::DefaultMeshing(&pEditor);
 		AssertTrue(pPage->Open(szFile));
 		AssertFloat(0.025f, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest, 6);
-		AssertFalse(pNodes->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 
 		pShapeEditor = NULL;
 		pModifiers = NULL;

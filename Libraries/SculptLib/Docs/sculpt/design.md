@@ -177,40 +177,78 @@ or putting channels from several textures together, is [`CSolidChannel`] and [`C
 
 ## Undo
 
-Undo keeps the graph, not the changes. [`CSculptNodes`] keeps a copy of the graph ([`CSculptGraph::Copy`]) after
-every change; the first copy is the graph as given. Undo shows a copy of the one before, so the graph is then another
-object, and redo shows the one after. A change after an undo forgets what was undone. Settings changed within half a
-second of each other are one step, so a drag is one.
+The scene has one history ([`CSculptHistory`]), as Max's Edit menu undoes every kind of change. Each step holds only
+what it changed, so a move of one object in a scene of a thousand holds that object's two placements. A step
+([`CSculptStep`]) has a name and its edits, undone last to first and redone first to last. Edit's Undo and Redo say
+the step's name, as Max's do: Undo Drop Sphere, Undo Displacement.
+
+An edit ([`CSculptEdit`]) is one thing changed, which it puts back and puts again through the page's Apply functions
+([`CSculptPage::ApplyGraph`] and the rest). They change the database objects and what's drawn, and record nothing.
+The kinds:
+
+- a material's graph, before and after ([`CSculptGraphEdit`]): two copies of that one graph;
+- a CSculptObject's stack, before and after ([`CSculptStackEdit`]): its modifiers' values ([`CSculptModifiers`]);
+- a CSculptObject's base, before and after ([`CSculptBaseEdit`]);
+- some objects' positions, rotations and scales, before and after, one edit for all of them ([`CSculptPlaceEdit`]);
+- some objects' names, parents and flags, before and after ([`CSculptPropertiesEdit`]);
+- an object added or removed, with where it was in the scene's list ([`CSculptObjectEdit`]).
+
+A base is never changed once made, nor are the modifiers' values: a drop, a clear or a Shape makes another base, a
+change in the Modify tab new values. So an edit holds them rather than copying them. The bases, their spheres and the
+modifiers are database objects, persistent, as the object holding them is.
+
+### Graph edits
+
+The node editor ([`CSculptNodes`]) keeps no history. It says when it edited the graph, with the edit's name and
+whether it was a setting's ([`CSculptNodes::GetEditEvent`]). The page then records a graph edit
+([`CSculptPage::NodesEdited`]). Its "before" is the graph as the history last had it, which the history keeps for
+each material ([`CSculptHistory::GetKept`]), and its "after" a copy of the graph now, which is the next edit's
+"before". So one copy is made a step, as before.
+
+The first "before" is a copy made when the scene is shown, opened or made new. An undo gives the material a copy of
+the graph kept, which the node editor shows ([`CSculptNodes::ShowGraph`]); its boxes are made again, so the nodes
+that were selected aren't after it. Weather and Import Material give the editor another graph as an edit
+([`CSculptNodes::ChangeGraph`]).
+
+### Steps
+
+- The node editor's edits: a setting, a link made or taken off, nodes moved, added, deleted or copied, the
+  Displacement, Weather and Import Material.
+- The current object's base: Drop Sphere, Clear Spheres and the panel's Shape ([`CSculptPage::DropSphere`]).
+- Each change in the Modify tab: a modifier added, removed, moved, turned off or on, or a parameter changed, and the
+  base row's meshing.
+- The editing functions: Create ([`CSculptPage::AddObject`]), Move, Rotate, Scale or Transform
+  ([`CSculptPage::PlaceObject`], and [`CSculptPage::PlaceObjects`] for many objects in one step), Object Properties
+  ([`CSculptPage::SetObjectFlags`]) and Delete ([`CSculptPage::RemoveObject`]). Delete's step places the children in
+  the world and links them to it, then removes the object, so its undo puts all three back.
+
+A setting dragged is one step. A setting's step of one edit takes the last one's place if that was a setting's too,
+of the same kind and thing ([`CSculptEdit::Merge`]), and handled less than half a second ago
+([`SCULPT_UNDO_PAUSE`]). It keeps the first "before". A setting is a field of a node, a ramp's key, the Displacement
+or a modifier's parameter. Two spheres dropped quickly are two steps.
+
+These aren't steps:
+
+- "Show end result", which says what's looked at, not what's made, and isn't kept in the file;
+- the panel's other settings;
+- the view's changes, which are undone on their own with Shift+Z, as Max's are;
+- adding a material ([`CSculptPage::AddMaterial`]): no edit of Stage 2's is of the materials' list.
+
+Opening a file and New start the history again, and aren't undone, as Max's Reset isn't.
+
+### Keys and levels
 
 Undo and Redo are Control+Z and Control+Shift+Z, and the Edit menu. The keys give the standard Undo and Redo, so a
-field being typed in undoes its own typing.  A real Control+Z arrives only as the window's undo command
+field being typed in undoes its own typing. A real Control+Z arrives only as the window's undo command
 ([`CWindow::InputCommand`]), never as a Z key, so undo is bound to the command; a test calling the action itself
-hides this. The page, or the window's content when nothing is focussed, undoes the graph.
+hides this. The page, the node editor in it, or the window's content when nothing is focussed, undoes the scene's
+history ([`CSculptPage::UndoCommand`]). The Edit menu's items are greyed with nothing to undo or redo.
 
-Dropping a sphere, clearing the spheres, choosing another Shape and weathering the material are steps too. The
-history says when it keeps a step and when it shows one (the kept and shown events of [`CSculptNodes`]). Beside each
-step the page keeps the current object's base and the user's modifiers as they were ([`CSculptStep`]). A base is never
-changed once made, nor are the modifiers' values: a drop, a clear or a Shape makes another base
-([`CSculptPage::DropSphere`]), so the steps share them with the object rather than copy them.
-
-The bases, their spheres and the modifiers are database objects, persistent, as the object holding them is.
-[`CSculptPage::GetShape`] makes the base's shape ([`CSculptShapeBase::MakeShape`]), persistent too, as a weathered
-material's graph keeps the shape it was made round, and the graph is saved. An undo gives the object the step's base
-and modifiers again, and the panel's Shape says the base's.
-
-Each change in the Modify tab is a step, as Blender has one history: a modifier added, removed, moved, turned off or
-on, or a parameter changed. A parameter dragged is one step, as a setting is ([`CSculptNodes::KeepChange`]), and a
-change of the base row's meshing is a step too.
-
-The stack is kept as values ([`CSculptModifiers`]: the base row's parameters, and each of the user's modifiers' class,
-flags and parameters). An undo gives the stack new modifiers made from them, so the Modify tab is told that the
-stacks changed ([`CModifierStackPanel::StacksChanged`]).
-
-- "Show end result" isn't a step, and isn't kept in the file: it says what's looked at, not what's made.
-- Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]).
-- Opening a file and New start the history again, and aren't undone, as in Blender.
-- Import Material gives the editor another graph as a change, as Weather does, so it is undone.
-- The view's changes are undone on their own, with Shift+Z.
+How many steps are kept is Preferences' General page, Scene Undo's Levels, as Max's: 100 to start with
+([`SCULPT_UNDO_LEVELS`]), from 1 to [`SCULPT_UNDO_LEVELS_MOST`] ([`CSculptGeneralPage`]). Past them the oldest steps
+go, and a number made smaller forgets the oldest at once ([`CSculptHistory::SetLimit`]). OK writes it to Sculpt's
+settings file beside the keymap, Settings.xml ([`WriteSculptSettings`]); HCP65_SCULPT_SETTINGS names another. It is
+read as Sculpt starts ([`ReadSculptUndoLevels`]); a file missing, or keeping anything else, is 100.
 
 ## Keys
 
@@ -225,8 +263,9 @@ so the menus show the user's keys. The commands are:
 
 New's, Open Recent's and Add's menu items aren't commands.
 
-Edit > Preferences... opens a settings dialog with WindowLib's Keymap page, the HCP65 IDE's ([`CKeymapPage`]). Its
-groups are File, Edit, View (3D View), Walk (Walking) and Shape ([`CSculptApp::PreferencesCommand`]).
+Edit > Preferences... opens a settings dialog with the General page (the undo levels, above) and WindowLib's Keymap
+page, the HCP65 IDE's ([`CKeymapPage`]). The Keymap's groups are File, Edit, View (3D View), Walk (Walking) and Shape
+([`CSculptApp::PreferencesCommand`]).
 
 Its OK binds the keys, and writes the commands whose keys differ from their defaults to Sculpt's own keymap file, not
 the IDE's: %APPDATA%\HCP65Sculpt\Keymap.xml on Windows, or ~/.config/HCP65Sculpt/Keymap.xml on Linux.
@@ -243,7 +282,7 @@ Stick Up"; [`CComponentInput::AddGamepads`]); none has one by default. A stick g
 fast as it's pushed. On Linux a controller is read from the kernel's event device, so the user must be able to open
 it (the `input` group).
 
-With a graph kept for every change there are too many objects to validate them all at each change, so the tests'
+With a graph kept for every edit of one there are too many objects to validate them all at each change, so the tests'
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
 while it runs (its own reason is the text's glyphs).
 
@@ -271,7 +310,7 @@ than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
 [`CSculptPage::SetObjectFlags`], [`CSculptPage::RemoveObject`]) change the other objects, which only the tests make so
-far. Their changes aren't steps of the history yet.
+far. Their changes are steps of the history, all but adding a material.
 
 ### The drawn scene
 
@@ -418,12 +457,13 @@ file itself; the chooser asks before replacing any file.
 There is unsaved work when the scene isn't as it was when it was saved, opened or made new
 ([`CSculptPage::IsChanged`]):
 
-- the history is at another step: the page keeps the step it was at ([`CSculptStep`]), so undoing back to it leaves
-  none, and a step made after an undo is another even at the same place in the history;
+- the history isn't at the step it was at ([`CSculptHistory::IsChanged`]): undoing back to it leaves none, and a
+  step made after an undo is another even at the same place in the history. If the step saved at is forgotten, past
+  the undo levels, there is unsaved work until the next save;
 - or the panel's Show, Samples, Relief or light isn't the scene's, which Save sets in it and Open and New set from it.
 
 Turning the view isn't work: a file keeps the view, written whenever it is saved, but one only looked round closes
-unasked. The editing functions' changes ([`CSculptPage::AddObject`] and the rest) aren't steps yet, so aren't counted.
+unasked.
 
 Before unsaved work is lost, at New, Open, a recent file, Exit and the window's close button
 ([`CWindow::SetCloseApprover`]), it asks Max's question ([`SCULPT_ASK_TO_SAVE`]) with Save, Don't Save and Cancel:
@@ -546,8 +586,8 @@ Free holds, so the app stops it when the window closes. `HCP65_SCULPT_NO_BAKER` 
 locking off: each job is then made at once on the window's thread, as it is asked for, as most tests have it.
 
 The history makes settings changed within half a second of each other one step (a drag), timed from when the last
-change was shown, not from when it was made ([`CSculptNodes::SettingHandled`]): without the queue's thread a change is
-meshed and baked before the next one is read, which can take longer than that.
+change was shown, not from when it was made ([`CSculptHistory::SettingHandled`]): without the queue's thread a change
+is meshed and baked before the next one is read, which can take longer than that.
 
 The light is made a unit in the panel ([`CSculptPanel::GetUnitLight`]), not in the page. Floats are compiled fast
 (`/fp:fast`, CommonLibraries' `Common.props`), so the same sums in a function rewritten may round differently in the
@@ -693,6 +733,11 @@ the files of the time brought over to both.
 - What the title marks as unsaved, an asterisk before the file's name, is taken from Windows programs such as
   Notepad; neither Max's nor Blender's help that was read says how theirs marks it.
 - Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.
+- The steps' names are Max's where Max has a name for the same edit (Move, Rotate, Scale, Create, Delete, Object
+  Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
+  Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere and Clear Spheres.
+- A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
+  node added) can take its place later, a kind at a time, the history unchanged.
 - Zoom Extents (Z) and walking find the scene's bounds by posing each drawn mesh ([`CInstanceMesh::Pose`]), which
   asks its editor for its output; once the renderer has made its mesh and let the output go, that makes the stack's
   output again on the window's thread, bake and all, for every CSculptObject. Bounds that don't need the output are

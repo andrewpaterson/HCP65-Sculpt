@@ -36,6 +36,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/WindowInputSource.h"
 #include "WindowLib/WindowTheme.h"
 #include "SculptLib/SculptFiles.h"
+#include "SculptLib/SculptGeneralPage.h"
 #include "SculptLib/SculptPage.h"
 
 
@@ -73,6 +74,7 @@ protected:
 	Ptr<CMenuBar>				mpMenuBar;
 	Ptr<CCommandSet>			mpCommands;  //The window's.
 	CChars						mszKeymapFile;  //Where the user's keys are kept, empty for nowhere.
+	CChars						mszSettingsFile;  //Where Preferences' General page's settings are kept, empty for nowhere.
 	Ptr<CImageCel>				mpFolderIcon;  //The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
 	Ptr<CSculptFiles>			mpFiles;  //File's commands.
@@ -81,6 +83,8 @@ protected:
 	size						muiNewMaterial;  //New's item clicked, made at the next tick (NewPosted).
 	size						muiRecent;  //Open Recent's item clicked, opened at the next tick (OpenRecentPosted).
 	CChars						mszTitle;  //The window's title as last set.
+	Ptr<CMenuItem>				mpUndoItem;  //Edit's Undo and Redo, which say the step's name.
+	Ptr<CMenuItem>				mpRedoItem;
 	Ptr<CSculptPage>			mpPage;
 	Ptr<CSculptQueue>			mpQueue;  //Whose thread bakes for the page; NULL if the page's own, not started, does.
 	SDialogLook					msDialogLook;
@@ -125,6 +129,9 @@ protected:
 	void	MakeMenus(void);
 	void	ShowRecentMenu(void);
 	void	ShowTitle(void);
+	void	ShowUndoNames(void);
+	bool	CanUndo(void);
+	bool	CanRedo(void);
 	void	AskToClose(void);
 	void	Snapshot(Ptr<CWindow> pWindow);
 	void	Report(const char* szMessage, const char* szFilename);

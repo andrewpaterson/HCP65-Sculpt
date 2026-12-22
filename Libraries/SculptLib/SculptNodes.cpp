@@ -18,7 +18,6 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/Timer.h"
 #include "StandardLib/Class.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -39,20 +38,16 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	mapFields.Init();
 	mapValues.Init();
 	mapRamps.Init();
-	mapHistory.Init();
-	muiHistory = 0;
-	miSettingTime = 0;
+	mszEdit.Init();
+	mbSettingEdit = false;
 	masAddItems.Init();
 	msAddPosition.Init(0, 0);
 	mbAddAtPointer = false;
 	mcChanged.Init();
-	mcKept.Init();
-	mcShown.Init();
+	mcEdited.Init();
 	mpEditor->SetListener(this);
 	mpAddMenu = MakeAddMenu();
 	mpEditor->SetContextMenu(mpAddMenu);
-	mpUndoAction = mpEditor->AddInputAction(CIC_Undo, this, &CSculptNodes::UndoCommand);
-	mpRedoAction = mpEditor->AddInputAction(CIC_Redo, this, &CSculptNodes::RedoCommand);
 
 	PostInit();
 }
@@ -70,19 +65,15 @@ void CSculptNodes::Class(void)
 	M_Embedded(mapFields);
 	M_Embedded(mapValues);
 	M_Embedded(mapRamps);
-	M_Embedded(mapHistory);
 	M_Pointer(mpDisplacement);
-	U_Size(muiHistory);
-	U_Int64(miSettingTime);
-	M_Pointer(mpUndoAction);
-	M_Pointer(mpRedoAction);
+	U_String(mszEdit);
+	U_Bool(mbSettingEdit);
 	U_Unknown(CArraySculptAddItem, masAddItems);
 	M_Pointer(mpAddMenu);
 	U_2Int32(msAddPosition);
 	U_Bool(mbAddAtPointer);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcChanged);
-	U_Unknown(CComponentEvent<CSculptNodes>, mcKept);
-	U_Unknown(CComponentEvent<CSculptNodes>, mcShown);
+	U_Unknown(CComponentEvent<CSculptNodes>, mcEdited);
 }
 
 
@@ -97,23 +88,21 @@ void CSculptNodes::Free(void)
 	{
 		mpEditor->SetListener(NULL);
 		mpEditor->SetContextMenu(Ptr<CMenuContainer>());
-		mpEditor->RemoveInputAction(mpUndoAction);
-		mpEditor->RemoveInputAction(mpRedoAction);
 	}
 	masAddItems.Kill();
 	mcChanged.Kill();
-	mcKept.Kill();
-	mcShown.Kill();
+	mcEdited.Kill();
+	mszEdit.Kill();
 }
 
 
 Ptr<CSculptGraph> CSculptNodes::GetGraph(void) const { return mpGraph; }
 Ptr<CNodeEditor> CSculptNodes::GetEditor(void) const { return mpEditor; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetChangeEvent(void) { return &mcChanged; }
-CComponentEvent<CSculptNodes>* CSculptNodes::GetKeptEvent(void) { return &mcKept; }
-CComponentEvent<CSculptNodes>* CSculptNodes::GetShownEvent(void) { return &mcShown; }
+CComponentEvent<CSculptNodes>* CSculptNodes::GetEditEvent(void) { return &mcEdited; }
+const char* CSculptNodes::GetEditName(void) { return mszEdit.Text(); }
+bool CSculptNodes::IsSettingEdit(void) const { return mbSettingEdit; }
 Ptr<CNumberField> CSculptNodes::GetDisplacementField(void) const { return mpDisplacement; }
-size CSculptNodes::GetHistoryIndex(void) const { return muiHistory; }
 CSculptNode* CSculptNodes::GetNode(CNodeBox* pcBox) { return (CSculptNode*)pcBox->GetData(); }
 size CSculptNodes::NumFields(void) { return mapFields.NumElements(); }
 Ptr<CSculptField> CSculptNodes::GetField(size uiIndex) { return mapFields.Get(uiIndex); }
@@ -122,7 +111,8 @@ Ptr<CSculptField> CSculptNodes::GetField(size uiIndex) { return mapFields.Get(ui
 //////////////////////////////////////////////////////////////////////////
 //
 // The editor shows pGraph: its nodes as boxes, linked as its textures
-// are, those not yet placed arranged, and all of them framed.
+// are, those not yet placed arranged, and all of them framed.  Not an
+// edit.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::SetGraph(Ptr<CSculptGraph> pGraph)
@@ -130,16 +120,6 @@ void CSculptNodes::SetGraph(Ptr<CSculptGraph> pGraph)
 	mpGraph = pGraph;
 	Rebuild();
 	mpEditor->FrameAll();
-
-	//There's nothing to undo back to before it.
-	mapHistory.RemoveAll();
-	muiHistory = 0;
-	miSettingTime = 0;
-	if (mpGraph.IsNotNull())
-	{
-		mapHistory.Add(mpGraph->Copy(Lifetime()));
-		mcKept.Call(this);
-	}
 }
 
 
@@ -172,7 +152,7 @@ void CSculptNodes::SetDisplacement(float32 fDisplacement)
 	{
 		mpDisplacement->SetValue(fDisplacement);
 	}
-	Keep(true);
+	Edited("Displacement", true);
 	mcChanged.Call(this);
 }
 
@@ -189,17 +169,30 @@ void CSculptNodes::DisplacementChanged(CNumberField* pcField)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The editor shows pGraph in place of the graph it had, as a change kept
-// for undoing (SetGraph starts the history again).  The view isn't
-// moved.
+// The editor shows pGraph in place of the graph it had, as an edit named
+// szName (SetGraph is none).  The view isn't moved.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptNodes::ChangeGraph(Ptr<CSculptGraph> pGraph)
+void CSculptNodes::ChangeGraph(Ptr<CSculptGraph> pGraph, const char* szName)
 {
 	mpGraph = pGraph;
 	Rebuild();
-	Keep(false);
+	Edited(szName, false);
 	mcChanged.Call(this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The editor shows pGraph in place of the graph it had, as an undo
+// gives it one: not an edit, and the material isn't said to be changed,
+// as whoever gave it bakes it.  The view isn't moved.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::ShowGraph(Ptr<CSculptGraph> pGraph)
+{
+	mpGraph = pGraph;
+	Rebuild();
 }
 
 
@@ -443,131 +436,24 @@ Ptr<CSculptValue> CSculptNodes::FindValue(CSculptNode* pcNode, size uiInput)
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::FieldChanged(void)
 {
-	Keep(true);
-	mcChanged.Call(this);
-	SettingHandled();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The graph has changed: what it now is is kept, after what it was, and
-// anything undone is forgotten.  A setting's change (bSetting) close on
-// another's takes the last's place, so a drag is undone at once.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptNodes::Keep(bool bSetting)
-{
-	int64	iNow;
-	bool	bSameStep;
-
-	iNow = GetDebugTickCount();
-	bSameStep = bSetting && (miSettingTime != 0) && (iNow - miSettingTime < SCULPT_NODES_UNDO_PAUSE) && (muiHistory > 0);
-	miSettingTime = bSetting ? iNow : 0;
-
-	while (mapHistory.NumElements() > muiHistory + (bSameStep ? 0 : 1))
-	{
-		mapHistory.RemoveAt(mapHistory.NumElements() - 1);
-	}
-	mapHistory.Add(mpGraph->Copy(Lifetime()));
-	muiHistory = mapHistory.NumElements() - 1;
-	mcKept.Call(this);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Something outside the graph changed, which the program keeps beside
-// the history (the kept event): it's a step to undo, the graph as it is.
-// A setting's change (bSetting) close on another's takes the last
-// step's place, as a setting of the graph's does.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptNodes::KeepChange(bool bSetting)
-{
-	Keep(bSetting);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The setting's change kept last has been shown: the next is timed from
-// now, so that it is the same step if it comes within
-// SCULPT_NODES_UNDO_PAUSE of this, however long showing it took.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptNodes::SettingHandled(void)
-{
-	if (miSettingTime != 0)
-	{
-		miSettingTime = GetDebugTickCount();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The graph is a copy of the muiHistory'th kept: shown where the view
-// is, and baked.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptNodes::ShowHistory(void)
-{
-	miSettingTime = 0;
-	mpGraph = mapHistory.Get(muiHistory)->Copy(mpGraph->Lifetime());  //As the graph it replaces.
-	Rebuild();
-	mcShown.Call(this);
+	Edited("Setting", true);
 	mcChanged.Call(this);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The graph as it was before the last change.  False if there's none.
+// The graph was edited: the edit event says so, named szName, a
+// setting's if bSetting.  The edit is done before it's said.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptNodes::Undo(void)
+void CSculptNodes::Edited(const char* szName, bool bSetting)
 {
-	if (!CanUndo())
-	{
-		return false;
-	}
-	muiHistory--;
-	ShowHistory();
-	return true;
+	mszEdit.ReInit();
+	mszEdit.Append(szName);
+	mbSettingEdit = bSetting;
+	mcEdited.Call(this);
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The change last undone, again.  False if nothing was undone since the
-// last change.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptNodes::Redo(void)
-{
-	if (!CanRedo())
-	{
-		return false;
-	}
-	muiHistory++;
-	ShowHistory();
-	return true;
-}
-
-
-bool CSculptNodes::CanUndo(void) { return muiHistory > 0; }
-bool CSculptNodes::CanRedo(void) { return muiHistory + 1 < mapHistory.NumElements(); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The window's undo and redo commands (Control+Z and Control+Shift+Z: a
-// chord's key isn't given as a key, only as its command).
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptNodes::UndoCommand(void) { Undo(); }
-void CSculptNodes::RedoCommand(void) { Redo(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -711,7 +597,7 @@ bool CSculptNodes::CanLink(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, size
 void CSculptNodes::Linked(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, size uiInput)
 {
 	mpGraph->Link(GetNode(pcFrom), GetNode(pcTo), uiInput);
-	Keep(false);
+	Edited("Link", false);
 	mcChanged.Call(this);
 }
 
@@ -730,7 +616,7 @@ void CSculptNodes::Unlinked(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, siz
 	{
 		pValue->Show();  //The input has a new value of its own.
 	}
-	Keep(false);
+	Edited("Unlink", false);
 	mcChanged.Call(this);
 }
 
@@ -752,7 +638,7 @@ void CSculptNodes::NodesMoved(void)
 		sPosition = pBox->GetNodePosition();
 		GetNode(&pBox)->Place(sPosition.x, sPosition.y);
 	}
-	Keep(false);
+	Edited("Move Nodes", false);
 }
 
 
@@ -846,7 +732,7 @@ Ptr<CSculptNode> CSculptNodes::AddNodeOf(size uiShow)
 
 	pNode = mpGraph->AddNode(psShow->fMake(mpGraph->Lifetime()));
 	pNode->Place(msAddPosition.x, msAddPosition.y);
-	Keep(false);
+	Edited("Add Node", false);
 	Rebuild();
 	mpEditor->Select(FindBox(&pNode), false);
 	return pNode;
@@ -897,7 +783,7 @@ void CSculptNodes::DeleteSelected(void)
 	}
 	if (bRemoved)
 	{
-		Keep(false);
+		Edited("Delete Nodes", false);
 		Rebuild();
 		mcChanged.Call(this);
 	}
@@ -938,7 +824,7 @@ void CSculptNodes::DuplicateSelected(void)
 	}
 	if (apcCopies.NumElements() > 0)
 	{
-		Keep(false);
+		Edited("Duplicate Nodes", false);
 		Rebuild();
 		mpEditor->SelectNone();
 		for (i = 0; i < apcCopies.NumElements(); i++)

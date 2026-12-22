@@ -232,7 +232,7 @@ void TestSculptFilesNew(void)
 		AssertInt(SSH_Baked, pPage->GetPanel()->GetShow());
 		AssertInt(MESH_BAKE_SAMPLES, pPage->GetPanel()->GetSamples());
 		AssertFloat(1.0f, pPage->GetPanel()->GetRelief(), 6);
-		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertFalse(pPage->GetHistory()->CanUndo());
 		AssertFalse(pPage->IsChanged());
 		TestSculptFilesTitle(pFiles, "Untitled - HCP65 Sculpt");
 
@@ -297,11 +297,11 @@ void TestSculptFilesChanged(void)
 		AssertFalse(pPage->IsChanged());
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->IsChanged());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertFalse(pPage->IsChanged());
-		AssertTrue(pPage->GetNodes()->Redo());
+		AssertTrue(pPage->Redo());
 		AssertTrue(pPage->IsChanged());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertFalse(pPage->IsChanged());
 
 		//The panel's settings, and back.
@@ -330,7 +330,7 @@ void TestSculptFilesChanged(void)
 		AssertFalse(pPage->IsChanged());
 		AssertTrue(cFileUtil.Exists(szFile.Text()));
 		TestSculptFilesTitle(pFiles, "Changed.DRG - HCP65 Sculpt");
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertTrue(pPage->IsChanged());  //The step saved was the weathered one.
 		TestSculptFilesTitle(pFiles, "*Changed.DRG - HCP65 Sculpt");
 		AssertTrue(pFiles->Save());
@@ -416,7 +416,7 @@ void TestSculptFilesAsk(void)
 		pPage->WeatherMaterial();
 		uiWeatheredNodes = pPage->GetNodes()->GetGraph()->NumNodes();
 		AssertTrue(uiWeatheredNodes > uiMarbleNodes);
-		pPage->GetNodes()->Undo();
+		pPage->Undo();
 		pFiles->Choose(szFile.Text());
 		AssertTrue(pFiles->SaveAs());  //Marble, the file each place's Save saves to and Open opens.
 
@@ -622,7 +622,7 @@ void TestSculptFilesOpen(void)
 		AssertSize(uiWoodNodes, pPage->GetNodes()->GetGraph()->NumNodes());
 		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
 		AssertTrue(pPage->IsChanged());
-		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->Undo());
 		AssertSize(pGraph->NumNodes(), pPage->GetNodes()->GetGraph()->NumNodes());
 		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
 

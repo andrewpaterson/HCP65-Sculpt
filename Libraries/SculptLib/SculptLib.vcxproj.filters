@@ -36,6 +36,12 @@
     <ClCompile Include="SculptFiles.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptGeneralPage.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptHistory.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SolidShow.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
@@ -90,6 +96,12 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptFiles.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptGeneralPage.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptHistory.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SolidShow.h">
