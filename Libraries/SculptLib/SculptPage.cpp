@@ -34,7 +34,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptScene.h"
 #include "SculptStartingMaterials.h"
 #include "SupportLib/Sphere.h"
-#include "ProceduralLib/ShapeDisplaced.h"
 #include "ProceduralLib/SolidChannel.h"
 #include "WindowLib/Window.h"
 #include "SculptPage.h"
@@ -396,28 +395,14 @@ Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pShape moved by pSurface's height, fDisplacement times it
-// (CShapeDisplaced), averaged over the smallest cell pEditor's stack
-// meshes with, so what's finer is left to the bump; pShape itself with
-// none, or if the height moves it nowhere (marble has none): a
-// primitive is then its own mesh, not an isosurface a third of a second
-// in the making.
+// pShape moved by pSurface's height, fDisplacement times it, averaged
+// over the smallest cell pEditor's stack meshes with
+// (CSculptJob::Displace).
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor)
 {
-	Ptr<CShapeDisplaced>	pDisplaced;
-
-	if (pShape.IsNull() || (fDisplacement == 0.0f))
-	{
-		return pShape;
-	}
-	pDisplaced = OTMalloc<CShapeDisplaced>(pShape, pSurface, fDisplacement, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest);
-	if (pDisplaced->mfReach == 0.0f)
-	{
-		return pShape;
-	}
-	return pDisplaced;
+	return CSculptJob::Displace(pShape, pSurface, fDisplacement, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest);
 }
 
 
@@ -453,11 +438,13 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture>
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The CSculptObjects eWhich says are baked again, as they are now: the
-// queue is asked for a job for each (AskFor), what is in view first, and
-// what it has made is shown.  A coarse bake posts the whole ones for
+// The CSculptObjects eWhich says are baked again, as they are now, and
+// those that read them, and theirs (EditorPlan.txt F6c): the queue is
+// asked for a job for each (AskFor), what is read before what reads it,
+// and what it has made is shown.  A coarse bake posts the whole ones for
 // SCULPT_FINE_PAUSE from now, in place of any already posted, for every
-// object asked for coarsely meanwhile.
+// object asked for coarsely meanwhile; so does a whole one, if a reader
+// was asked for coarsely, as what it read was.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly)
@@ -466,22 +453,34 @@ void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> p
 	Ptr<CSculptGraph>	pCopied;
 	Ptr<CSculptGraph>	pCopy;
 	size				i;
+	int32				iDepth;
 
 	mpWindow->CancelPosted(this);
 	mbCoarse = bCoarse;
 	FindInView();
-	if (mbCoarse)
-	{
-		mpWindow->PostAfter(SCULPT_FINE_PAUSE, this, &CSculptPage::BakeFine);
-	}
-
+	mpBuilder->FindReads();
 	for (i = 0; i < mpBuilder->NumBuilt(); i++)
 	{
 		pBuilt = mpBuilder->GetBuilt(i);
-		if (IsRebaked(pBuilt, eWhich, pOnly))
+		pBuilt->mbToAsk = IsRebaked(pBuilt, eWhich, pOnly);
+	}
+	mpBuilder->MarkReaders();
+
+	for (iDepth = 0; iDepth <= mpBuilder->GetDeepest(); iDepth++)
+	{
+		for (i = 0; i < mpBuilder->NumBuilt(); i++)
 		{
-			AskFor(pBuilt, bCoarse, pCopied, pCopy);
+			pBuilt = mpBuilder->GetBuilt(i);
+			if (pBuilt->mbToAsk && (pBuilt->miDepth == iDepth))
+			{
+				pBuilt->mbToAsk = false;
+				AskFor(pBuilt, bCoarse, pCopied, pCopy);
+			}
 		}
+	}
+	if (mbCoarse)
+	{
+		mpWindow->PostAfter(SCULPT_FINE_PAUSE, this, &CSculptPage::BakeFine);
 	}
 	ShowBaked();
 }
@@ -540,6 +539,13 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
 // job's priority is its CSculptObject's now, and the shape's bounds are
 // kept for finding it again.
 //
+// A base that reads what is made of others (CSculptBase::ReadsMade) has
+// its shape made by the maker, from the jobs the builder gives the job
+// (GiveReads): none is made here, and its bounds aren't known.  If one of
+// those jobs is coarse the job is too, and the whole ones are posted; if
+// one has nothing to read, or a read of the base's was refused as a
+// ring, there's nothing to make.
+//
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
 {
@@ -550,19 +556,28 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	Ptr<CSculptJob>		pJob;
 	SFloat32Bounds		sBounds;
 	bool				bCurrent;
+	bool				bReader;
+	bool				bReadCoarse;
 
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == mpCurrent->mpObject);
 	mpBuilder->Sync(pBuilt);
-	pShape = pObject->mpBase->MakeShape();
+	bReader = pObject->mpBase->ReadsMade();
+	bReadCoarse = false;
 	pGraph = GetGraph(pObject);
-	if (pGraph.IsNull())
+	if (pGraph.IsNull() || pBuilt->mbRing || (bReader && !mpBuilder->HasReads(pBuilt, &bReadCoarse)))
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		return;
 	}
+	if (bReadCoarse && !bCoarse)
+	{
+		bCoarse = true;
+		mbCoarse = true;
+	}
+	pShape = bReader ? Ptr<CShape>() : pObject->mpBase->MakeShape();
 	pSurface = pGraph->GetSurface();
-	if (mpQueue->IsStarted() && pShape.IsNotNull())
+	if (mpQueue->IsStarted() && (pShape.IsNotNull() || bReader))
 	{
 		if (pCopied != pGraph)
 		{
@@ -578,7 +593,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		ShowShapeInStack(pShape);
 	}
 
-	if (pShape.IsNull())
+	if (pShape.IsNull() && !bReader)
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		if (bCurrent)
@@ -587,9 +602,19 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		}
 		return;
 	}
-	pShape->GetBounds(&sBounds);
-	pBuilt->msMinimum = sBounds.sMinimum;
-	pBuilt->msMaximum = sBounds.sMaximum;
+	if (bReader)
+	{
+		pJob->SetReads(pObject->mpBase, pSurface, pGraph->GetOutput()->mfDisplacement);
+		mpBuilder->GiveReads(pBuilt, pJob);
+		pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
+		pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	}
+	else
+	{
+		pShape->GetBounds(&sBounds);
+		pBuilt->msMinimum = sBounds.sMinimum;
+		pBuilt->msMaximum = sBounds.sMaximum;
+	}
 	pJob->CopyModifiers(&pBuilt->mpEditor);
 	pJob->miPriority = GetPriority(pBuilt);
 	pJob->mbHidden = pBuilt->mbAllHidden;

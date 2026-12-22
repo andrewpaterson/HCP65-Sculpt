@@ -45,6 +45,13 @@ void CSculptBuilt::Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
 	msMaximum.Init(0.0f, 0.0f, 0.0f);
 	mbInView = true;
 	mbAllHidden = false;
+	mpMade = NULL;
+	mapReads.Init();
+	mapReaders.Init();
+	mpReadsOf = NULL;
+	miDepth = 0;
+	mbRing = false;
+	mbToAsk = false;
 	PostInit();
 }
 
@@ -64,6 +71,13 @@ void CSculptBuilt::Class(void)
 	M_Pointer(mpAsked);
 	U_Bool(mbInView);
 	U_Bool(mbAllHidden);
+	M_Pointer(mpMade);
+	M_Embedded(mapReads);
+	M_Embedded(mapReaders);
+	M_Pointer(mpReadsOf);
+	U_Int32(miDepth);
+	U_Bool(mbRing);
+	U_Bool(mbToAsk);
 }
 
 
@@ -135,6 +149,8 @@ void CSculptBuilder::Init(Ptr<CSceneCanvasDraw> pDraw)
 	mapJobs.Init();
 	muiRevision = 0;
 	miLastShown = 0;
+	mbReadsChanged = false;
+	miDeepest = 0;
 	PostInit();
 }
 
@@ -151,6 +167,8 @@ void CSculptBuilder::Class(void)
 	M_Pointer(mpCurrentEditor);
 	U_Size(muiRevision);
 	U_Int64(miLastShown);
+	U_Bool(mbReadsChanged);
+	U_Int32(miDeepest);
 }
 
 
@@ -190,9 +208,20 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 	size	i;
 
 	TakeOutOfScene();
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		mapBuilt.Get(i)->mapReads.RemoveAll();
+		mapBuilt.Get(i)->mapReaders.RemoveAll();
+	}
+	for (i = 0; i < mapJobs.NumElements(); i++)
+	{
+		LetGo(mapJobs.Get(i));
+	}
 	mapPlaced.RemoveAll();
 	mapBuilt.RemoveAll();
 	mapJobs.RemoveAll();
+	mbReadsChanged = true;
+	miDeepest = 0;
 	for (i = 0; i < pScene->NumObjects(); i++)
 	{
 		AddPlaced(pScene->GetObjectAt(i));
@@ -265,6 +294,7 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 			}
 			pBuilt = OTMalloc<CSculptBuilt>(pObject, pEditor);
 			mapBuilt.Add(pBuilt);
+			mbReadsChanged = true;
 		}
 	}
 	pPlaced = OTMalloc<CSculptPlaced>(pInstance, pBuilt);
@@ -320,10 +350,14 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 		{
 			if (mapJobs.Get(i - 1)->mpObject == pBuilt->mpObject)
 			{
+				LetGo(mapJobs.Get(i - 1));
 				mapJobs.RemoveAt(i - 1);
 			}
 		}
+		Unlink(pBuilt);
+		pBuilt->mapReaders.RemoveAll();
 		mapBuilt.Remove(pBuilt);
+		mbReadsChanged = true;
 	}
 }
 
@@ -493,6 +527,7 @@ void CSculptBuilder::NothingToMake(Ptr<CSculptBuilt> pBuilt)
 	pBuilt->muiAsked = muiRevision;
 	pBuilt->muiShown = muiRevision;
 	pBuilt->mpAsked = NULL;
+	pBuilt->mpMade = NULL;
 	pBuilt->mbCoarseAsked = false;
 	pBuilt->mbCoarseShown = false;
 	pBuilt->mbMeshShown = false;
@@ -549,6 +584,7 @@ bool CSculptBuilder::ShowMade(bool bAll)
 			{
 				pBuilt->mpAsked = NULL;
 			}
+			LetGo(pJob);
 			mapJobs.RemoveAt(i - 1);
 		}
 	}
@@ -747,7 +783,8 @@ bool CSculptBuilder::IsHidden(Ptr<CSculptBuilt> pBuilt)
 //
 // pJob's mesh is pBuilt's editor's output, as if its stack had made it,
 // and the view is given it cooked, as the queue cooked it; its objects go
-// into the drawn scene, if they aren't yet.
+// into the drawn scene, if they aren't yet.  pJob is kept for what reads
+// pBuilt (mpMade).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
@@ -756,6 +793,7 @@ void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 
 	pBuilt->muiShown = pJob->muiRevision;
 	pBuilt->mbCoarseShown = pJob->mbCoarse;
+	pBuilt->mpMade = pJob;
 	if (pJob->mpMesh.IsNull())
 	{
 		return;
@@ -942,4 +980,330 @@ void CSculptBuilder::SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal)
 		pcInstance->msRotation.x = atan2f((sMatrix.x.z < 0.0f) ? sMatrix.y.x : -sMatrix.y.x, sMatrix.y.y);
 		pcInstance->msRotation.z = 0.0f;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Who reads whom is found again for each CSculptBuilt whose base has
+// changed since it was last found, and for every one if a CSculptBuilt
+// was made or let go of meanwhile: each loses its old reads first, so a
+// read refused as a ring is only one that the bases as they are now
+// would close.  Then each one's depth.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::FindReads(void)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+	size				i;
+	bool				bChanged;
+
+	bChanged = false;
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		pBuilt = mapBuilt.Get(i);
+		if (mbReadsChanged || (pBuilt->mpReadsOf != pBuilt->mpObject->mpBase))
+		{
+			Unlink(pBuilt);
+			pBuilt->mpReadsOf = NULL;
+			bChanged = true;
+		}
+	}
+	if (!bChanged)
+	{
+		return;
+	}
+	mbReadsChanged = false;
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		pBuilt = mapBuilt.Get(i);
+		if (pBuilt->mpReadsOf.IsNull())
+		{
+			LinkReads(pBuilt);
+		}
+	}
+
+	miDeepest = 0;
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		mapBuilt.Get(i)->miDepth = -1;
+	}
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		FindDepth(mapBuilt.Get(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBuilt reads nothing: it leaves the readers of what it read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::Unlink(Ptr<CSculptBuilt> pBuilt)
+{
+	size	i;
+
+	for (i = 0; i < pBuilt->mapReads.NumElements(); i++)
+	{
+		pBuilt->mapReads.Get(i)->mapReaders.Remove(pBuilt);
+	}
+	pBuilt->mapReads.RemoveAll();
+	pBuilt->mbRing = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBuilt reads what its base reads that has a CSculptBuilt, but not what
+// reads it already, or itself: such a read would close a ring, and is
+// refused, said in the log, and nothing is made of pBuilt (mbRing).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::LinkReads(Ptr<CSculptBuilt> pBuilt)
+{
+	Ptr<CSculptBase>	pBase;
+	Ptr<CSculptBuilt>	pRead;
+	size				i;
+
+	pBase = pBuilt->mpObject->mpBase;
+	pBuilt->mpReadsOf = pBase;
+	for (i = 0; i < pBase->NumReads(); i++)
+	{
+		pRead = FindBuilt(pBase->GetRead(i));
+		if (pRead.IsNull() || pBuilt->mapReads.Contains(pRead))
+		{
+			continue;
+		}
+		if ((pRead == pBuilt) || Reads(pRead, pBuilt))
+		{
+			gcLogger.Warning2(__METHOD__, " An object's base reads an object that reads it: refused, and nothing is made of it.", NULL);
+			pBuilt->mbRing = true;
+			continue;
+		}
+		pBuilt->mapReads.Add(pRead);
+		pRead->mapReaders.Add(pBuilt);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBuilt's depth, found from what it reads first.  -1 until found.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptBuilder::FindDepth(Ptr<CSculptBuilt> pBuilt)
+{
+	int32	iDepth;
+	int32	iRead;
+	size	i;
+
+	if (pBuilt->miDepth >= 0)
+	{
+		return pBuilt->miDepth;
+	}
+	iDepth = 0;
+	for (i = 0; i < pBuilt->mapReads.NumElements(); i++)
+	{
+		iRead = FindDepth(pBuilt->mapReads.Get(i)) + 1;
+		if (iRead > iDepth)
+		{
+			iDepth = iRead;
+		}
+	}
+	pBuilt->miDepth = iDepth;
+	if (iDepth > miDeepest)
+	{
+		miDeepest = iDepth;
+	}
+	return iDepth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pReader reads pRead, itself or through what it reads, as
+// FindReads last found.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::Reads(Ptr<CSculptBuilt> pReader, Ptr<CSculptBuilt> pRead)
+{
+	size	i;
+
+	for (i = 0; i < pReader->mapReads.NumElements(); i++)
+	{
+		if ((pReader->mapReads.Get(i) == pRead) || Reads(pReader->mapReads.Get(i), pRead))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pBase, given to pReader, would close a ring: it reads pReader,
+// or something that reads it.  Asked before a read is made, which is
+// then refused.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::WouldRing(Ptr<CSculptObject> pReader, Ptr<CSculptBase> pBase)
+{
+	Ptr<CSculptBuilt>	pReaderBuilt;
+	Ptr<CSculptBuilt>	pRead;
+	size				i;
+
+	FindReads();
+	pReaderBuilt = FindBuilt(pReader);
+	for (i = 0; i < pBase->NumReads(); i++)
+	{
+		if (pBase->GetRead(i) == pReader)
+		{
+			return true;
+		}
+		pRead = FindBuilt(pBase->GetRead(i));
+		if (pReaderBuilt.IsNotNull() && pRead.IsNotNull() && Reads(pRead, pReaderBuilt))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every reader of a CSculptBuilt marked to be asked for (mbToAsk) is
+// marked too, and theirs: a change to what is read makes its readers
+// again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::MarkReaders(void)
+{
+	size	i;
+
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		if (mapBuilt.Get(i)->mbToAsk)
+		{
+			MarkReadersOf(mapBuilt.Get(i));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::MarkReadersOf(Ptr<CSculptBuilt> pBuilt)
+{
+	Ptr<CSculptBuilt>	pReader;
+	size				i;
+
+	for (i = 0; i < pBuilt->mapReaders.NumElements(); i++)
+	{
+		pReader = pBuilt->mapReaders.Get(i);
+		if (!pReader->mbToAsk)
+		{
+			pReader->mbToAsk = true;
+			MarkReadersOf(pReader);
+		}
+	}
+}
+
+
+int32 CSculptBuilder::GetDeepest(void) { return miDeepest; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The job a reader of pObject reads: the newest asked for, unless it was
+// dropped, or else the one shown.  NULL for none, as when pObject has no
+// CSculptBuilt or nothing is made of it.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptJob> CSculptBuilder::GetReadJob(Ptr<CSculptObject> pObject)
+{
+	Ptr<CSculptBuilt>	pRead;
+
+	pRead = FindBuilt(pObject);
+	if (pRead.IsNull() || pRead->mbRing)
+	{
+		return NULL;
+	}
+	if (pRead->mpAsked.IsNotNull() && !pRead->mpAsked->IsDropped())
+	{
+		return pRead->mpAsked;
+	}
+	return pRead->mpMade;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every SR_Made read of pBuilt's base has a job to read
+// (GetReadJob): if not, nothing can be made of it now.  *pbCoarse is set
+// if one of those jobs is coarse, as a whole job of pBuilt's would then
+// read less than the whole.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::HasReads(Ptr<CSculptBuilt> pBuilt, bool* pbCoarse)
+{
+	Ptr<CSculptBase>	pBase;
+	Ptr<CSculptJob>		pJob;
+	size				i;
+
+	pBase = pBuilt->mpObject->mpBase;
+	for (i = 0; i < pBase->NumReads(); i++)
+	{
+		if (pBase->GetReadKind(i) == SR_Made)
+		{
+			pJob = GetReadJob(pBase->GetRead(i));
+			if (pJob.IsNull())
+			{
+				return false;
+			}
+			if (pJob->mbCoarse)
+			{
+				*pbCoarse = true;
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pJob, described for pBuilt, reads the jobs HasReads found, one for each
+// SR_Made read of its base, in order.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::GiveReads(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
+{
+	Ptr<CSculptBase>	pBase;
+	size				i;
+
+	pBase = pBuilt->mpObject->mpBase;
+	for (i = 0; i < pBase->NumReads(); i++)
+	{
+		if (pBase->GetReadKind(i) == SR_Made)
+		{
+			pJob->mapRead.Add(GetReadJob(pBase->GetRead(i)));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pJob is made or dropped and its asker is done with it: so is it with
+// the jobs it read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::LetGo(Ptr<CSculptJob> pJob)
+{
+	pJob->LetGoOfReads();
 }

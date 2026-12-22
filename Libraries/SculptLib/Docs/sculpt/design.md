@@ -539,6 +539,7 @@ Which CSculptObjects a change makes again depends on the change ([`ESculptRebake
 - The graph changed: every CSculptObject of the current object's material.
 - The panel's Show or bake settings changed, a file was opened, or the queue was given: all of them.
 - An object added whose CSculptObject is new: that one.
+- And every CSculptObject that reads one of those, and theirs ([Reading other objects](#reading-other-objects)).
 
 The whole bakes, once nothing has changed for 330 ms, are of every CSculptObject last asked for coarsely meanwhile.
 Each job's revision is one more than the last asked for of any CSculptObject, and a job asked for before the mesh
@@ -615,6 +616,41 @@ The light is made a unit in the panel ([`CSculptPanel::GetUnitLight`]), not in t
 (`/fp:fast`, CommonLibraries' `Common.props`), so the same sums in a function rewritten may round differently in the
 last bit: when the page's [`CSculptPage::DescribeBake`] was rewritten the light moved by one bit, and 1 texel in
 28,800 of a coarse marble sphere's image by one level. In the panel, whose code seldom changes, it keeps its bits.
+
+### Reading other objects
+
+A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::GetRead`]), in one of two ways
+([`ESculptRead`]):
+
+- Its settings (`SR_Settings`): its shape and where it is, which are small and copied when the job is described, as
+  a compound will read its operands (EditorPlan.txt S9a). The shape is made then, on the window's thread, as any
+  base's is.
+- What is made of it (`SR_Made`): its mesh, as a scatter will read its surface and a tree its ground (G5, G6). The
+  shape is made on the maker's thread once that mesh is made ([`CSculptBase::MakeShapeFrom`]).
+
+Nothing in Sculpt reads another object yet. The tests' base does: a sphere about what it reads (TestSculptReads).
+
+The builder keeps who reads whom, found again at each Rebake for every base changed since
+([`CSculptBuilder::FindReads`]):
+
+- A read that would close a ring is refused. It is logged, and nothing is made of that object, nor of what reads it
+  ([`CSculptBuilt`]'s `mbRing`). [`CSculptBuilder::WouldRing`] says so beforehand, for whatever makes a read.
+- A change to an object makes its readers again, and theirs ([`CSculptBuilder::MarkReaders`]).
+- Each object has a depth, 0 for one that reads nothing, so the page asks for what is read before what reads it
+  ([`CSculptPage::Rebake`]). Without the queue's threads each job is made as it is asked for, so that order is enough.
+
+A reader's job is given the jobs it reads: the newest asked for of each, or else the one shown
+([`CSculptBuilder::GiveReads`]). A result is never changed, only replaced, so a maker reads one without a lock.
+
+The queue passes a job over until what it reads is made ([`CSculptQueue::FindReady`]). It drops the job if one of
+those was dropped, which happens only when a newer one was asked for, and then a newer reader is asked for after it.
+
+A coarse result read makes its reader coarse too, and the whole ones read the whole. The job holds what it read until
+its asker lets go of it, once it is shown or dropped ([`CSculptJob::LetGoOfReads`]), so a result replaced meanwhile
+goes then. A reader's bounds aren't known until it is made, so it is taken to be in view.
+
+ThreadSanitizer runs TestSculptReads, with readers made on four makers while what they read is replaced, with no
+reports.
 
 ## Speed
 
@@ -796,6 +832,10 @@ the files of the time brought over to both.
   Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere and Clear Spheres.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
+- What becomes of a reader when what it reads is deleted is left to the first base that reads (S9a or G5): it keeps
+  showing what it last made, and asks for nothing until it is changed.
+- A reader's stack has no shape, as its shape is made only by the maker. Once the renderer lets its mesh go, Zoom
+  Extents and walking, which make the stack's output, find nothing of it.
 - Zoom Extents (Z) and walking find the scene's bounds by posing each drawn mesh ([`CInstanceMesh::Pose`]), which
   asks its editor for its output; once the renderer has made its mesh and let the output go, that makes the stack's
   output again on the window's thread, bake and all, for every CSculptObject. The builder keeps each CSculptObject's

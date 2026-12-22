@@ -94,6 +94,13 @@ enum ESculptBakeNormals
 //false, with no mesh and its state left as it was, for the queue to say whether it is dropped or made again later
 //(Restart).
 //
+//A job for a base that reads what is made of other CSculptObjects (CSculptBase::ReadsMade) has no shape when it's
+//described: mpBase makes it on the maker's thread (CSculptBase::MakeShapeFrom), from the jobs in mapRead, one for each
+//of the base's SR_Made reads in its order, once each is made (IsReady), and Make displaces it then (Displace, by
+//mpDisplacing's height).  The queue waits for those first, and drops this job if one of them is dropped
+//(IsReadDropped).  It holds them, and so their meshes, until its asker lets go of them (LetGoOfReads) once it's made or
+//dropped: one replaced meanwhile goes then.
+//
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
 //given it, and mpMesh by the queue's thread before it says SJS_Baked.  Its priority changes while it waits only through
 //the queue (CSculptQueue::SetPriority), which reads it under its mutex.
@@ -120,6 +127,10 @@ public:
 	float32					mfLargest;
 	float32					mfSplitAngle;  //Radians.
 	float32					mfCentreTolerance;
+	Ptr<CSculptBase>		mpBase;  //Set for a base that reads what is made: the shape is made from mapRead's meshes.
+	CArray<CSculptJob>		mapRead;  //The jobs whose meshes mpBase reads, one for each of its SR_Made reads, in order.
+	Ptr<CSolidTexture>		mpDisplacing;  //The surface whose height displaces mpBase's shape, mfDisplacement times it.
+	float32					mfDisplacement;
 	Ptr<CMesh>				mpMesh;
 	Ptr<CCookedMesh>		mpCooked;
 
@@ -132,6 +143,10 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
+protected:
+	void	Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape);
+
+public:
 	static Ptr<CMeshEditor>	MakeEditor(ELifetime eLifetime = LT_Persistent);
 	static int32			NumUserModifiers(CMeshEditor* pcEditor);
 	static int32			UserModifierIndex(int32 iModifier);  //The stack's index of the user's iModifier'th.
@@ -143,6 +158,12 @@ public:
 	void					CopyMeshing(CMeshEditor* pcEditor);
 	void					CopyModifiers(CMeshEditor* pcEditor);
 	void					Apply(CMeshEditor* pcEditor);
+	static Ptr<CShape>		Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, float32 fSmallest);
+	void					SetReads(Ptr<CSculptBase> pBase, Ptr<CSolidTexture> pDisplacing, float32 fDisplacement);
+	Ptr<CMesh>				GetMade(size uiRead);  //The mesh of the base's uiRead'th read, if it's SR_Made: on the maker's thread.
+	bool					IsReady(void);
+	bool					IsReadDropped(void);
+	void					LetGoOfReads(void);
 	bool					Make(CJobs* pcJobs);  //On pcJobs' threads too, if it isn't NULL (CMeshBake::SetJobs).  False if stopped.
 	void					Stop(void);
 	bool					IsStopped(void);

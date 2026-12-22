@@ -43,10 +43,28 @@ enum ESculptShape
 extern const char* gaszSculptShapes[SS_NumShapes];  //Their names, as the Shape box, the Modify tab's bottom row and a new object's name say them.
 
 
+//What a base reads of another CSculptObject (EditorPlan.txt F6c).
+enum ESculptRead
+{
+	SR_Settings,	//Its settings, its shape, where it is: small, and copied when the job is described (a compound's operands).
+	SR_Made,		//What is made of it, its mesh: made first, and read by the job while it's made (a scatter's surface).
+};
+
+
+class CSculptObject;
+class CSculptJob;
+
+
 //What a CSculptObject's stack starts from: Max's base object, at the bottom of its modifier stack.  A base is never
 //changed once made: a change makes another, so a step of the history and a bake hold one without copying it.  This
 //class is the kind no file holds, of no mesh: a light, a camera or a dummy will be one of its kinds (EditorPlan.txt,
 //"The classes when Stage 2 is done").
+//
+//A base may read other CSculptObjects (NumReads, GetRead, GetReadKind): a change to one makes this base's objects
+//again, and a read that would close a ring is refused (CSculptBuilder::WouldRing).  A base that reads what is made
+//of another (ReadsMade) makes its shape on a maker's thread, once those are made, from their meshes (MakeShapeFrom,
+//CSculptJob::GetMade): what it reads is never changed, only replaced, so the maker reads it without a lock.  It
+//mustn't change the meshes, nor keep them past MakeShapeFrom.
 class CSculptBase : public CObject
 {
 CONSTRUCTABLE(CSculptBase);
@@ -59,6 +77,12 @@ public:
 	virtual bool			MakesMesh(void);
 	virtual Ptr<CShape>		MakeShape(void);
 	virtual const char*		GetKindName(void);
+	virtual size					NumReads(void);
+	virtual Ptr<CSculptObject>		GetRead(size uiRead);
+	virtual ESculptRead				GetReadKind(size uiRead);
+	virtual Ptr<CShape>				MakeShapeFrom(CSculptJob* pcJob);  //On a maker's thread: what it reads is made.
+	bool							ReadsMade(void);
+	size							NumReadsMade(void);
 };
 
 

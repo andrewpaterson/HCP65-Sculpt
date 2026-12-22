@@ -20,6 +20,7 @@ void TestSculptDisplacement(void);
 void TestSculptEvolve(void);
 void TestSculptScene(void);
 void TestSculptBuilder(void);
+void TestSculptReads(void);
 void TestSculptFiles(void);
 void TestSculptHistory(void);
 void TestSculptInputs(void);
@@ -49,6 +50,7 @@ int __cdecl main(void)
 	TestSculptEvolve();
 	TestSculptScene();
 	TestSculptBuilder();
+	TestSculptReads();
 	TestSculptFiles();
 	TestSculptHistory();
 	TestSculptInputs();

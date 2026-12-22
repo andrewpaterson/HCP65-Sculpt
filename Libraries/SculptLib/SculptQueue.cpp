@@ -475,7 +475,42 @@ size CSculptQueue::NumRestarted(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The job to make next (IsBefore), once there is one: pcMaker's now,
+// The waiting job to make next (IsBefore) of those whose reads are made
+// (CSculptJob::IsReady), or ARRAY_ELEMENT_NOT_FOUND.  A job one of whose
+// reads was dropped can never be made: it's dropped.  The mutex is held.
+//
+//////////////////////////////////////////////////////////////////////////
+size CSculptQueue::FindReady(void)
+{
+	size		uiIndex;
+	size		i;
+	CSculptJob*	pcJob;
+
+	uiIndex = ARRAY_ELEMENT_NOT_FOUND;
+	for (i = mapWaiting.NumElements(); i > 0; i--)
+	{
+		pcJob = &mapWaiting.Get(i - 1);
+		if (pcJob->IsReadDropped())
+		{
+			pcJob->SetState(SJS_Dropped);
+			mapWaiting.RemoveAt(i - 1);
+			if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+			{
+				uiIndex--;
+			}
+		}
+		else if (pcJob->IsReady() && ((uiIndex == ARRAY_ELEMENT_NOT_FOUND) || !IsBefore(&mapWaiting.Get(uiIndex), pcJob)))
+		{
+			uiIndex = i - 1;  //Of two alike the one asked for first, as this walks from the last.
+		}
+	}
+	return uiIndex;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The job to make next (FindReady), once there is one: pcMaker's now,
 // with the threads to bake rows on if no other maker is making one.
 // NULL when the thread is to stop.
 //
@@ -488,20 +523,18 @@ Ptr<CSculptJob> CSculptQueue::Take(CSculptMaker* pcMaker)
 	bool			bAlone;
 
 	mcMutex.Lock();
-	while (!mbStop && (mapWaiting.NumElements() == 0))
+	uiIndex = ARRAY_ELEMENT_NOT_FOUND;
+	while (!mbStop)
 	{
+		uiIndex = FindReady();
+		if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+		{
+			break;
+		}
 		mcWake.Wait(&mcMutex);
 	}
 	if (!mbStop)
 	{
-		uiIndex = 0;
-		for (i = 1; i < mapWaiting.NumElements(); i++)
-		{
-			if (IsBefore(&mapWaiting.Get(i), &mapWaiting.Get(uiIndex)))
-			{
-				uiIndex = i;
-			}
-		}
 		pJob = mapWaiting.Get(uiIndex);
 		mapWaiting.RemoveAt(uiIndex);
 
@@ -531,7 +564,8 @@ Ptr<CSculptJob> CSculptQueue::Take(CSculptMaker* pcMaker)
 // pcMaker's job is made, or was stopped.  Stopped for another object's
 // coarse job, it waits again, before every whole job (each was asked
 // for after it); otherwise stopped, it's dropped.  Either way it's its
-// asker's alone once it's made or dropped.
+// asker's alone once it's made or dropped.  Every maker looks again, as
+// a job waiting for this one may be ready now, or never.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptQueue::Made(CSculptMaker* pcMaker, bool bMade)
@@ -554,6 +588,7 @@ void CSculptQueue::Made(CSculptMaker* pcMaker, bool bMade)
 	pcMaker->mpMaking = NULL;
 	pcMaker->mbMakeAgain = false;
 	pcMaker->mbPool = false;
+	mcWake.WakeAll();
 	mcMutex.Unlock();
 }
 

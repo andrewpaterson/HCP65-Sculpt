@@ -39,7 +39,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What a CSculptBuilder keeps for one CSculptObject whose base makes a mesh: its editor, whose stack is the object's
 //(the Modify tab's, for the current object's), which of the jobs asked for it was asked last and which is shown, and
-//its shape's bounds, in its own space, as the last job asked for had it.
+//its shape's bounds, in its own space, as the last job asked for had it.  And who reads whom (EditorPlan.txt F6c):
+//the CSculptBuilts its base reads, those whose bases read it, and how deep it is in that, so what is read is asked for
+//first.
 class CSculptBuilt : public CObject
 {
 CONSTRUCTABLE(CSculptBuilt);
@@ -57,6 +59,13 @@ public:
 	Ptr<CSculptJob>		mpAsked;  //The last job asked for, until it is shown, let go of or dropped.
 	bool				mbInView;  //Some object of it was in the view at the last FindInView.
 	bool				mbAllHidden;  //Every object of it was hidden at the last FindInView.
+	Ptr<CSculptJob>		mpMade;  //The job whose mesh is shown, for what reads it; NULL for none.
+	CArray<CSculptBuilt>	mapReads;  //Those its base reads (CSculptBase::GetRead) that have a CSculptBuilt, each once.
+	CArray<CSculptBuilt>	mapReaders;  //Those whose bases read it.
+	Ptr<CSculptBase>	mpReadsOf;  //The base mapReads was found from.
+	int32				miDepth;  //0 if it reads nothing, otherwise one more than the deepest it reads.
+	bool				mbRing;  //A read of its base's would close a ring, and was refused: nothing is made of it.
+	bool				mbToAsk;  //To be asked for at the page's Rebake, now going on.
 
 	void	Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor);
 	void	Class(void) override;
@@ -110,6 +119,12 @@ public:
 //first row of the product.  The drawn scene makes the world matrices from the connections' each frame
 //(CScene::UpdateConnections).
 //
+//A base may read other CSculptObjects (EditorPlan.txt F6c, CSculptBase::NumReads).  FindReads finds who reads whom
+//again for every base changed since, refusing a read that would close a ring (CSculptBuilt::mbRing; WouldRing says
+//beforehand); MarkReaders marks the readers of those to be asked for, and theirs, as a change to what is read makes
+//its readers again; and each CSculptBuilt's depth (GetDeepest) lets the page ask for what is read before what reads
+//it.  HasReads and GiveReads find the jobs a reader's job reads: the newest asked for of each, or the one shown.
+//
 //IsInView says whether any object of a CSculptBuilt is in a view, its shape's bounds placed, for the order the queue
 //makes jobs in (EditorPlan.txt F6b); IsHidden whether every object of it is hidden.  FindInView says both of every
 //CSculptBuilt at once, in one pass over the objects (mbInView, mbAllHidden), as a change to a thousand would take a
@@ -130,6 +145,8 @@ protected:
 	Ptr<CMeshEditor>		mpCurrentEditor;
 	size					muiRevision;  //The newest job's revision.
 	int64					miLastShown;  //When ShowMade last looked, in milliseconds (GetDebugTickCount); 0 before.
+	bool					mbReadsChanged;  //A CSculptBuilt was made or let go of since FindReads: every read is found again.
+	int32					miDeepest;  //The greatest CSculptBuilt::miDepth.
 
 public:
 	void					Init(Ptr<CSceneCanvasDraw> pDraw);
@@ -164,6 +181,14 @@ public:
 	Ptr<CSculptJob>			FindAsked(Ptr<CSculptBuilt> pBuilt);
 	void					TakeOutOfScene(void);
 
+	void					FindReads(void);
+	bool					Reads(Ptr<CSculptBuilt> pReader, Ptr<CSculptBuilt> pRead);
+	bool					WouldRing(Ptr<CSculptObject> pReader, Ptr<CSculptBase> pBase);
+	void					MarkReaders(void);
+	int32					GetDeepest(void);
+	bool					HasReads(Ptr<CSculptBuilt> pBuilt, bool* pbCoarse);
+	void					GiveReads(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
+
 	static void				LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static void				WorldMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static void				SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal);
@@ -175,6 +200,12 @@ protected:
 	void					PutInScene(Ptr<CSculptPlaced> pPlaced);
 	void					TakeOutOfScene(Ptr<CSculptPlaced> pPlaced);
 	bool					IsUsed(Ptr<CSculptBuilt> pBuilt);
+	void					Unlink(Ptr<CSculptBuilt> pBuilt);
+	void					LinkReads(Ptr<CSculptBuilt> pBuilt);
+	int32					FindDepth(Ptr<CSculptBuilt> pBuilt);
+	void					MarkReadersOf(Ptr<CSculptBuilt> pBuilt);
+	Ptr<CSculptJob>			GetReadJob(Ptr<CSculptObject> pObject);
+	void					LetGo(Ptr<CSculptJob> pJob);
 };
 
 

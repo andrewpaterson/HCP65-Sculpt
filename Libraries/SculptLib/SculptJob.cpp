@@ -25,6 +25,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/MeshShapeNormals.h"
+#include "ProceduralLib/ShapeDisplaced.h"
 #include "SculptJob.h"
 
 
@@ -53,6 +54,10 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mfLargest = SCULPT_LARGEST_CELL;
 	mfSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
 	mfCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
+	mpBase = NULL;
+	mapRead.Init();
+	mpDisplacing = NULL;
+	mfDisplacement = 0.0f;
 	mpMesh = NULL;
 	mpCooked = NULL;
 	miState = SJS_Described;
@@ -85,6 +90,10 @@ void CSculptJob::Class(void)
 	U_Float32(mfLargest);
 	U_Float32(mfSplitAngle);
 	U_Float32(mfCentreTolerance);
+	M_Pointer(mpBase);
+	M_Embedded(mapRead);
+	M_Pointer(mpDisplacing);
+	U_Float32(mfDisplacement);
 	M_Pointer(mpMesh);
 	M_TransientPointer(mpCooked);  //Not saved: after a load the draw cooks the mesh itself (CRenderSceneMesh::TakeCooked).
 	U_Int32(miState);
@@ -268,18 +277,29 @@ void CSculptJob::CopyModifiers(CMeshEditor* pcEditor)
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::Apply(CMeshEditor* pcEditor)
 {
+	Apply(pcEditor, mpShape);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Apply, of pShape: the job's, or one Make made from what it reads.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
+{
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 	Ptr<CMeshShapeNormals>	pNormals;
 	Ptr<CMeshBake>			pBake;
 
 	pShapeEditor = GetShapeEditor(pcEditor);
-	pShapeEditor->mpShape = mpShape;
+	pShapeEditor->mpShape = pShape;
 	pShapeEditor->mfSmallest = mfSmallest;
 	pShapeEditor->mfLargest = mfLargest;
 	pShapeEditor->mfSplitAngle = mfSplitAngle;
 	pShapeEditor->mfCentreTolerance = mfCentreTolerance;
 	pNormals = pcEditor->mcModifiers.GetModifier(1);
-	pNormals->mpShape = mpShape;
+	pNormals->mpShape = pShape;
 	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
 	pBake = GetBake(pcEditor);
 	pBake->mpTexture = mpTexture;
@@ -308,14 +328,25 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	Ptr<CMeshBake>		pBake;
 	Ptr<CMesh>			pMesh;
 	Ptr<CCookedMesh>	pCooked;
+	Ptr<CShape>			pShape;
 	size				i;
+
+	pShape = mpShape;
+	if (mpBase.IsNotNull())
+	{
+		if (!IsReady())
+		{
+			return false;  //What it reads was dropped, or isn't made: the queue without threads was asked out of order.
+		}
+		pShape = Displace(mpBase->MakeShapeFrom(this), mpDisplacing, mfDisplacement, mfSmallest);
+	}
 
 	pEditor = MakeEditor();
 	for (i = 0; i < mapModifiers.NumElements(); i++)
 	{
 		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), CopyListedMeshModifier(Lifetime(), &mapModifiers.Get(i)));
 	}
-	Apply(&pEditor);
+	Apply(&pEditor, pShape);
 	pBake = GetBake(&pEditor);
 	pBake->SetJobs(pcJobs);
 	pBake->SetStop(&miStop);
@@ -339,6 +370,134 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	mpCooked = pCooked;
 	SetState(SJS_Baked);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pShape moved by pSurface's height, fDisplacement times it
+// (CShapeDisplaced), averaged over fSmallest, the smallest cell it's
+// meshed with, so what's finer is left to the bump; pShape itself with
+// none, or if the height moves it nowhere (marble has none): a
+// primitive is then its own mesh, not an isosurface a third of a second
+// in the making.  Transient, as the job's shapes are.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CShape> CSculptJob::Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, float32 fSmallest)
+{
+	Ptr<CShapeDisplaced>	pDisplaced;
+
+	if (pShape.IsNull() || pSurface.IsNull() || (fDisplacement == 0.0f))
+	{
+		return pShape;
+	}
+	pDisplaced = OTMalloc<CShapeDisplaced>(pShape, pSurface, fDisplacement, fSmallest);
+	if (pDisplaced->mfReach == 0.0f)
+	{
+		return pShape;
+	}
+	return pDisplaced;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The job is for pBase, which reads what is made of others: its shape is
+// made on the maker's thread, displaced by pDisplacing's height,
+// fDisplacement times it.  The jobs it reads are added to mapRead
+// after, one for each SR_Made read.  Before the queue is given it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::SetReads(Ptr<CSculptBase> pBase, Ptr<CSolidTexture> pDisplacing, float32 fDisplacement)
+{
+	mpBase = pBase;
+	mpDisplacing = pDisplacing;
+	mfDisplacement = fDisplacement;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mesh made for the base's uiRead'th read, NULL if that read isn't of
+// what is made (or nothing was).  Its job is made, and the mesh never
+// changes: it is read without a lock.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMesh> CSculptJob::GetMade(size uiRead)
+{
+	size	uiMade;
+	size	i;
+
+	if (mpBase.IsNull() || (uiRead >= mpBase->NumReads()) || (mpBase->GetReadKind(uiRead) != SR_Made))
+	{
+		return NULL;
+	}
+	uiMade = 0;
+	for (i = 0; i < uiRead; i++)
+	{
+		if (mpBase->GetReadKind(i) == SR_Made)
+		{
+			uiMade++;
+		}
+	}
+	if (uiMade >= mapRead.NumElements())
+	{
+		return NULL;
+	}
+	return mapRead.Get(uiMade)->mpMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every job it reads is made.  On the queue's threads, under its
+// mutex.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptJob::IsReady(void)
+{
+	size	i;
+
+	for (i = 0; i < mapRead.NumElements(); i++)
+	{
+		if (!mapRead.Get(i)->IsBaked())
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a job it reads was dropped, so it can never be made.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptJob::IsReadDropped(void)
+{
+	size	i;
+
+	for (i = 0; i < mapRead.NumElements(); i++)
+	{
+		if (mapRead.Get(i)->IsDropped())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The jobs it read go, and their meshes if nothing else holds them: its
+// asker's, once it's made or dropped, on the thread that asked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::LetGoOfReads(void)
+{
+	mapRead.RemoveAll();
 }
 
 

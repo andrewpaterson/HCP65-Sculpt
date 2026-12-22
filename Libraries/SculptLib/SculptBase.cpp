@@ -23,6 +23,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Box.h"
 #include "SupportLib/ShapeUnion.h"
 #include "SupportLib/Sphere.h"
+#include "SculptScene.h"
 #include "SculptBase.h"
 
 
@@ -45,6 +46,55 @@ void CSculptBase::Free(void) {}
 bool CSculptBase::MakesMesh(void) { return false; }
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
 const char* CSculptBase::GetKindName(void) { return "Object"; }
+size CSculptBase::NumReads(void) { return 0; }
+Ptr<CSculptObject> CSculptBase::GetRead(size uiRead) { return NULL; }
+ESculptRead CSculptBase::GetReadKind(size uiRead) { return SR_Settings; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shape, for a base that reads what is made of others: pcJob's maker
+// calls it once those are made (CSculptJob::GetMade).  A base that reads
+// nothing made has its shape made when its job is described, MakeShape.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CShape> CSculptBase::MakeShapeFrom(CSculptJob* pcJob)
+{
+	return MakeShape();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether some read is of what is made (SR_Made), so the shape waits for
+// it to be made.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBase::ReadsMade(void)
+{
+	return NumReadsMade() > 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CSculptBase::NumReadsMade(void)
+{
+	size	uiMade;
+	size	i;
+
+	uiMade = 0;
+	for (i = 0; i < NumReads(); i++)
+	{
+		if (GetReadKind(i) == SR_Made)
+		{
+			uiMade++;
+		}
+	}
+	return uiMade;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

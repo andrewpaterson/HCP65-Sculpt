@@ -70,7 +70,8 @@ public:
 //Which waiting job is made next (EditorPlan.txt F6b): every job of a CSculptObject some object of which is shown
 //before any whose objects are all hidden (those are made too, as an object may read one); then every coarse job before
 //any whole one; then the higher priority (SCULPT_JOB_IN_VIEW, SCULPT_JOB_CURRENT), which SetPriority changes while it
-//waits, as the view moves; then in the order asked.  A coarse job asked while every maker is making a whole one stops
+//waits, as the view moves; then in the order asked.  A job that reads what is made of others (EditorPlan.txt F6c,
+//CSculptJob::mapRead) is passed over until those are made, and dropped if one of them is.  A coarse job asked while every maker is making a whole one stops
 //the one begun last, which then waits again, first of the whole ones: otherwise a setting dragged while a scene is
 //still being made would show nothing until a whole job of up to seconds ended.  Whoever asked looks at its jobs' states
 //to find them made (the page does at its window's ticks).  The jobs are held here while they wait and are made, so
@@ -126,6 +127,7 @@ protected:
 	Ptr<CSculptJob>	Take(CSculptMaker* pcMaker);
 	void			Made(CSculptMaker* pcMaker, bool bMade);
 	size			FindWaiting(Ptr<CSculptObject> pObject);
+	size			FindReady(void);
 	bool			IsBefore(CSculptJob* pcJob, CSculptJob* pcOther);
 	void			StopMaking(bool bMakeAgain);
 };
