@@ -280,7 +280,7 @@ The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SC
 ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
-  database evolver's rule for the change is written with it (CommonLibraries' `SchemaPlan.txt`).
+  database evolver's rule for the change is written with it ([The Evolver](../libraries/standardlib/evolver.md)).
 - The minor version is Sculpt's own, raised when Sculpt does something else with the same classes. A file of
   another minor version still opens.
 
