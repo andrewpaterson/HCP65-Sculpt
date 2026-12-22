@@ -40,8 +40,6 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	mapValues.Init();
 	mapRamps.Init();
 	mapHistory.Init();
-	mafHistoryDisplacements.Init();
-	mfDisplacement = 0.0f;
 	muiHistory = 0;
 	miSettingTime = 0;
 	masAddItems.Init();
@@ -73,8 +71,6 @@ void CSculptNodes::Class(void)
 	M_Embedded(mapValues);
 	M_Embedded(mapRamps);
 	M_Embedded(mapHistory);
-	U_Unknown(CArrayFloat32, mafHistoryDisplacements);
-	U_Float32(mfDisplacement);
 	M_Pointer(mpDisplacement);
 	U_Size(muiHistory);
 	U_Int64(miSettingTime);
@@ -105,7 +101,6 @@ void CSculptNodes::Free(void)
 		mpEditor->RemoveInputAction(mpRedoAction);
 	}
 	masAddItems.Kill();
-	mafHistoryDisplacements.Kill();
 	mcChanged.Kill();
 	mcKept.Kill();
 	mcShown.Kill();
@@ -117,7 +112,6 @@ Ptr<CNodeEditor> CSculptNodes::GetEditor(void) const { return mpEditor; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetChangeEvent(void) { return &mcChanged; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetKeptEvent(void) { return &mcKept; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetShownEvent(void) { return &mcShown; }
-float32 CSculptNodes::GetDisplacement(void) const { return mfDisplacement; }
 Ptr<CNumberField> CSculptNodes::GetDisplacementField(void) const { return mpDisplacement; }
 size CSculptNodes::GetHistoryIndex(void) const { return muiHistory; }
 CSculptNode* CSculptNodes::GetNode(CNodeBox* pcBox) { return (CSculptNode*)pcBox->GetData(); }
@@ -127,27 +121,23 @@ Ptr<CSculptField> CSculptNodes::GetField(size uiIndex) { return mapFields.Get(ui
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The editor shows pGraph, with the material's displacement: its nodes
-// as boxes, linked as its textures are, those not yet placed arranged,
-// and all of them framed.
+// The editor shows pGraph: its nodes as boxes, linked as its textures
+// are, those not yet placed arranged, and all of them framed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptNodes::SetGraph(Ptr<CSculptGraph> pGraph, float32 fDisplacement)
+void CSculptNodes::SetGraph(Ptr<CSculptGraph> pGraph)
 {
 	mpGraph = pGraph;
-	mfDisplacement = fDisplacement;
 	Rebuild();
 	mpEditor->FrameAll();
 
 	//There's nothing to undo back to before it.
 	mapHistory.RemoveAll();
-	mafHistoryDisplacements.RemoveAll();
 	muiHistory = 0;
 	miSettingTime = 0;
 	if (mpGraph.IsNotNull())
 	{
 		mapHistory.Add(mpGraph->Copy(Lifetime()));
-		mafHistoryDisplacements.Add(mfDisplacement);
 		mcKept.Call(this);
 	}
 }
@@ -155,13 +145,29 @@ void CSculptNodes::SetGraph(Ptr<CSculptGraph> pGraph, float32 fDisplacement)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Output node's Displacement, as its field sets it: a setting's
-// change to undo, and the material changed.
+// The Output node's Displacement: 0 with no graph.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CSculptNodes::GetDisplacement(void)
+{
+	if (mpGraph.IsNull())
+	{
+		return 0.0f;
+	}
+	return mpGraph->GetOutput()->mfDisplacement;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Output node's Displacement, as its field sets it: a setting of
+// the graph's, so a change to undo as any other, and the material
+// changed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::SetDisplacement(float32 fDisplacement)
 {
-	mfDisplacement = fDisplacement;
+	mpGraph->GetOutput()->mfDisplacement = fDisplacement;
 	if (mpDisplacement.IsNotNull())
 	{
 		mpDisplacement->SetValue(fDisplacement);
@@ -263,7 +269,7 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 	}
 	else
 	{
-		mpDisplacement = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Displacement", (float64)mfDisplacement);
+		mpDisplacement = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Displacement", (float64)pNode->mfDisplacement);
 		mpDisplacement->SetRange(0.0, SCULPT_DISPLACEMENT_MAX);
 		mpDisplacement->GetChangeEvent()->Add(this, &CSculptNodes::DisplacementChanged);
 		pBox->AddRow(mpDisplacement);
@@ -461,10 +467,8 @@ void CSculptNodes::Keep(bool bSetting)
 	while (mapHistory.NumElements() > muiHistory + (bSameStep ? 0 : 1))
 	{
 		mapHistory.RemoveAt(mapHistory.NumElements() - 1);
-		mafHistoryDisplacements.RemoveAt(mafHistoryDisplacements.NumElements() - 1);
 	}
 	mapHistory.Add(mpGraph->Copy(Lifetime()));
-	mafHistoryDisplacements.Add(mfDisplacement);
 	muiHistory = mapHistory.NumElements() - 1;
 	mcKept.Call(this);
 }
@@ -494,7 +498,6 @@ void CSculptNodes::ShowHistory(void)
 {
 	miSettingTime = 0;
 	mpGraph = mapHistory.Get(muiHistory)->Copy(mpGraph->Lifetime());  //As the graph it replaces.
-	mfDisplacement = mafHistoryDisplacements.GetValue(muiHistory);
 	Rebuild();
 	mcShown.Call(this);
 	mcChanged.Call(this);

@@ -26,7 +26,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A node of a material's graph: a solid texture and where its box is in the node editor.  The material's output is a node
-//too, with no texture: its one input is what the material is.
+//too, with no texture: its one input is what the material is, and it has the material's Displacement, as Blender's
+//material has "Displacement and Bump": how many times its height the surface is moved (CShapeDisplaced), 0 for its bump
+//alone.  Being the graph's, it's copied with it (CSculptGraph::Copy), so each step of the history has it.
 class CSculptNode : public CObject
 {
 CONSTRUCTABLE(CSculptNode);
@@ -35,6 +37,7 @@ public:
 	Ptr<CSolidTexture>	mpTexture;  //NULL for the output.
 	SInt32Vec2			msPosition;  //In the node editor's space.
 	bool				mbPlaced;  //msPosition has been set: a node that hasn't been is put where the graph is arranged.
+	float32				mfDisplacement;  //The output's, the material's Displacement; 0 in every other node.
 
 	void	Init(Ptr<CSolidTexture> pTexture);
 	void	Class(void) override;

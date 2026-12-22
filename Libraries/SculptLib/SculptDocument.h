@@ -35,12 +35,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
 //it when Sculpt does something else with the same classes; a file of another minor version still opens.
 #define SCULPT_SCHEMA_NAME		"Sculpt"
-#define SCULPT_SCHEMA_MAJOR		1
+#define SCULPT_SCHEMA_MAJOR		2	//2 from EditorPlan.txt F9: the Displacement moved onto the Output node.
 #define SCULPT_SCHEMA_MINOR		0
 
 
-//What a Sculpt file holds: the material's graph, its nodes where they were, the spheres dropped, the panel's settings,
-//the view, the user's modifiers and the material's displacement.  It's the named object of the file
+//What a Sculpt file holds: the material's graph (its nodes where they were, its Displacement on its Output node), the
+//spheres dropped, the panel's settings, the view and the user's modifiers.  It's the named object of the file
 //(WriteNamedObjectFile).  The page keeps one from the start, the material's database object, held by the root, and
 //holding what's shown as the page's history moves (CSculptPage::KeepDocument); a file read takes its place.  It gains
 //fields as Sculpt does, and a file written before it gained one doesn't open (EditorPlan.txt E28, E32).  A file that holds a material alone (ProceduralLib's
@@ -60,7 +60,6 @@ public:
 	SFloat32Vec3			msLight;
 	STurntable				msView;
 	Ptr<CSculptModifiers>	mpModifiers;  //The user's, in the Modify tab.
-	float32					mfDisplacement;  //The Output node's (CSculptNodes::GetDisplacement).
 
 	void	Init(void);
 	void	Class(void) override;

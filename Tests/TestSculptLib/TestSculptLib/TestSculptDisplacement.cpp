@@ -134,11 +134,22 @@ void TestSculptDisplacementUndo(void)
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);
 
+		//It's the graph's: a field of its Output node, carried by a copy of the graph, as each step of the history is.
+		AssertFloat(20.0f, pNodes->GetGraph()->GetOutput()->mfDisplacement, 6);
+		AssertFloat(20.0f, pNodes->GetGraph()->Copy(LT_Transient)->GetOutput()->mfDisplacement, 6);
+		AssertFloat(0.0f, pNodes->GetGraph()->GetNode(1)->mfDisplacement, 6);
+
 		//Set again: undone back to it.
 		pNodes->SetDisplacement(10.0f);
 		AssertSize(2, pNodes->GetHistoryIndex());
 		AssertTrue(pNodes->Undo());
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
+
+		//A graph given with its own Displacement shows it, and starts the history again.
+		pPage->SetMaterial(MakeSolidBricks(LT_Persistent, 1), 7.5f);
+		AssertFloat(7.5f, pNodes->GetDisplacement(), 6);
+		AssertDouble(7.5, pNodes->GetDisplacementField()->GetValue(), 6);
+		AssertFalse(pNodes->CanUndo());
 
 		//A new material has none.
 		pPage->SetMaterial(MakeSolidStone(LT_Persistent, 1));

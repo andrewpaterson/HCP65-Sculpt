@@ -40,7 +40,6 @@ void CSculptDocument::Init(void)
 	mfRelief = 0.0f;
 	msLight.Init(0, 0, 1);
 	msView.Init();
-	mfDisplacement = 0.0f;
 
 	PostInit();
 }
@@ -62,7 +61,6 @@ void CSculptDocument::Class(void)
 	U_3Float32(msLight);
 	U_Data(STurntable, msView);
 	M_Pointer(mpModifiers);
-	U_Float32(mfDisplacement);
 }
 
 

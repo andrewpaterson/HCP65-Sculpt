@@ -250,11 +250,10 @@ while it runs (its own reason is the text's glyphs).
 
 A Sculpt file is a [`CSculptDocument`]. It holds:
 
-- the graph, with its nodes where they were;
+- the graph, with its nodes where they were and the material's Displacement on its Output node;
 - the spheres dropped;
 - the user's modifiers and the shape's meshing ([`CSculptModifiers`]: each modifier's class, flags and parameters, and
   the base row's parameters, written by its own Save so the file holds no modifier objects);
-- the material's displacement;
 - the panel's settings;
 - the view.
 
@@ -265,8 +264,8 @@ Objects with enums saved before 2026-11-17 don't load, and nothing reads them: S
 16 bytes where it is 4, so saving read and loading wrote 12 bytes past it.  It passes the enum's size now.
 
 The page keeps its document from the start, persistent and held by the root, as a program's database objects are,
-while the page and everything else on it are transient. The document holds the graph, the spheres, the user's
-modifiers and the displacement of the step of the history shown ([`CSculptPage::KeepDocument`]); Save sets the
+while the page and everything else on it are transient. The document holds the graph, the spheres and the user's
+modifiers of the step of the history shown ([`CSculptPage::KeepDocument`]); Save sets the
 panel's settings and the view in it and writes it. A file opened takes the document's place, in the root and the
 page, as a named object read takes the place of the one of its name.
 
@@ -275,8 +274,8 @@ The document is written as the named object of a chunk file of objects, which ho
 It is one class that gains fields as Sculpt does (the subclasses kept for files without descriptions, the view's and
 the modifiers', were folded into it on 2026-12-20).
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 1.0
-([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). The page's Init gives them to the object system
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 2.0
+([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]).  It was 1.0 until the Displacement moved onto the Output node. The page's Init gives them to the object system
 ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
@@ -296,9 +295,30 @@ either:
   another major version, or holding a class that isn't as it was written with (a field gained, lost, moved or
   changed, or its Save's version another), which fails the whole read with nothing read.
 
-Nothing in Sculpt turns or converts an old file; the evolver is what will bring one to a new major version. No file
-an older Sculpt wrote is kept: the tool that brought such files over, SculptUpgrade, was taken out on 2026-12-20,
-and the tests' one old file on 2026-12-22, the tests writing the old files they refuse.
+Nothing in Sculpt itself converts an old file. No file an older Sculpt wrote is kept: the tests write the old files
+they refuse and evolve.
+
+### Evolving a file
+
+SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evolver program (StandardLib's
+[The Evolver](../libraries/standardlib/evolver.md#making-an-evolver-program)).  It is given files, Sculpt files and
+exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
+([`EvolveSculptFile`]).
+
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v1`), so a rule
+  found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
+- It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
+  check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
+  says why.
+- Its rows are SculptLib's ([`AddSculptEvolverRows`]), so the tests run the same ones.  An evolver program knows the
+  classes only as they are now, so it takes a file one major version on.  Each raise replaces the rows; the program
+  for a raise before is built from the commit that made it.
+- An exported material holds none of Sculpt's own classes, so the evolver brings it over with no rule run, its
+  version raised.
+
+The rows from 1 to 2: each node gains the Displacement at 0; then the document's rule reads its old Displacement and
+puts it on its graph's Output node.  The node's row comes first, as the document's rule reads the node.  The rule
+marks the graph and the node as changed, as the evolver writes only the changed objects the evolved one reaches.
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are
@@ -341,10 +361,11 @@ meshed. So is a shape that the material's height moves nowhere (marble), so a pr
 The heights are in world units, and the materials' heights are a thousandth or so, so the field runs from 0 to
 [`SCULPT_DISPLACEMENT_MAX`].
 
-The Displacement is the material's, so it's a setting of the graph's history ([`CSculptNodes::SetDisplacement`]),
-kept beside each step's graph, and it is in the Sculpt file and in Export Material's file. It isn't a field of the
-graph or of its Output node because, when it was built (2026-12-19), files without descriptions held those classes.
-That reason has gone; moving it onto the Output node is planned in `EditorPlan.txt`, not built.
+The Displacement is the material's: a field of the graph's Output node ([`CSculptNode`]'s `mfDisplacement`, 0 in
+every other node).  So a copy of the graph carries it, each step of the history has it, and a change of it is a
+setting of the graph's, undone as any other ([`CSculptNodes::SetDisplacement`]).  It is in the Sculpt file with the
+graph and in Export Material's file.  It was kept beside the graph until 2026-12-22, from when files without
+descriptions held the graph's classes.
 
 With a baker, the shape is displaced by the copy of the graph the baker is given, so the baker's thread samples its
 own textures.
@@ -482,7 +503,6 @@ the files of the time brought over to both.
 - 3ds Max's Displace as a modifier of the stack, moving a mesh's vertices along their normals by a texture's height
   for meshes that aren't shapes, is planned in `EditorPlan.txt`, in its third stage (select, see, move, create), and
   not built.
-- The Displacement is still kept beside the graph rather than on the Output node (planned in `EditorPlan.txt`).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and

@@ -554,7 +554,11 @@ Ptr<CSculptNodes> CSculptPage::GetNodes(void) const
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement)
 {
-	mpNodes->SetGraph(OPMalloc<CSculptGraph>(pSurface), fDisplacement);
+	Ptr<CSculptGraph>	pGraph;
+
+	pGraph = OPMalloc<CSculptGraph>(pSurface);
+	pGraph->GetOutput()->mfDisplacement = fDisplacement;
+	mpNodes->SetGraph(pGraph);
 	MaterialChanged();
 }
 
@@ -669,7 +673,7 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	mpPanel->SetShow((ESculptShow)pDocument->miShow);
 	mpPanel->SetBake(pDocument->miSamples, pDocument->mfRelief, &pDocument->msLight);
 	ShowModifiers(pDocument->mpModifiers.IsNotNull() ? pDocument->mpModifiers : OTMalloc<CSculptModifiers>());
-	mpNodes->SetGraph(pDocument->mpGraph, pDocument->mfDisplacement);
+	mpNodes->SetGraph(pDocument->mpGraph);
 	mpView->GetDraw()->SetView(&pDocument->msView);
 	Rebake(true);
 	return true;
@@ -964,7 +968,8 @@ void CSculptPage::HistoryShown(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The document holds pStep, the step of the history shown: the graph
-// shown, its displacement, pStep's spheres and the user's modifiers.
+// shown (with its Displacement), pStep's spheres and the user's
+// modifiers.
 // The spheres and the modifiers are its own, persistent, as pStep's are
 // transient.  The spheres are copied when pStep's aren't those copied
 // last (mpCopied): only the sphere added when pStep's are those and one
@@ -978,7 +983,6 @@ void CSculptPage::KeepDocument(Ptr<CSculptStep> pStep)
 	CShapeSmoothUnion*	pcUnion;
 
 	mpDocument->mpGraph = mpNodes->GetGraph();
-	mpDocument->mfDisplacement = mpNodes->GetDisplacement();
 	if (pStep->mpSculpted.Object() != mpCopied.Object())
 	{
 		pcUnion = dynamic_cast<CShapeSmoothUnion*>(&pStep->mpSculpted);

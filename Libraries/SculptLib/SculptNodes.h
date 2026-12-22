@@ -78,8 +78,9 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //another graph as a change to undo, where SetGraph starts the history again.
 //
 //The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
-//how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's the material's, so it's
-//kept with each step of the history beside the graph, and given with a graph (SetGraph).
+//how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's a field of the output
+//node (CSculptNode), so a graph has it and each step of the history has it with the graph; its box's number field sets
+//it as a setting.
 //
 //A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
 //CGraphLayout in columns by their longest path to the output, the output on the right, as Blender's graphs read.
@@ -93,10 +94,8 @@ protected:
 	CArray<CSculptField>			mapFields;  //The settings the boxes show.
 	CArray<CSculptValue>			mapValues;  //The inputs' own values.
 	CArray<CSculptRamp>				mapRamps;  //The ramps' keys.
-	CArray<CSculptGraph>			mapHistory;  //The graph after each change, the first as it was given,
-	CArrayFloat32					mafHistoryDisplacements;  //and the displacement with it.
-	float32							mfDisplacement;  //The Output node's Displacement.
-	Ptr<CNumberField>				mpDisplacement;  //Its field, in the output's box.
+	CArray<CSculptGraph>			mapHistory;  //The graph after each change, the first as it was given.
+	Ptr<CNumberField>				mpDisplacement;  //The Output node's Displacement's field, in its box.
 	size							muiHistory;  //Which of them the graph now is.
 	int64							miSettingTime;  //When a setting last changed, 0 if the last change wasn't one.
 	Ptr<CInputAction>				mpUndoAction;  //The editor's undo and redo commands.
@@ -114,9 +113,9 @@ public:
 	void							Class(void) override;
 	void							Free(void) override;
 
-	void							SetGraph(Ptr<CSculptGraph> pGraph, float32 fDisplacement = 0.0f);
-	float32							GetDisplacement(void) const;
-	void							SetDisplacement(float32 fDisplacement);  //A change to undo, as a setting's.
+	void							SetGraph(Ptr<CSculptGraph> pGraph);
+	float32							GetDisplacement(void);  //The Output node's.
+	void							SetDisplacement(float32 fDisplacement);  //A change of the graph's to undo, as a setting's.
 	Ptr<CNumberField>				GetDisplacementField(void) const;
 	void							ChangeGraph(Ptr<CSculptGraph> pGraph);
 	Ptr<CSculptGraph>				GetGraph(void) const;

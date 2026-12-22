@@ -32,6 +32,7 @@
     <ClCompile Include="SculptBake.cpp" />
     <ClCompile Include="SculptBaker.cpp" />
     <ClCompile Include="SculptDocument.cpp" />
+    <ClCompile Include="SculptEvolve.cpp" />
     <ClCompile Include="SculptModifiers.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -48,6 +49,7 @@
     <ClInclude Include="SculptBake.h" />
     <ClInclude Include="SculptBaker.h" />
     <ClInclude Include="SculptDocument.h" />
+    <ClInclude Include="SculptEvolve.h" />
     <ClInclude Include="SculptModifiers.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

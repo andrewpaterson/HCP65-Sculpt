@@ -759,7 +759,7 @@ void TestSculptPageFile(void)
 		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
 		//nothing changes.  One of another minor version opens.
 		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
-		AssertInt(1, SCULPT_SCHEMA_MAJOR);
+		AssertInt(2, SCULPT_SCHEMA_MAJOR);
 		gcObjects.SetSchemaIdentity("", 0, 0);
 		AssertTrue(pPage->Save(szUnnamedSculpt));
 		AssertTrue(pPage->ExportMaterial(szUnnamedMaterial));

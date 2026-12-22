@@ -16,6 +16,7 @@ void TestSculptBaseline(void);
 void TestSculptPage(void);
 void TestSculptModifiers(void);
 void TestSculptDisplacement(void);
+void TestSculptEvolve(void);
 void TestSculptInputs(void);
 void TestTransientTools(void);
 
@@ -39,6 +40,7 @@ int __cdecl main(void)
 	TestSculptPage();
 	TestSculptModifiers();
 	TestSculptDisplacement();
+	TestSculptEvolve();
 	TestSculptInputs();
 	TestTransientTools();
 

@@ -93,7 +93,7 @@ public:
 //shape's space as red, green and blue, drawn unlit so they look the same as the view turns.  The material starts as
 //marble and the shape as a sphere.
 //
-//The material's Output node has a Displacement (CSculptNodes), how many times the material's height the shape is moved
+//The material's Output node has a Displacement (CSculptNode), how many times the material's height the shape is moved
 //before it's meshed (CShapeDisplaced, averaged over the smallest cell), so its relief is in the mesh, and the bake's
 //relief and Lit Bumps still shade what's finer: Blender's "Displacement and Bump".  0, as a material starts, is the bump
 //alone and meshes as before.
@@ -128,8 +128,8 @@ public:
 //Save writes all of it, the user's modifiers and the view too, to one file (a CSculptDocument), and Open reads one, or
 //a file of a material alone.  The page keeps the document, the material's database object, from Init on, and the root
 //holds it, as it holds every program's database objects: the page's own objects are transient, and never saved.  The
-//document holds the graph, the spheres, the user's modifiers and the displacement as each step of the history is kept
-//or shown (KeepDocument), and Save sets the panel's settings and the view in it and writes it.  Open reads a Sculpt
+//document holds the graph (its Displacement with it), the spheres and the user's modifiers as each step of the history
+//is kept or shown (KeepDocument), and Save sets the panel's settings and the view in it and writes it.  Open reads a Sculpt
 //file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers with
 //it.  ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
 //Opening a file, and New, start the history again: as Blender's, they aren't undone.

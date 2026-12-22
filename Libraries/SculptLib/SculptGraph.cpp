@@ -125,6 +125,7 @@ void CSculptNode::Init(Ptr<CSolidTexture> pTexture)
 	mpTexture = pTexture;
 	msPosition.Init(0, 0);
 	mbPlaced = false;
+	mfDisplacement = 0.0f;
 
 	PostInit();
 }
@@ -139,6 +140,7 @@ void CSculptNode::Class(void)
 	M_Pointer(mpTexture);
 	U_2Int32(msPosition);
 	U_Bool(mbPlaced);
+	U_Float32(mfDisplacement);
 }
 
 
@@ -545,6 +547,7 @@ Ptr<CSculptGraph> CSculptGraph::Copy(ELifetime eLifetime)
 	pCopy = OLMalloc<CSculptGraph>(eLifetime, Ptr<CSolidTexture>());
 	pCopy->GetOutput()->msPosition = GetOutput()->msPosition;
 	pCopy->GetOutput()->mbPlaced = GetOutput()->mbPlaced;
+	pCopy->GetOutput()->mfDisplacement = GetOutput()->mfDisplacement;
 	for (i = 1; i < mapNodes.NumElements(); i++)
 	{
 		pNode = mapNodes.Get(i);

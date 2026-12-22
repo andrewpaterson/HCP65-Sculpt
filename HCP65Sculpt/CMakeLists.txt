@@ -31,5 +31,5 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake
 codaphela_options(ONLY_64 "${COMMON_DIR}" "${SCULPT_ROOT}/Libraries" "${VULKAN_INCLUDE_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/HCP65Sculpt.sln"
-	PROGRAMS HCP65Sculpt
+	PROGRAMS HCP65Sculpt SculptEvolver
 	REFERENCE HCP65Sculpt=HCP65SculptRef)
