@@ -40,12 +40,11 @@ The faces line is off ([`CModifierStackPanel::SetCountsShown`]): it would make t
 thread. With a baker, a change in the tab keeps the mesh drawn until the baker's mesh is shown
 ([`CSceneCanvasDraw::KeepMesh`]), as the view would otherwise make the stack's output then and there, bake and all.
 
-Elsewhere Sculpt takes Blender's way where it is unambiguous, as the more used now: its layout, nodes, links,
-unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour ramp, the picker, undo keys, node titles and
-one file.
+The command panel, the modifier stack and the view follow 3ds Max.  The node editor and what goes with it follow
+Blender: the page's layout, nodes, links, unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour
+ramp, the picker, undo keys, node titles and one file.
 
-The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max; the rest of Sculpt follows
-Blender):
+The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max):
 
 - The middle button's drag pans. With Alt it turns the view about its target, and with Shift as well it turns only
   the way it first moved. With Control+Alt it zooms, up nearer.
@@ -186,8 +185,7 @@ second of each other are one step, so a drag is one.
 Undo and Redo are Control+Z and Control+Shift+Z, and the Edit menu. The keys give the standard Undo and Redo, so a
 field being typed in undoes its own typing.  A real Control+Z arrives only as the window's undo command
 ([`CWindow::InputCommand`]), never as a Z key, so undo is bound to the command; a test calling the action itself
-hides this. The page, or the window's content when nothing is focussed, undoes the
-graph.
+hides this. The page, or the window's content when nothing is focussed, undoes the graph.
 
 Dropping a sphere, clearing the spheres and weathering the material are steps too. The history says when it keeps a
 step and when it shows one (the kept and shown events of [`CSculptNodes`]). Beside each step the page keeps the
@@ -315,10 +313,11 @@ Sculpt file itself; the chooser asks before replacing any file. File's Open, Sav
 Export Material each ask for a file from the window's tick, not from the click, as a dialog reads the input itself.
 
 Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
-[`WriteSolidMaterial`], which another program reads back with one call, the displacement with it ([`ReadSolidMaterial`]'s
-`pfDisplacement`); nodes not linked through to the output aren't in it. Open ([`CSculptPage::Open`]) reads either kind of file. File's New is a menu of ProceduralLib's six
-materials ([`MakeSculptMaterial`]); Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on
-the shape shown, giving it Cavity nodes of that shape.
+[`WriteSolidMaterial`], which another program reads back with one call, the displacement with it
+([`ReadSolidMaterial`]'s `pfDisplacement`); nodes not linked through to the output aren't in it. Open
+([`CSculptPage::Open`]) reads either kind of file. File's New is a menu of ProceduralLib's six materials
+([`MakeSculptMaterial`]); Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on the shape
+shown, giving it Cavity nodes of that shape.
 
 ## Baking
 
@@ -388,10 +387,10 @@ stopped ([`CSculptBake::Stop`], through [`CMeshBake::SetStop`]); a coarse one is
 changes keep coming. A bake's state ([`ESculptBakeState`]) and its stop are the only things both threads write.
 
 The objects' locking ([`ObjectsLocking`]) is on while the app runs with a baker: a pointer's copy on the window's
-thread takes about 25 ns against 12. [`CSculptBaker::Stop`] waits for
-the thread and must not be called from a Free, as the thread may be waiting for the objects' lock a Free holds; the
-app stops it when the window closes. `HCP65_SCULPT_NO_BAKER` turns the baker and the locking off: the page's stack
-then bakes when the view next asks for its mesh, in the window's frame.
+thread takes about 25 ns against 12. [`CSculptBaker::Stop`] waits for the thread and must not be called from a
+Free, as the thread may be waiting for the objects' lock a Free holds; the app stops it when the window closes.
+`HCP65_SCULPT_NO_BAKER` turns the baker and the locking off: the page's stack then bakes when the view next asks for
+its mesh, in the window's frame.
 
 ## Speed
 
@@ -449,12 +448,15 @@ A plain sphere is its own mesh; displaced, it's an isosurface (a sphere's as an 
 with no height, was left plain), and a rough height splits the octree to its smallest cells. Stone's three layers of
 noise are the slowest to sample. So a change with displacement on takes seconds on the baker's thread, the coarse
 bake too, as the coarse density is the bake's, not the meshing's; the window stays live, showing the last mesh
-(`EditorPlan.txt`'s E34). M5's rollout, the shape's cells, is where detail is traded for speed.
+(`EditorPlan.txt`'s E34). The base row's rollout, the shape's cells, is where detail is traded for speed.
 
 ## The plan's steps
 
 SculptPlan.txt's 24 steps were built on 2026-11-17, each with a note of where it differs from what was proposed;
-the baker and cooking on its thread followed on 2026-11-19.
+the baker and cooking on its thread followed on 2026-11-19.  Its later steps M1 to M5 (the modifier stack: the bake
+carrying the user's modifiers, the Modify tab, its undo and file, the Displacement, the base row's meshing) and V1 to
+V3 (the Value and RGB nodes) were built on 2026-12-20, with `EditorPlan.txt`'s F1, F7 and F8 (files holding their
+schema, y up, and the files of the time brought over to both).
 
 | Steps | Built |
 |---|---|
@@ -478,6 +480,9 @@ the baker and cooking on its thread followed on 2026-11-19.
   in ProceduralLib's SolidMaterials.cpp, with the gallery made again.  Tuning is by eye on a
   screen.
 - The node editor doesn't zoom (for now: [The nodes](#the-nodes)).
+- 3ds Max's Displace as a modifier of the stack, moving a mesh's vertices along their normals by a texture's height
+  for meshes that aren't shapes (`SculptPlan.txt`'s M6), is planned for `EditorPlan.txt`'s Stage 3 and not built.
+- The Displacement is still kept beside the graph rather than on the Output node (`EditorPlan.txt`'s F9, planned).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and

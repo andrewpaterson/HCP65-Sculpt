@@ -8,12 +8,13 @@ WindowLib application, in its own repository beside CommonLibraries.
 It began as the isosurface tab of WindowInputTester (spheres dropped and baked with a checker) and as "a textures
 tab" at the end of ProceduralLib's texture generators. On 2026-11-17 it became a program of its own; the tab left
 WindowInputTester, which no longer links ProceduralLib, and the view both draw with went to a new CommonLibraries
-library, SceneViewLib. Where Blender has an unambiguous answer (the node editor, shortcuts, files), Sculpt does what
-Blender does; navigating the 3D view is 3D Studio Max's.
+library, SceneViewLib. Its node editor (the editor, its shortcuts and its widgets) is Blender's; the rest of it
+(navigating the 3D view, the command panel, the modifier stack) is 3D Studio Max's, and where both programs have an
+answer, Max's is taken.
 
 | Page | Covers |
 |---|---|
-| [Sculpt Design](design.md) | the page; the graph and its nodes; undo; files; baking on threads and the baker; speed; the plan's steps; what isn't done |
+| [Sculpt Design](design.md) | the page; the graph and its nodes; undo; keys; files; baking on threads and the baker; speed; the plan's steps; what isn't done |
 
 ## Its parts
 
@@ -57,9 +58,9 @@ The material's Output node has a Displacement, how many times the material's hei
 meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' relief in the mesh itself.
 
 The material is ProceduralLib's ([Texture Generators](../libraries/procedurallib/textures.md)): the generators and
-operators are the nodes, with a Value and an RGB node to link one number or colour to several inputs, File's New starts from one of its materials ([`MakeSolidMarble`] and the rest), File's
-Weather is [`MakeSolidWeathered`], and Export Material writes the file another program reads with
-[`ReadSolidMaterial`].
+operators are the nodes, with a Value and an RGB node to link one number or colour to several inputs.  File's New
+starts from one of its materials ([`MakeSolidMarble`] and the rest), File's Weather is [`MakeSolidWeathered`], and
+Export Material writes the file another program reads with [`ReadSolidMaterial`].
 
 The view is SceneViewLib's, drawn by Vulkan or the rasteriser
 ([Scenes](../libraries/supportlib/scenes.md#viewing-a-scene)). Bakes are made on a thread with an object system of
@@ -86,9 +87,10 @@ marble on a sphere. The build is 64-bit only on Linux; Visual Studio's solution 
 | `HCP65_SCULPT_SNAPSHOT=file` | saves the window as a PNG once it has been drawn |
 | `HCP65_SCULPT_EXIT` | with the snapshot, closes the window after saving it |
 | `HCP65_SCULPT_NO_BAKER` | bakes on the window's thread, in its frames, with the objects' locking off |
+| `HCP65_SCULPT_KEYMAP=file` | reads and writes the keys there rather than in the user's keymap file |
 
-A Sculpt file or a material's saved before y was up (2026-12-19) isn't opened, and Sculpt says why: old files fail
-to open, and nothing converts them.
+A Sculpt file or a material's file whose classes have changed since it was saved isn't opened, and Sculpt says why:
+nothing converts an old file.  Every file saved before Sculpt's files were made y up (2026-12-19) is such a file.
 
 HCP65SculptRef (built beside HCP65Sculpt; with Visual Studio it is the Reference|x64 configuration's
 `x64\Reference\HCP65Sculpt.exe`) draws the same window on WinRefLib's reference screen, in memory: with
