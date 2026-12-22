@@ -27,12 +27,17 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_KEYMAP_VARIABLE	"HCP65_SCULPT_KEYMAP"	//Names the keymap file in place of the user's, for tests and trying it.
 #define SCULPT_USER_DIRECTORY	"HCP65Sculpt"	//The user's settings' folder, in %APPDATA% or ~/.config.
 #define SCULPT_KEYMAP_FILE		"Keymap.xml"
+#define SCULPT_RECENT_VARIABLE	"HCP65_SCULPT_RECENT"	//Names the recent files' file in place of the user's.
+#define SCULPT_RECENT_FILE		"Recent.xml"
 
 
 //Sculpt's keymap: the groups its Preferences' Keymap page shows the commands in (File, Edit, the view's View and Walk,
-//the page's Shape), and the file the keys the user changed are kept in, Sculpt's own, not the HCP65 IDE's.
+//the page's Shape), and the file the keys the user changed are kept in, Sculpt's own, not the HCP65 IDE's.  Beside it
+//is the file of File's Open Recent (CSculptFiles).
 SKeymapGroup*	GetSculptKeymapGroups(size* puiNumGroups);
 void			GetSculptKeymapFile(CChars* pszDest);
+void			GetSculptRecentFile(CChars* pszDest);
+void			GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDest);
 
 
 #endif // __SCULPT_KEYS_H__

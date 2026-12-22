@@ -1,0 +1,771 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela TestSculptLib
+
+Codaphela TestSculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela TestSculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
+#include "StandardLib/Objects.h"
+#include "SupportLib/Scene.h"
+#include "SculptLib/SculptFiles.h"
+#include "SculptLib/SculptPage.h"
+#include "SculptLib/SculptStartingMaterials.h"
+#include "SculptTestWindow.h"
+#include "TestLib/Assert.h"
+
+
+#define TEST_SCULPT_FILES_TEXELS	4.0f	//A unit, at the whole density: what's made doesn't matter here.
+#define TEST_SCULPT_FILES_FOLDER	"Output" _FS_ "TestSculptFiles"
+#define TEST_SCULPT_FILES_RECENT	TEST_SCULPT_FILES_FOLDER _FS_ "Recent.xml"
+
+
+//File's commands with no screen: it chooses the file it's told to, gives the answer it's told to, and counts what was
+//asked.
+class CTestSculptFiles : public CSculptFiles
+{
+CONSTRUCTABLE(CTestSculptFiles);
+DESTRUCTABLE(CTestSculptFiles);
+public:
+	CChars			mszChoose;  //What ChooseFile chooses, empty to cancel.
+	int32			miAnswer;  //What AskToSave answers, an ESculptAnswer.
+	int32			miChosen;  //How many times each was asked.
+	int32			miAsked;
+	int32			miReported;
+	CChars			mszReported;  //The last message Report said.
+
+	void Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CSculptPage> pPage, const char* szRecentFile)
+	{
+		mszChoose.Init();
+		miAnswer = SAN_Cancel;
+		miChosen = 0;
+		miAsked = 0;
+		miReported = 0;
+		mszReported.Init();
+		CSculptFiles::Init(pWindow, psLook, Ptr<CImageCel>(), Ptr<CImageCel>(), pPage, szRecentFile);
+	}
+
+	void Class(void) override
+	{
+		CSculptFiles::Class();
+		U_String(mszChoose);
+		U_Int32(miAnswer);
+		U_Int32(miChosen);
+		U_Int32(miAsked);
+		U_Int32(miReported);
+		U_String(mszReported);
+	}
+
+	void Free(void) override
+	{
+		mszReported.Kill();
+		mszChoose.Kill();
+		CSculptFiles::Free();
+	}
+
+	void Choose(const char* szFilename) { mszChoose.Set(szFilename); }
+	void Answer(ESculptAnswer eAnswer) { miAnswer = eAnswer; }
+
+protected:
+	bool ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen) override
+	{
+		miChosen++;
+		if (mszChoose.Empty())
+		{
+			return false;
+		}
+		pszChosen->Set(mszChoose.Text());
+		return true;
+	}
+
+	ESculptAnswer AskToSave(const char* szQuestion) override
+	{
+		miAsked++;
+		return (ESculptAnswer)miAnswer;
+	}
+
+	void Report(const char* szMessage, const char* szFilename) override
+	{
+		miReported++;
+		mszReported.Set(szMessage);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptFilesNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szName in the tests' folder.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptFilesName(const char* szName, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+
+	pszDest->Init(TEST_SCULPT_FILES_FOLDER);
+	cFileUtil.AppendToPath(pszDest, szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szPath is the file szName, wherever it is.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptFilesIs(const char* szPath, const char* szName)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	bool		bIs;
+
+	szFile.Init();
+	cFileUtil.GetFileName(&szFile, szPath);
+	bIs = szFile.Equals(szName);
+	szFile.Kill();
+	return bIs;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page's title, as the app sets it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptFilesTitle(Ptr<CTestSculptFiles> pFiles, const char* szExpected)
+{
+	CChars	szTitle;
+
+	pFiles->GetTitle(&szTitle);
+	AssertString(szExpected, szTitle.Text());
+	szTitle.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// New is a scene of one object, Sphere01, a sphere with the material
+// chosen named for it, the panel's settings as Sculpt starts with: the
+// history starts again and there's no unsaved work.  Sculpt starts with
+// New's first material.  The scene there was leaves the root.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFilesNew(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTestSculptFiles>		pFiles;
+		Ptr<CSculptScene>			pScene;
+		Ptr<CSculptInstance>		pFirst;
+		SDialogLook					sLook;
+		SFloat32Vec3				sLight;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, (const char*)NULL);
+
+		AssertString("Marble", GetStartingMaterialName(0));
+		AssertString("Sphere01", pPage->GetCurrent()->mszName.Text());
+		AssertString("Marble01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
+		AssertFalse(pPage->IsChanged());
+		AssertString("", pFiles->GetFile());
+		TestSculptFilesTitle(pFiles, "Untitled - HCP65 Sculpt");
+
+		//Work, and settings that aren't the start's, let go.
+		pPage->GetPanel()->SetShape(SS_Box);
+		pPage->PanelChanged();
+		sLight.Init(1, 0, 0);
+		pPage->GetPanel()->SetBake(2, 0.5f, &sLight);
+		pPage->GetPanel()->SetShow(SSH_Height);
+		AssertTrue(pPage->IsChanged());
+		TestSculptFilesTitle(pFiles, "*Untitled - HCP65 Sculpt");
+		pScene = pPage->GetScene();
+		pFirst = pPage->GetCurrent();
+		pFiles->Answer(SAN_DontSave);
+		AssertTrue(pFiles->New(1));
+		AssertInt(1, pFiles->miAsked);
+		AssertInt(0, pFiles->miChosen);
+		AssertTrue(pPage->GetCurrent() != pFirst);
+		AssertFalse(pPage->GetScene()->mpObjects->Contains(pFirst));
+		AssertTrue(pPage->GetScene() == pScene);  //The new scene took the old one's place, and the name's.
+		AssertTrue(ORoot()->GetAll()->Contains(pPage->GetScene()));
+		AssertString(SCULPT_SCENE_NAME, pPage->GetScene()->GetName());
+		pScene = NULL;
+		pFirst = NULL;
+		AssertSize(1, pPage->GetScene()->NumObjects());
+		AssertSize(1, pPage->GetScene()->NumMaterials());
+		AssertString("Sphere01", pPage->GetCurrent()->mszName.Text());
+		AssertString("Wood01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
+		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
+		AssertInt(SS_Sphere, pPage->GetPanel()->GetShape());
+		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());
+		AssertInt(SSH_Baked, pPage->GetPanel()->GetShow());
+		AssertInt(MESH_BAKE_SAMPLES, pPage->GetPanel()->GetSamples());
+		AssertFloat(1.0f, pPage->GetPanel()->GetRelief(), 6);
+		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertFalse(pPage->IsChanged());
+		TestSculptFilesTitle(pFiles, "Untitled - HCP65 Sculpt");
+
+		//No unsaved work: nothing is asked.
+		AssertTrue(pFiles->New(0));
+		AssertInt(1, pFiles->miAsked);
+		AssertString("Marble01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
+		AssertTrue(pPage->GetBuilder()->FindPlaced(pPage->GetCurrent()).IsNotNull());
+		AssertSize(1, pPage->GetBuilder()->NumPlaced());
+
+		pFiles = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unsaved work is a step since the scene was saved, opened or made new,
+// undoing back to that step leaving none, or the panel's settings other
+// than the scene's.  The view isn't work.  The title has an asterisk
+// while there's unsaved work, and names the file once there is one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFilesChanged(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	TestSculptFilesName("Changed.DRG", &szFile);
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTestSculptFiles>		pFiles;
+		SDialogLook					sLook;
+		SFloat32Vec3				sLight;
+		STurntable					sView;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, (const char*)NULL);
+
+		//A step, undone and redone.
+		AssertFalse(pPage->IsChanged());
+		pPage->WeatherMaterial();
+		AssertTrue(pPage->IsChanged());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertFalse(pPage->IsChanged());
+		AssertTrue(pPage->GetNodes()->Redo());
+		AssertTrue(pPage->IsChanged());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertFalse(pPage->IsChanged());
+
+		//The panel's settings, and back.
+		pPage->GetPanel()->GetLight(&sLight);
+		pPage->GetPanel()->SetBake(2, 1.0f, &sLight);
+		AssertTrue(pPage->IsChanged());
+		pPage->GetPanel()->SetBake(MESH_BAKE_SAMPLES, 1.0f, &sLight);
+		AssertFalse(pPage->IsChanged());
+		pPage->GetPanel()->SetShow(SSH_Normals);
+		AssertTrue(pPage->IsChanged());
+		pPage->GetPanel()->SetShow(SSH_Baked);
+		AssertFalse(pPage->IsChanged());
+
+		//The view.
+		sView = pPage->GetView()->GetDraw()->GetView();
+		sView.fYaw += 0.5f;
+		pPage->GetView()->GetDraw()->SetView(&sView);
+		AssertFalse(pPage->IsChanged());
+		TestSculptFilesTitle(pFiles, "Untitled - HCP65 Sculpt");
+
+		//Saved with no file: Save As, then to the file chosen with nothing asked.
+		pPage->WeatherMaterial();
+		pFiles->Choose(szFile.Text());
+		AssertTrue(pFiles->Save());
+		AssertInt(1, pFiles->miChosen);
+		AssertFalse(pPage->IsChanged());
+		AssertTrue(cFileUtil.Exists(szFile.Text()));
+		TestSculptFilesTitle(pFiles, "Changed.DRG - HCP65 Sculpt");
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertTrue(pPage->IsChanged());  //The step saved was the weathered one.
+		TestSculptFilesTitle(pFiles, "*Changed.DRG - HCP65 Sculpt");
+		AssertTrue(pFiles->Save());
+		AssertInt(1, pFiles->miChosen);
+		AssertFalse(pPage->IsChanged());
+
+		//Cancelled, Save As saves nothing.
+		pPage->WeatherMaterial();
+		pFiles->Choose("");
+		AssertFalse(pFiles->SaveAs());
+		AssertTrue(pPage->IsChanged());
+
+		//Opened, there's none.
+		AssertInt(SOP_Opened, pFiles->OpenFile(szFile.Text()));
+		AssertFalse(pPage->IsChanged());
+		AssertInt(0, pFiles->miReported);
+
+		pFiles = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before unsaved work is lost at New, Open, a recent file and closing
+// (Exit and the close button), Max's question is asked, and each answer
+// does what it says: Cancel leaves everything as it was, Don't Save goes
+// on, Save saves to the file (Save As with none, cancelling which
+// cancels what was asked for) and goes on.  With no unsaved work nothing
+// is asked.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFilesAsk(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	CChars		szOther;
+	CChars		szRecent;
+	size		uiPlace;
+	size		uiAnswer;
+	size		uiMarbleNodes;
+	size		uiWeatheredNodes;
+	bool		bWent;
+	int32		iAsked;
+	int32		iChosen;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	TestSculptFilesName("Asked.DRG", &szFile);
+	TestSculptFilesName("Other.DRG", &szOther);
+	TestSculptFilesName("AskedRecent.xml", &szRecent);
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTestSculptFiles>		pFiles;
+		Ptr<CSculptGraph>			pGraph;
+		Ptr<CSculptInstance>		pFirst;
+		SDialogLook					sLook;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, szRecent.Text());
+
+		uiMarbleNodes = pPage->GetNodes()->GetGraph()->NumNodes();
+		pPage->WeatherMaterial();
+		uiWeatheredNodes = pPage->GetNodes()->GetGraph()->NumNodes();
+		AssertTrue(uiWeatheredNodes > uiMarbleNodes);
+		pPage->GetNodes()->Undo();
+		pFiles->Choose(szFile.Text());
+		AssertTrue(pFiles->SaveAs());  //Marble, the file each place's Save saves to and Open opens.
+
+		for (uiPlace = 0; uiPlace < 4; uiPlace++)
+		{
+			for (uiAnswer = SAN_Save; uiAnswer <= SAN_Cancel; uiAnswer++)
+			{
+				//The file is marble, the page weathered.
+				AssertInt(SOP_Opened, pFiles->OpenFile(szFile.Text()));
+				AssertSize(uiMarbleNodes, pPage->GetNodes()->GetGraph()->NumNodes());
+				pPage->WeatherMaterial();
+				AssertTrue(pPage->IsChanged());
+				pGraph = pPage->GetNodes()->GetGraph();
+				pFirst = pPage->GetCurrent();
+				iAsked = pFiles->miAsked;
+				iChosen = pFiles->miChosen;
+				pFiles->Answer((ESculptAnswer)uiAnswer);
+				pFiles->Choose(szFile.Text());
+
+				if (uiPlace == 0)
+				{
+					bWent = pFiles->New(0);
+				}
+				else if (uiPlace == 1)
+				{
+					bWent = pFiles->Open();
+				}
+				else if (uiPlace == 2)
+				{
+					AssertTrue(TestSculptFilesIs(pFiles->GetRecent(0), "Asked.DRG"));
+					bWent = pFiles->OpenRecent(0);
+				}
+				else
+				{
+					bWent = pFiles->CanClose();
+				}
+
+				AssertInt(iAsked + 1, pFiles->miAsked);
+				AssertInt(0, pFiles->miReported);
+				if (uiAnswer == SAN_Cancel)
+				{
+					AssertFalse(bWent);
+					AssertInt(iChosen, pFiles->miChosen);  //Open's chooser isn't shown.
+					AssertTrue(pPage->IsChanged());
+					AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+					AssertTrue(pPage->GetCurrent() == pFirst);
+					pFirst = NULL;
+					pPage->NewScene(0);
+					pFiles->Choose(szFile.Text());
+					AssertTrue(pFiles->SaveAs());
+					continue;
+				}
+				AssertTrue(bWent);
+				if (uiPlace == 0)
+				{
+					AssertTrue(pPage->GetCurrent() != pFirst);
+					AssertFalse(pPage->IsChanged());
+				}
+				else if (uiPlace < 3)
+				{
+					//The file opened is weathered if the answer saved it.
+					AssertSize((uiAnswer == SAN_Save) ? uiWeatheredNodes : uiMarbleNodes, pPage->GetNodes()->GetGraph()->NumNodes());
+					AssertFalse(pPage->IsChanged());
+				}
+				else
+				{
+					AssertTrue(pPage->GetCurrent() == pFirst);
+					AssertTrue(pPage->IsChanged() == (uiAnswer == SAN_DontSave));
+				}
+				AssertInt(iChosen + ((uiPlace == 1) ? 1 : 0), pFiles->miChosen);  //Save had the file: no Save As.
+				pFirst = NULL;
+
+				//The file is marble again, and the latest recent file.
+				pPage->NewScene(0);
+				pFiles->Choose(szFile.Text());
+				AssertTrue(pFiles->SaveAs());
+			}
+		}
+
+		//No unsaved work: nothing is asked anywhere.
+		AssertInt(SOP_Opened, pFiles->OpenFile(szFile.Text()));
+		iAsked = pFiles->miAsked;
+		AssertTrue(pFiles->New(1));
+		AssertTrue(pFiles->Open());
+		AssertTrue(pFiles->OpenRecent(0));
+		AssertTrue(pFiles->CanClose());
+		AssertInt(iAsked, pFiles->miAsked);
+
+		//Save with no file is Save As: cancelled, it cancels New; chosen, New goes on.
+		AssertTrue(pFiles->New(0));
+		pPage->WeatherMaterial();
+		pFirst = pPage->GetCurrent();
+		pFiles->Answer(SAN_Save);
+		pFiles->Choose("");
+		AssertFalse(pFiles->New(1));
+		AssertTrue(pPage->GetCurrent() == pFirst);
+		AssertTrue(pPage->IsChanged());
+		AssertFalse(cFileUtil.Exists(szOther.Text()));
+		pFiles->Choose(szOther.Text());
+		AssertTrue(pFiles->New(1));
+		AssertTrue(pPage->GetCurrent() != pFirst);
+		pFirst = NULL;
+		AssertTrue(cFileUtil.Exists(szOther.Text()));
+		AssertString("", pFiles->GetFile());
+		AssertString("Wood01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
+
+		pGraph = NULL;
+		pFiles = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	szRecent.Kill();
+	szOther.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Open reads Sculpt files alone: a material's file, a scene file of
+// SupportLib's and a file that isn't there are each refused with their
+// message, and nothing changes.  Import Material gives the material a
+// material's file's graph, a step undone, asking nothing about unsaved
+// work; a Sculpt file it refuses.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFilesOpen(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szSculpt;
+	CChars		szMaterial;
+	CChars		szScene;
+	CChars		szNothing;
+	size		uiWoodNodes;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	TestSculptFilesName("Sculpt.DRG", &szSculpt);
+	TestSculptFilesName("Wood.DRG", &szMaterial);
+	TestSculptFilesName("Scene.DRG", &szScene);
+	TestSculptFilesName("Nothing.DRG", &szNothing);
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTestSculptFiles>		pFiles;
+		Ptr<CSculptGraph>			pGraph;
+		Ptr<CScene>					pScene;
+		SDialogLook					sLook;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, (const char*)NULL);
+
+		AssertTrue(pFiles->New(1));
+		uiWoodNodes = pPage->GetNodes()->GetGraph()->NumNodes();
+		pFiles->Choose(szMaterial.Text());
+		AssertTrue(pFiles->ExportMaterial());
+		AssertTrue(pFiles->New(0));
+		pFiles->Choose(szSculpt.Text());
+		AssertTrue(pFiles->SaveAs());
+		pScene = OTMalloc<CScene>();
+		AssertTrue(pScene->WriteFile(szScene.Text()));
+		pScene = NULL;
+		pGraph = pPage->GetNodes()->GetGraph();
+
+		pFiles->Choose(szMaterial.Text());
+		AssertFalse(pFiles->Open());
+		AssertInt(1, pFiles->miReported);
+		AssertString("Couldn't open it: it's a material's file, which File's Import Material reads.", pFiles->mszReported.Text());
+		pFiles->Choose(szScene.Text());
+		AssertFalse(pFiles->Open());
+		AssertInt(2, pFiles->miReported);
+		AssertString("Couldn't open it: it's a scene file, which Sculpt doesn't read yet.", pFiles->mszReported.Text());
+		pFiles->Choose(szNothing.Text());
+		AssertFalse(pFiles->Open());
+		AssertInt(3, pFiles->miReported);
+		AssertString("Couldn't open it: it isn't a Sculpt file.", pFiles->mszReported.Text());
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertTrue(TestSculptFilesIs(pFiles->GetFile(), "Sculpt.DRG"));
+		AssertString(SCULPT_OLD_FILE, CSculptFiles::GetOpenMessage(SOP_Old));
+
+		//Imported, with unsaved work: nothing asked, and undone.
+		pPage->WeatherMaterial();
+		pGraph = pPage->GetNodes()->GetGraph();
+		pFiles->Choose(szMaterial.Text());
+		AssertTrue(pFiles->ImportMaterial());
+		AssertInt(0, pFiles->miAsked);
+		AssertSize(uiWoodNodes, pPage->GetNodes()->GetGraph()->NumNodes());
+		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
+		AssertTrue(pPage->IsChanged());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertSize(pGraph->NumNodes(), pPage->GetNodes()->GetGraph()->NumNodes());
+		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
+
+		//A Sculpt file isn't a material's.
+		pGraph = pPage->GetNodes()->GetGraph();
+		pFiles->Choose(szSculpt.Text());
+		AssertFalse(pFiles->ImportMaterial());
+		AssertInt(4, pFiles->miReported);
+		AssertString("Couldn't import it: it isn't a material's file.", pFiles->mszReported.Text());
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+
+		pGraph = NULL;
+		pFiles = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	szNothing.Kill();
+	szScene.Kill();
+	szMaterial.Kill();
+	szSculpt.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The recent files are the ten opened or saved last, the latest first,
+// each once; they're kept between runs; one no longer there says so when
+// it's chosen, and leaves the list.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFilesRecent(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	CChars		szName;
+	size		i;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTestSculptFiles>		pFiles;
+		Ptr<CTestSculptFiles>		pAgain;
+		SDialogLook					sLook;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, TEST_SCULPT_FILES_RECENT);
+		AssertSize(0, pFiles->NumRecent());
+
+		//Twelve saved: the last ten, the latest first.
+		for (i = 0; i < 12; i++)
+		{
+			szName.Init("F");
+			szName.Append((int32)i);
+			szName.Append(".DRG");
+			TestSculptFilesName(szName.Text(), &szFile);
+			pFiles->Choose(szFile.Text());
+			AssertTrue(pFiles->SaveAs());
+			szFile.Kill();
+			szName.Kill();
+		}
+		AssertSize(10, pFiles->NumRecent());
+		AssertTrue(TestSculptFilesIs(pFiles->GetRecent(0), "F11.DRG"));
+		AssertTrue(TestSculptFilesIs(pFiles->GetRecent(9), "F2.DRG"));
+
+		//One opened again goes first, not twice.
+		AssertTrue(TestSculptFilesIs(pFiles->GetRecent(6), "F5.DRG"));
+		AssertTrue(pFiles->OpenRecent(6));
+		AssertSize(10, pFiles->NumRecent());
+		AssertTrue(TestSculptFilesIs(pFiles->GetRecent(0), "F5.DRG"));
+		AssertTrue(TestSculptFilesIs(pFiles->GetRecent(1), "F11.DRG"));
+		AssertTrue(TestSculptFilesIs(pFiles->GetRecent(6), "F6.DRG"));
+		AssertTrue(TestSculptFilesIs(pFiles->GetFile(), "F5.DRG"));
+
+		//Kept between runs.
+		pAgain = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, TEST_SCULPT_FILES_RECENT);
+		AssertSize(10, pAgain->NumRecent());
+		for (i = 0; i < 10; i++)
+		{
+			AssertString(pFiles->GetRecent(i), pAgain->GetRecent(i));
+		}
+		pAgain = NULL;
+
+		//One no longer there.
+		TestSculptFilesName("F11.DRG", &szFile);
+		AssertTrue(cFileUtil.Delete(szFile.Text()));
+		szFile.Kill();
+		AssertFalse(pFiles->OpenRecent(1));
+		AssertInt(1, pFiles->miReported);
+		AssertString("It isn't there any more.", pFiles->mszReported.Text());
+		AssertSize(9, pFiles->NumRecent());
+		AssertTrue(TestSculptFilesIs(pFiles->GetRecent(1), "F10.DRG"));
+		AssertTrue(TestSculptFilesIs(pFiles->GetFile(), "F5.DRG"));
+		pAgain = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, TEST_SCULPT_FILES_RECENT);
+		AssertSize(9, pAgain->NumRecent());
+		pAgain = NULL;
+		AssertFalse(pFiles->OpenRecent(9));
+
+		pFiles = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFiles(void)
+{
+	BeginTests();
+
+	TestSculptFilesNew();
+	TestSculptFilesChanged();
+	TestSculptFilesAsk();
+	TestSculptFilesOpen();
+	TestSculptFilesRecent();
+
+	TestStatistics();
+}
+

@@ -238,8 +238,7 @@ void TestSculptEvolveFile(void)
 		Ptr<CSculptObject>			pObject;
 		SDialogLook					sLook;
 		SFloat32Vec3				sLight;
-		bool						bMaterial;
-		bool						bOld;
+		ESculptOpen					eOpen;
 		SLogConfig					sLogConfig;
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptEvolveNoTick, NULL);
@@ -250,18 +249,16 @@ void TestSculptEvolveFile(void)
 
 		//The copy is the file as major version 2 wrote it: put back as a DRG file, it doesn't open.
 		AssertTrue(cFileUtil.Copy(szCopy.Text(), szRestored));
-		bOld = false;
+		eOpen = SOP_Opened;
 		sLogConfig = gcLogger.SetSilent();
-		AssertFalse(pPage->Open(szRestored, NULL, &bOld));
+		AssertFalse(pPage->Open(szRestored, &eOpen));
 		gcLogger.SetConfig(&sLogConfig);
-		AssertTrue(bOld);
+		AssertInt(SOP_Old, eOpen);
 
 		//The evolved file does, all of it as it was written, the one object's things in it.
-		bOld = true;
-		bMaterial = true;
-		AssertTrue(pPage->Open(szFile, &bMaterial, &bOld));
-		AssertFalse(bOld);
-		AssertFalse(bMaterial);
+		eOpen = SOP_None;
+		AssertTrue(pPage->Open(szFile, &eOpen));
+		AssertInt(SOP_Opened, eOpen);
 		pGraph = pPage->GetNodes()->GetGraph();
 		AssertSize(2, pGraph->NumNodes());
 		AssertTrue(pGraph->GetOutput()->IsOutput());
@@ -315,7 +312,7 @@ void TestSculptEvolveFile(void)
 		AssertTrue(pPage->Save(szSaved));
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertFloat(0.0f, pPage->GetNodes()->GetDisplacement(), 6);
-		AssertTrue(pPage->Open(szSaved, NULL, NULL));
+		AssertTrue(pPage->Open(szSaved));
 		AssertFloat(12.5f, pPage->GetNodes()->GetDisplacement(), 6);
 
 		pGraph = NULL;

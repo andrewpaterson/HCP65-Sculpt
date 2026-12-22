@@ -35,11 +35,11 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowInputSource.h"
 #include "WindowLib/WindowTheme.h"
+#include "SculptLib/SculptFiles.h"
 #include "SculptLib/SculptPage.h"
 
 
 #define SCULPT_SNAPSHOT_TICKS	10	//Ticks before HCP65_SCULPT_SNAPSHOT's image is saved, so everything has been laid out and drawn.
-#define SCULPT_UNTITLED_FILE	"untitled.DRG"	//What Save As suggests with no Sculpt file yet, as Blender's untitled.blend.
 
 
 //HCP65 Sculpt: its window (a menu bar over its page, SculptLib's CSculptPage), its commands and the input that drives it.
@@ -50,6 +50,10 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 //CKeymapPage, as the HCP65 IDE's), kept in the user's keymap file: %APPDATA%\HCP65Sculpt\Keymap.xml, or
 //~/.config/HCP65Sculpt/Keymap.xml on Linux, only for the commands changed; HCP65_SCULPT_KEYMAP if it is set.  A command that
 //shows a dialog is posted (CCommandSet::AddPosted), done at the window's next tick, as a dialog reads the input itself.
+//
+//File's commands are SculptLib's CSculptFiles: before unsaved work is lost at New, Open, a recent file, Exit and the
+//window's close button it asks whether to save it, and the window's title names the file, an asterisk first while
+//there's unsaved work.
 //
 //The page's bakes are made on a thread of their own (SculptLib's CSculptQueue), so the window is drawn, and answers,
 //without waiting for one: the objects' locking is on while the app runs.  The queue is stopped when the window closes.
@@ -71,10 +75,12 @@ protected:
 	CChars						mszKeymapFile;  //Where the user's keys are kept, empty for nowhere.
 	Ptr<CImageCel>				mpFolderIcon;  //The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
-	Ptr<CFileChooser>			mpChooser;  //While Open's, Save As's or Export's is shown.
-	CChars						mszFile;  //The Sculpt file last opened or saved to, empty if none has been.
-	CChars						mszExportFile;  //The material's file last exported to or opened, empty if none has been.
+	Ptr<CSculptFiles>			mpFiles;  //File's commands.
 	Ptr<CMenuContainer>			mpNewMenu;  //A material to start from: its items are in SculptStartingMaterials.h's order.
+	Ptr<CMenuContainer>			mpRecentMenu;  //Open Recent's: the recent files, the latest first.
+	size						muiNewMaterial;  //New's item clicked, made at the next tick (NewPosted).
+	size						muiRecent;  //Open Recent's item clicked, opened at the next tick (OpenRecentPosted).
+	CChars						mszTitle;  //The window's title as last set.
 	Ptr<CSculptPage>			mpPage;
 	Ptr<CSculptQueue>			mpQueue;  //Whose thread bakes for the page; NULL if the page's own, not started, does.
 	SDialogLook					msDialogLook;
@@ -89,17 +95,22 @@ protected:
 public:
 	void	Init(void);
 	bool	Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory);
-	bool	OpenFile(const char* szFilename, bool* pbOld = NULL);
+	bool	OpenFile(const char* szFilename);
 	void	Class(void) override;
 	void	Free(void) override;
 
 	bool	Run(void);
 	void	Tick(Ptr<CWindow> pWindow);
 	void	NewMenuItemClicked(CMenuItem* pcItem);
+	void	RecentItemClicked(CMenuItem* pcItem);
+	bool	ApproveClose(void);
 
+	void	NewPosted(void);
 	void	OpenCommand(void);
+	void	OpenRecentPosted(void);
 	void	SaveCommand(void);
 	void	SaveAsCommand(void);
+	void	ImportCommand(void);
 	void	ExportCommand(void);
 	void	WeatherCommand(void);
 	void	ExitCommand(void);
@@ -112,8 +123,10 @@ protected:
 	void	MakeCommands(void);
 	void	BindKeys(void);
 	void	MakeMenus(void);
+	void	ShowRecentMenu(void);
+	void	ShowTitle(void);
+	void	AskToClose(void);
 	void	Snapshot(Ptr<CWindow> pWindow);
-	bool	ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
 	void	Report(const char* szMessage, const char* szFilename);
 };
 

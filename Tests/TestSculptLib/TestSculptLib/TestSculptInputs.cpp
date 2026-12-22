@@ -200,7 +200,6 @@ void TestSculptInputsPage(void)
 		SSolidSample				sSample;
 		size						uiNodes;
 		size						uiHistory;
-		bool						bMaterial;
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptInputsNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
@@ -258,9 +257,7 @@ void TestSculptInputsPage(void)
 		AssertTrue(pNode.IsNotNull());
 		AssertFloat(0.6f, ((CSolidColour*)&pNode->mpTexture)->msColour.y, 6);
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
-		bMaterial = false;
-		AssertTrue(pPage->Open(szMaterial, &bMaterial));
-		AssertTrue(bMaterial);
+		AssertTrue(pPage->ImportMaterial(szMaterial));
 		AssertTrue(TestSculptInputsNode(pNodes->GetGraph(), "CSolidValue").IsNotNull());
 		pNode = TestSculptInputsNode(pNodes->GetGraph(), "CSolidColour");
 		AssertTrue(pNode.IsNotNull());

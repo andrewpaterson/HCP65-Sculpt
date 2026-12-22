@@ -1,0 +1,108 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __SCULPT_FILES_H__
+#define __SCULPT_FILES_H__
+#include "BaseLib/Chars.h"
+#include "BaseLib/RecentFiles.h"
+#include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "SupportLib/ImageCel.h"
+#include "WindowLib/Dialog.h"
+#include "WindowLib/Window.h"
+#include "SculptPage.h"
+
+
+#define SCULPT_PROGRAM_NAME		"HCP65 Sculpt"	//The end of the window's title, and the title of its messages.
+#define SCULPT_UNTITLED			"Untitled"	//What the title calls a scene not yet saved, as Max's does.
+#define SCULPT_UNTITLED_FILE	"untitled.DRG"	//What Save As suggests with no Sculpt file yet.
+#define SCULPT_ASK_TO_SAVE		"The scene has been modified.\nDo you want to save your changes?"	//Max's question.
+
+
+//An answer to the question before unsaved work is lost.
+enum ESculptAnswer
+{
+	SAN_Save,
+	SAN_DontSave,
+	SAN_Cancel,
+};
+
+
+//File's commands (EditorPlan.txt F4): New, Open, Open Recent, Save, Save As, Import Material and Export Material, and
+//whether Exit or the window's close button may close.  Each does what the app's command says, asking what it must
+//through ChooseFile (a file chooser), AskToSave (Save, Don't Save or Cancel) and Report (what went wrong), each a
+//dialog over the window, from a tick, not from input (CWindow::ShowModal): the app posts its commands.  A test makes a
+//class of its own that answers them.
+//
+//Before unsaved work is lost (CSculptPage::IsChanged), at New, Open, a recent file and closing, it asks Max's question:
+//Save saves (Save As with no file, cancelling which cancels what was asked for), Don't Save goes on, Cancel leaves
+//everything as it was.  The recent files are the ten opened or saved last, the latest first (BaseLib's CRecentFiles),
+//kept in the user's file (GetSculptRecentFile) after every change; one no longer there says so when it's chosen and
+//leaves the list.  GetTitle is the window's: the file's name, Untitled with none, an asterisk first while there's
+//unsaved work.
+//Design page: Docs/sculpt/design.md
+class CSculptFiles : public CObject
+{
+CONSTRUCTABLE(CSculptFiles);
+DESTRUCTABLE(CSculptFiles);
+protected:
+	Ptr<CWindow>		mpWindow;  //What the dialogs are shown over.
+	SDialogLook*		mpsLook;  //Not held: the app keeps it.
+	Ptr<CImageCel>		mpFolderIcon;  //The file chooser's.
+	Ptr<CImageCel>		mpFileIcon;
+	Ptr<CSculptPage>	mpPage;
+	CChars				mszFile;  //The Sculpt file last opened or saved to, empty if none has been.
+	CChars				mszExportFile;  //The material's file last exported to or imported, empty if none has been.
+	CRecentFiles		mcRecent;
+	CChars				mszRecentFile;  //Where mcRecent is kept, empty for nowhere.
+
+public:
+	void				Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CImageCel> pFolderIcon, Ptr<CImageCel> pFileIcon, Ptr<CSculptPage> pPage, const char* szRecentFile);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	bool				New(size uiMaterial);
+	bool				Open(void);
+	bool				OpenRecent(size uiIndex);
+	ESculptOpen			OpenFile(const char* szFilename);
+	bool				Save(void);
+	bool				SaveAs(void);
+	bool				ImportMaterial(void);
+	bool				ExportMaterial(void);
+	bool				CanClose(void);
+
+	const char*			GetFile(void) const;
+	void				GetTitle(CChars* pszDest);
+	size				NumRecent(void) const;
+	const char*			GetRecent(size uiIndex);
+	static const char*	GetOpenMessage(ESculptOpen eResult);
+
+protected:
+	virtual bool			ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
+	virtual ESculptAnswer	AskToSave(const char* szQuestion);
+	virtual void			Report(const char* szMessage, const char* szFilename);
+
+	bool				CanLoseWork(void);
+	void				KeepRecent(const char* szFilename);
+};
+
+
+#endif // __SCULPT_FILES_H__
+

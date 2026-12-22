@@ -274,7 +274,7 @@ void TestSculptSceneSaveOpen(void)
 				TestSculptSceneFill(pPage, 100);
 				AssertSize(101, pPage->GetScene()->NumObjects());
 				AssertSize(3, pPage->GetScene()->NumMaterials());
-				AssertString("Material02", pPage->GetScene()->GetMaterialAt(1)->mszName.Text());
+				AssertString("Material01", pPage->GetScene()->GetMaterialAt(1)->mszName.Text());  //The first is Marble01, as New names it.
 				AssertString("Sphere02", pPage->GetScene()->GetObjectAt(2)->mszName.Text());
 				AssertString("Same Name", pPage->GetScene()->GetObjectAt(1)->mszName.Text());
 				AssertString("Same Name", pPage->GetScene()->GetObjectAt(6)->mszName.Text());

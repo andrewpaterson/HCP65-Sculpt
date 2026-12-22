@@ -599,7 +599,7 @@ void TestSculptPageFile(void)
 		size						uiViewUndos;
 		CChars						szMaterials;
 		CChars						szExport;
-		bool						bMaterial;
+		ESculptOpen					eOpen;
 		bool						bOld;
 		Ptr<CSolidMaterial>			pOldMaterial;
 		Ptr<CSculptScene>			pOldScene;
@@ -650,9 +650,9 @@ void TestSculptPageFile(void)
 		pPage->GetView()->GetDraw()->SetView(&sView);
 		uiViewUndos = pPage->GetView()->GetDraw()->NumViewUndos();
 		AssertTrue(ObjectsLocking(true));  //As the app opens it, with a queue's thread.
-		bMaterial = true;
-		AssertTrue(pPage->Open(szFile, &bMaterial));
-		AssertFalse(bMaterial);
+		eOpen = SOP_None;
+		AssertTrue(pPage->Open(szFile, &eOpen));
+		AssertInt(SOP_Opened, eOpen);
 		AssertTrue(ObjectsLocking(false));
 		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
 		pGraph = pPage->GetNodes()->GetGraph();
@@ -676,14 +676,19 @@ void TestSculptPageFile(void)
 		pPage->GetView()->GetDraw()->RedoView();
 		AssertFloat(sSaved.fYaw, pPage->GetView()->GetDraw()->GetView().fYaw, 4);
 
-		//The exported material is what another program reads; opened here it's a graph, and the panel's as it was.
+		//The exported material is what another program reads.  Open refuses it, and nothing changes; imported here it's
+		//a graph, a step undone, and the panel's as it was.
 		pRead = ReadSolidMaterial(szMaterial);
 		AssertTrue(pRead.IsNotNull());
 		AssertFloat(fRed, TestSculptPageRed(pRead), 6);
 		pRead = NULL;
 		pPage->GetPanel()->SetShape(SS_Sphere);
-		AssertTrue(pPage->Open(szMaterial, &bMaterial));
-		AssertTrue(bMaterial);
+		pGraph = pPage->GetNodes()->GetGraph();
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open(szMaterial, &eOpen));
+		AssertInt(SOP_Material, eOpen);
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertTrue(pPage->ImportMaterial(szMaterial));
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() < uiNodes);  //Only what the surface is made of: not the nodes the link taken off left behind.
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() > 1);
 		AssertFloat(fRed, TestSculptPageRed(pPage->GetNodes()->GetGraph()->GetSurface()), 6);
@@ -721,8 +726,11 @@ void TestSculptPageFile(void)
 
 		//No such file: nothing changes.
 		pGraph = pPage->GetNodes()->GetGraph();
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open("Output" _FS_ "TestSculptPageFile" _FS_ "Nothing", &eOpen));
+		AssertInt(SOP_None, eOpen);
 		bOld = true;
-		AssertFalse(pPage->Open("Output" _FS_ "TestSculptPageFile" _FS_ "Nothing", NULL, &bOld));
+		AssertFalse(pPage->ImportMaterial("Output" _FS_ "TestSculptPageFile" _FS_ "Nothing", &bOld));
 		AssertFalse(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 
@@ -731,28 +739,31 @@ void TestSculptPageFile(void)
 		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldScene, szDirectory, "Old"));
 		pOldScene = NULL;
 		AssertTrue(cFileUtil.Exists(szOldSculpt));
-		bOld = false;
-		AssertFalse(pPage->Open(szOldSculpt, NULL, &bOld));
-		AssertTrue(bOld);
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open(szOldSculpt, &eOpen));
+		AssertInt(SOP_Old, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);  //The page's scene, not one read.
 		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 		pOldMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
 		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldMaterial, szDirectory, "Old Rust"));
 		pOldMaterial = NULL;
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open(szOldMaterial, &eOpen));
+		AssertInt(SOP_Old, eOpen);
 		bOld = false;
-		AssertFalse(pPage->Open(szOldMaterial, NULL, &bOld));
+		AssertFalse(pPage->ImportMaterial(szOldMaterial, &bOld));
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertString("Couldn't open it: another version of Sculpt wrote it.", SCULPT_OLD_FILE);
 
 		//Files whose classes differ from those that wrote them are refused, and nothing changes.  Each refusal is logged.
 		AssertInt(1, TestSculptPageRenameField("Output" _FS_ "TestSculptPageFile" _FS_ "Mine.DRG", szOtherSculpt, "msView", "msVieW"));
-		bOld = false;
+		eOpen = SOP_Opened;
 		sLogConfig = gcLogger.SetSilent();
-		AssertFalse(pPage->Open(szOtherSculpt, NULL, &bOld));
+		AssertFalse(pPage->Open(szOtherSculpt, &eOpen));
 		gcLogger.SetConfig(&sLogConfig);
-		AssertTrue(bOld);
+		AssertInt(SOP_Old, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);  //The page's scene, not one read.
 		AssertInt(1, TestSculptPageRenameField(szMaterial, szOtherMaterial, "mfDisplacement", "mfDisplacemenT"));
@@ -760,10 +771,10 @@ void TestSculptPageFile(void)
 		sLogConfig = gcLogger.SetSilent();
 		AssertNull(ReadSolidMaterial(szOtherMaterial, &bOld).BaseObject());
 		AssertTrue(bOld);
-		bOld = false;
-		AssertFalse(pPage->Open(szOtherMaterial, NULL, &bOld));
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open(szOtherMaterial, &eOpen));
 		gcLogger.SetConfig(&sLogConfig);
-		AssertTrue(bOld);
+		AssertInt(SOP_Old, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 
 		//The page's files are of Sculpt's schema, at its versions.  One written by a program of no name at 0.0, as
@@ -780,26 +791,24 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->Save(szMinorSculpt));
 		SetSculptSchemaIdentity();
 		sLogConfig = gcLogger.SetSilent();
-		bOld = false;
-		AssertFalse(pPage->Open(szUnnamedSculpt, NULL, &bOld));
-		AssertTrue(bOld);
-		bOld = false;
-		AssertFalse(pPage->Open(szUnnamedMaterial, NULL, &bOld));
-		AssertTrue(bOld);
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open(szUnnamedSculpt, &eOpen));
+		AssertInt(SOP_Old, eOpen);
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open(szUnnamedMaterial, &eOpen));
+		AssertInt(SOP_Old, eOpen);
 		bOld = false;
 		AssertNull(ReadSolidMaterial(szUnnamedMaterial, &bOld).BaseObject());
 		AssertTrue(bOld);
-		bOld = false;
-		AssertFalse(pPage->Open(szLaterSculpt, NULL, &bOld));
-		AssertTrue(bOld);
+		eOpen = SOP_Opened;
+		AssertFalse(pPage->Open(szLaterSculpt, &eOpen));
+		AssertInt(SOP_Old, eOpen);
 		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);
-		bOld = true;
-		bMaterial = true;
-		AssertTrue(pPage->Open(szMinorSculpt, &bMaterial, &bOld));
-		AssertFalse(bOld);
-		AssertFalse(bMaterial);
+		eOpen = SOP_None;
+		AssertTrue(pPage->Open(szMinorSculpt, &eOpen));
+		AssertInt(SOP_Opened, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
 
 		pGraph = NULL;
@@ -1650,7 +1659,7 @@ void TestSculptPageScene(void)
 		pObject = pPage->GetCurrent()->mpObject;
 		AssertFalse(pObject->IsTransient());
 		AssertTrue(pObject->mpMaterial == pScene->GetMaterialAt(0));
-		AssertString("Material01", pObject->mpMaterial->mszName.Text());
+		AssertString("Marble01", pObject->mpMaterial->mszName.Text());
 		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
 		AssertFalse(pObject->mpMaterial->mpGraph->IsTransient());
 		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());

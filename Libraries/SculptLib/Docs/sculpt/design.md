@@ -209,6 +209,7 @@ stacks changed ([`CModifierStackPanel::StacksChanged`]).
 - "Show end result" isn't a step, and isn't kept in the file: it says what's looked at, not what's made.
 - Weather gives the editor another graph as a change ([`CSculptNodes::ChangeGraph`]).
 - Opening a file and New start the history again, and aren't undone, as in Blender.
+- Import Material gives the editor another graph as a change, as Weather does, so it is undone.
 - The view's changes are undone on their own, with Shift+Z.
 
 ## Keys
@@ -216,13 +217,13 @@ stacks changed ([`CModifierStackPanel::StacksChanged`]).
 Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from them,
 so the menus show the user's keys. The commands are:
 
-- File's Open, Save, Save As, Export Material, Weather and Exit (Control+O, Control+S, Control+Shift+S and Control+Q,
-  as Blender's);
+- File's Open, Save, Save As, Import Material, Export Material, Weather and Exit (Control+O, Control+S,
+  Control+Shift+S and Control+Q, as Blender's);
 - Edit's Undo, Redo and Preferences;
 - the view's (View.* and Walk.*, SceneViewLib's);
 - the page's Shape.Clear (Delete and X in the 3D View context, [`CSculptPage::AddCommands`]).
 
-New's and Add's menu items aren't commands.
+New's, Open Recent's and Add's menu items aren't commands.
 
 Edit > Preferences... opens a settings dialog with WindowLib's Keymap page, the HCP65 IDE's ([`CKeymapPage`]). Its
 groups are File, Edit, View (3D View), Walk (Walking) and Shape ([`CSculptApp::PreferencesCommand`]).
@@ -265,8 +266,8 @@ start ([`CSculptPage::MakeScene`]). Its classes are 3ds Max's:
 The page works on the scene's first object, the current one ([`CSculptPage::GetCurrent`]): a sphere dropped gives its
 CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
 material's graph, and the Shape says which shape its base is. A page starts with one object, Sphere01, of a material,
-Material01; a new object is named for its kind with two digits, one more than the most of its kind, as Max names them
-([`CSculptScene::NewName`]).
+Marble01, as File's New makes it with its first material; a new object is named for its kind with two digits, one more
+than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
 [`CSculptPage::SetObjectFlags`], [`CSculptPage::RemoveObject`]) change the other objects, which only the tests make so
@@ -384,19 +385,65 @@ The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The 
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,
 objects are shared between threads and no constructor may be added.
 
-A Sculpt file and a material's are both DRG files, so neither is let to be written over by the other without being
-chosen. A material's file opened is imported, as Blender imports: Save doesn't write to it, but asks, starting beside
-it as untitled.DRG, as Blender names a file not yet saved. Export Material starts at the material file last exported
-to or imported, or else beside the Sculpt file as its name and " Material" ([`SculptExportFilename`]), never at the
-Sculpt file itself; the chooser asks before replacing any file. File's Open, Save, Save As and
-Export Material each ask for a file from the window's tick, not from the click, as a dialog reads the input itself.
+### File's commands
 
-Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
-[`WriteSolidMaterial`], which another program reads back with one call, the displacement with it
-([`ReadSolidMaterial`]'s `pfDisplacement`); nodes not linked through to the output aren't in it. Open
-([`CSculptPage::Open`]) reads either kind of file. File's New is a menu of ProceduralLib's six materials
-([`MakeStartingMaterial`]); Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on the shape
-shown, giving it Cavity nodes of that shape.
+File's commands are [`CSculptFiles`]: the app makes one and posts each command to it, as each may show a dialog, which
+reads the input itself. It asks through three functions a test's class answers in place of the dialogs: a file
+chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFiles::AskToSave`]) and what went wrong
+([`CSculptFiles::Report`]).
+
+- New is a menu of ProceduralLib's six materials ([`MakeStartingMaterial`]). It makes a scene of one object,
+  Sphere01, a sphere with the material chosen, named for it (Marble01), and the panel's settings as Sculpt starts with
+  ([`CSculptPage::NewScene`]). The view stays where it is, as Max's New leaves the viewports. The new scene takes the
+  old one's place by its name, as a scene read does.
+- Open reads Sculpt files alone, as Max's does ([`CSculptPage::Open`], [`ESculptOpen`]). It refuses a material's
+  file, saying Import Material reads it; a scene file of SupportLib's, saying Sculpt doesn't read those yet; and an old
+  file ([`SCULPT_OLD_FILE`]). Nothing changes when it refuses.
+- Import Material gives the current object's material the graph of a material's file, as a step that is undone
+  ([`CSculptPage::ImportMaterial`]), so it asks nothing about unsaved work.
+- Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
+  [`WriteSolidMaterial`], which another program reads back with one call, the displacement with it
+  ([`ReadSolidMaterial`]'s `pfDisplacement`); nodes not linked through to the output aren't in it.
+- Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on the shape shown, giving it Cavity
+  nodes of that shape.
+
+A Sculpt file and a material's are both DRG files, so neither is let to be written over by the other without being
+chosen. Save As starts at the Sculpt file, or else beside the material last imported or exported, as untitled.DRG, as
+Blender names a file not yet saved. Import and Export Material start at the material file last exported to or
+imported, or else beside the Sculpt file as its name and " Material" ([`SculptExportFilename`]), never at the Sculpt
+file itself; the chooser asks before replacing any file.
+
+### Unsaved work
+
+There is unsaved work when the scene isn't as it was when it was saved, opened or made new
+([`CSculptPage::IsChanged`]):
+
+- the history is at another step: the page keeps the step it was at ([`CSculptStep`]), so undoing back to it leaves
+  none, and a step made after an undo is another even at the same place in the history;
+- or the panel's Show, Samples, Relief or light isn't the scene's, which Save sets in it and Open and New set from it.
+
+Turning the view isn't work: a file keeps the view, written whenever it is saved, but one only looked round closes
+unasked. The editing functions' changes ([`CSculptPage::AddObject`] and the rest) aren't steps yet, so aren't counted.
+
+Before unsaved work is lost, at New, Open, a recent file, Exit and the window's close button
+([`CWindow::SetCloseApprover`]), it asks Max's question ([`SCULPT_ASK_TO_SAVE`]) with Save, Don't Save and Cancel:
+
+- Save saves to the file, or shows Save As with none, and cancelling that cancels what was asked for;
+- Don't Save goes on;
+- Cancel leaves everything as it was.
+
+Open asks before its chooser, as Max's does. The close button can't show a dialog from its input, so with unsaved
+work it posts the question and closes the window after, unless cancelled.
+
+The window's title names the file without its folder, Untitled with none, with an asterisk before it while there is
+unsaved work: `*Marble.DRG - HCP65 Sculpt` ([`CSculptFiles::GetTitle`]). The app sets it at each tick if it changed.
+
+### Recent files
+
+File's Open Recent, as Max's, lists the ten files opened or saved last, the latest first, each once (BaseLib's
+[`CRecentFiles`]). They are kept in Recent.xml beside the keymap, in %APPDATA%\HCP65Sculpt or ~/.config/HCP65Sculpt
+([`GetSculptRecentFile`]), or where `HCP65_SCULPT_RECENT` says, written after every change. One that is no longer
+there says so when it's chosen, and leaves the list.
 
 ## Baking
 
@@ -643,6 +690,9 @@ the files of the time brought over to both.
   until S5a gives it a look of its own.
 - That a removed object's children stay where they are, linked to the world, is taken to be what Max does
   (`EditorPlan.txt` question E54, not yet answered).
+- What the title marks as unsaved, an asterisk before the file's name, is taken from Windows programs such as
+  Notepad; neither Max's nor Blender's help that was read says how theirs marks it.
+- Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.
 - Zoom Extents (Z) and walking find the scene's bounds by posing each drawn mesh ([`CInstanceMesh::Pose`]), which
   asks its editor for its output; once the renderer has made its mesh and let the output go, that makes the stack's
   output again on the window's thread, bake and all, for every CSculptObject. Bounds that don't need the output are

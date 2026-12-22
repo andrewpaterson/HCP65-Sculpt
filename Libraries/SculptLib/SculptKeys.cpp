@@ -46,21 +46,29 @@ SKeymapGroup* GetSculptKeymapGroups(size* puiNumGroups)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The user's keymap file: SCULPT_KEYMAP_VARIABLE if it is set, else
-// SCULPT_KEYMAP_FILE in %APPDATA%\HCP65Sculpt, or ~/.config/HCP65Sculpt
-// on Linux, as the HCP65 IDE's user files are.  Empty if there's no such
-// place.
+// The user's keymap file and the recent files' (GetSculptUserFile).
 //
 //////////////////////////////////////////////////////////////////////////
-void GetSculptKeymapFile(CChars* pszDest)
+void GetSculptKeymapFile(CChars* pszDest) { GetSculptUserFile(SCULPT_KEYMAP_VARIABLE, SCULPT_KEYMAP_FILE, pszDest); }
+void GetSculptRecentFile(CChars* pszDest) { GetSculptUserFile(SCULPT_RECENT_VARIABLE, SCULPT_RECENT_FILE, pszDest); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file of the user's: szVariable's value if it is set, else szFile in
+// %APPDATA%\HCP65Sculpt, or ~/.config/HCP65Sculpt on Linux, as the HCP65
+// IDE's user files are.  Empty if there's no such place.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDest)
 {
 	CFileUtil	cFileUtil;
 	const char*	szBase;
 
 	pszDest->Init();
-	if (getenv(SCULPT_KEYMAP_VARIABLE) != NULL)
+	if (getenv(szVariable) != NULL)
 	{
-		pszDest->Set(getenv(SCULPT_KEYMAP_VARIABLE));
+		pszDest->Set(getenv(szVariable));
 		return;
 	}
 #ifdef _WIN32
@@ -82,6 +90,6 @@ void GetSculptKeymapFile(CChars* pszDest)
 		return;
 	}
 	cFileUtil.AppendToPath(pszDest, SCULPT_USER_DIRECTORY);
-	cFileUtil.AppendToPath(pszDest, SCULPT_KEYMAP_FILE);
+	cFileUtil.AppendToPath(pszDest, szFile);
 }
 

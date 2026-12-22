@@ -61,6 +61,17 @@ enum ESculptRebake
 };
 
 
+//What CSculptPage::Open made of a file.
+enum ESculptOpen
+{
+	SOP_Opened,		//A Sculpt file: it's the scene now.
+	SOP_None,		//No such file, or none Sculpt knows.
+	SOP_Old,		//Another version of Sculpt wrote it (SCULPT_OLD_FILE).
+	SOP_Material,	//A material's file, which Import Material reads.
+	SOP_Scene,		//A scene file of SupportLib's (CScene::WriteFile's), which Sculpt doesn't read yet.
+};
+
+
 //What else than the graph a step of the page's history had: the current object's base and the user's modifiers.
 //Neither is changed once made (a sphere dropped makes a new base, a change in the Modify tab new modifiers), so the
 //steps share them with the object, whose they were then (EditorPlan.txt F2a; F5 replaces this with a step of one
@@ -146,11 +157,14 @@ public:
 //CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
 //material's graph, and the Shape sets which shape its base is.  The other objects, which only the editing functions
 //make (AddObject, PlaceObject, SetObjectFlags, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
-//PickObject is the object drawn at a point of the view.  Save sets the panel's
-//settings and the view in the scene and writes it, and Open reads a Sculpt file's in its place, or a file of a
-//material alone: what's read takes the place of the object of its name, the page's and the root's pointers with it.
-//ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).  Opening
-//a file, and New, start the history again: as Blender's, they aren't undone.
+//PickObject is the object drawn at a point of the view.  NewScene makes a scene of one sphere with a starting
+//material, as Sculpt starts.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
+//Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
+//with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial gives the current object's material the graph
+//of a material's file, as a step undone, and ExportMaterial writes the material alone, as another program reads it
+//(ProceduralLib's ReadSolidMaterial).  Opening a file, and New, start the history again: as Blender's, they aren't
+//undone.  IsChanged says whether there's unsaved work: a step since the scene was saved, opened or made new, or
+//another of the panel's settings than the scene's.
 //Design page: Docs/sculpt/design.md
 class CSculptPage : public CGridContainer
 {
@@ -173,6 +187,7 @@ protected:
 	CArray<CSculptStep>			mapSteps;  //The spheres and modifiers at each step of mpNodes' history, by its index.
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show: its first.
+	Ptr<CSculptStep>			mpSaved;  //The step of mapSteps the scene was saved, opened or made new at.
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	float32						mfTexelsPerUnit;  //The whole density: SCULPT_TEXELS_PER_UNIT, less in tests of many objects.
 
@@ -204,9 +219,12 @@ public:
 	void						ModifiersChanged(void);
 	void						SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement = 0.0f);
 	void						WeatherMaterial(void);
+	void						NewScene(size uiMaterial);
 	bool						Save(const char* szFilename);
-	bool						Open(const char* szFilename, bool* pbMaterial = NULL, bool* pbOld = NULL);
+	bool						Open(const char* szFilename, ESculptOpen* peResult = NULL);
+	bool						ImportMaterial(const char* szFilename, bool* pbOld = NULL);
 	bool						ExportMaterial(const char* szFilename);
+	bool						IsChanged(void);
 	void						MaterialChanged(void);
 	bool						IsCoarse(void) const;
 	void						BakeFine(void);
@@ -228,9 +246,10 @@ public:
 	const char*					GetHelp(void);
 
 protected:
-	void						MakeScene(void);
 	void						MakeDrawnScene(void);
-	Ptr<CSculptInstance>		AddToScene(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
+	void						ShowScene(bool bView);
+	void						KeepSettings(void);
+	Ptr<CSculptStep>			GetStep(void);
 	void						SetBase(Ptr<CSculptBase> pBase);
 	void						ShowBaseInPanel(void);
 	void						Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly = Ptr<CSculptBuilt>());

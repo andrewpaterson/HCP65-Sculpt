@@ -207,7 +207,6 @@ void TestSculptDisplacementFile(void)
 		Ptr<CSculptNodes>			pNodes;
 		Ptr<CShape>					pShape;
 		SDialogLook					sLook;
-		bool						bMaterial;
 		float32						fDisplacement;
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptDisplacementNoTick, NULL);
@@ -235,9 +234,7 @@ void TestSculptDisplacementFile(void)
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);
 
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
-		bMaterial = false;
-		AssertTrue(pPage->Open(szMaterial, &bMaterial));
-		AssertTrue(bMaterial);
+		AssertTrue(pPage->ImportMaterial(szMaterial));
 		AssertFloat(12.5f, pNodes->GetDisplacement(), 6);
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);

@@ -33,6 +33,9 @@
     <ClCompile Include="SculptPage.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptFiles.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SolidShow.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
@@ -84,6 +87,9 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptPage.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptFiles.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SolidShow.h">

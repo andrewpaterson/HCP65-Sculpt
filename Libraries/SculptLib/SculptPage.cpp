@@ -18,16 +18,20 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ChunkFile.h"
+#include "BaseLib/DiskFile.h"
 #include "BaseLib/Float4x4.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Camera.h"
 #include "SupportLib/Instance.h"
+#include "SupportLib/SceneFileGeneral.h"
 #include "SupportLib/ShapeSmoothUnion.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptScene.h"
+#include "SculptStartingMaterials.h"
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/ShapeDisplaced.h"
 #include "ProceduralLib/SolidChannel.h"
@@ -98,10 +102,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 	mapSteps.Init();
 	MakeDrawnScene();
-	MakeScene();
+	NewScene(0);  //Marble.
 	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);  //After MakeDrawnScene gives it the editor, which is a change.
-	mpPanel->SetBake(GetBake()->miSamples, GetBake()->mfRelief, &GetBake()->msLight);
-	SetMaterial(MakeSolidMarble(LT_Persistent, SCULPT_MATERIAL_SEED));  //The graph's, a database object.
 
 	PostInit();
 }
@@ -131,6 +133,7 @@ void CSculptPage::Class(void)
 	M_Embedded(mapSteps);
 	M_Pointer(mpScene);
 	M_Pointer(mpCurrent);
+	M_Pointer(mpSaved);
 	U_Bool(mbCoarse);
 	U_Float32(mfTexelsPerUnit);
 }
@@ -175,26 +178,84 @@ void CSculptPage::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The scene the page starts with, held by the root: one object, a sphere
-// (the panel's first shape) with no modifiers, and its material, whose
-// graph SetMaterial gives it, which makes it.  The object is the
-// current one, whose editor is the page's.  One page an object system:
-// the name is the scene's.
+// File's New: a scene, held by the root, of one object, Sphere01, a
+// sphere with no modifiers, whose material is the starting material
+// uiMaterial (SculptStartingMaterials.h), named for it (Marble01).  The
+// panel's Show, Samples, Relief and light are as Sculpt starts with (the
+// stack's bake's, CMeshBake::Init); the view stays where it is, as Max's
+// New leaves the viewports.  The object is the current one, whose editor
+// is the page's.  The history starts again, and there's no unsaved work.
+// Sculpt starts with the first material.  One page an object system: the
+// name is the scene's, so a new scene takes the place of the one there
+// was, as one read does (CObjects::AllocateReplacingNamed): the page's
+// pointer and the root's are to it then.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::MakeScene(void)
+void CSculptPage::NewScene(size uiMaterial)
 {
 	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSculptBase>		pBase;
 	Ptr<CSculptObject>		pObject;
+	CChars					szName;
+	bool					bView;
 
-	mpScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
-	ORoot()->Add(mpScene);
-	pMaterial = AddMaterial(NULL, NULL);
-	pBase = OPMalloc<CSculptShapeBase>(mpPanel->GetShape(), Ptr<CShape>(), 0);
-	pObject = OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), pMaterial);
+	bView = mpScene.IsNotNull();
+	if (bView)
+	{
+		mpScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(gcObjects.AllocateReplacingNamed("CSculptScene", SCULPT_SCENE_NAME)));
+		mpScene->Init();
+	}
+	else
+	{
+		mpScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
+		ORoot()->Add(mpScene);
+	}
+	mpScene->NewName(GetStartingMaterialName(uiMaterial), true, &szName);
+	pMaterial = AddMaterial(szName.Text(), OPMalloc<CSculptGraph>(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED)));
+	szName.Kill();
+	pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial);
+	mpScene->NewName(pObject->mpBase->GetKindName(), false, &szName);
+	mpScene->mpObjects->Add(OPMalloc<CSculptInstance>(szName.Text(), pObject, Ptr<CSculptInstance>()));
+	szName.Kill();
+
+	mpScene->miShow = SSH_Baked;
+	mpScene->miSamples = MESH_BAKE_SAMPLES;
+	mpScene->mfRelief = 1.0f;
+	mpScene->msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
+	mpScene->msLight.Normalize();
+	mpScene->msView = mpView->GetDraw()->GetView();
+	ShowScene(bView);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scene, new or read, is shown: its first object is the current one,
+// its material's graph shown, its base the shape and its modifiers the
+// user's, and every object is drawn, once made; the scene's settings
+// are the panel's, and with bView its view the view's (a change Shift+Z
+// undoes, as any other of the view's).  The history starts again, as
+// Blender's does, and there's no unsaved work.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowScene(bool bView)
+{
+	Ptr<CSculptObject>	pObject;
+
+	mpCurrent = mpScene->GetObjectAt(0);
+	pObject = mpCurrent->mpObject;
 	mpBuilder->SetCurrent(pObject, mpMesh);
-	mpCurrent = AddToScene(NULL, pObject, NULL);
+	mpBuilder->Reset(mpScene);
+	ShowBaseInPanel();  //First, so that the panel's change events find its Shape the base's.
+	mpPanel->SetShow((ESculptShow)mpScene->miShow);
+	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
+	ShowModifiers(pObject->mpModifiers);
+	mpNodes->SetGraph(pObject->mpMaterial->mpGraph);
+	if (bView)
+	{
+		mpView->GetDraw()->SetView(&mpScene->msView);
+	}
+	Rebake(true, SRB_All);
+	mpSaved = GetStep();
 }
 
 
@@ -645,92 +706,157 @@ void CSculptPage::WeatherMaterial(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Save(const char* szFilename)
 {
-	mpScene->miShow = mpPanel->GetShow();
-	mpScene->miSamples = mpPanel->GetSamples();
-	mpScene->mfRelief = mpPanel->GetRelief();
-	mpPanel->GetLight(&mpScene->msLight);
-	mpScene->msView = mpView->GetDraw()->GetView();
-	return WriteNamedObjectFile(&mpScene, szFilename);
+	KeepSettings();
+	if (!WriteNamedObjectFile(&mpScene, szFilename))
+	{
+		return false;
+	}
+	mpSaved = GetStep();
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file read, in place of the page's scene: its first object is
-// the current one, its material's graph shown, its base the shape and
-// its modifiers the user's, and every object is drawn, once made; the
-// scene's settings are the panel's and its
-// view the view's (a change Shift+Z undoes, as any other of the view's).
-// The history of changes starts again, as Blender's does.  A scene with
-// no object, or whose first has no material, is read as no scene.  A file of a material alone is
-// its graph, arranged, and nothing else changes; pbMaterial, if given,
-// says which it was.  False, with nothing changed, if the file is
-// neither, or if another version of Sculpt wrote it, which *pbOld says:
-// one without a schema, written before files held theirs (among them
-// those written before y was up, EditorPlan.txt F7), or one its schema
-// refuses: another schema name or major version, or a class that isn't
-// as it was written with (E28).  Such a file isn't read: old files fail to open,
-// and nothing converts them (E22, E31).
+// The panel's settings and the view are set in the scene, as Save
+// writes them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
+void CSculptPage::KeepSettings(void)
+{
+	mpScene->miShow = mpPanel->GetShow();
+	mpScene->miSamples = mpPanel->GetSamples();
+	mpScene->mfRelief = mpPanel->GetRelief();
+	mpPanel->GetLight(&mpScene->msLight);
+	mpScene->msView = mpView->GetDraw()->GetView();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's unsaved work: the history is at another step than it
+// was when the scene was saved, opened or made new (so undoing back to
+// that step leaves none), or the panel's Show, Samples, Relief or light
+// isn't the scene's.  The view isn't work: a file keeps it, written
+// whenever it's saved, but one only looked round closes unasked.  The
+// editing functions' changes aren't steps until F5, so aren't counted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::IsChanged(void)
+{
+	SFloat32Vec3	sLight;
+
+	if (GetStep() != mpSaved)
+	{
+		return true;
+	}
+	mpPanel->GetLight(&sLight);
+	return (mpPanel->GetShow() != mpScene->miShow) || (mpPanel->GetSamples() != mpScene->miSamples) || (mpPanel->GetRelief() != mpScene->mfRelief) ||
+		   (sLight.x != mpScene->msLight.x) || (sLight.y != mpScene->msLight.y) || (sLight.z != mpScene->msLight.z);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The step of the history the scene is at.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptStep> CSculptPage::GetStep(void)
+{
+	return mapSteps.Get(mpNodes->GetHistoryIndex());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFilename is a scene file of SupportLib's (CScene::WriteFile's).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsSculptSupportSceneFile(const char* szFilename)
+{
+	CChunkFile	cFile;
+	bool		bScene;
+
+	cFile.Init(DiskFile(szFilename));
+	bScene = cFile.ReadOpen() && (cFile.GetUserID() == SCENE_FILE_ID);
+	cFile.ReadClose();
+	cFile.Kill();
+	return bScene;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Sculpt file read, in place of the page's scene, and shown
+// (ShowScene), its view too.  *peResult, if given, says what was made of
+// the file; false, with nothing changed, but for a Sculpt file.  Open
+// reads scenes alone, as Max's does (EditorPlan.txt F4): a material's
+// file is refused, as Import Material reads it, and so is a scene file of
+// SupportLib's.  So is a file another version of Sculpt wrote: one
+// without a schema, written before files held theirs (among them those
+// written before y was up, EditorPlan.txt F7), or one its schema refuses:
+// another schema name or major version, or a class that isn't as it was
+// written with (E28).  Old files fail to open, and nothing in Sculpt
+// converts them (E22, E31): Sculpt's evolver does.  A scene with no
+// object, or whose first has no material, isn't Sculpt's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 {
 	Ptr<CSculptScene>		pScene;
 	Ptr<CSculptInstance>	pFirst;
 	Ptr<CSculptObject>		pObject;
-	Ptr<CSolidTexture>		pSurface;
+	ESculptOpen				eResult;
 	ENamedObjectFile		eKind;
-	float32					fDisplacement;
 	bool					bMismatched;
 
 	eKind = NamedObjectFileKind(szFilename);
-	if (pbOld != NULL)
+	eResult = SOP_None;
+	if (IsSculptSupportSceneFile(szFilename))
 	{
-		*pbOld = (eKind == NOF_Plain);
+		eResult = SOP_Scene;  //A chunk file, which NamedObjectFileKind takes for one of objects without a schema.
 	}
-	if (eKind != NOF_Described)
+	else if (eKind == NOF_Plain)
+	{
+		eResult = SOP_Old;
+	}
+	else if (eKind == NOF_Described)
+	{
+		pScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(ReadNamedObjectFile(szFilename, SCULPT_SCENE_NAME, &bMismatched)));
+		if (bMismatched)
+		{
+			eResult = SOP_Old;
+		}
+		else
+		{
+			if (pScene.IsNotNull())
+			{
+				pFirst = pScene->GetObjectAt(0);
+			}
+			if (pFirst.IsNotNull())
+			{
+				pObject = pFirst->mpObject;
+			}
+			if (pObject.IsNotNull() && pObject->mpMaterial.IsNotNull() && pObject->mpMaterial->mpGraph.IsNotNull())
+			{
+				eResult = SOP_Opened;
+			}
+			else if (ReadSolidMaterial(szFilename).IsNotNull())
+			{
+				eResult = SOP_Material;
+			}
+		}
+	}
+	if (peResult != NULL)
+	{
+		*peResult = eResult;
+	}
+	if (eResult != SOP_Opened)
 	{
 		return false;
-	}
-
-	pScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(ReadNamedObjectFile(szFilename, SCULPT_SCENE_NAME, &bMismatched)));
-	if (bMismatched)
-	{
-		if (pbOld != NULL)
-		{
-			*pbOld = true;
-		}
-		return false;
-	}
-	if (pScene.IsNotNull())
-	{
-		pFirst = pScene->GetObjectAt(0);
-	}
-	if (pFirst.IsNotNull())
-	{
-		pObject = pFirst->mpObject;
-	}
-	if (pObject.IsNull() || pObject->mpMaterial.IsNull() || pObject->mpMaterial->mpGraph.IsNull())
-	{
-		pSurface = ReadSolidMaterial(szFilename, NULL, &fDisplacement);
-		if (pSurface.IsNull())
-		{
-			return false;
-		}
-		SetMaterial(pSurface, fDisplacement);
-		if (pbMaterial != NULL)
-		{
-			*pbMaterial = true;
-		}
-		return true;
-	}
-	if (pbMaterial != NULL)
-	{
-		*pbMaterial = false;
 	}
 
 	mpScene = pScene;  //It is already: what was read took the place of the page's scene.
-	mpCurrent = pFirst;
 	if (pObject->mpBase.IsNull())
 	{
 		pObject->mpBase = OPMalloc<CSculptShapeBase>();
@@ -739,15 +865,35 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 	{
 		pObject->mpModifiers = OPMalloc<CSculptModifiers>();
 	}
-	mpBuilder->SetCurrent(pObject, mpMesh);
-	mpBuilder->Reset(mpScene);
-	ShowBaseInPanel();  //First, so that the panel's change events find its Shape the base's.
-	mpPanel->SetShow((ESculptShow)mpScene->miShow);
-	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
-	ShowModifiers(pObject->mpModifiers);
-	mpNodes->SetGraph(pObject->mpMaterial->mpGraph);
-	mpView->GetDraw()->SetView(&mpScene->msView);
-	Rebake(true, SRB_All);
+	ShowScene(true);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File's Import Material: the current object's material is given the
+// graph of a material's file (WriteSolidMaterial's, as Export Material
+// writes), arranged, as a step that is undone (EditorPlan.txt question
+// E50), so nothing is asked about unsaved work.  False, with nothing
+// changed, if the file isn't a material's, or another version of Sculpt
+// wrote it, which *pbOld says (ReadSolidMaterial).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::ImportMaterial(const char* szFilename, bool* pbOld)
+{
+	Ptr<CSolidTexture>	pSurface;
+	Ptr<CSculptGraph>	pGraph;
+	float32				fDisplacement;
+
+	pSurface = ReadSolidMaterial(szFilename, pbOld, &fDisplacement);
+	if (pSurface.IsNull())
+	{
+		return false;
+	}
+	pGraph = OPMalloc<CSculptGraph>(pSurface);
+	pGraph->GetOutput()->mfDisplacement = fDisplacement;
+	mpNodes->ChangeGraph(pGraph);
 	return true;
 }
 
@@ -1039,26 +1185,6 @@ Ptr<CSculptInstance> CSculptPage::AddObject(const char* szName, Ptr<CSculptObjec
 {
 	Ptr<CSculptInstance>	pInstance;
 	Ptr<CSculptBuilt>		pBuilt;
-
-	pInstance = AddToScene(szName, pObject, pParent);
-	pBuilt = mpBuilder->FindBuilt(pObject);
-	if (pBuilt.IsNotNull() && (pBuilt->muiAsked == 0))
-	{
-		Rebake(true, SRB_One, pBuilt);
-	}
-	return pInstance;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// AddObject's object, and the builder's record of it, with nothing asked
-// for: MakeScene's, made before the page has a material.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptInstance> CSculptPage::AddToScene(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent)
-{
-	Ptr<CSculptInstance>	pInstance;
 	CChars					szNew;
 
 	if (szName == NULL)
@@ -1073,6 +1199,11 @@ Ptr<CSculptInstance> CSculptPage::AddToScene(const char* szName, Ptr<CSculptObje
 	}
 	mpScene->mpObjects->Add(pInstance);
 	mpBuilder->Added(pInstance);
+	pBuilt = mpBuilder->FindBuilt(pObject);
+	if (pBuilt.IsNotNull() && (pBuilt->muiAsked == 0))
+	{
+		Rebake(true, SRB_One, pBuilt);
+	}
 	return pInstance;
 }
 

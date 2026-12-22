@@ -73,8 +73,9 @@ void CSculptApp::Init(void)
 	mbValid = false;
 	mbInputs = false;
 	mbExit = false;
-	mszFile.Init();
-	mszExportFile.Init();
+	muiNewMaterial = 0;
+	muiRecent = 0;
+	mszTitle.Init();
 	GetSculptKeymapFile(&mszKeymapFile);
 	miSnapshotTicks = (getenv(SCULPT_SNAPSHOT_VARIABLE) != NULL) ? SCULPT_SNAPSHOT_TICKS : -1;
 
@@ -95,6 +96,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 {
 	Ptr<CFont>				pWhite;
 	Ptr<CClearCanvasDraw>	pBackground;
+	CChars					szRecentFile;
 
 	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once there is a theme.
 	mpWindow = OTMalloc<CWindow>("HCP65 Sculpt", pcNativeFactory, OTMalloc<CSculptTick>(this), pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
@@ -121,8 +123,13 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 			}
 		}
 		MakeIcons();
+		GetSculptRecentFile(&szRecentFile);
+		mpFiles = OTMalloc<CSculptFiles>(mpWindow, &msDialogLook, mpFolderIcon, mpFileIcon, mpPage, szRecentFile.Text());
+		szRecentFile.Kill();
 		MakeCommands();
 		MakeMenus();
+		ShowRecentMenu();
+		mpWindow->SetCloseApprover(this, &CSculptApp::ApproveClose);  //The close button asks before unsaved work is lost.
 		mpMain = OTMalloc<CGridContainer>(mpWindow);
 		mpMain->AddComponent(mpMenuBar, 0, 0, 1, 1, 1, 0);
 		mpMain->AddComponent(mpPage, 0, 1, 1, 1, 1, 1);
@@ -151,30 +158,21 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file, or a material's, opened as File's Open would.  A
-// Sculpt file is the file Save then saves to.  A material's is imported,
-// as Blender imports: it's where Export Material starts, and Save asks
-// for a Sculpt file, so the material another program reads isn't
-// written over by one.  False if it's neither, or another version of
-// Sculpt wrote it (*pbOld, CSculptPage::Open).
+// A Sculpt file opened to start with, as File's Open would, with nothing
+// asked (CSculptFiles::OpenFile).  One that can't be is logged, saying
+// why, and Sculpt starts as it would with none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptApp::OpenFile(const char* szFilename, bool* pbOld)
+bool CSculptApp::OpenFile(const char* szFilename)
 {
-	bool	bMaterial;
+	ESculptOpen	eResult;
 
-	if (!mpPage->Open(szFilename, &bMaterial, pbOld))
+	eResult = mpFiles->OpenFile(szFilename);
+	ShowRecentMenu();
+	if (eResult != SOP_Opened)
 	{
+		gcLogger.Error2(__METHOD__, " Could not open [", szFilename, "].  ", CSculptFiles::GetOpenMessage(eResult), NULL);
 		return false;
-	}
-	if (bMaterial)
-	{
-		mszFile.Clear();
-		mszExportFile.Set(szFilename);
-	}
-	else
-	{
-		mszFile.Set(szFilename);
 	}
 	return true;
 }
@@ -212,9 +210,10 @@ void CSculptApp::MakeCommands(void)
 	mpCommands->AddPosted("File.Open", "Open...", "Control+O", mpFileIcon, this, &CSculptApp::OpenCommand);
 	mpCommands->AddPosted("File.Save", "Save", "Control+S", Ptr<CImageCel>(), this, &CSculptApp::SaveCommand);
 	mpCommands->AddPosted("File.SaveAs", "Save As...", "Control+Shift+S", Ptr<CImageCel>(), this, &CSculptApp::SaveAsCommand);
+	mpCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ImportCommand);
 	mpCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportCommand);
 	mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
-	mpCommands->Add("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
+	mpCommands->AddPosted("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
 
 	//Undo and Redo's keys give the standard commands, which the page takes (the node editor and a field their own).
 	pCommand = mpCommands->Add("Edit.Undo", "Undo", "Control+Z", Ptr<CImageCel>(), this, &CSculptApp::UndoCommand);
@@ -256,14 +255,15 @@ void CSculptApp::BindKeys(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The menu bar along the top: File has New (a material to start from),
-// Open, Save and Save As (a Sculpt file), Export Material (the material
-// alone, for another program), Weather (the material there is, weathered
-// on the shape shown) and Exit; Edit has Undo and Redo of the material's
-// graph, and Preferences; and Add the nodes that can be added to it (the
-// page's nodes make it and take its clicks).  Its items are the commands'
-// (MakeCommands), but New's and Add's.  New's items each call
-// NewMenuItemClicked: a sub menu's item click event isn't called, only
-// the first menu's (File's).
+// Open, Open Recent, Save and Save As (a Sculpt file), Import Material
+// and Export Material (the material alone, as another program reads
+// it), Weather (the material there is, weathered on the shape shown) and
+// Exit, in Max's order; Edit has Undo and Redo of the material's graph,
+// and Preferences; and Add the nodes that can be added to it (the page's
+// nodes make it and take its clicks).  Its items are the commands'
+// (MakeCommands), but New's, Open Recent's and Add's.  New's items each
+// call NewMenuItemClicked, and Open Recent's RecentItemClicked: a sub
+// menu's item click event isn't called, only the first menu's (File's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::MakeMenus(void)
@@ -283,8 +283,12 @@ void CSculptApp::MakeMenus(void)
 	}
 	pFileMenu->AddItem("New", NULL, mpNewMenu);
 	pFileMenu->AddItem(mpCommands->Find("File.Open"));
+	mpRecentMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
+	pFileMenu->AddItem("Open Recent", NULL, mpRecentMenu);
 	pFileMenu->AddItem(mpCommands->Find("File.Save"));
 	pFileMenu->AddItem(mpCommands->Find("File.SaveAs"));
+	pFileMenu->AddSeparator();
+	pFileMenu->AddItem(mpCommands->Find("File.ImportMaterial"));
 	pFileMenu->AddItem(mpCommands->Find("File.ExportMaterial"));
 	pFileMenu->AddSeparator();
 	pFileMenu->AddItem(mpCommands->Find("File.Weather"));
@@ -316,10 +320,12 @@ void CSculptApp::Class(void)
 	U_String(mszKeymapFile);
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
-	M_Pointer(mpChooser);
-	U_String(mszFile);
-	U_String(mszExportFile);
+	M_Pointer(mpFiles);
 	M_Pointer(mpNewMenu);
+	M_Pointer(mpRecentMenu);
+	U_Size(muiNewMaterial);
+	U_Size(muiRecent);
+	U_String(mszTitle);
 	M_Pointer(mpPage);
 	M_Pointer(mpQueue);
 	U_Data(SDialogLook, msDialogLook);
@@ -346,8 +352,7 @@ void CSculptApp::Free(void)
 		mcComponentInput.Kill();
 	}
 	msDialogLook.Kill();
-	mszFile.Kill();
-	mszExportFile.Kill();
+	mszTitle.Kill();
 	mszKeymapFile.Kill();
 }
 
@@ -356,8 +361,8 @@ void CSculptApp::Free(void)
 //
 // Runs the window until it is closed (if Setup worked), then stops the
 // queue's thread (here, where no Free is running: CSculptQueue says why)
-// and takes the menu's listener and the component input out of the
-// window.
+// and takes the menus' listeners, the close approver and the component
+// input out of the window.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptApp::Run(void)
@@ -381,6 +386,12 @@ bool CSculptApp::Run(void)
 		{
 			mpNewMenu->GetItem(i)->GetClickEvent()->Remove(this);
 		}
+		for (i = 0; i < mpRecentMenu->NumItems(); i++)
+		{
+			mpRecentMenu->GetItem(i)->GetClickEvent()->Remove(this);
+		}
+		mpWindow->ClearCloseApprover();
+		mpWindow->CancelPosted(this);
 		mpWindow->SetComponentInput(NULL);
 	}
 	return mbValid;
@@ -389,11 +400,12 @@ bool CSculptApp::Run(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window's tick: the snapshot, and Exit.
+// The window's tick: the title, the snapshot, and Exit.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::Tick(Ptr<CWindow> pWindow)
 {
+	ShowTitle();
 	if (miSnapshotTicks >= 0)
 	{
 		Snapshot(pWindow);
@@ -407,134 +419,66 @@ void CSculptApp::Tick(Ptr<CWindow> pWindow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Open (posted): asks for a Sculpt file, or a material's, and
-// opens it.  One that can't be read is said.
+// File's commands (posted), done by CSculptFiles, which asks what it
+// must; the recent files may have changed after each.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptApp::OpenCommand(void)
-{
-	CChars	szChosen;
-	bool	bOld;
+void CSculptApp::NewPosted(void) { mpFiles->New(muiNewMaterial); ShowRecentMenu(); }
+void CSculptApp::OpenCommand(void) { mpFiles->Open(); ShowRecentMenu(); }
+void CSculptApp::OpenRecentPosted(void) { mpFiles->OpenRecent(muiRecent); ShowRecentMenu(); }
+void CSculptApp::SaveCommand(void) { mpFiles->Save(); ShowRecentMenu(); }
+void CSculptApp::SaveAsCommand(void) { mpFiles->SaveAs(); ShowRecentMenu(); }
+void CSculptApp::ImportCommand(void) { mpFiles->ImportMaterial(); }
+void CSculptApp::ExportCommand(void) { mpFiles->ExportMaterial(); }
 
-	szChosen.Init();
-	bOld = false;
-	if (ChooseFile("Open", false, mszFile.Text(), &szChosen) && !OpenFile(szChosen.Text(), &bOld))
-	{
-		Report(bOld ? SCULPT_OLD_FILE : "Couldn't open it: it isn't a Sculpt file or a material's.", szChosen.Text());
-	}
-	szChosen.Kill();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// File's Exit (posted): the window stops at the next tick, once any
+// unsaved work is saved or let go.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::ExitCommand(void)
+{
+	mbExit = mpFiles->CanClose();
+	ShowRecentMenu();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Save (posted): to the file last opened or saved to, or as Save
-// As if there's none.
+// The window's close button: it closes now with no unsaved work, else
+// the question is asked at the next tick (a dialog isn't shown from the
+// input that closes), which closes it unless cancelled.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptApp::SaveCommand(void)
+bool CSculptApp::ApproveClose(void)
 {
-	if (mszFile.Empty())
+	if (!mpPage->IsChanged())
 	{
-		SaveAsCommand();
+		return true;
 	}
-	else if (!mpPage->Save(mszFile.Text()))
+	mpWindow->Post(this, &CSculptApp::AskToClose);
+	return false;
+}
+
+
+void CSculptApp::AskToClose(void)
+{
+	if (mpFiles->CanClose())
 	{
-		Report("Couldn't save.", mszFile.Text());
+		mpWindow->Stop();
 	}
+	ShowRecentMenu();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Save As (posted): asks for a file and saves to it.  It starts
-// at the Sculpt file, or else in the folder of the material imported or
-// exported, never at that material's file: as untitled.DRG, as Blender
-// calls a file not yet saved.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::SaveAsCommand(void)
-{
-	CChars		szChosen;
-	CChars		szStart;
-	CChars		szName;
-	CFileUtil	cFileUtil;
-
-	szStart.Init();
-	if (!mszFile.Empty() || mszExportFile.Empty())
-	{
-		szStart.Append(mszFile.Text());
-	}
-	else
-	{
-		szName.Init();
-		cFileUtil.SplitPath(mszExportFile.Text(), &szName, &szStart);
-		szName.Kill();
-		cFileUtil.AppendToPath(&szStart, SCULPT_UNTITLED_FILE);
-	}
-	szChosen.Init();
-	if (ChooseFile("Save As", true, szStart.Text(), &szChosen))
-	{
-		if (mpPage->Save(szChosen.Text()))
-		{
-			mszFile.Set(szChosen.Text());
-		}
-		else
-		{
-			Report("Couldn't save.", szChosen.Text());
-		}
-	}
-	szChosen.Kill();
-	szStart.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// File's Export Material (posted): asks for a file and writes the
-// material alone to it, as another program reads it.  It starts at the
-// file last exported to, or else beside the Sculpt file with a name of
-// its own (SculptExportFilename), never at the Sculpt file itself.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::ExportCommand(void)
-{
-	CChars	szChosen;
-	CChars	szStart;
-
-	if (!mszExportFile.Empty())
-	{
-		szStart.Init(mszExportFile.Text());
-	}
-	else
-	{
-		SculptExportFilename(mszFile.Text(), &szStart);
-	}
-	szChosen.Init();
-	if (ChooseFile("Export Material", true, szStart.Text(), &szChosen))
-	{
-		if (mpPage->ExportMaterial(szChosen.Text()))
-		{
-			mszExportFile.Set(szChosen.Text());
-		}
-		else
-		{
-			Report("Couldn't write the material.", szChosen.Text());
-		}
-	}
-	szChosen.Kill();
-	szStart.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// File's Weather, Exit (at the next tick), and Edit's Undo and Redo of
-// the material's graph.
+// File's Weather, and Edit's Undo and Redo of the material's graph.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::WeatherCommand(void) { mpPage->WeatherMaterial(); }
-void CSculptApp::ExitCommand(void) { mbExit = true; }
 void CSculptApp::UndoCommand(void) { mpPage->GetNodes()->Undo(); }
 void CSculptApp::RedoCommand(void) { mpPage->GetNodes()->Redo(); }
 
@@ -576,27 +520,58 @@ void CSculptApp::PreferencesCommand(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file chooser, starting at szStart: the file chosen, or false if it
-// was cancelled.
+// Open Recent's items, one for each recent file, the latest first,
+// numbered as the HCP65 IDE's recent solutions: "1 D:\...\Marble.DRG".
+// With none, one that says so.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptApp::ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen)
+void CSculptApp::ShowRecentMenu(void)
 {
-	static SFileChooserType	asTypes[] =
-	{
-		{ "Sculpt and Material Files (*.DRG)", "DRG" },
-		{ "All Files", NULL },
-	};
-	bool	bChosen;
+	Ptr<CMenuItem>	pItem;
+	CChars			szText;
+	size			i;
 
-	mpChooser = OTMalloc<CFileChooser>(mpWindow, &msDialogLook, szTitle, bSave, szStart, asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpFolderIcon, mpFileIcon);
-	bChosen = mpChooser->Show();
-	if (bChosen)
+	for (i = 0; i < mpRecentMenu->NumItems(); i++)
 	{
-		pszChosen->Set(mpChooser->GetChosen());
+		mpRecentMenu->GetItem(i)->GetClickEvent()->Remove(this);
 	}
-	mpChooser = NULL;
-	return bChosen;
+	mpRecentMenu->RemoveAllItems();
+	if (mpFiles->NumRecent() == 0)
+	{
+		mpRecentMenu->AddItem("(No recent files)")->SetEnabled(false);
+		return;
+	}
+	szText.Init();
+	for (i = 0; i < mpFiles->NumRecent(); i++)
+	{
+		szText.Clear();
+		szText.Append((uint32)(i + 1));
+		szText.Append(' ');
+		szText.Append(mpFiles->GetRecent(i));
+		pItem = mpRecentMenu->AddItem(szText.Text());
+		pItem->SetTag((int32)i);
+		pItem->GetClickEvent()->Add(this, &CSculptApp::RecentItemClicked);
+	}
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The window's title is set to CSculptFiles::GetTitle's, if that changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::ShowTitle(void)
+{
+	CChars	szTitle;
+
+	mpFiles->GetTitle(&szTitle);
+	if (!szTitle.Equals(mszTitle))
+	{
+		mszTitle.Set(szTitle.Text());
+		mpWindow->SetWindowTitle(szTitle.Text());
+	}
+	szTitle.Kill();
 }
 
 
@@ -657,8 +632,9 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One of File's New's materials was clicked: it's the page's material,
-// the item's place in the menu being the material's in the list.
+// One of File's New's materials was clicked: a new scene of it is made
+// at the next tick (it may ask first), the item's place in the menu
+// being the material's in the list.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::NewMenuItemClicked(CMenuItem* pcItem)
@@ -669,9 +645,23 @@ void CSculptApp::NewMenuItemClicked(CMenuItem* pcItem)
 	{
 		if (&mpNewMenu->GetItem(i) == pcItem)
 		{
-			mpPage->SetMaterial(MakeStartingMaterial(LT_Persistent, i, SCULPT_MATERIAL_SEED));  //The graph's, a database object.
+			muiNewMaterial = i;
+			mpWindow->Post(this, &CSculptApp::NewPosted);
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of Open Recent's files was clicked: it's opened at the next tick,
+// once its menu is done with the click.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::RecentItemClicked(CMenuItem* pcItem)
+{
+	muiRecent = (size)pcItem->GetTag();
+	mpWindow->Post(this, &CSculptApp::OpenRecentPosted);
 }
 
 
@@ -723,7 +713,6 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 {
 	Ptr<CSculptApp>	pApp;
 	bool			bResult;
-	bool			bOld;
 
 	//Validating every object each time one changes is too slow for the text's glyphs.  They are validated once at the end.
 	gcObjects.DisableValidation();
@@ -731,10 +720,9 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 	pApp = OTMalloc<CSculptApp>();
 	ORoot()->Add(pApp);
 	bResult = pApp->Setup(pcNativeFactory, pcNativeInput, szInputDirectory);
-	bOld = false;
-	if (bResult && (szFilename != NULL) && !pApp->OpenFile(szFilename, &bOld))
+	if (bResult && (szFilename != NULL))
 	{
-		gcLogger.Error2(__METHOD__, " Could not open [", szFilename, "].", bOld ? "  " SCULPT_OLD_FILE : "", NULL);
+		pApp->OpenFile(szFilename);
 	}
 	bResult = bResult && pApp->Run();
 	ORoot()->Remove(pApp);
