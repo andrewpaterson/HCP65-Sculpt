@@ -22,7 +22,7 @@ answer, Max's is taken.
 |---|---|---|
 | The app | `HCP65Sculpt/HCP65Sculpt` | [`CSculptApp`]: the window, its menu bar (File, Edit, Add) over the page, the thread pool and the queue; Windows', X11's and the reference screen's mains |
 | SculptEvolver | `HCP65Sculpt/SculptEvolver` | Sculpt's evolver program: brings Sculpt files and exported materials of the version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)) |
-| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptJob`], [`CSculptQueue`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
+| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptJob`], [`CSculptQueue`]), the drawn scene ([`CSculptBuilder`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
 | TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake and the page, in windows drawn into memory with no screen |
 
 The page is SculptLib's rather than the app's so that it is tested without the app: SculptTestWindow
@@ -105,6 +105,7 @@ TestSculptLib builds with CMake as CommonLibraries' tests do. What its tests rea
 | `SCULPT_PAGE_PICTURE=file` | saves the page test's window as a PNG |
 | `SCULPT_PAGE_FILE=file` | saves the file test's page as a Sculpt file |
 | `SCULPT_MATERIAL_FILES=folder` | saves a Sculpt file of each starting material on the sphere and on the box, to open in Sculpt |
+| `SCULPT_BUILDER_REPORT` | prints, for 1, 100 and 1,000 objects of one CSculptObject and of one each, with each renderer, the time to make them, the view's frame and the bytes of their images and corners |
 | `SCULPT_BAKE_REPORT` | prints every material's bake times on one thread and on the pool, and the page's longest frame with and without the queue's thread, and a displaced job's time whole and stopped |
 
 The node editor on its own is in TestWindowLib (`NODE_EDITOR_PICTURE=file` saves its window).

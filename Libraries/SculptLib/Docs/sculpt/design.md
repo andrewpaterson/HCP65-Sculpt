@@ -269,8 +269,34 @@ Material01; a new object is named for its kind with two digits, one more than th
 ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
-[`CSculptPage::SetObjectFlags`]) change the other objects, which only the tests make so far. Those objects are held and
-saved whole, but only the first is drawn, and their changes aren't steps of the history.
+[`CSculptPage::SetObjectFlags`], [`CSculptPage::RemoveObject`]) change the other objects, which only the tests make so
+far. Their changes aren't steps of the history yet.
+
+### The drawn scene
+
+The builder ([`CSculptBuilder`]) keeps SupportLib's scene, what the view draws, in step with Sculpt's. The page tells it
+of each change its editing functions make. It keeps two lists:
+
+- For each object, a [`CInstance`] with one connection, hung from its parent's ([`CSculptPlaced`]). The connection's
+  matrix is made from the object's scale, then its turns about x, then y, then z (Max's Euler XYZ), then its position
+  ([`CSculptBuilder::LocalMatrix`]); the drawn scene makes the world matrices from the connections each frame. A turn
+  of 0 is left out, so an object unturned at scale 1 is exactly where it was: with floats compiled fast, `cosf(0)` is
+  a little under 1. A hidden object's CInstance stays in the scene, hidden, so the renderers keep what they made of it.
+- For each CSculptObject whose base makes a mesh, a mesh editor ([`CSculptBuilt`]), which its objects share, as Max's
+  instances share their object. The current object's is the page's own, the Modify tab's. Every other one is made by
+  [`CSculptJob::MakeEditor`], transient, as nothing saves it, and given its CSculptObject's modifiers before a job is
+  described from it ([`CSculptBuilder::Sync`]).
+
+An object's CInstance goes into the drawn scene with its CSculptObject's first mesh made. Until then nothing in the
+drawn scene has an editor without a mesh, which the renderer would make on the window's thread.
+
+An object removed takes its CInstance out, and its CSculptObject's editor goes with its last object. Its children stay
+where they are, linked to the world, as Max's Unlink leaves them: each one's position, rotation and scale are taken
+from its matrix in the world ([`CSculptBuilder::SetPlace`]), which loses a shear a parent scaled unevenly gave it. The
+turn about y is found with `atan2`, as `asin` near a quarter turn is out by a thousandth of a radian.
+
+A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through
+[`CSceneCanvasDraw::PickAt`]), which S2's click will need.
 
 ## Files
 
@@ -415,10 +441,22 @@ once nothing has changed for 330 ms ([`CSculptPage::Rebake`], posted with [`CWin
 cancels the post). The status line says "coarse" while the coarse bake is shown.  The coarse and whole densities
 follow from the bake times under [Speed](#speed).
 
-What makes each bake is a queue ([`CSculptQueue`]), given it as a job for the current object
-([`CSculptPage::Rebake`]). The page's own stack is never meshed: it holds the Modify tab's modifiers and the last
-bake's settings, and is given each mesh made as its output ([`CMeshEditor::SetOutput`]), which the view draws. There
-is one way of making a mesh, [`CSculptJob::Make`], whether the queue has a thread or not.
+What makes each bake is a queue ([`CSculptQueue`]), given it as a job for a CSculptObject ([`CSculptPage::Rebake`]).
+No editor's stack is ever meshed: each holds its CSculptObject's modifiers and the last bake's settings, and is given
+each mesh made as its output ([`CMeshEditor::SetOutput`]), which the view draws. There is one way of making a mesh,
+[`CSculptJob::Make`], whether the queue has a thread or not.
+
+Which CSculptObjects a change makes again depends on the change ([`ESculptRebake`]):
+
+- A base or the modifiers changed: the current object's alone.
+- The graph changed: every CSculptObject of the current object's material.
+- The panel's Show or bake settings changed, a file was opened, or the queue was given: all of them.
+- An object added whose CSculptObject is new: that one.
+
+The whole bakes, once nothing has changed for 330 ms, are of every CSculptObject last asked for coarsely meanwhile.
+Each job's revision is one more than the last asked for of any CSculptObject, and a job asked for before the mesh
+shown is never shown ([`CSculptBuilder::ShowMade`]). With the queue's thread, each job has a copy of its material's
+graph; objects of one material asked for one after another share one.
 
 Two kinds of threads make a bake, and both are the app's:
 
@@ -533,12 +571,36 @@ A scene's file and the time to save and open it (TestSculptLib with `SCULPT_SCEN
 
 | Objects | Bytes | Save | Open |
 |---|---|---|---|
-| 1 | 22,227 | 12 ms | 35 ms |
-| 100 | 57,469 | 13 ms | 47 ms |
-| 1,000 | 363,494 | 70 ms | 108 ms |
+| 1 | 22,227 | 8 ms | 28 ms |
+| 100 | 57,469 | 11 ms | 38 ms |
+| 1,000 | 363,494 | 50 ms | 160 ms |
 
 Each object adds about 340 bytes; the scene of one is mostly its three graphs. Open includes giving the page the first
-object's material and stack.
+object's material and stack, and asking a started queue for every CSculptObject (143 of them in the scene of 1,000),
+as the app's is: each job is described and given a copy of its material's graph, which is most of the 160 ms.
+
+Many objects drawn (TestSculptLib with `SCULPT_BUILDER_REPORT`, Release x64, 2026-12-22): spheres in a grid in view,
+made at 4 texels a unit on the test's thread, coarsely then whole, and the view drawn twenty times. The images and
+the corners are what grows with the CSculptObjects.
+
+| Drawn by | Objects | CSculptObjects | Made | Frame | Longest frame | Image bytes | Corners |
+|---|---|---|---|---|---|---|---|
+| rasteriser | 1 | 1 | 9 ms | 16.4 ms | 23.2 ms | 43,200 | 482 |
+| rasteriser | 100 | 1 | 10 ms | 20.3 ms | 27.9 ms | 43,200 | 482 |
+| rasteriser | 1,000 | 1 | 110 ms | 83.8 ms | 94.2 ms | 43,200 | 482 |
+| rasteriser | 100 | 100 | 1.46 s | 22.0 ms | 30.1 ms | 4,320,000 | 48,200 |
+| rasteriser | 1,000 | 1,000 | 15.5 s | 199.8 ms | 205.9 ms | 43,200,000 | 482,000 |
+| Vulkan | 1 | 1 | 9 ms | 16.4 ms | 17.0 ms | 43,200 | 482 |
+| Vulkan | 100 | 1 | 11 ms | 16.6 ms | 16.9 ms | 43,200 | 482 |
+| Vulkan | 1,000 | 1 | 110 ms | 21.9 ms | 22.4 ms | 43,200 | 482 |
+| Vulkan | 100 | 100 | 1.46 s | 20.4 ms | 23.0 ms | 4,320,000 | 48,200 |
+| Vulkan | 1,000 | 1,000 | 15.7 s | 156.2 ms | 166.2 ms | 43,200,000 | 482,000 |
+
+A frame is the window's tick, at least 16 ms. With Vulkan, a thousand objects of one CSculptObject cost a few
+milliseconds; a thousand of one each, about 0.14 ms each, which isn't yet looked into (the renderers' CRenderScene
+finds each editor's mesh by walking its list, but that alone is smaller). Making is about 15 ms a CSculptObject at
+this density, a sphere being a mesh of its own. At Sculpt's 128 texels a unit each image is 1,024 times larger: 43 MB
+a sphere, so 1,000 of them don't fit, which S5a's largest image size and G3's virtual texture are to mend.
 
 ## The plan's steps
 
@@ -577,3 +639,11 @@ the files of the time brought over to both.
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and
   any sculpting beyond dropping spheres.
+- The current object can't be removed: it is the first until S2's selection. An object with no material isn't drawn
+  until S5a gives it a look of its own.
+- That a removed object's children stay where they are, linked to the world, is taken to be what Max does
+  (`EditorPlan.txt` question E54, not yet answered).
+- Zoom Extents (Z) and walking find the scene's bounds by posing each drawn mesh ([`CInstanceMesh::Pose`]), which
+  asks its editor for its output; once the renderer has made its mesh and let the output go, that makes the stack's
+  output again on the window's thread, bake and all, for every CSculptObject. Bounds that don't need the output are
+  for `EditorPlan.txt` F6b.

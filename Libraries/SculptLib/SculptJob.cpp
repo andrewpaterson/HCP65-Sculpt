@@ -100,14 +100,15 @@ void CSculptJob::Free(void)
 // An editor of an empty mesh whose stack meshes a shape, gives the mesh
 // the shape's normals (so it's smooth), unwraps it and bakes a texture
 // onto it.  Apply says which shape and texture, and how.  The user's
-// modifiers go between the normals and the unwrap.
+// modifiers go between the normals and the unwrap.  Of eLifetime, with
+// its mesh: a CSculptBuilder's are transient, as nothing saves them.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshEditor> CSculptJob::MakeEditor(void)
+Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime)
 {
 	Ptr<CMeshEditor>	pEditor;
 
-	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditor = OLMalloc<CMeshEditor>(eLifetime, OLMalloc<CMesh>(eLifetime));
 	pEditor->AddModifier<CMeshShapeEditor>(Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
 	pEditor->AddModifier<CMeshShapeNormals>(Ptr<CShape>());
 	pEditor->AddModifier<CMeshUnwrap>(1.0f);

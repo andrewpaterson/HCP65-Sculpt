@@ -32,6 +32,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define TEST_SCULPT_SCENE_DIRECTORY		"Output" _FS_ "TestSculptScene"
+#define TEST_SCULPT_SCENE_TEXELS		8.0f	//A unit, at the whole density: every object is made, and a thousand at Sculpt's 128 would be gigabytes.
 
 
 void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
@@ -233,8 +234,8 @@ static void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects)
 // same bytes, the mesh's and the bake's: of one object, as a page starts,
 // and of 101, made through the page's editing functions.  Saved again,
 // its file is as long; not the same bytes, as the objects read have
-// other indexes, which a file holds.  The objects past the first aren't
-// drawn (F2b), but are held and saved whole.
+// other indexes, which a file holds.  Every object is made, at a low
+// density.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptSceneSaveOpen(void)
@@ -265,6 +266,7 @@ void TestSculptSceneSaveOpen(void)
 			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSceneNoTick, NULL);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 			pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+			pPage->SetTexelsPerUnit(TEST_SCULPT_SCENE_TEXELS);
 			pWindow->SetContainer(pPage);
 			pWindow->Layout();
 			if (k == 1)
@@ -363,6 +365,8 @@ void TestSculptSceneNames(void)
 // The file's size, and the time to save and open it, for scenes of 1, 100
 // and 1,000 objects (EditorPlan.txt F2a).  Reported with
 // SCULPT_SCENE_REPORT set; without it, only 1,000 is made and checked.
+// The page has a started queue, as the app's has, so the open is the
+// file read and the objects asked for, not made.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptSceneMeasures(void)
@@ -390,6 +394,7 @@ void TestSculptSceneMeasures(void)
 			Ptr<CFontColours>			pFontColours;
 			Ptr<CWindowTheme>			pTheme;
 			Ptr<CSculptPage>			pPage;
+			Ptr<CSculptQueue>			pQueue;
 			SDialogLook					sLook;
 			CTimer						cTimer;
 			float						fSave;
@@ -398,6 +403,12 @@ void TestSculptSceneMeasures(void)
 			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSceneNoTick, NULL);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 			pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+			pPage->SetTexelsPerUnit(TEST_SCULPT_SCENE_TEXELS);
+			AssertTrue(ObjectsLocking(true));
+			pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
+			ORoot()->Add(pQueue);
+			AssertTrue(pQueue->Start());
+			pPage->SetQueue(pQueue);
 			pWindow->SetContainer(pPage);
 			pWindow->Layout();
 			TestSculptSceneFill(pPage, aiCounts[k] - 1);
@@ -415,6 +426,10 @@ void TestSculptSceneMeasures(void)
 			{
 				printf("%-8d %-10d %-8.1f %-8.1f\n", aiCounts[k], (int32)cFileUtil.Size(szFile), fSave * 1000.0f, fOpen * 1000.0f);
 			}
+			pQueue->Stop();
+			ORoot()->Remove(pQueue);
+			pQueue = NULL;
+			AssertTrue(ObjectsLocking(false));
 
 			pPage = NULL;
 			sLook.Kill();

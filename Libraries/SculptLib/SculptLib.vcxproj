@@ -32,6 +32,7 @@
     <ClCompile Include="SculptJob.cpp" />
     <ClCompile Include="SculptQueue.cpp" />
     <ClCompile Include="SculptScene.cpp" />
+    <ClCompile Include="SculptBuilder.cpp" />
     <ClCompile Include="SculptBase.cpp" />
     <ClCompile Include="SculptEvolve.cpp" />
     <ClCompile Include="SculptModifiers.cpp" />
@@ -50,6 +51,7 @@
     <ClInclude Include="SculptJob.h" />
     <ClInclude Include="SculptQueue.h" />
     <ClInclude Include="SculptScene.h" />
+    <ClInclude Include="SculptBuilder.h" />
     <ClInclude Include="SculptBase.h" />
     <ClInclude Include="SculptEvolve.h" />
     <ClInclude Include="SculptModifiers.h" />

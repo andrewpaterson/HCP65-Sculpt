@@ -42,6 +42,9 @@
     <ClCompile Include="TestSculptScene.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="TestSculptBuilder.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="TestSculptGraph.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>

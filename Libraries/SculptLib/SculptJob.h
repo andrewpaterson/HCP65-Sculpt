@@ -124,7 +124,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
-	static Ptr<CMeshEditor>	MakeEditor(void);
+	static Ptr<CMeshEditor>	MakeEditor(ELifetime eLifetime = LT_Persistent);
 	static int32			NumUserModifiers(CMeshEditor* pcEditor);
 	static int32			UserModifierIndex(int32 iModifier);  //The stack's index of the user's iModifier'th.
 	static Ptr<CMeshBake>	GetBake(CMeshEditor* pcEditor);
