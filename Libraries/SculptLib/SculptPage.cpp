@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/ChunkFile.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/Float4x4.h"
@@ -59,6 +60,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	SetSculptSchemaIdentity();  //For Open, Save and Export Material: what the page reads and writes is of Sculpt's schema.
 	mbCoarse = false;
 	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
+	msPrioritised.Init();
+	muiMakingShown = 0;
 
 	mpStatus = OTMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Text)), "No spheres.");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
@@ -137,6 +140,8 @@ void CSculptPage::Class(void)
 	M_Pointer(mpScene);
 	M_Pointer(mpCurrent);
 	U_Bool(mbCoarse);
+	U_Unknown(STurntable, msPrioritised);
+	U_Size(muiMakingShown);
 	U_Float32(mfTexelsPerUnit);
 }
 
@@ -207,6 +212,7 @@ void CSculptPage::NewScene(size uiMaterial)
 	bView = mpScene.IsNotNull();
 	if (bView)
 	{
+		mpQueue->DropAll();
 		mpScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(gcObjects.AllocateReplacingNamed("CSculptScene", SCULPT_SCENE_NAME)));
 		mpScene->Init();
 	}
@@ -448,10 +454,10 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture>
 //////////////////////////////////////////////////////////////////////////
 //
 // The CSculptObjects eWhich says are baked again, as they are now: the
-// queue is asked for a job for each (AskFor), and what it has made is
-// shown.  A coarse bake posts the whole ones for SCULPT_FINE_PAUSE from
-// now, in place of any already posted, for every object asked for
-// coarsely meanwhile.
+// queue is asked for a job for each (AskFor), what is in view first, and
+// what it has made is shown.  A coarse bake posts the whole ones for
+// SCULPT_FINE_PAUSE from now, in place of any already posted, for every
+// object asked for coarsely meanwhile.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly)
@@ -463,6 +469,7 @@ void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> p
 
 	mpWindow->CancelPosted(this);
 	mbCoarse = bCoarse;
+	FindInView();
 	if (mbCoarse)
 	{
 		mpWindow->PostAfter(SCULPT_FINE_PAUSE, this, &CSculptPage::BakeFine);
@@ -529,7 +536,9 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
 // pCopied and pCopy are the graph last copied and its copy, as the
 // objects of one material share one.  The current object's editor's
 // bottom row is named for its base.  With no shape, or no material,
-// there's nothing to make, and nothing asked for earlier is shown.
+// there's nothing to make, and nothing asked for earlier is shown.  The
+// job's priority is its CSculptObject's now, and the shape's bounds are
+// kept for finding it again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
@@ -539,6 +548,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	Ptr<CSculptGraph>	pGraph;
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptJob>		pJob;
+	SFloat32Bounds		sBounds;
 	bool				bCurrent;
 
 	pObject = pBuilt->mpObject;
@@ -577,7 +587,12 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		}
 		return;
 	}
+	pShape->GetBounds(&sBounds);
+	pBuilt->msMinimum = sBounds.sMinimum;
+	pBuilt->msMaximum = sBounds.sMaximum;
 	pJob->CopyModifiers(&pBuilt->mpEditor);
+	pJob->miPriority = GetPriority(pBuilt);
+	pJob->mbHidden = pBuilt->mbAllHidden;
 	mpBuilder->Asked(pBuilt, pJob);
 	mpQueue->Ask(pJob);
 }
@@ -586,19 +601,95 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 //////////////////////////////////////////////////////////////////////////
 //
 // What the queue has made is shown (CSculptBuilder::ShowMade), and the
-// status says it.  While there are jobs still to be made this is posted
-// again.
+// status says it, and how many are still to make.  The waiting jobs'
+// priorities follow the view.  While there are jobs still to be made
+// this is posted again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowBaked(void)
 {
-	if (mpBuilder->ShowMade())
+	bool	bShown;
+
+	Prioritise();
+	bShown = mpBuilder->ShowMade(!mpQueue->IsStarted());
+	if (bShown || (mpBuilder->NumMaking() != muiMakingShown))
 	{
 		ShowStatus(false);
 	}
 	if (IsBaking())
 	{
 		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::ShowBaked);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBuilt's job's priority: SCULPT_JOB_IN_VIEW if some object of it was in
+// the view at the last FindInView, and SCULPT_JOB_CURRENT if it's the
+// current object's.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptPage::GetPriority(Ptr<CSculptBuilt> pBuilt)
+{
+	int32	iPriority;
+
+	iPriority = 0;
+	if (pBuilt->mbInView)
+	{
+		iPriority += SCULPT_JOB_IN_VIEW;
+	}
+	if (pBuilt->mpObject == mpCurrent->mpObject)
+	{
+		iPriority += SCULPT_JOB_CURRENT;
+	}
+	return iPriority;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which CSculptObjects are in the view as it is now, and which hidden
+// (CSculptBuilder::FindInView), for their jobs' priorities.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::FindInView(void)
+{
+	SInt32Vec2	sSize;
+
+	msPrioritised = mpView->GetDraw()->GetView();
+	sSize = mpView->GetActualSize();
+	mpBuilder->FindInView(&msPrioritised, sSize.x, sSize.y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view moved since the waiting jobs' priorities were found: they're
+// found again, so what is in view now is made first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::Prioritise(void)
+{
+	STurntable			sView;
+	Ptr<CSculptBuilt>	pBuilt;
+	Ptr<CSculptJob>		pJob;
+	size				i;
+
+	sView = mpView->GetDraw()->GetView();
+	if (memcmp(&sView, &msPrioritised, sizeof(STurntable)) == 0)
+	{
+		return;
+	}
+	FindInView();
+	for (i = 0; i < mpBuilder->NumBuilt(); i++)
+	{
+		pBuilt = mpBuilder->GetBuilt(i);
+		pJob = pBuilt->mpAsked;
+		if (pJob.IsNotNull() && (pJob->GetState() == SJS_Waiting))
+		{
+			mpQueue->SetPriority(pJob, GetPriority(pBuilt));
+		}
 	}
 }
 
@@ -618,37 +709,61 @@ bool CSculptPage::IsBaking(void)
 // The view is told the drawn scene changed, and the status says what the
 // current object is, and whether its mesh shown is at the coarse
 // density; bNothing, it has nothing to make, and the coarse density is
-// the last asked for.
+// the last asked for.  With more than one CSculptObject, how many are
+// still to make, of how many ("making 37 of 100").
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowStatus(bool bNothing)
 {
-	CChars				szName;
+	CChars	szName;
+
+	muiMakingShown = mpBuilder->NumMaking();
+	szName.Init();
+	MakeStatus(&szName, bNothing);
+	mpView->GetDraw()->SceneChanged(szName.Text());
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What ShowStatus says, appended to pszName->
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
+{
 	Ptr<CSculptBuilt>	pBuilt;
 	bool				bCoarse;
+	size				uiMaking;
 
 	pBuilt = mpBuilder->FindBuilt(mpCurrent->mpObject);
 	bCoarse = bNothing ? mbCoarse : (pBuilt.IsNotNull() && pBuilt->mbCoarseShown);
-	szName.Init("Sculpt: ");
+	pszName->Append("Sculpt: ");
 	if (GetShapeBase().IsNull() || (GetShapeBase()->GetShape() != SS_Sculpted))
 	{
-		szName.Append("a material");
+		pszName->Append("a material");
 	}
 	else if (NumSpheres() == 0)
 	{
-		szName.Append("no spheres");
+		pszName->Append("no spheres");
 	}
 	else
 	{
-		szName.Append(NumSpheres());
-		szName.Append((NumSpheres() == 1) ? " sphere" : " spheres");
+		pszName->Append(NumSpheres());
+		pszName->Append((NumSpheres() == 1) ? " sphere" : " spheres");
 	}
 	if (bCoarse)
 	{
-		szName.Append(", coarse");
+		pszName->Append(", coarse");
 	}
-	mpView->GetDraw()->SceneChanged(szName.Text());
-	szName.Kill();
+	uiMaking = mpBuilder->NumMaking();
+	if ((uiMaking > 0) && (mpBuilder->NumBuilt() > 1))
+	{
+		pszName->Append(", making ");
+		pszName->Append(uiMaking);
+		pszName->Append(" of ");
+		pszName->Append(mpBuilder->NumBuilt());
+	}
 }
 
 
@@ -862,6 +977,7 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 		return false;
 	}
 
+	mpQueue->DropAll();  //The jobs are of the scene that was.
 	mpScene = pScene;  //It is already: what was read took the place of the page's scene.
 	if (pObject->mpBase.IsNull())
 	{

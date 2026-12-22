@@ -28,6 +28,15 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptJob.h"
 
 
+//How many times longer the tests wait for a thread: under ThreadSanitizer (BASELIB_TSAN, GCC's __SANITIZE_THREAD__) a
+//displaced job at the smallest cell, 8 s in Release, outlasted a wait of 300.
+#if defined(__SANITIZE_THREAD__)
+#define TEST_SCULPT_WAIT_SCALE		100
+#else
+#define TEST_SCULPT_WAIT_SCALE		1
+#endif
+
+
 //Jobs described as Sculpt's page describes them, and what they make, for TestSculptJob.cpp's tests and
 //TestSculptQueue.cpp's (the bodies are TestSculptJob.cpp's, the hashes TestSculptBaseline.cpp's).
 Ptr<CSculptJob>		TestSculptJobDescribed(Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, float32 fRelief = 1.0f, ESculptBakeNormals eNormals = SBN_None);

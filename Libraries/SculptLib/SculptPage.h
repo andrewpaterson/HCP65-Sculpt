@@ -124,7 +124,9 @@ enum ESculptOpen
 //Started (SetQueue), it makes it on its own thread, given a copy of the material too so that the page may go on
 //changing its own, and the window is drawn as it was until the mesh is made (CRenderScene::KeepMesh): the page looks
 //for what was made every SCULPT_BAKED_PAUSE (CSculptBuilder::ShowMade).  A job asked for before the mesh shown is
-//not shown.
+//not shown.  The queue makes what is in view first, then the current object's, and hidden objects last
+//(GetPriority): when the view moves while jobs wait their priorities are found again (Prioritise).  The status says how
+//many CSculptObjects are still to make, of how many.  New and Open drop the jobs that wait and stop those being made.
 //
 //What's edited is undone in one history (CSculptHistory; Control+Z, Control+Shift+Z), as Max's Edit, Undo: each step
 //holds only what it changed (EditorPlan.txt F5).  The node editor's edits are steps (NodesEdited), and so are the
@@ -174,6 +176,8 @@ protected:
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show: its first.
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
+	STurntable					msPrioritised;  //The view the waiting jobs' priorities were found for.
+	size						muiMakingShown;  //How many CSculptObjects the status said were still to make.
 	float32						mfTexelsPerUnit;  //The whole density: SCULPT_TEXELS_PER_UNIT, less in tests of many objects.
 
 public:
@@ -197,6 +201,7 @@ public:
 	Ptr<CSculptQueue>			GetQueue(void) const;
 	bool						IsBaking(void);  //The queue has jobs of the page's still to make, or the page to show.
 	void						ShowBaked(void);
+	void						MakeStatus(CChars* pszName, bool bNothing);
 	Ptr<CShape>					GetShape(void);
 	Ptr<CSculptShapeBase>		GetShapeBase(void);
 	void						PanelChanged(void);
@@ -261,6 +266,9 @@ protected:
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
 	void						ShowStatus(bool bNothing);
 	void						ShowShapeInStack(Ptr<CShape> pShape);
+	int32						GetPriority(Ptr<CSculptBuilt> pBuilt);
+	void						FindInView(void);
+	void						Prioritise(void);
 	void						ShowModifiers(Ptr<CSculptModifiers> pModifiers);
 };
 

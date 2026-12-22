@@ -52,6 +52,7 @@ THREAD_NAME(SculptJobs);	//The threads a page's bake shares its rows among, gcSc
 #define SCULPT_SNAPSHOT_VARIABLE	"HCP65_SCULPT_SNAPSHOT"
 #define SCULPT_EXIT_VARIABLE		"HCP65_SCULPT_EXIT"
 #define SCULPT_NO_BAKER_VARIABLE	"HCP65_SCULPT_NO_BAKER"
+#define SCULPT_MAKERS_VARIABLE		"HCP65_SCULPT_MAKERS"	//How many threads make the jobs, in place of SCULPT_QUEUE_MAKERS.
 
 
 //The threads a page's bake shares its rows among, one for each the hardware runs at once.  They never touch an
@@ -99,6 +100,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 	Ptr<CFont>				pWhite;
 	Ptr<CClearCanvasDraw>	pBackground;
 	CChars					szRecentFile;
+	size					uiMakers;
 
 	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once there is a theme.
 	mpWindow = OTMalloc<CWindow>("HCP65 Sculpt", pcNativeFactory, OTMalloc<CSculptTick>(this), pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
@@ -120,7 +122,12 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
 			mpQueue = OTMalloc<CSculptQueue>(&gcSculptJobs);
-			if (mpQueue->Start())
+			uiMakers = SCULPT_QUEUE_MAKERS;
+			if ((getenv(SCULPT_MAKERS_VARIABLE) != NULL) && (atoi(getenv(SCULPT_MAKERS_VARIABLE)) > 0))
+			{
+				uiMakers = (size)atoi(getenv(SCULPT_MAKERS_VARIABLE));
+			}
+			if (mpQueue->Start(uiMakers))
 			{
 				mpPage->SetQueue(mpQueue);
 			}

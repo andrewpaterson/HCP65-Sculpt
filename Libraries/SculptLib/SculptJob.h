@@ -59,6 +59,10 @@ enum ESculptBakeNormals
 };
 
 
+#define SCULPT_JOB_IN_VIEW	2	//A job's priority: some object of its CSculptObject is in view,
+#define SCULPT_JOB_CURRENT	1	//or it's the current object's.
+
+
 //What Sculpt's page shows of one CSculptObject, described, for a CSculptQueue to make: a shape meshed as an isosurface
 //(ProceduralLib's CMeshShapeEditor) with the shape's normals (CMeshShapeNormals), the user's modifiers, unwrapped
 //(CMeshUnwrap) and a texture baked onto it (CMeshBake).  MakeEditor is an editor whose stack of those modifiers makes
@@ -91,7 +95,8 @@ enum ESculptBakeNormals
 //(Restart).
 //
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
-//given it, and mpMesh by the queue's thread before it says SJS_Baked.
+//given it, and mpMesh by the queue's thread before it says SJS_Baked.  Its priority changes while it waits only through
+//the queue (CSculptQueue::SetPriority), which reads it under its mutex.
 class CSculptJob : public CObject
 {
 CONSTRUCTABLE(CSculptJob);
@@ -106,6 +111,9 @@ public:
 	bool					mbCoarse;  //At less than the whole density, to show a change as it's made.  Made before whole ones.
 	Ptr<CSculptObject>		mpObject;  //What it is made for.  NULL is an object of its own, which no other job replaces.
 	size					muiRevision;  //Which of its object's jobs: the asker's count.
+	int32					miPriority;  //Among jobs alike, a higher first: what is in view, the current object's (SCULPT_JOB_IN_VIEW).
+	bool					mbHidden;  //Every object of its CSculptObject is hidden: made after every other job.
+	size					muiBegun;  //The queue's count of jobs begun when a maker began it; 0 until then.
 	ESculptBakeNormals		meNormals;
 	CArray<CMeshModifier>	mapModifiers;  //The user's, copied, those on and shown, in the stack's order.
 	float32					mfSmallest;  //The shape's meshing: CMeshShapeEditor's.

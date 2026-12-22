@@ -18,7 +18,9 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "BaseLib/Float4x4.h"
+#include "BaseLib/Timer.h"
 #include "BaseLib/Quaternion.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -39,6 +41,10 @@ void CSculptBuilt::Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
 	mbCoarseAsked = false;
 	mbCoarseShown = false;
 	mbMeshShown = false;
+	msMinimum.Init(1.0f, 1.0f, 1.0f);
+	msMaximum.Init(0.0f, 0.0f, 0.0f);
+	mbInView = true;
+	mbAllHidden = false;
 	PostInit();
 }
 
@@ -53,6 +59,11 @@ void CSculptBuilt::Class(void)
 	U_Bool(mbCoarseAsked);
 	U_Bool(mbCoarseShown);
 	U_Bool(mbMeshShown);
+	U_3Float32(msMinimum);
+	U_3Float32(msMaximum);
+	M_Pointer(mpAsked);
+	U_Bool(mbInView);
+	U_Bool(mbAllHidden);
 }
 
 
@@ -123,6 +134,7 @@ void CSculptBuilder::Init(Ptr<CSceneCanvasDraw> pDraw)
 	mapPlaced.Init();
 	mapJobs.Init();
 	muiRevision = 0;
+	miLastShown = 0;
 	PostInit();
 }
 
@@ -138,6 +150,7 @@ void CSculptBuilder::Class(void)
 	M_Pointer(mpCurrent);
 	M_Pointer(mpCurrentEditor);
 	U_Size(muiRevision);
+	U_Int64(miLastShown);
 }
 
 
@@ -461,6 +474,7 @@ void CSculptBuilder::Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 	pJob->SetFor(pBuilt->mpObject, muiRevision);
 	pBuilt->muiAsked = muiRevision;
 	pBuilt->mbCoarseAsked = pJob->mbCoarse;
+	pBuilt->mpAsked = pJob;
 	mapJobs.Add(pJob);
 }
 
@@ -478,6 +492,7 @@ void CSculptBuilder::NothingToMake(Ptr<CSculptBuilt> pBuilt)
 	muiRevision++;
 	pBuilt->muiAsked = muiRevision;
 	pBuilt->muiShown = muiRevision;
+	pBuilt->mpAsked = NULL;
 	pBuilt->mbCoarseAsked = false;
 	pBuilt->mbCoarseShown = false;
 	pBuilt->mbMeshShown = false;
@@ -495,36 +510,236 @@ void CSculptBuilder::NothingToMake(Ptr<CSculptBuilt> pBuilt)
 //
 // What the queue has made is shown, the newest of each CSculptObject's
 // first: a job asked for after the mesh shown is shown, and one asked for
-// earlier let go of, as are jobs dropped.  True if anything was shown.
+// earlier let go of, as are jobs dropped.  Once one is shown, the rest
+// wait for the next call when the budget has gone by (the header says
+// what it is), unless bAll.
+// True if anything was shown.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptBuilder::ShowMade(void)
+bool CSculptBuilder::ShowMade(bool bAll)
 {
 	Ptr<CSculptJob>		pJob;
 	Ptr<CSculptBuilt>	pBuilt;
 	bool				bShown;
 	size				i;
+	int64				iStart;
+	int64				iBudget;
 
 	bShown = false;
+	iStart = GetDebugTickCount();
+	iBudget = (miLastShown == 0) ? SCULPT_SHOW_PAUSE : (iStart - miLastShown) / SCULPT_SHOW_SHARE;
+	iBudget = (iBudget < SCULPT_SHOW_PAUSE) ? SCULPT_SHOW_PAUSE : ((iBudget > SCULPT_SHOW_MOST) ? SCULPT_SHOW_MOST : iBudget);
+	miLastShown = iStart;
 	for (i = mapJobs.NumElements(); i > 0; i--)
 	{
 		pJob = mapJobs.Get(i - 1);
-		if (pJob->IsBaked())
+		if (pJob->IsBaked() || pJob->IsDropped())
 		{
 			pBuilt = FindBuilt(pJob->mpObject);
-			if (pBuilt.IsNotNull() && (pJob->muiRevision > pBuilt->muiShown))
+			if (pJob->IsBaked() && pBuilt.IsNotNull() && (pJob->muiRevision > pBuilt->muiShown))
 			{
+				if (!bAll && bShown && (GetDebugTickCount() - iStart >= iBudget))
+				{
+					break;  //The rest at the next tick.
+				}
 				Show(pBuilt, pJob);
 				bShown = true;
 			}
-			mapJobs.RemoveAt(i - 1);
-		}
-		else if (pJob->IsDropped())
-		{
+			if (pBuilt.IsNotNull() && (pBuilt->mpAsked == pJob))
+			{
+				pBuilt->mpAsked = NULL;
+			}
 			mapJobs.RemoveAt(i - 1);
 		}
 	}
 	return bShown;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many CSculptBuilts have a job asked for and not yet shown.
+//
+//////////////////////////////////////////////////////////////////////////
+size CSculptBuilder::NumMaking(void)
+{
+	size	uiMaking;
+	size	i;
+
+	uiMaking = 0;
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		if (mapBuilt.Get(i)->muiAsked > mapBuilt.Get(i)->muiShown)
+		{
+			uiMaking++;
+		}
+	}
+	return uiMaking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last job asked for pBuilt, if it isn't shown, let go of or dropped
+// yet (ShowMade); NULL otherwise.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptJob> CSculptBuilder::FindAsked(Ptr<CSculptBuilt> pBuilt)
+{
+	return pBuilt->mpAsked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether some object of pBuilt is in psView, a view iWidth by iHeight
+// pixels: its shape's bounds, placed, as a sphere about them, in front of
+// the eye and inside the four sides the view sees between.  A CSculptBuilt
+// whose bounds aren't known is taken to be in view, and so is every one
+// before the view has a size.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	SFloat32Bounds		sLocal;
+	SFloat4x4			sCamera;
+	float32				fTanAcross;
+	float32				fTanUpward;
+	size				i;
+
+	if ((pBuilt->msMinimum.x > pBuilt->msMaximum.x) || (iWidth <= 0) || (iHeight <= 0) || (psView->fFOV <= 0.0f))
+	{
+		return true;
+	}
+	psView->World(&sCamera);
+	fTanAcross = tanf(psView->fFOV * 0.5f);
+	fTanUpward = fTanAcross * (float32)iHeight / (float32)iWidth;
+	sLocal.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		if ((pPlaced->mpBuilt == pBuilt) && !pPlaced->mpInstance->mbHidden && IsPlacedInView(pPlaced, &sLocal, &sCamera, fTanAcross, fTanUpward))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each CSculptBuilt's mbInView and mbAllHidden, as IsInView and IsHidden
+// would say, found in one pass over the objects.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	Ptr<CSculptBuilt>	pBuilt;
+	SFloat32Bounds		sLocal;
+	SFloat4x4			sCamera;
+	float32				fTanAcross;
+	float32				fTanUpward;
+	bool				bAnyView;
+	size				i;
+
+	bAnyView = (iWidth > 0) && (iHeight > 0) && (psView->fFOV > 0.0f);
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		pBuilt = mapBuilt.Get(i);
+		pBuilt->mbInView = !bAnyView || (pBuilt->msMinimum.x > pBuilt->msMaximum.x);
+		pBuilt->mbAllHidden = true;
+	}
+	if (bAnyView)
+	{
+		psView->World(&sCamera);
+		fTanAcross = tanf(psView->fFOV * 0.5f);
+		fTanUpward = fTanAcross * (float32)iHeight / (float32)iWidth;
+	}
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		pBuilt = pPlaced->mpBuilt;
+		if (pBuilt.IsNotNull() && !pPlaced->mpInstance->mbHidden)
+		{
+			pBuilt->mbAllHidden = false;
+			if (!pBuilt->mbInView)
+			{
+				sLocal.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
+				pBuilt->mbInView = IsPlacedInView(pPlaced, &sLocal, &sCamera, fTanAcross, fTanUpward);
+			}
+		}
+	}
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		pBuilt = mapBuilt.Get(i);
+		if (pBuilt->mbAllHidden)
+		{
+			pBuilt->mbInView = false;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pPlaced, psLocal the bounds of its shape in its own space, is
+// in the view psCamera says where is, which sees fTanAcross each way
+// across for each unit ahead, and fTanUpward up and down: its bounds
+// placed, as a sphere about them, are in front of the eye and inside the
+// four sides.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SFloat4x4* psCamera, float32 fTanAcross, float32 fTanUpward)
+{
+	SFloat32Bounds	sWorld;
+	SFloat4x4		sMatrix;
+	SFloat32Vec3	sCentre;
+	SFloat32Vec3	sSize;
+	SFloat32Vec3	sOffset;
+	float32			fRadius;
+	float32			fAcross;
+	float32			fUpward;
+	float32			fAhead;
+
+	WorldMatrix(&pPlaced->mpInstance, &sMatrix);
+	sWorld.Init();
+	sWorld.AddTransformed(psLocal, &sMatrix);
+	sWorld.GetCenter(&sCentre);
+	sWorld.GetSize(&sSize);
+	fRadius = sqrtf(sSize.x * sSize.x + sSize.y * sSize.y + sSize.z * sSize.z) * 0.5f;
+
+	sOffset.Init(sCentre.x - psCamera->pos.x, sCentre.y - psCamera->pos.y, sCentre.z - psCamera->pos.z);
+	fAcross = sOffset.x * psCamera->x.x + sOffset.y * psCamera->x.y + sOffset.z * psCamera->x.z;
+	fUpward = sOffset.x * psCamera->y.x + sOffset.y * psCamera->y.y + sOffset.z * psCamera->y.z;
+	fAhead = -(sOffset.x * psCamera->z.x + sOffset.y * psCamera->z.y + sOffset.z * psCamera->z.z);
+	return (fAhead > -fRadius) &&
+		(fabsf(fAcross) - fAhead * fTanAcross <= fRadius * sqrtf(1.0f + fTanAcross * fTanAcross)) &&
+		(fabsf(fUpward) - fAhead * fTanUpward <= fRadius * sqrtf(1.0f + fTanUpward * fTanUpward));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every object of pBuilt is hidden.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::IsHidden(Ptr<CSculptBuilt> pBuilt)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	size				i;
+
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		if ((pPlaced->mpBuilt == pBuilt) && !pPlaced->mpInstance->mbHidden)
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 

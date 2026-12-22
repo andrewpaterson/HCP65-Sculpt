@@ -22,7 +22,7 @@ answer, Max's is taken.
 |---|---|---|
 | The app | `HCP65Sculpt/HCP65Sculpt` | [`CSculptApp`]: the window, its menu bar (File, Edit, Add) over the page, the thread pool and the queue; Windows', X11's and the reference screen's mains |
 | SculptEvolver | `HCP65Sculpt/SculptEvolver` | Sculpt's evolver program: brings Sculpt files and exported materials of the version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)) |
-| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptJob`], [`CSculptQueue`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
+| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptJob`], [`CSculptQueue`], [`CSculptMaker`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
 | TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake and the page, in windows drawn into memory with no screen |
 
 The page is SculptLib's rather than the app's so that it is tested without the app: SculptTestWindow
@@ -88,6 +88,7 @@ marble on a sphere. The build is 64-bit only on Linux; Visual Studio's solution 
 | `HCP65_SCULPT_SNAPSHOT=file` | saves the window as a PNG once it has been drawn |
 | `HCP65_SCULPT_EXIT` | with the snapshot, closes the window after saving it |
 | `HCP65_SCULPT_NO_BAKER` | bakes on the window's thread, in its frames, with the objects' locking off |
+| `HCP65_SCULPT_MAKERS=n` | makes the jobs on n threads, from 1 to 64, in place of 4 |
 | `HCP65_SCULPT_KEYMAP=file` | reads and writes the keys there rather than in the user's keymap file |
 | `HCP65_SCULPT_RECENT=file` | reads and writes Open Recent's files there rather than in the user's Recent.xml |
 | `HCP65_SCULPT_SETTINGS=file` | reads and writes Preferences' General page's settings (the undo levels) there rather than in the user's Settings.xml |

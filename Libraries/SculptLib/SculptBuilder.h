@@ -24,14 +24,22 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "SupportLib/Instance.h"
 #include "SupportLib/MeshEditor.h"
+#include "BaseLib/Float32Bounds.h"
 #include "SupportLib/Scene.h"
 #include "SceneViewLib/SceneCanvasDraw.h"
+#include "SceneViewLib/Turntable.h"
 #include "SculptJob.h"
 #include "SculptScene.h"
 
 
+#define SCULPT_SHOW_PAUSE	4	//The fewest milliseconds of a tick ShowMade may spend giving the view meshes, once it has given one;
+#define SCULPT_SHOW_SHARE	4	//a quarter of the time since it last looked, if more, as a long frame draws many objects;
+#define SCULPT_SHOW_MOST	50	//and at most this.
+
+
 //What a CSculptBuilder keeps for one CSculptObject whose base makes a mesh: its editor, whose stack is the object's
-//(the Modify tab's, for the current object's), and which of the jobs asked for it was asked last and which is shown.
+//(the Modify tab's, for the current object's), which of the jobs asked for it was asked last and which is shown, and
+//its shape's bounds, in its own space, as the last job asked for had it.
 class CSculptBuilt : public CObject
 {
 CONSTRUCTABLE(CSculptBuilt);
@@ -44,6 +52,11 @@ public:
 	bool				mbCoarseAsked;  //The last job asked for is coarse: the whole one is still to ask for.
 	bool				mbCoarseShown;  //The mesh shown is coarse.
 	bool				mbMeshShown;  //Its editor's output is a mesh a job made, which its objects are drawn with.
+	SFloat32Vec3		msMinimum;  //Its shape's bounds; msMinimum.x > msMaximum.x for none known, as a base that can't say.
+	SFloat32Vec3		msMaximum;
+	Ptr<CSculptJob>		mpAsked;  //The last job asked for, until it is shown, let go of or dropped.
+	bool				mbInView;  //Some object of it was in the view at the last FindInView.
+	bool				mbAllHidden;  //Every object of it was hidden at the last FindInView.
 
 	void	Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor);
 	void	Class(void) override;
@@ -82,7 +95,12 @@ public:
 //job for a CSculptBuilt and gives it here (Asked) before the queue: each job's revision is one more than the last
 //asked for of any object.  ShowMade, at the window's ticks, shows what the queue has made: a job's mesh is its
 //editor's output (CMeshEditor::SetOutput) and the view is given it cooked (CSceneCanvasDraw::SetCooked), if it was
-//asked for after the mesh shown; one asked for earlier is let go.  So a coarse mesh shows while the whole one is made,
+//asked for after the mesh shown; one asked for earlier is let go.  It gives the view a few a tick, as many as
+//its budget allows once one is given, as cooking is the makers' but giving the renderer a mesh is the window's thread's:
+//the rest wait for the next tick.  The budget is SCULPT_SHOW_PAUSE, or a share of the time since it last looked if
+//more, up to SCULPT_SHOW_MOST: a view of a thousand objects draws a frame in about 180 ms, and at 4 ms a tick it took
+//seconds to show what had been made.  bAll shows every one, as when the queue has no threads and they were all
+//made on the window's thread already.  So a coarse mesh shows while the whole one is made,
 //and nothing older than what is shown ever shows.  An object's CInstance goes into the drawn scene with its
 //CSculptBuilt's first mesh shown, so nothing asks a stack in the drawn scene for a mesh it hasn't been given: the
 //renderer would make it on the window's thread (CRenderScene::Update).
@@ -91,12 +109,18 @@ public:
 //Euler XYZ), then the scale (LocalMatrix); with vectors on the left, as SupportLib's matrices are, the scale is the
 //first row of the product.  The drawn scene makes the world matrices from the connections' each frame
 //(CScene::UpdateConnections).
+//
+//IsInView says whether any object of a CSculptBuilt is in a view, its shape's bounds placed, for the order the queue
+//makes jobs in (EditorPlan.txt F6b); IsHidden whether every object of it is hidden.  FindInView says both of every
+//CSculptBuilt at once, in one pass over the objects (mbInView, mbAllHidden), as a change to a thousand would take a
+//million looks one by one.
 //Design page: Docs/sculpt/design.md
 class CSculptBuilder : public CObject
 {
 CONSTRUCTABLE(CSculptBuilder);
 DESTRUCTABLE(CSculptBuilder);
 protected:
+	static bool				IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SFloat4x4* psCamera, float32 fTanAcross, float32 fTanUpward);
 	Ptr<CScene>				mpDrawn;
 	Ptr<CSceneCanvasDraw>	mpDraw;  //What draws mpDrawn: given the meshes cooked, and told which to keep.
 	CArray<CSculptBuilt>	mapBuilt;
@@ -105,6 +129,7 @@ protected:
 	Ptr<CSculptObject>		mpCurrent;  //Whose editor is mpCurrentEditor.
 	Ptr<CMeshEditor>		mpCurrentEditor;
 	size					muiRevision;  //The newest job's revision.
+	int64					miLastShown;  //When ShowMade last looked, in milliseconds (GetDebugTickCount); 0 before.
 
 public:
 	void					Init(Ptr<CSceneCanvasDraw> pDraw);
@@ -130,8 +155,13 @@ public:
 	void					Sync(Ptr<CSculptBuilt> pBuilt);
 	void					Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
 	void					NothingToMake(Ptr<CSculptBuilt> pBuilt);
-	bool					ShowMade(void);
+	bool					ShowMade(bool bAll);
 	bool					IsMaking(void);
+	size					NumMaking(void);
+	void					FindInView(STurntable* psView, int32 iWidth, int32 iHeight);
+	bool					IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight);
+	bool					IsHidden(Ptr<CSculptBuilt> pBuilt);
+	Ptr<CSculptJob>			FindAsked(Ptr<CSculptBuilt> pBuilt);
 	void					TakeOutOfScene(void);
 
 	static void				LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);

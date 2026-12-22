@@ -44,6 +44,9 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mbCoarse = bCoarse;
 	mpObject = NULL;
 	muiRevision = 0;
+	miPriority = 0;
+	muiBegun = 0;
+	mbHidden = false;
 	meNormals = eNormals;
 	mapModifiers.Init();
 	mfSmallest = SCULPT_SMALLEST_CELL;
@@ -73,6 +76,9 @@ void CSculptJob::Class(void)
 	U_Bool(mbCoarse);
 	M_Pointer(mpObject);
 	U_Size(muiRevision);
+	U_Int32(miPriority);
+	U_Size(muiBegun);
+	U_Bool(mbHidden);
 	U_Enum(meNormals);
 	M_Embedded(mapModifiers);
 	U_Float32(mfSmallest);

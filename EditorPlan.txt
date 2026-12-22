@@ -1,6 +1,6 @@
-Status: in progress 2026-12-22 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), built with (a) assumed, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries 6c8f74aa6), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), built with (a) assumed, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels)
-Next: F6b, several threads, what is in view first, and Open; then F6c
-Waiting on the user: question E53 (the Shape is a step of the history: (a) assumed and built); question E54 (a removed object's children linked to the world: (a) assumed and built); question E12 (which other generators), when the user raises it
+Status: in progress 2026-12-22 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), built with (a) assumed, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries 6c8f74aa6), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), built with (a) assumed, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels), and F6b (several makers, what is in view first: CSculptMaker, four of them, chosen by measuring; RenderLib's mesh lookup by a hash map, CommonLibraries efe00d7bd), which raised question E55 (E40 again, with the times measured), (a) assumed
+Next: F6c, an object that reads what another made; then the end of Stage 2's measures and status lines
+Waiting on the user: question E53 (the Shape is a step of the history: (a) assumed and built); question E54 (a removed object's children linked to the world: (a) assumed and built); question E55 (E40 again, measured: a file keeps settings alone still, (a) assumed); question E12 (which other generators), when the user raises it
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -621,7 +621,7 @@ The steps, in the order they are built:
         the panel's light to a different last bit, 1 texel in 28,800 of a coarse marble sphere by one level. The
         light is made a unit in the panel now (CSculptPanel::GetUnitLight), and the baseline is Stage 1's again,
         line for line. The design page says why.
-  - F6b. Several threads, what is in view first, and Open (built after F5).
+  - F6b. Several threads, what is in view first, and Open (built after F5). Built 2026-12-22 (below, "As built").
     - Each maker is a thread with an object system of its own, as the baker's is, marked for the ThreadRole check.
     - A bake's rows are spread over the pool today (CMeshBake::SetJobs). Two makers can't both do that: CJobs' Wait
       returns when every job given so far has finished, so each would wait for the other's rows. Proposed: a job
@@ -645,6 +645,51 @@ The steps, in the order they are built:
     - Tests: every CSculptObject made, with each number of makers, byte for byte as by hand; with one maker, the order
       (what is in view first); jobs dropped at New; the thread sanitizer's run on Linux (CommonLibraries' recipe).
     - Cost: about 500 lines and 400 of tests.
+    - As built, 2026-12-22 (the user: "Build all of Stage 2"): about 750 lines new or changed in SculptLib and the app,
+      SculptQueue.h/.cpp rewritten (722 lines), and 740 of tests; CommonLibraries' RenderLib 30 (efe00d7bd).
+      - CSculptMaker is a maker: its thread (THREAD_NAME(SculptMaker)), the job it makes and whether it has the pool.
+        CSculptQueue::Start(uiMakers) starts SCULPT_QUEUE_MAKERS, 4, or the app's HCP65_SCULPT_MAKERS. A job takes
+        the pool (CMeshBake::SetJobs) only when no other maker is making one; otherwise its rows are its thread's.
+      - The order: a job of a CSculptObject whose objects are all hidden after every other (CSculptJob::mbHidden);
+        then coarse before whole; then the higher priority (CSculptJob::miPriority: SCULPT_JOB_IN_VIEW and
+        SCULPT_JOB_CURRENT); then the order asked. A coarse job asked while every maker makes a whole one stops the
+        one begun last, which waits again first of the whole ones.
+      - In view: CSculptBuilt keeps its shape's bounds from the last job asked (msMinimum, msMaximum), and
+        CSculptBuilder::FindInView tests each object's, placed, as a sphere against the view's four sides, in one
+        pass over the objects (IsInView and IsHidden ask of one). The page finds them at each Rebake and again when
+        the view has moved while jobs wait (CSculptPage::Prioritise, CSculptQueue::SetPriority).
+      - The status says "making 37 of 100" while more than one CSculptObject is to be made (CSculptPage::MakeStatus).
+        New and Open drop every job (CSculptQueue::DropAll); Exit's Stop drops them as before. Open asks for every
+        CSculptObject coarsely, and whole once that is made, through the Rebake any change makes.
+      - One copy of a changed graph serves every job of a Rebake, as F2b already had it.
+      - CSculptJob::muiBegun is the queue's count when a maker took it, which the order's tests read: two jobs
+        finished within one poll couldn't be told apart.
+      - Measured (design.md, "Makers"), Release x64, spheres at 4 texels a unit, the rasteriser: a scene of 1,000
+        made coarse in 7.4 s with one maker, 1.8 s with four and 1.1 s with eight, whose frames are 480 ms against
+        225 ms, as they and the pool share the 8 cores with the window's thread; fifteen are slower than four. So 4.
+        100 objects: 724 ms with one, 172 ms with four.
+      - Found measuring it, each first at 1,000 objects:
+        - RenderLib's CRenderScene found an editor's render mesh by walking all of them, twice a frame: 58% of the
+          window's thread, frames of 1.2 s, and 87 s to make the scene with four makers, which waited on it. It
+          keeps them in a hash map by editor now (CommonLibraries efe00d7bd): 5.5 s.
+        - Showing at most 4 ms of a tick, as planned, left the made meshes waiting for frames of 180 ms (the
+          rasteriser drawing a thousand objects): 5.5 s with any number of makers from two. ShowMade takes a quarter
+          of the time since its last look now, from 4 to 50 ms: 1.8 s.
+        - Finding each CSculptObject's priority one by one walked every object for each: two million pointer copies
+          in a Rebake of 1,000. FindInView does it in one pass.
+      - Recorded for question E40, asked again below as E55: the time for 100 objects to be all there at 128 texels a
+        unit with four makers, each of the six materials, plain and displaced (design.md, "Makers").
+      - ThreadSanitizer (GCC 15, 64-bit RelWithDebInfo, under setarch -R) over the queue and builder suites found one
+        race: SupportLib's CImage::Changed took the next stamp with a plain ++, from several makers at once, each
+        bake making its image. It takes it by BaseLib's AtomicAdd now (CommonLibraries). Then 9,161 of 9,161 passed
+        with no reports. The tests wait TEST_SCULPT_WAIT_SCALE (100) times longer under it: a displaced job at the
+        smallest cell had outlasted a wait 30 times as long.
+      - Tests: TestSculptQueueMakers (1, 2, 4 and 8 makers, plain, displaced, coarse and whole, byte for byte as by
+        hand), TestSculptQueuePriority (with one maker: hidden last, coarse first, priority, SetPriority while it
+        waits), TestSculptQueueDropAll, TestSculptQueueStopLatest; TestSculptBuilderInView (the view's sides, behind
+        the eye, taller than wide, unknown bounds, hidden) and TestSculptBuilderInViewFirst (with one maker kept busy,
+        every object in view begun before any out of it; the status's count; New drops all forty);
+        TestSculptBuilderMakersReport (SCULPT_MAKERS_REPORT, SCULPT_MAKERS_CASE).
   - F6c. An object that reads what another made.
     - Reading is of two kinds. A compound reads its operands' settings, their shapes and where they are (S9a), which
       are small and are copied into its job: it needs a change to an operand to make the compound again, and a ring
@@ -1564,6 +1609,29 @@ Found while building, each built with the answer in brackets assumed (the house 
   is lost. (b) They hang from the removed object's parent, where they are, the same sums with that parent's matrix
   taken out. (c) They are removed with it, as Maya removes them.
   [(a) assumed and built: TestSculptBuilderRemove checks the child stays where it was in the world.]
+- E55. Question E40 again, measured (F6b): what a file keeps of an object. A file keeps settings alone, so at Open
+  every object is made again behind the window, what is in view first, coarse then whole. The time until a scene of
+  100 spheres, one CSculptObject each, is all there at Sculpt's 128 texels a unit with four makers (TestSculptLib's
+  SCULPT_MAKERS_REPORT, Release x64, 2026-12-22, another session building meanwhile):
+
+    Material   Plain: coarse  whole    Displaced: coarse  whole
+    Marble            2.6 s   44.9 s              3.0 s   46.5 s
+    Wood              2.4 s   36.8 s             41.1 s   67.7 s
+    Stone             5.1 s   78.0 s              212 s    302 s
+    Rust              2.6 s   39.0 s             62.9 s    148 s
+    Bricks            1.3 s   25.4 s             20.0 s   51.3 s
+    Tiles             1.2 s   23.3 s             15.6 s   38.6 s
+
+  Plain, the scene is there coarse in a few seconds and whole within a minute or so; displaced, the meshing (E34)
+  makes it up to three and a half minutes coarse and five whole for Stone. The window stays usable throughout: its
+  longest frame was 36 to 87 ms plain and 60 ms to 1 s displaced.
+  (a) Settings alone still, as E40's "(a) for now": nothing more is built, and this is asked again when S5a sets a
+  largest image size, G3 brings the virtual texture or G4 keeps a generator's result. (b) Each object's mesh and image
+  kept in the file: it opens at once, but at 128 texels a unit a sphere's image is 43 MB (design.md, Speed), so a
+  file of 100 is gigabytes, and each mesh and image class is one more the evolver must have rules for. (c) A cache
+  beside the file, by each object's settings: it opens at once while the cache is there, but is as large as (b) on
+  disk, and one more thing to keep right.
+  [(a) assumed: nothing is built on it.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------

@@ -27,6 +27,9 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptLib/SculptBuilder.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptLib/SculptQueue.h"
+#include "SculptLib/SculptStartingMaterials.h"
+#include "ThreadLib/WorkerThreadJobs.h"
 #include "SculptTestJobs.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
@@ -34,6 +37,8 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define TEST_SCULPT_BUILDER_TEXELS		4.0f	//A unit, at the whole density: a thousand objects at Sculpt's 128 would be gigabytes.
 #define TEST_SCULPT_BUILDER_SHARED		10		//Objects of each CSculptObject.
+#define TEST_SCULPT_BUILDER_IN_VIEW		40		//Objects, half in view, of TestSculptBuilderInViewFirst.
+#define TEST_SCULPT_BUILDER_DISPLACEMENT	1.0f	//The Output node's Displacement of the makers' report's displaced cases.
 
 
 //How many times a CTestSculptCounted modified a mesh, on any thread.
@@ -654,7 +659,7 @@ static bool TestSculptBuilderFramesTick(Ptr<CWindow> pWindow, int32 iTick, void*
 	if (psTest->pcPage->IsBaking() || psTest->pcPage->IsCoarse())
 	{
 		ThreadSleep(1);
-		return iTick < 100000;
+		return iTick < 100000 * TEST_SCULPT_WAIT_SCALE;
 	}
 	iNow = GetDebugMicroseconds();
 	if (iTick > 3)
@@ -706,6 +711,285 @@ static void TestSculptBuilderGrid(Ptr<CSculptPage> pPage, int32 iObjects, int32 
 		sPosition.Init(((i % 32) - 16) * 0.3f, (((i / 32) % 32) - 16) * 0.3f, -(float32)(i / 1024));
 		pPage->PlaceObject(pInstance, &sPosition, NULL, &sScale);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Waits for a queue's maker to have begun pJob: false if it hasn't in ten
+// seconds (TEST_SCULPT_WAIT_SCALE times that under ThreadSanitizer).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptBuilderBegun(Ptr<CSculptJob> pJob)
+{
+	int32	i;
+
+	for (i = 0; (i < 10000 * TEST_SCULPT_WAIT_SCALE) && (pJob->GetState() != SJS_Baking) && !pJob->IsBaked() && !pJob->IsDropped(); i++)
+	{
+		ThreadSleep(1);
+	}
+	return pJob->GetState() == SJS_Baking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A page with no queue thread, of iObjects spheres in a grid, one
+// CSculptObject each, made on this thread.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptPage> TestSculptBuilderGridPage(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, int32 iObjects)
+{
+	Ptr<CSculptPage>	pPage;
+
+	pPage = OTMalloc<CSculptPage>(pWindow, psLook, pFontColours, false);
+	pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
+	pWindow->SetContainer(pPage);
+	pWindow->Layout();
+	TestSculptBuilderGrid(pPage, iObjects, 1);
+	return pPage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// IsInView, for a view looking along -z at the origin from 10 away, 0.9
+// radians across 800 by 600 pixels: an object at the origin is in it, one
+// behind the eye isn't, one off either side isn't, and up and down the
+// view sees less far than across.  A base with no bounds known, and any
+// view with no size, is taken to be in view.  An object hidden isn't in
+// view, and IsHidden says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBuilderInView(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptBuilder>			pBuilder;
+		Ptr<CSculptBuilt>			pBuilt;
+		Ptr<CSculptInstance>		pInstance;
+		SDialogLook					sLook;
+		STurntable					sView;
+		SFloat32Vec3				sPosition;
+		SFloat32Vec3				sMinimum;
+
+		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptBuilderNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = TestSculptBuilderGridPage(pWindow, &sLook, pFontColours, 2);
+		pBuilder = pPage->GetBuilder();
+		pInstance = pPage->GetScene()->GetObjectAt(1);
+		pBuilt = pBuilder->FindBuilt(pInstance->mpObject);
+		AssertTrue(pBuilt->msMinimum.x < pBuilt->msMaximum.x);  //Known, from the job asked for.
+
+		sView.Init();
+		sView.fDistance = 10.0f;
+		sView.fFOV = 0.9f;
+
+		sPosition.Init(0.0f, 0.0f, 0.0f);
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sPosition.Init(0.0f, 0.0f, 20.0f);  //Behind the eye, at 10.
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sPosition.Init(30.0f, 0.0f, 0.0f);  //tan(0.45) * 10 is 4.8 across, each way.
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sPosition.Init(-30.0f, 0.0f, 0.0f);
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sPosition.Init(4.4f, 0.0f, 0.0f);
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sPosition.Init(0.0f, 4.4f, 0.0f);  //Up, it sees 3.6 each way.
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 600, 800));  //Taller than wide.
+		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 0, 0));
+
+		sMinimum = pBuilt->msMinimum;
+		pBuilt->msMinimum.x = pBuilt->msMaximum.x + 1.0f;
+		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		pBuilt->msMinimum = sMinimum;
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+
+		sPosition.Init(0.0f, 0.0f, 0.0f);
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertFalse(pBuilder->IsHidden(pBuilt));
+		pPage->SetObjectFlags(pInstance, true, false, true, true);
+		AssertTrue(pBuilder->IsHidden(pBuilt));
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+
+		pInstance = NULL;
+		pBuilt = NULL;
+		pBuilder = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With one maker, busy with a coarse job of its own while the page asks
+// for every object at once (SetQueue): those in view are begun before any
+// out of it,
+// and the status says how many are still to make, of how many.  New drops
+// the jobs still waiting.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBuilderInViewFirst(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptQueue>			pQueue;
+		Ptr<CSculptBuilder>			pBuilder;
+		Ptr<CSculptBuilt>			pBuilt;
+		Ptr<CSculptJob>				apJobs[TEST_SCULPT_BUILDER_IN_VIEW];
+		Ptr<CSculptJob>				pBusy;
+		Ptr<CSolidTexture>			pBricks;
+		bool						abInView[TEST_SCULPT_BUILDER_IN_VIEW];
+		SDialogLook					sLook;
+		STurntable					sView;
+		SFloat4x4					sCamera;
+		SFloat32Vec3				sPosition;
+		CChars						szStatus;
+		size						uiLastInView;
+		size						uiFirstOut;
+		size						uiThreadErrors;
+		size						i;
+
+		uiThreadErrors = ObjectsNumThreadErrors();
+		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptBuilderNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = TestSculptBuilderGridPage(pWindow, &sLook, pFontColours, TEST_SCULPT_BUILDER_IN_VIEW);
+		pBuilder = pPage->GetBuilder();
+
+		//Every other object behind the eye; the rest, the page's own among them, at what the view looks at.
+		sView = pPage->GetView()->GetDraw()->GetView();
+		sView.World(&sCamera);
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			if ((i % 2) == 0)
+			{
+				sPosition.Init(sView.sTarget.x + i * 0.001f, sView.sTarget.y, sView.sTarget.z);
+			}
+			else
+			{
+				sPosition.Init(sCamera.pos.x + sCamera.z.x * 5.0f, sCamera.pos.y + sCamera.z.y * 5.0f, sCamera.pos.z + sCamera.z.z * 5.0f);
+			}
+			pPage->PlaceObject(pPage->GetScene()->GetObjectAt(i), &sPosition, NULL, NULL);
+		}
+		pBricks = MakeSolidBricks(LT_Persistent, 1);
+		ORoot()->Add(pBricks);
+
+		AssertTrue(ObjectsLocking(true));
+		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
+		ORoot()->Add(pQueue);
+		AssertTrue(pQueue->Start(1));
+		pBusy = TestSculptJobDisplaced(pBricks, 20.0f, 0.1f);
+		pBusy->mbCoarse = true;  //Nothing the page asks for stops it.
+		pQueue->Ask(pBusy);
+		AssertTrue(TestSculptBuilderBegun(pBusy));
+		pPage->SetQueue(pQueue);  //Every object asked for again, whole.
+		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW, pQueue->NumWaiting());
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			pBuilt = pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject);
+			abInView[i] = pBuilder->IsInView(pBuilt, &sView, pPage->GetView()->GetActualSize().x, pPage->GetView()->GetActualSize().y);
+			AssertTrue(abInView[i] == ((i % 2) == 0));
+			apJobs[i] = pBuilder->FindAsked(pBuilt);
+			AssertTrue(apJobs[i].IsNotNull());
+			AssertInt(abInView[i] ? SCULPT_JOB_IN_VIEW + ((i == 0) ? SCULPT_JOB_CURRENT : 0) : 0, apJobs[i]->miPriority);
+		}
+		szStatus.Init();
+		pPage->MakeStatus(&szStatus, false);
+		AssertTrue(szStatus.Contains(", making "));
+		AssertTrue(szStatus.EndsWith(", making 40 of 40"));
+		szStatus.Kill();
+
+		uiLastInView = 0;
+		uiFirstOut = (size)-1;
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			AssertTrue(TestSculptJobWait(apJobs[i]));
+			AssertTrue(apJobs[i]->IsBaked());
+			if (abInView[i])
+			{
+				uiLastInView = (apJobs[i]->muiBegun > uiLastInView) ? apJobs[i]->muiBegun : uiLastInView;
+			}
+			else
+			{
+				uiFirstOut = (apJobs[i]->muiBegun < uiFirstOut) ? apJobs[i]->muiBegun : uiFirstOut;
+			}
+		}
+		AssertTrue(uiLastInView < uiFirstOut);
+		AssertTrue(pBuilder->ShowMade(true));
+		AssertFalse(pPage->IsBaking());
+		szStatus.Init();
+		pPage->MakeStatus(&szStatus, false);
+		AssertFalse(szStatus.Contains(", making "));
+		szStatus.Kill();
+
+		//New drops what waits.
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			apJobs[i] = NULL;
+		}
+		AssertTrue(TestSculptJobWait(pBusy));
+		pBusy = TestSculptJobDisplaced(pBricks, 20.0f, 0.1f);
+		pBusy->mbCoarse = true;
+		pQueue->Ask(pBusy);
+		AssertTrue(TestSculptBuilderBegun(pBusy));
+		pPage->PanelChanged();  //Every object asked for coarsely.
+		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW, pQueue->NumWaiting());
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			AssertTrue(apJobs[i].IsNotNull());
+		}
+		pPage->NewScene(0);
+		AssertTrue(TestSculptJobWait(pBusy));
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			AssertTrue(apJobs[i]->IsDropped());
+			apJobs[i] = NULL;
+		}
+		AssertTrue(pBusy->IsDropped());  //Stopped, being made, as a job of the scene that was.
+		pBusy = NULL;
+		pBricks = NULL;
+
+		pQueue->Stop();
+		ORoot()->Remove(pQueue);
+		pQueue = NULL;
+		AssertTrue(ObjectsLocking(false));
+		AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
+		pBuilt = NULL;
+		pBuilder = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
 }
 
 
@@ -813,6 +1097,216 @@ void TestSculptBuilderReport(void)
 }
 
 
+//What the makers' report's tick works on.
+struct STestSculptBuilderMakers
+{
+	CSculptPage*	pcPage;  //Held by the test.
+	CWindow*		pcWindow;
+	int32			iPhase;  //0 the scene being filled; 1 coarse; 2 whole; 3 done.
+	int64			iStarted;  //When the phase began, in microseconds.
+	int64			iTicked;  //When the last tick was.
+	int64			aiMade[2];  //Microseconds to make every object, coarse and whole.
+	int64			aiLongest[2];  //The longest frame meanwhile.
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once the scene is filled, every object is asked for coarsely alone
+// (the whole bake posted is cancelled) and timed until it is all shown;
+// then whole.  Each tick draws the view again and times the frame.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptBuilderMakersTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
+{
+	STestSculptBuilderMakers*	psTest;
+	CSculptPage*				pcPage;
+	int64						iNow;
+	int32						iMeasured;
+
+	psTest = (STestSculptBuilderMakers*)pvData;
+	pcPage = psTest->pcPage;
+	iNow = GetDebugMicroseconds();
+	iMeasured = psTest->iPhase - 1;
+	if ((iMeasured >= 0) && (iMeasured < 2) && (psTest->iTicked != 0))
+	{
+		if (iNow - psTest->iTicked > psTest->aiLongest[iMeasured])
+		{
+			psTest->aiLongest[iMeasured] = iNow - psTest->iTicked;
+		}
+	}
+	psTest->iTicked = iNow;
+	pcPage->GetView()->GetDraw()->SceneChanged(NULL);
+	if (iNow - psTest->iStarted > 1200000000LL)
+	{
+		return false;  //Twenty minutes: it never finished, and aiMade says so.
+	}
+
+	if (pcPage->IsBaking() || ((psTest->iPhase == 0) && pcPage->IsCoarse()))
+	{
+		return true;
+	}
+	if (psTest->iPhase == 0)
+	{
+		psTest->iPhase = 1;
+		psTest->iStarted = GetDebugMicroseconds();
+		pcPage->PanelChanged();
+		psTest->pcWindow->CancelPosted(pcPage);
+		pcPage->ShowBaked();
+	}
+	else if (psTest->iPhase == 1)
+	{
+		psTest->aiMade[0] = iNow - psTest->iStarted;
+		psTest->iPhase = 2;
+		psTest->iStarted = GetDebugMicroseconds();
+		pcPage->BakeFine();
+	}
+	else
+	{
+		psTest->aiMade[1] = iNow - psTest->iStarted;
+		psTest->iPhase = 3;
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iObjects spheres, one CSculptObject each, of uiMaterial displaced by
+// fDisplacement, made with uiMakers makers sharing pcJobs: every object
+// made coarse, and the time it took; then whole; and the longest frame
+// meanwhile.  fTexelsPerUnit is the density; 0 is the page's own.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptBuilderMakersCase(CJobs* pcJobs, int32 iObjects, size uiMakers, size uiMaterial, float32 fDisplacement, float32 fTexelsPerUnit, STestSculptBuilderMakers* psTest)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptQueue>			pQueue;
+		SDialogLook					sLook;
+		size						uiThreadErrors;
+
+		memset(psTest, 0, sizeof(STestSculptBuilderMakers));
+		uiThreadErrors = ObjectsNumThreadErrors();
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderMakersTick, psTest);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		if (fTexelsPerUnit != 0.0f)
+		{
+			pPage->SetTexelsPerUnit(fTexelsPerUnit);
+		}
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		AssertTrue(ObjectsLocking(true));
+		pQueue = OTMalloc<CSculptQueue>(pcJobs);
+		ORoot()->Add(pQueue);
+		AssertTrue(pQueue->Start(uiMakers));
+		pPage->SetJobs(pcJobs);
+		pPage->SetQueue(pQueue);
+		pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED), fDisplacement);
+		TestSculptBuilderGrid(pPage, iObjects, 1);
+
+		psTest->pcPage = &pPage;
+		psTest->pcWindow = &pWindow;
+		psTest->iStarted = GetDebugMicroseconds();
+		pWindow->Show();
+		AssertInt(3, psTest->iPhase);
+
+		pQueue->Stop();
+		ORoot()->Remove(pQueue);
+		pQueue = NULL;
+		AssertTrue(ObjectsLocking(false));
+		AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With SCULPT_MAKERS_REPORT set, prints the time to make 1, 100 and 1,000
+// CSculptObjects, coarse and whole, with 1, 2, 4, 8 and 15 makers, at
+// TEST_SCULPT_BUILDER_TEXELS, and the window's longest frame meanwhile
+// (EditorPlan.txt F6b); then, with SCULPT_QUEUE_MAKERS makers at the
+// page's own density, the time until 100 objects are all there, coarse
+// and whole, with each of the six materials, plain and displaced.
+// SCULPT_MAKERS_CASE=objects,makers prints one case, for a profiler.
+// Without either, one case: 10 objects with 2 makers.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBuilderMakersReport(void)
+{
+	CWorkerThreadJobs			cJobs;
+	STestSculptBuilderMakers	sTest;
+	int32						aiCounts[3] = { 1, 100, 1000 };
+	size						auiMakers[5] = { 1, 2, 4, 8, 15 };
+	size						uiCount;
+	size						uiMakers;
+	size						uiMaterial;
+	size						uiDisplaced;
+	int							iObjects;
+	int							iMakers;
+
+	cJobs.Init();
+	if (getenv("SCULPT_MAKERS_CASE") != NULL)
+	{
+		iObjects = 0;
+		iMakers = 0;
+		sscanf(getenv("SCULPT_MAKERS_CASE"), "%d,%d", &iObjects, &iMakers);
+		TestSculptBuilderMakersCase(&cJobs, iObjects, (size)iMakers, 0, 0.0f, TEST_SCULPT_BUILDER_TEXELS, &sTest);
+		printf("%d objects, %d makers: coarse %.0f ms, longest frame %.1f ms; whole %.0f ms, longest frame %.1f ms\n", iObjects, iMakers, sTest.aiMade[0] / 1000.0f,
+				sTest.aiLongest[0] / 1000.0f, sTest.aiMade[1] / 1000.0f, sTest.aiLongest[1] / 1000.0f);
+		cJobs.Kill();
+		return;
+	}
+	if (getenv("SCULPT_MAKERS_REPORT") == NULL)
+	{
+		TestSculptBuilderMakersCase(&cJobs, 10, 2, 0, 0.0f, TEST_SCULPT_BUILDER_TEXELS, &sTest);
+		AssertTrue(sTest.aiMade[1] > 0);
+		cJobs.Kill();
+		return;
+	}
+
+	printf("Objects  Makers  Coarse ms  Longest ms  Whole ms  Longest ms\n");
+	for (uiCount = 0; uiCount < 3; uiCount++)
+	{
+		for (uiMakers = 0; uiMakers < 5; uiMakers++)
+		{
+			TestSculptBuilderMakersCase(&cJobs, aiCounts[uiCount], auiMakers[uiMakers], 0, 0.0f, TEST_SCULPT_BUILDER_TEXELS, &sTest);
+			printf("%-8d %-7d %-10.0f %-11.1f %-9.0f %.1f\n", aiCounts[uiCount], (int32)auiMakers[uiMakers], sTest.aiMade[0] / 1000.0f, sTest.aiLongest[0] / 1000.0f,
+					sTest.aiMade[1] / 1000.0f, sTest.aiLongest[1] / 1000.0f);
+			fflush(stdout);
+		}
+	}
+
+	printf("\n100 objects, %d makers, %.0f texels a unit\nMaterial       Displaced  Coarse ms  Longest ms  Whole ms  Longest ms\n", SCULPT_QUEUE_MAKERS, SCULPT_TEXELS_PER_UNIT);
+	for (uiMaterial = 0; uiMaterial < NumStartingMaterials(); uiMaterial++)
+	{
+		for (uiDisplaced = 0; uiDisplaced < 2; uiDisplaced++)
+		{
+			TestSculptBuilderMakersCase(&cJobs, 100, SCULPT_QUEUE_MAKERS, uiMaterial, (uiDisplaced == 0) ? 0.0f : TEST_SCULPT_BUILDER_DISPLACEMENT, 0.0f, &sTest);
+			printf("%-14s %-10s %-10.0f %-11.1f %-9.0f %.1f\n", GetStartingMaterialName(uiMaterial), (uiDisplaced == 0) ? "no" : "yes", sTest.aiMade[0] / 1000.0f, sTest.aiLongest[0] / 1000.0f,
+					sTest.aiMade[1] / 1000.0f, sTest.aiLongest[1] / 1000.0f);
+			fflush(stdout);
+		}
+	}
+	cJobs.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -828,7 +1322,10 @@ void TestSculptBuilder(void)
 	TestSculptBuilderRemove();
 	TestSculptBuilderPick();
 	TestSculptBuilderThread();
+	TestSculptBuilderInView();
+	TestSculptBuilderInViewFirst();
 	TestSculptBuilderReport();
+	TestSculptBuilderMakersReport();
 
 	TestStatistics();
 }

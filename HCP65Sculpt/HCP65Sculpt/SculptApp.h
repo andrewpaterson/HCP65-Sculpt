@@ -61,7 +61,8 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 //
 //From the environment: HCP65_SCULPT_SNAPSHOT=file saves the window as a PNG there once it's been drawn, and
 //HCP65_SCULPT_EXIT then closes it, which is how it's looked at on the reference screen (HCP65SculptRef).
-//HCP65_SCULPT_NO_BAKER has the page bake on the window's thread: its queue isn't started.
+//HCP65_SCULPT_NO_BAKER has the page bake on the window's thread: its queue isn't started.  HCP65_SCULPT_MAKERS is how
+//many threads its queue makes on, in place of SCULPT_QUEUE_MAKERS.
 class CSculptApp : public CObject
 {
 CONSTRUCTABLE(CSculptApp);

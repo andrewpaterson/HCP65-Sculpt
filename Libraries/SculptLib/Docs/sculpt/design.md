@@ -548,40 +548,62 @@ graph; objects of one material asked for one after another share one.
 Two kinds of threads make a bake, and both are the app's:
 
 - **The pool.** A bake's rows are shared among a [`CWorkerThreadJobs`], one thread for each the hardware runs at
-  once ([`CSculptPage::SetJobs`], [`CMeshBake::SetJobs`]). The image is the same byte for byte. Its threads aren't
+  once ([`CSculptPage::SetJobs`], [`CMeshBake::SetJobs`]), but only while it is the one job being made: [`CJobs`]'
+  Wait returns once every job given it so far has finished, so two bakes sharing it would each wait for the other's
+  rows. A job begun while another is being made bakes its rows on its own thread. The image is the same byte for
+  byte either way. The pool's threads aren't
   registered with the object system, so a texture's [`CSolidTexture::TextureSample`] and a shape's
   [`CShape::Distance`] must not copy, assign or let go of a [`Ptr`]: a Debug build reports one that does, and
   TestSculptJobRows bakes every starting material that way. How this is safe is on [Objects and
   Threads](../libraries/standardlib/threads.md#using-objects-from-threads).
-- **The queue's thread.** Started ([`CSculptQueue::Start`]), the queue is a thread with an object system of its own
-  ([`ObjectsWorkerInit()`]) that makes each job's mesh behind the window. The page gives it the job with a copy of the
+- **The makers.** Started ([`CSculptQueue::Start`]), the queue has makers ([`CSculptMaker`]), 4 to start with
+  (`SCULPT_QUEUE_MAKERS`; `HCP65_SCULPT_MAKERS` sets another number), each a thread with an object system of its own
+  ([`ObjectsWorkerInit()`]) that makes a job's mesh behind the window. The page gives it the job with a copy of the
   graph and of the user's modifiers that are on and shown ([`CSculptJob::CopyModifiers`]: each made again of its class
   from SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on
-  changing its own, and leaves the view showing the last mesh. The thread copies the modifiers again, into its own
+  changing its own, and leaves the view showing the last mesh. The maker copies the modifiers again, into its own
   object system, so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. It
   makes the mesh and cooks it as the renderer wants it ([`CCookedMesh`]); both are adopted by the main object system
   ([`ObjectsAdopt`]) before the job is said to be made. The page looks every 2 ms ([`CSculptPage::ShowBaked`]), as
   WindowLib has no way for another thread to wake a window, and none is to be built for this; it makes the newest
   mesh made its stack's output and gives the view the cooked mesh ([`CSceneCanvasDraw::SetCooked`]); with Vulkan only
-  the copy to the graphics card is left to the window's thread.
+  the copy to the graphics card is left to the window's thread. Once it has given one, it gives no more after a
+  quarter of the time since it last looked, from 4 to 50 ms, and the rest wait for the next look, so a thousand made
+  at once don't hold one frame ([Makers](#makers)).
 
 The queue keeps one job waiting for each [`CSculptObject`] ([`CSculptQueue::Ask`]):
 
 - A newer job for an object takes the waiting one's place, and that one is dropped, as it is already out of date.
 - That object's whole job being made is stopped for it ([`CSculptJob::Stop`]); a coarse one is finished, so something
   shows while changes keep coming. A job for one object never drops or stops another's.
-- Every coarse job is made before any whole one, then they are made in the order asked.
-- A coarse job asked while another object's whole job is being made stops that one, which waits again, first of the
-  whole ones, and is made from the start once no coarse job waits ([`CSculptJob::Restart`]). Otherwise a setting
+- The jobs of objects shown are made before any of a CSculptObject whose objects are all hidden, which are still
+  made, as an object may be exported or read by another though hidden.
+- Then every coarse job before any whole one.
+- Then the higher priority first ([`CSculptJob::miPriority`]): a CSculptObject with an object in the view gains
+  `SCULPT_JOB_IN_VIEW`, and the current object's `SCULPT_JOB_CURRENT` ([`CSculptPage::GetPriority`]). Then the order
+  asked.
+- A coarse job asked while every maker is making a whole job stops the one begun last, which waits again, first of
+  the whole ones, and is made from the start once no coarse job waits ([`CSculptJob::Restart`]). Otherwise a setting
   dragged while a scene is still being made would show nothing until a whole job of up to seconds ended.
+
+An object is in the view when its shape's bounds, placed, are inside the four sides the view sees between and not
+behind the eye ([`CSculptBuilder::IsInView`]); the bounds are kept from the shape the last job was asked with, and a
+CSculptObject with none known is taken to be in view. When the view moves while jobs wait, the page finds their
+priorities again at its next look ([`CSculptPage::Prioritise`], [`CSculptQueue::SetPriority`]).
+
+While more than one CSculptObject is still to be made, the status line says how many, of how many ("making 37 of
+100", [`CSculptPage::MakeStatus`]). New and Open drop the jobs that wait and stop those being made
+([`CSculptQueue::DropAll`]), as they are of the scene that was; Open then asks for every CSculptObject coarsely, and
+whole once the coarse are made, as any change does.
 
 A stop reaches the mesher as well as the bake ([`CMeshShapeEditor::SetStop`], [`CMeshBake::SetStop`]): a displaced
 shape is up to 8 s in the meshing, and a whole job of one, 5.5 s, is stopped in 15 ms (TestSculptQueueStopped,
-Release x64). A job's state ([`ESculptJobState`]) and its stop are the only things both threads write.
+Release x64). A job's state ([`ESculptJobState`]) and its stop are the only things both threads write, and its
+priority, which only the queue writes once the job is asked for, under its lock.
 
 The objects' locking ([`ObjectsLocking`]) is on while the app runs with the queue's thread: a pointer's copy on the
-window's thread takes about 25 ns against 12. [`CSculptQueue::Stop`] drops the jobs that wait, stops the one being
-made and waits for the thread; it must not be called from a Free, as the thread may be waiting for the objects' lock a
+window's thread takes about 25 ns against 12. [`CSculptQueue::Stop`] drops the jobs that wait, stops those being
+made and waits for the makers; it must not be called from a Free, as a maker may be waiting for the objects' lock a
 Free holds, so the app stops it when the window closes. `HCP65_SCULPT_NO_BAKER` leaves the queue unstarted, and the
 locking off: each job is then made at once on the window's thread, as it is asked for, as most tests have it.
 
@@ -684,10 +706,46 @@ the corners are what grows with the CSculptObjects.
 | Vulkan | 1,000 | 1,000 | 15.7 s | 156.2 ms | 166.2 ms | 43,200,000 | 482,000 |
 
 A frame is the window's tick, at least 16 ms. With Vulkan, a thousand objects of one CSculptObject cost a few
-milliseconds; a thousand of one each, about 0.14 ms each, which isn't yet looked into (the renderers' CRenderScene
-finds each editor's mesh by walking its list, but that alone is smaller). Making is about 15 ms a CSculptObject at
-this density, a sphere being a mesh of its own. At Sculpt's 128 texels a unit each image is 1,024 times larger: 43 MB
-a sphere, so 1,000 of them don't fit, which S5a's largest image size and G3's virtual texture are to mend.
+milliseconds; a thousand of one each, about 0.14 ms each, which isn't yet looked into. Those frames were measured
+before the renderers' CRenderScene found each editor's mesh by a hash map (CommonLibraries efe00d7bd): it walked every
+mesh for each editor, twice a frame. Making is about 15 ms a CSculptObject at this density, a sphere being a mesh of
+its own. At Sculpt's 128 texels a unit each image is 1,024 times larger: 43 MB a sphere, so 1,000 of them don't fit,
+which S5a's largest image size and G3's virtual texture are to mend.
+
+### Makers
+
+How many makers (`SCULPT_QUEUE_MAKERS`) was chosen from this (TestSculptLib with `SCULPT_MAKERS_CASE`, Release x64,
+2026-12-22, an i9-9900K: 8 cores, 16 hardware threads): spheres in view, one CSculptObject each, at 4 texels a unit,
+drawn by the rasteriser. Each is the time from asking for every object coarsely until all are shown, then whole, and
+the window's longest frame meanwhile.
+
+| Objects | Makers | Coarse | Longest frame | Whole | Longest frame |
+|---|---|---|---|---|---|
+| 1 | 1 to 15 | 13 ms | 13 ms | 13 ms | 13 ms |
+| 100 | 1 | 724 ms | 21 ms | 751 ms | 22 ms |
+| 100 | 2 | 319 ms | 24 ms | 433 ms | 19 ms |
+| 100 | 4 | 172 ms | 19 ms | 221 ms | 19 ms |
+| 100 | 8 | 114 ms | 28 ms | 145 ms | 31 ms |
+| 100 | 15 | 88 ms | 47 ms | 120 ms | 53 ms |
+| 1,000 | 1 | 7.4 s | 183 ms | 7.7 s | 177 ms |
+| 1,000 | 2 | 3.3 s | 182 ms | 4.4 s | 178 ms |
+| 1,000 | 4 | 1.8 s | 225 ms | 2.3 s | 217 ms |
+| 1,000 | 8 | 1.1 s | 480 ms | 1.3 s | 428 ms |
+| 1,000 | 15 | 3.9 s | 1.08 s | 5.9 s | 1.40 s |
+
+Four makers make a scene of a thousand four times as fast as one, the frame barely longer than the drawing's own
+(about 180 ms, the rasteriser's for a thousand objects); eight are faster again but double the frame, as they and the
+pool share the machine's 8 cores with the window's thread, and fifteen are slower than four. So Sculpt starts four.
+
+Two things were found on the way, each first in the table's thousand: CRenderScene's walk took 58% of the window's
+thread (frames of 1.2 s, and 87 s to make the scene with four makers, the makers waiting on it), and showing the made
+meshes at most 4 ms a tick left them waiting for frames of 180 ms (5.5 s with any number of makers from two). Showing
+takes a quarter of the time since the last look now, from 4 to 50 ms ([`CSculptBuilder::ShowMade`]).
+
+ThreadSanitizer (GCC, 64-bit, on Linux) runs the queue's and the builder's tests with no reports. Its first run found
+one race: CImage::Changed, in CommonLibraries' SupportLib, took each image's change stamp with a plain `++` on a
+global, and the makers make their images at once. It takes the stamp by one atomic add now. The tests wait
+`TEST_SCULPT_WAIT_SCALE` times longer under the sanitizer, which runs the makers many times slower.
 
 ## The plan's steps
 
@@ -740,5 +798,6 @@ the files of the time brought over to both.
   node added) can take its place later, a kind at a time, the history unchanged.
 - Zoom Extents (Z) and walking find the scene's bounds by posing each drawn mesh ([`CInstanceMesh::Pose`]), which
   asks its editor for its output; once the renderer has made its mesh and let the output go, that makes the stack's
-  output again on the window's thread, bake and all, for every CSculptObject. Bounds that don't need the output are
-  for `EditorPlan.txt` F6b.
+  output again on the window's thread, bake and all, for every CSculptObject. The builder keeps each CSculptObject's
+  shape's bounds now ([`CSculptBuilt`]), for the order of the jobs, but the view's Zoom Extents is SceneViewLib's
+  and doesn't ask Sculpt for them.

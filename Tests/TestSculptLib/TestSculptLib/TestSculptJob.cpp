@@ -355,14 +355,15 @@ Ptr<CImage> TestSculptJobImage(Ptr<CSculptJob> pBake, EMaterialImage eImage)
 //////////////////////////////////////////////////////////////////////////
 //
 // Waits for a queue to have made pBake, or dropped it: false if it does
-// neither in ten seconds.
+// neither in ten seconds (TEST_SCULPT_WAIT_SCALE times that under
+// ThreadSanitizer).
 //
 //////////////////////////////////////////////////////////////////////////
 bool TestSculptJobWait(Ptr<CSculptJob> pBake)
 {
 	int32	i;
 
-	for (i = 0; (i < 10000) && !pBake->IsBaked() && !pBake->IsDropped(); i++)
+	for (i = 0; (i < 10000 * TEST_SCULPT_WAIT_SCALE) && !pBake->IsBaked() && !pBake->IsDropped(); i++)
 	{
 		ThreadSleep(1);
 	}
