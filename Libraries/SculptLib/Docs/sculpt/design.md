@@ -357,7 +357,7 @@ A change of the shape, the material or the panel is baked at once at a quarter o
 sixteenth of the texels) with one sample a texel, and at the whole density (128 texels a unit, the panel's samples)
 once nothing has changed for 330 ms ([`CSculptPage::Rebake`], posted with [`CWindow::PostAfter`]; a new change
 cancels the post). The status line says "coarse" while the coarse bake is shown.  The coarse and whole densities
-follow from the step 12 times ([Speed](#speed)).
+follow from the bake times under [Speed](#speed).
 
 Two kinds of threads make a bake, and both are the app's:
 
