@@ -544,11 +544,14 @@ int TestSculptPageRenameField(const char* szFrom, const char* szTo, const char* 
 // it).  Opening starts the history of changes again.  The material exported is
 // what another program reads, and a file of one opens as a graph.  A
 // file that's neither changes nothing, nor does one another version of
-// Sculpt wrote: it's refused as old.  That's one written before y was up
-// (Input's OlderSculpt.DRG, and a material's written as it then was,
-// before files held their schema), or
+// Sculpt wrote: it's refused as old.  That's one written before files
+// held their schema (the page's own, and a material's, written here as
+// they then were; among such files were those written before y was up), or
 // one whose classes aren't as they are now, here a field renamed in the
-// document's class and in the material's (EditorPlan.txt F1b).
+// document's class and in the material's (EditorPlan.txt F1b), or one of
+// another schema: no name, as Sculpt wrote until it named its own, or
+// another major version (EditorPlan.txt E38).  Another minor version
+// opens.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageFile(void)
@@ -557,9 +560,13 @@ void TestSculptPageFile(void)
 	char		szFile[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Mine";
 	char		szMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Rust.DRG";
 	char		szOldMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Old Rust.DRG";
-	char		szOldSculpt[] = "Input" _FS_ "OlderSculpt.DRG";
+	char		szOldSculpt[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Old.DRG";
 	char		szOtherSculpt[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Other.DRG";
 	char		szOtherMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Other Rust.DRG";
+	char		szUnnamedSculpt[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Unnamed.DRG";
+	char		szUnnamedMaterial[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Unnamed Rust.DRG";
+	char		szLaterSculpt[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Later.DRG";
+	char		szMinorSculpt[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Minor.DRG";
 	CFileUtil	cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -584,6 +591,7 @@ void TestSculptPageFile(void)
 		bool						bMaterial;
 		bool						bOld;
 		Ptr<CSolidMaterial>			pOldMaterial;
+		Ptr<CSculptDocument>		pOldDocument;
 		float32						fRed;
 		size						uiNodes;
 		size						i;
@@ -708,6 +716,9 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 
 		//Files an older Sculpt wrote are refused, and nothing changes.
+		pOldDocument = pPage->GetDocument();
+		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldDocument, szDirectory, "Old"));
+		pOldDocument = NULL;
 		AssertTrue(cFileUtil.Exists(szOldSculpt));
 		bOld = false;
 		AssertFalse(pPage->Open(szOldSculpt, NULL, &bOld));
@@ -743,6 +754,42 @@ void TestSculptPageFile(void)
 		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+
+		//The page's files are of Sculpt's schema, at its versions.  One written by a program of no name at 0.0, as
+		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
+		//nothing changes.  One of another minor version opens.
+		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
+		AssertInt(1, SCULPT_SCHEMA_MAJOR);
+		gcObjects.SetSchemaIdentity("", 0, 0);
+		AssertTrue(pPage->Save(szUnnamedSculpt));
+		AssertTrue(pPage->ExportMaterial(szUnnamedMaterial));
+		gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, SCULPT_SCHEMA_MAJOR + 1, SCULPT_SCHEMA_MINOR);
+		AssertTrue(pPage->Save(szLaterSculpt));
+		gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, SCULPT_SCHEMA_MAJOR, SCULPT_SCHEMA_MINOR + 1);
+		AssertTrue(pPage->Save(szMinorSculpt));
+		SetSculptSchemaIdentity();
+		sLogConfig = gcLogger.SetSilent();
+		bOld = false;
+		AssertFalse(pPage->Open(szUnnamedSculpt, NULL, &bOld));
+		AssertTrue(bOld);
+		bOld = false;
+		AssertFalse(pPage->Open(szUnnamedMaterial, NULL, &bOld));
+		AssertTrue(bOld);
+		bOld = false;
+		AssertNull(ReadSolidMaterial(szUnnamedMaterial, &bOld).BaseObject());
+		AssertTrue(bOld);
+		bOld = false;
+		AssertFalse(pPage->Open(szLaterSculpt, NULL, &bOld));
+		AssertTrue(bOld);
+		gcLogger.SetConfig(&sLogConfig);
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);
+		bOld = true;
+		bMaterial = true;
+		AssertTrue(pPage->Open(szMinorSculpt, &bMaterial, &bOld));
+		AssertFalse(bOld);
+		AssertFalse(bMaterial);
+		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
 
 		pGraph = NULL;
 		pPage = NULL;

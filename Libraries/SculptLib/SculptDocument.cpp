@@ -86,6 +86,20 @@ void AddSculptConstructors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the program's schema Sculpt's, at Sculpt's versions: a file
+// written from then on says so, and one of another name or major version
+// isn't read.  A program that reads a material Sculpt exported is of
+// Sculpt's schema too, and calls this before it does.
+//
+//////////////////////////////////////////////////////////////////////////
+void SetSculptSchemaIdentity(void)
+{
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, SCULPT_SCHEMA_MAJOR, SCULPT_SCHEMA_MINOR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The file Export Material suggests for the Sculpt file szSculptFile:
 // beside it, its name and " Material", as both are DRG files and the
 // material written over the Sculpt file would lose the rest.  Empty for

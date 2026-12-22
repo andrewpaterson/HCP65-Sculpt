@@ -48,6 +48,11 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   file whose classes aren't as it was written with (a field gained, lost, moved or changed, or a Save's version
   another) fails the whole read, and nothing in Sculpt converts one.  Bringing files to a new version is the job of a
   separate database evolver, CommonLibraries' `Libraries/StandardLib/SchemaPlan.txt`, a plan of its own.
+- Sculpt's schema is "Sculpt" at version 1.0 (`SculptDocument.h`'s `SCULPT_SCHEMA_MAJOR` and `SCULPT_SCHEMA_MINOR`; the
+  user, 2026-12-22, `EditorPlan.txt`'s question E38).  A change to a class a file may hold (a field gained, lost,
+  moved or changed, a Save's version, or what a field means) raises the major version in the same commit and comes
+  with the evolver's rule for it; a change to what Sculpt does with the same classes raises the minor version.  No
+  file that can't be loaded is kept: a test that needs an old file writes it.
 
 ## Building and testing
 

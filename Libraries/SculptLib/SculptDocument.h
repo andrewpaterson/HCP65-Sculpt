@@ -29,6 +29,15 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCULPT_DOCUMENT_NAME	"Sculpt"	//What the object a Sculpt file holds is called.
 
+//The schema Sculpt's files, and the materials' files it exports, are of (StandardLib's objects.md, "Files hold their
+//schema"; SetSculptSchemaIdentity).  The major version is the classes': raise it with any change to a class a file may
+//hold (a field gained, lost, moved or changed, a Save's version, or what a field means), and write the database
+//evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
+//it when Sculpt does something else with the same classes; a file of another minor version still opens.
+#define SCULPT_SCHEMA_NAME		"Sculpt"
+#define SCULPT_SCHEMA_MAJOR		1
+#define SCULPT_SCHEMA_MINOR		0
+
 
 //What a Sculpt file holds: the material's graph, its nodes where they were, the spheres dropped, the panel's settings,
 //the view, the user's modifiers and the material's displacement.  It's the named object of the file
@@ -60,6 +69,7 @@ public:
 
 
 void	AddSculptConstructors(void);  //For every class a Sculpt file may hold.
+void	SetSculptSchemaIdentity(void);  //Before a Sculpt file or one of its materials' is read or written: a page's Init calls it.
 void	SculptExportFilename(const char* szSculptFile, CChars* pszDest);
 
 

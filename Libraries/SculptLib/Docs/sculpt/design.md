@@ -277,17 +277,31 @@ The document is written as the named object of a chunk file of objects, which ho
 It is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files without
 descriptions, the view's and the modifiers', were folded into it on 2026-12-20).
 
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 1.0
+([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). The page's Init gives them to the object system
+([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
+
+- The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
+  database evolver's rule for the change is written with it (CommonLibraries' `SchemaPlan.txt`).
+- The minor version is Sculpt's own, raised when Sculpt does something else with the same classes. A file of
+  another minor version still opens.
+
+A material's file that Export Material writes is of Sculpt's schema too, so a program that reads one
+([`ReadSolidMaterial`]) calls [`SetSculptSchemaIdentity`] first, and has every class the file may hold.
+
 A file another version of Sculpt wrote isn't opened, and the app says so ([`SCULPT_OLD_FILE`]). Such a file is
 either:
 
 - one without a schema, written before files held theirs (among them those written before y was up), which
   [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about before anything is read (`EditorPlan.txt` F7); or
-- one its schema refuses: of another schema name or major version, or holding a class that isn't as it was written
-  with (a field gained, lost, moved or changed, or its Save's version another), which fails the whole read with
-  nothing read (F1b; questions E28, E35, E36).
+- one its schema refuses: of another schema name (none, as Sculpt wrote until 2026-12-22, when it named its own) or
+  another major version, or holding a class that isn't as it was written with (a field gained, lost, moved or
+  changed, or its Save's version another), which fails the whole read with nothing read (F1b; questions E28, E35,
+  E36, E38).
 
-Nothing in Sculpt turns or converts an old file (questions E22 and E31). The only file an older Sculpt wrote is the
-tests' `Input/OlderSculpt.DRG`, so the tool that brought such files over, SculptUpgrade, was taken out on 2026-12-20.
+Nothing in Sculpt turns or converts an old file (questions E22 and E31); the evolver is what will bring one to a
+new major version. No file an older Sculpt wrote is kept: the tool that brought such files over, SculptUpgrade, was
+taken out on 2026-12-20, and the tests' one old file on 2026-12-22, the tests writing the old files they refuse.
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are

@@ -54,6 +54,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	CGridContainer::Init(pWindow);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddSculptConstructors();  //For Open: they can't be added once objects are shared between threads, as a baker's are.
+	SetSculptSchemaIdentity();  //For Open, Save and Export Material: what the page reads and writes is of Sculpt's schema.
 	miSpheres = 0;
 	mbInScene = false;
 	mbCoarse = false;
