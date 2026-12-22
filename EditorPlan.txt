@@ -4,12 +4,16 @@ Waiting on the user: question E12 (which other generators), when the user raises
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
-Planned with the user 2026-12-19.  Stage 1 is built, and Stage 2's F1, F1b and F7 with it (2026-12-19 and 20); nothing
-more is built until the user says.  SculptPlan.txt, beside it, is the record of what Sculpt is now and holds Stage 1's
-steps (the modifier stack, M1 to M5, M6 having moved to Stage 3, and the Value and RGB nodes, V1 to V3).  Its questions
-are E1 to E23, E24 to E36 from building Stage 1, E37 to E46 from reading it again on 2026-12-22, E47 to E51
-from planning Stage 2 the same day and reading that again, and E52 on from building Stage 2, SculptPlan.txt having
-its own 1 to 23.
+Planned with the user 2026-12-19.  Stage 1 is built, and Stage 2's F1, F1b and F7 with it (2026-12-19 and 20); the rest
+of Stage 2 from 2026-12-22, on the user's word.  SculptPlan.txt, beside it, is the record of what Sculpt is now and
+holds Stage 1's steps (the modifier stack, M1 to M5, M6 having moved to Stage 3, and the Value and RGB nodes, V1 to
+V3).  Its questions are E1 to E23, E24 to E36 from building Stage 1, E37 to E46 from reading it again on 2026-12-22, E47
+to E51 from planning Stage 2 the same day and reading that again, and E52 on from building Stage 2, SculptPlan.txt
+having its own 1 to 23.
+
+CommonLibraries' SchemaPlan.txt, which this plan cites by its rulings and steps, was deleted on 2026-12-22, finished:
+its design is StandardLib's objects.md ("Files hold their schema") and evolver.md, and the plan itself is in its
+history (its last text in CommonLibraries 5b9474fdb, deleted by 33310cf00).
 
 The aim
 -------
@@ -57,7 +61,7 @@ What is missing
 - An undo that scales: Sculpt copies the whole material graph at every step.
 - A file that survives the classes changing: reading an object needs every field its class names today. (Answered
   since, the other way: a file whose classes have changed fails to open, F1b, and CommonLibraries' database evolver,
-  SchemaPlan.txt's steps 16 to 30, being built 2026-12-22, is what will bring one over. Question E38.)
+  SchemaPlan.txt's steps 16 to 30, built 2026-12-22, brings one over, through SculptEvolver (F9). Question E38.)
 - Drawing on top of everything (a gizmo seen through its object): neither renderer has it.
 - Noise that repeats, for tiles: the gradient and cellular noises take no period (BaseLib/Noise.h).
 - No landscape, tree or scatter code exists anywhere.
@@ -657,7 +661,7 @@ Built, kept as the record (2026-12-19 and 20; what the schema work of 2026-12-21
     weathered one, turned back and written old, comes back as what ProceduralLib makes now; OlderSculpt.DRG comes back
     with its light turned and the rest as it was; a shape Sculpt never makes isn't turned.
   - Taken out 2026-12-20 (E31): no file an older Sculpt wrote exists but OlderSculpt.DRG, which Sculpt refuses; the
-    evolver (StandardLib's SchemaPlan.txt) is the one way files will be brought over.
+    evolver (StandardLib's SchemaPlan.txt, built 2026-12-22; SculptEvolver, F9) is the one way files are brought over.
 
 Stage 3: select, see, move, create
 ----------------------------------
