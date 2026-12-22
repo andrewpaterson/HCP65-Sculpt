@@ -1,14 +1,15 @@
-Status: in progress 2026-12-22 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); none of Stage 2 is built
-Next: Stage 2 is built, in the order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, when the user says
-Waiting on the user: the word to build Stage 2 (before F9, whether to wait for the evolver if its rules can't yet be written); question E12 (which other generators), when the user raises it
+Status: in progress 2026-12-22 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program, question E52), 0.2's test written and its baseline still to make
+Next: step 0.2, the baseline made in Release x64 once the other sessions' build of the shared tree is committed; then F9, when the user says
+Waiting on the user: question E52 (whether SculptEvolver keeps each file as it was); the word to build F9 once step 0 is done; question E12 (which other generators), when the user raises it
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
 Planned with the user 2026-12-19.  Stage 1 is built, and Stage 2's F1, F1b and F7 with it (2026-12-19 and 20); nothing
 more is built until the user says.  SculptPlan.txt, beside it, is the record of what Sculpt is now and holds Stage 1's
 steps (the modifier stack, M1 to M5, M6 having moved to Stage 3, and the Value and RGB nodes, V1 to V3).  Its questions
-are E1 to E23, E24 to E36 from building Stage 1, E37 to E46 from reading it again on 2026-12-22 and E47 to E51
-from planning Stage 2 the same day and reading that again, SculptPlan.txt having its own 1 to 23.
+are E1 to E23, E24 to E36 from building Stage 1, E37 to E46 from reading it again on 2026-12-22, E47 to E51
+from planning Stage 2 the same day and reading that again, and E52 on from building Stage 2, SculptPlan.txt having
+its own 1 to 23.
 
 The aim
 -------
@@ -144,22 +145,33 @@ The order it is built in:
     F6c   an object that reads what another made
 
 - Each is a commit or a few, with its tests and its part of the design page, and Sculpt works as before after each.
-- Before F9 is built: git fetch, as CLAUDE.md asks of a shared plan, to see whether the evolver's rules have reached
-  CommonLibraries (they are being built on another computer, 2026-12-22). F9 and F2a each come with a rule; each is
-  written out below as what it does. If there is nothing yet to write one against, the user is asked then whether
-  to wait for it or to build with the rule owed, named in the status lines until it is written.
-- The two rules are drafted from the evolver's design, SchemaPlan.txt's rulings, and not from its code, of which
-  there is none here (fetched 2026-12-22: nothing has arrived, and SchemaPlan.txt's status has steps 16 to 30 not
-  started). Nothing else in Stage 2 calls the evolver or waits for it. What the drafts take from the design, each to
-  be checked against the evolver when it arrives, the rule's wording changed if it is otherwise:
-  - a rule is given its class's old fields as a map and fills an object of the class as it is now (Q11, Q15);
-  - a rule may make other objects, which aren't evolved again (F2a's makes four);
-  - a class may be renamed and have its fields changed in one major version (F2a's CSculptDocument to
-    CSculptScene): the design has each, and this plan hasn't confirmed the two together;
-  - object files are evolved as stores are (the evolver's step 28);
-  - Sculpt's rules are a source beside SculptLib, in the evolver's table for the schema "Sculpt" (Q10, R5).
-- A rule can't be run or tested until the evolver is. Each then gets its test: a file the test writes at the older
-  version, evolved, opens as the scene expected. Until then only the refusal of an older file is tested.
+- Step 0 (the user 2026-12-22: "Build Stage 2 step 0"): before F9, find out whether the evolver's rules can be
+  written (0.1), and make the baseline of what Sculpt makes (0.2, "Stage 2's check against Stage 1", under F2).
+- 0.1, built 2026-12-22: the evolver is built. CommonLibraries' SchemaPlan.txt's steps 16 to 30 were built on
+  another computer the same day, with its page, StandardLib's evolver.md, and fetched here; so nobody is asked
+  whether to wait for it. The rules were drafted from its design before then; each thing they took from it,
+  against the code (Evolver.h, EvolverFields.h, EvolverFile.h):
+  - A rule is given its class's old fields as a map and fills an object of the class as it is now: so
+    (CEvolver::AddFieldChange, CEvolverFields). The map has no float getter: a float is read with GetData.
+  - A rule may make other objects: so. Each object a FieldChange rule makes that its object points to is written
+    with it, and isn't evolved again (evolver.md, "An instance's FieldChange").
+  - A class renamed with its fields changed, in one major version: a rename (CEvolver::AddRename) is applied to
+    the file's schema before anything is compared, so the class is then compared under its new name and its
+    FieldChange row is under that name. The two together are proved by F2a's test, which is the first to need it.
+  - Object files: so. A chunk file is made a store by CEvolverFile and evolved by the same run; the evolved file
+    is written beside it and renamed onto it, and a run that stops leaves it as it was.
+  - Where the rules are: not a source beside SculptLib but a program. evolver.md, "Making an evolver program":
+    a schema's evolver program is made when the schema first raises its major version, in the program's own
+    repository and solution, a program of its own. It registers the classes as Sculpt has them now, makes a
+    CEvolver, adds its rows in order and evolves each file named to it. So F9 makes it (below).
+  - What it costs that wasn't seen: an evolver program takes a file one major version on, from the version before
+    its own. After F2a, a file of version 1 is evolved by the program as F9 built it, then by F2a's; the older is
+    built again from F9's commit. No file is kept, so nothing is lost by it now.
+  - An exported material at F9: no class it holds changes (the Displacement it holds is CSolidMaterial's), so the
+    evolver brings it over with no rule run, only its schema's version raised. The same program takes it.
+- The rules are tested for real from the start, as the evolver is there: a test writes a file at the version
+  before (with copies of the classes as they were, registered under their names, as TestStandardLib's
+  EvolverTestClasses.h has them), evolves it, and opens it in Sculpt.
 - Found 2026-12-22, on reading it again: Stage 2's two raises aren't the last. Stage 3 changes the same classes at
   S5a (an object's colour, an image's density and largest size) and S8 (a pivot) at the least, each a major
   version with its rule. They are counted when Stage 3 is planned. Each also leaves the exported materials to be
@@ -252,11 +264,21 @@ The steps, in the order they are built:
   - The evolver's rule, 1 to 2: CSculptNode gains the field, 0 in every node; CSculptDocument's rule reads the
     Displacement from the map of its old fields and puts it on the first node of its graph, so the node's and the
     graph's rules come before it in the table.
+  - Sculpt's evolver program (found by step 0.1): SculptEvolver, a console program in HCP65Sculpt.sln beside the
+    app (HCP65Sculpt/SculptEvolver), as SculptUpgrade was until E31. It is given the files to evolve, Sculpt files
+    and exported materials alike; for each it makes the object system over the file (CEvolverFile), sets Sculpt's
+    schema identity, registers Sculpt's classes (AddSculptConstructors), adds the rows of the version it is built
+    for and evolves it, saying of each file whether it was evolved and, if not, why (the evolver logs what can't be
+    evolved). Its table is a function of SculptLib's (SculptEvolve.h), so the tests run the same rows. Whether it
+    keeps a copy of each file as it was is question E52.
   - Tests: undo and redo of a Displacement change with the graph's; a file saved and opened keeps it; Export
     Material's file reads back with it; the bake displaces as before, byte for byte for the same settings; a file
-    the test writes at major version 1 is refused.
+    the test writes at major version 1 is refused; the same file evolved by the rows, then opened, has the
+    Displacement on its Output node and everything else as it was; an exported material of version 1 evolved and
+    read back; a file of version 2 given to the evolver refused, and left as it was.
   - Before F5, whose one history records per step what changed: F9 first means F5 sees one graph change, not two.
-  - Cost: about 150 lines changed and 150 of tests, TestSculptDisplacement's mostly rewritten.
+  - Cost: about 150 lines changed and 150 of tests, TestSculptDisplacement's mostly rewritten; and the evolver
+    program, about 150 lines, with 250 of tests and the version-1 copies of the two classes they need.
 - F2. The scene: many objects, where Sculpt holds one shape. Each has a name, a base, a stack, a material, a transform
   and a parent, plus hidden and frozen flags, and owns what it puts in SupportLib's scene: one instance for most,
   several meshes in it for a generator with parts (bark, leaves), and many instances for a scatter. A click on any of
@@ -290,8 +312,9 @@ The steps, in the order they are built:
       the light and the view are kept as they are.
     - Tests: a scene of one object saved and opened is field for field the same, and makes the same bytes; so is one
       of 100 objects made through the page's editing functions, with parents three deep, CSculptObjects and materials
-      shared, and every flag both ways; a file the test writes at major version 2 is refused; the page's tests as
-      they are, on the new classes. The file's size and the time to save and open are recorded for 1, 100 and 1,000
+      shared, and every flag both ways; a file the test writes at major version 2 is refused, and evolved by the
+      rows is a scene of one object as the rule says, the rename with it; the page's tests as they are, on the new
+      classes. The file's size and the time to save and open are recorded for 1, 100 and 1,000
       objects.
     - Until F2b the page makes and draws the scene's first object alone: a scene of more, which only a test can
       make, is held and saved whole and shown as its first.
@@ -328,6 +351,11 @@ The steps, in the order they are built:
     differ from a Debug one's in the last bits): before F9, the six materials on each of the four shapes, coarse and
     whole, plain and displaced, are made in Release x64 on Windows and the meshes' and images' hashes kept in a
     file, not committed; the same after each step, and any that differs is explained before the next is built.
+  - Step 0.2: TestSculptLib's TestSculptBaseline.cpp. SCULPT_BASELINE names the file: with none there, each case's
+    line (its faces and the hashes of its mesh and its image) is written to it; with one, each line made now must
+    be the file's. Unset, one case is made, so the code stays working. The Sculpted shape is three spheres dropped
+    at set places in a window 600 by 500; displaced is the Output node's Displacement at 1. Each step of Stage 2
+    that changes the page brings the test along, its cases and what they make unchanged.
 - F4. Sculpt's one shape becomes the first object, whichever of its four shapes it is (a sphere, a box, the two met,
   the spheres dropped); the last two stay one object's base as they are until S9a makes compounds of them. Built
   after F2b, so New, Open and Save are of a scene.
@@ -1371,6 +1399,18 @@ Nothing is built.
   evolver is being built on another computer, before anything is built on it.
   Answered 2026-12-22: (a). F9 and F2a say so; (b) is raised with SchemaPlan.txt only if the evolving becomes a
   nuisance.
+
+Questions from building Stage 2
+-------------------------------
+
+Found while building, each built with the answer in brackets assumed (the house rule); say if another is wanted.
+
+- E52. SculptEvolver and the file it evolves (F9; found by step 0.1). The evolver takes no backup: whatever runs it
+  backs the store up first (evolver.md). For a file, a run that stops leaves it as it was, but a run that ends with
+  a wrong rule leaves it wrong, with nothing to go back to.
+  (a) SculptEvolver keeps each file as it was beside it, its name and ".v1" (the major version it was), before it
+  evolves it, and says where. (b) It keeps nothing, as evolver.md has it: the user copies the files first.
+  [(a) assumed; nothing is built on it until F9.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------
