@@ -289,7 +289,7 @@ while it runs (its own reason is the text's glyphs).
 ## The scene
 
 What's edited is the scene ([`CSculptScene`]), the database objects themselves, which the root holds from the page's
-start ([`CSculptPage::MakeScene`]). Its classes are 3ds Max's:
+start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 
 - [`CSculptInstance`] is an object of the scene, what Max calls a node: a name, which two may share, its
   CSculptObject, its parent (none for the world), its position, rotation (three angles, Max's Euler XYZ) and scale,
