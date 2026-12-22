@@ -13,10 +13,10 @@ the rest (the app's start, about 500 lines) is written again.
 ## The page
 
 The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
-(the view has 550 of 1000 of the height to start), and to their right two tabs, as 3ds Max's command panel has them
-(SculptPlan.txt M2): Modify, the modifier stack ([`CModifierStackPanel`], shown first), and Settings, the panel
-[`CSculptPanel`]. The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab
-shown isn't kept in the file. A line over the view says what is drawn, and a line of help.
+(the view has 550 of 1000 of the height to start), and to their right two tabs, as 3ds Max's command panel has them:
+Modify, the modifier stack ([`CModifierStackPanel`], shown first), and Settings, the panel [`CSculptPanel`]. The
+column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab shown isn't kept in the
+file. A line over the view says what is drawn, and a line of help.
 
 The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor`]):
 
@@ -96,8 +96,8 @@ blue, -1 at 0 to 1 at 255. So a sphere's top is (128, 255, 128) and its front, +
 material is unlit (mbUnlit), so both renderers draw the colours as they are, whatever the light, as the view turns.
 
 y is up in the materials (bricks' courses, wood's grain, moss on what faces up), in the shape and in the view, as in
-scenes and games (`EditorPlan.txt` F7, 2026-12-19; before then the materials were z up and the shape was stood up in
-the view). The view turns about y, and the shape's front, +z, faces it at the start.
+scenes and games (since 2026-12-19; before then the materials were z up and the shape was stood up in the view). The
+view turns about y, and the shape's front, +z, faces it at the start.
 
 A box's top and bottom are kept off the tenths of a unit, where bricks' courses meet, as a face lying in the mortar
 between two courses is all mortar.
@@ -272,8 +272,8 @@ page, as a named object read takes the place of the one of its name.
 
 The document is written as the named object of a chunk file of objects, which holds its schema
 ([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files hold their schema").
-It is one class that gains fields as Sculpt does (`EditorPlan.txt`'s E32: the subclasses kept for files without
-descriptions, the view's and the modifiers', were folded into it on 2026-12-20).
+It is one class that gains fields as Sculpt does (the subclasses kept for files without descriptions, the view's and
+the modifiers', were folded into it on 2026-12-20).
 
 The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 1.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). The page's Init gives them to the object system
@@ -291,15 +291,14 @@ A file another version of Sculpt wrote isn't opened, and the app says so ([`SCUL
 either:
 
 - one without a schema, written before files held theirs (among them those written before y was up), which
-  [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about before anything is read (`EditorPlan.txt` F7); or
+  [`CSculptPage::Open`] asks [`NamedObjectFileKind`] about before anything is read; or
 - one its schema refuses: of another schema name (none, as Sculpt wrote until 2026-12-22, when it named its own) or
   another major version, or holding a class that isn't as it was written with (a field gained, lost, moved or
-  changed, or its Save's version another), which fails the whole read with nothing read (F1b; questions E28, E35,
-  E36, E38).
+  changed, or its Save's version another), which fails the whole read with nothing read.
 
-Nothing in Sculpt turns or converts an old file (questions E22 and E31); the evolver is what will bring one to a
-new major version. No file an older Sculpt wrote is kept: the tool that brought such files over, SculptUpgrade, was
-taken out on 2026-12-20, and the tests' one old file on 2026-12-22, the tests writing the old files they refuse.
+Nothing in Sculpt turns or converts an old file; the evolver is what will bring one to a new major version. No file
+an older Sculpt wrote is kept: the tool that brought such files over, SculptUpgrade, was taken out on 2026-12-20,
+and the tests' one old file on 2026-12-22, the tests writing the old files they refuse.
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are
@@ -329,8 +328,8 @@ bottom ([`SCULPT_SHAPE_MODIFIERS`]) and two at the top ([`SCULPT_BAKE_MODIFIERS`
 user may add an unwrap of their own; the user's are between them ([`CSculptBake::UserModifierIndex`]).
 
 The material's Output node has a Displacement, as Blender's material has "Displacement and Bump" (Blender's Material
-Output node takes a displacement; 3ds Max's Displace modifier is a mesh's, `SculptPlan.txt` M6). The Displacement is
-how many times the material's height moves the shape out along its normal before the shape is meshed.
+Output node takes a displacement; 3ds Max's Displace modifier is a mesh's). The Displacement is how many times the
+material's height moves the shape out along its normal before the shape is meshed.
 
 The bake is given ProceduralLib's [`CShapeDisplaced`] over the panel's shape ([`CSculptPage::DisplaceShape`]). It
 samples the height over the smallest cell, so the octree makes the relief and the shape's normals follow it. The
@@ -340,12 +339,12 @@ A Displacement of 0, as a material starts and as File's New gives one, is the bu
 meshed. So is a shape that the material's height moves nowhere (marble), so a primitive is still its own mesh.
 
 The heights are in world units, and the materials' heights are a thousandth or so, so the field runs from 0 to
-[`SCULPT_DISPLACEMENT_MAX`] (`EditorPlan.txt`'s E33).
+[`SCULPT_DISPLACEMENT_MAX`].
 
 The Displacement is the material's, so it's a setting of the graph's history ([`CSculptNodes::SetDisplacement`]),
 kept beside each step's graph, and it is in the Sculpt file and in Export Material's file. It isn't a field of the
-graph or of its Output node because, when it was built (2026-12-19), files without descriptions held those classes
-(E32). That reason has gone, and `EditorPlan.txt`'s F9 (planned, not built) moves it onto the Output node.
+graph or of its Output node because, when it was built (2026-12-19), files without descriptions held those classes.
+That reason has gone; moving it onto the Output node is planned in `EditorPlan.txt`, not built.
 
 With a baker, the shape is displaced by the copy of the graph the baker is given, so the baker's thread samples its
 own textures.
@@ -447,16 +446,16 @@ height:
 A plain sphere is its own mesh; displaced, it's an isosurface (a sphere's as an isosurface took 321 ms before marble,
 with no height, was left plain), and a rough height splits the octree to its smallest cells. Stone's three layers of
 noise are the slowest to sample. So a change with displacement on takes seconds on the baker's thread, the coarse
-bake too, as the coarse density is the bake's, not the meshing's; the window stays live, showing the last mesh
-(`EditorPlan.txt`'s E34). The base row's rollout, the shape's cells, is where detail is traded for speed.
+bake too, as the coarse density is the bake's, not the meshing's; the window stays live, showing the last mesh. The
+base row's rollout, the shape's cells, is where detail is traded for speed.
 
 ## The plan's steps
 
 SculptPlan.txt's 24 steps were built on 2026-11-17, each with a note of where it differs from what was proposed;
-the baker and cooking on its thread followed on 2026-11-19.  Its later steps M1 to M5 (the modifier stack: the bake
-carrying the user's modifiers, the Modify tab, its undo and file, the Displacement, the base row's meshing) and V1 to
-V3 (the Value and RGB nodes) were built on 2026-12-20, with `EditorPlan.txt`'s F1, F7 and F8 (files holding their
-schema, y up, and the files of the time brought over to both).
+the baker and cooking on its thread followed on 2026-11-19.  Its later steps, the modifier stack (the bake carrying
+the user's modifiers, the Modify tab, its undo and file, the Displacement, the base row's meshing) and the Value and
+RGB nodes, were built on 2026-12-20, with three of `EditorPlan.txt`'s steps: files holding their schema, y up, and
+the files of the time brought over to both.
 
 | Steps | Built |
 |---|---|
@@ -475,14 +474,15 @@ schema, y up, and the files of the time brought over to both).
 ## Not done
 
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
-  smallest cell while a setting is dragged (`EditorPlan.txt`'s E34).
+  smallest cell while a setting is dragged.
 - The materials aren't tuned: they are to be tried in Sculpt, and what comes of that becomes the starting materials
   in ProceduralLib's SolidMaterials.cpp, with the gallery made again.  Tuning is by eye on a
   screen.
 - The node editor doesn't zoom (for now: [The nodes](#the-nodes)).
 - 3ds Max's Displace as a modifier of the stack, moving a mesh's vertices along their normals by a texture's height
-  for meshes that aren't shapes (`SculptPlan.txt`'s M6), is planned for `EditorPlan.txt`'s Stage 3 and not built.
-- The Displacement is still kept beside the graph rather than on the Output node (`EditorPlan.txt`'s F9, planned).
+  for meshes that aren't shapes, is planned in `EditorPlan.txt`, in its third stage (select, see, move, create), and
+  not built.
+- The Displacement is still kept beside the graph rather than on the Output node (planned in `EditorPlan.txt`).
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and
