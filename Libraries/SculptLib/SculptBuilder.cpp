@@ -149,7 +149,7 @@ void CSculptBuilder::Init(Ptr<CSceneCanvasDraw> pDraw)
 	mapJobs.Init();
 	muiRevision = 0;
 	miLastShown = 0;
-	mbReadsChanged = false;
+	mbDepthsStale = false;
 	miDeepest = 0;
 	PostInit();
 }
@@ -167,7 +167,7 @@ void CSculptBuilder::Class(void)
 	M_Pointer(mpCurrentEditor);
 	U_Size(muiRevision);
 	U_Int64(miLastShown);
-	U_Bool(mbReadsChanged);
+	U_Bool(mbDepthsStale);
 	U_Int32(miDeepest);
 }
 
@@ -220,7 +220,7 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 	mapPlaced.RemoveAll();
 	mapBuilt.RemoveAll();
 	mapJobs.RemoveAll();
-	mbReadsChanged = true;
+	mbDepthsStale = true;
 	miDeepest = 0;
 	for (i = 0; i < pScene->NumObjects(); i++)
 	{
@@ -292,9 +292,9 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 					pObject->mpModifiers->Give(&pEditor);
 				}
 			}
+			FindReadsAgain(pObject);
 			pBuilt = OTMalloc<CSculptBuilt>(pObject, pEditor);
 			mapBuilt.Add(pBuilt);
-			mbReadsChanged = true;
 		}
 	}
 	pPlaced = OTMalloc<CSculptPlaced>(pInstance, pBuilt);
@@ -354,10 +354,14 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 				mapJobs.RemoveAt(i - 1);
 			}
 		}
+		for (i = 0; i < pBuilt->mapReaders.NumElements(); i++)
+		{
+			pBuilt->mapReaders.Get(i)->mapReads.Remove(pBuilt);
+		}
 		Unlink(pBuilt);
 		pBuilt->mapReaders.RemoveAll();
 		mapBuilt.Remove(pBuilt);
-		mbReadsChanged = true;
+		mbDepthsStale = true;
 	}
 }
 
@@ -986,43 +990,50 @@ void CSculptBuilder::SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal)
 //////////////////////////////////////////////////////////////////////////
 //
 // Who reads whom is found again for each CSculptBuilt whose base has
-// changed since it was last found, and for every one if a CSculptBuilt
-// was made or let go of meanwhile: each loses its old reads first, so a
-// read refused as a ring is only one that the bases as they are now
-// would close.  Then each one's depth.
+// changed since it was last found (a new one's too, and those
+// FindReadsAgain marked): each loses its old reads first, so a read
+// refused as a ring is only one that the bases as they are now would
+// close.  Then each one's depth, if a link changed or a CSculptBuilt
+// was let go of: adding objects that read nothing finds none, as each
+// would cost a walk of them all.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::FindReads(void)
 {
 	Ptr<CSculptBuilt>	pBuilt;
 	size				i;
+	bool				bLink;
 	bool				bChanged;
 
-	bChanged = false;
+	bLink = false;
+	bChanged = mbDepthsStale;
 	for (i = 0; i < mapBuilt.NumElements(); i++)
 	{
 		pBuilt = mapBuilt.Get(i);
-		if (mbReadsChanged || (pBuilt->mpReadsOf != pBuilt->mpObject->mpBase))
+		if (pBuilt->mpReadsOf != pBuilt->mpObject->mpBase)
 		{
-			Unlink(pBuilt);
+			bChanged |= Unlink(pBuilt);
 			pBuilt->mpReadsOf = NULL;
-			bChanged = true;
+			bLink = true;
+		}
+	}
+	if (bLink)
+	{
+		for (i = 0; i < mapBuilt.NumElements(); i++)
+		{
+			pBuilt = mapBuilt.Get(i);
+			if (pBuilt->mpReadsOf.IsNull())
+			{
+				bChanged |= LinkReads(pBuilt);
+			}
 		}
 	}
 	if (!bChanged)
 	{
-		return;
-	}
-	mbReadsChanged = false;
-	for (i = 0; i < mapBuilt.NumElements(); i++)
-	{
-		pBuilt = mapBuilt.Get(i);
-		if (pBuilt->mpReadsOf.IsNull())
-		{
-			LinkReads(pBuilt);
-		}
+		return;  //Each that was linked again reads nothing, as before, and is 0 deep.
 	}
 
+	mbDepthsStale = false;
 	miDeepest = 0;
 	for (i = 0; i < mapBuilt.NumElements(); i++)
 	{
@@ -1037,19 +1048,54 @@ void CSculptBuilder::FindReads(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pBuilt reads nothing: it leaves the readers of what it read.
+// pObject has a CSculptBuilt now: the bases that read it, which found
+// nothing of it before, find their reads again at the next FindReads.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBuilder::Unlink(Ptr<CSculptBuilt> pBuilt)
+void CSculptBuilder::FindReadsAgain(Ptr<CSculptObject> pObject)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+	Ptr<CSculptBase>	pBase;
+	size				i;
+	size				j;
+
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		pBuilt = mapBuilt.Get(i);
+		pBase = pBuilt->mpObject->mpBase;
+		for (j = 0; j < pBase->NumReads(); j++)
+		{
+			if (pBase->GetRead(j) == pObject)
+			{
+				pBuilt->mpReadsOf = NULL;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBuilt reads nothing: it leaves the readers of what it read.  Whether
+// it read anything, or had a read refused.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::Unlink(Ptr<CSculptBuilt> pBuilt)
 {
 	size	i;
+	bool	bChanged;
 
+	bChanged = pBuilt->mbRing || (pBuilt->mapReads.NumElements() > 0);
 	for (i = 0; i < pBuilt->mapReads.NumElements(); i++)
 	{
 		pBuilt->mapReads.Get(i)->mapReaders.Remove(pBuilt);
 	}
-	pBuilt->mapReads.RemoveAll();
+	if (pBuilt->mapReads.NumElements() > 0)
+	{
+		pBuilt->mapReads.RemoveAll();
+	}
 	pBuilt->mbRing = false;
+	return bChanged;
 }
 
 
@@ -1058,9 +1104,10 @@ void CSculptBuilder::Unlink(Ptr<CSculptBuilt> pBuilt)
 // pBuilt reads what its base reads that has a CSculptBuilt, but not what
 // reads it already, or itself: such a read would close a ring, and is
 // refused, said in the log, and nothing is made of pBuilt (mbRing).
+// Whether it reads anything, or had a read refused.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBuilder::LinkReads(Ptr<CSculptBuilt> pBuilt)
+bool CSculptBuilder::LinkReads(Ptr<CSculptBuilt> pBuilt)
 {
 	Ptr<CSculptBase>	pBase;
 	Ptr<CSculptBuilt>	pRead;
@@ -1084,6 +1131,7 @@ void CSculptBuilder::LinkReads(Ptr<CSculptBuilt> pBuilt)
 		pBuilt->mapReads.Add(pRead);
 		pRead->mapReaders.Add(pBuilt);
 	}
+	return pBuilt->mbRing || (pBuilt->mapReads.NumElements() > 0);
 }
 
 

@@ -120,7 +120,7 @@ public:
 //(CScene::UpdateConnections).
 //
 //A base may read other CSculptObjects (EditorPlan.txt F6c, CSculptBase::NumReads).  FindReads finds who reads whom
-//again for every base changed since, refusing a read that would close a ring (CSculptBuilt::mbRing; WouldRing says
+//again for every base changed since, and for every base reading a CSculptObject whose CSculptBuilt is new, refusing a read that would close a ring (CSculptBuilt::mbRing; WouldRing says
 //beforehand); MarkReaders marks the readers of those to be asked for, and theirs, as a change to what is read makes
 //its readers again; and each CSculptBuilt's depth (GetDeepest) lets the page ask for what is read before what reads
 //it.  HasReads and GiveReads find the jobs a reader's job reads: the newest asked for of each, or the one shown.
@@ -145,7 +145,7 @@ protected:
 	Ptr<CMeshEditor>		mpCurrentEditor;
 	size					muiRevision;  //The newest job's revision.
 	int64					miLastShown;  //When ShowMade last looked, in milliseconds (GetDebugTickCount); 0 before.
-	bool					mbReadsChanged;  //A CSculptBuilt was made or let go of since FindReads: every read is found again.
+	bool					mbDepthsStale;  //A CSculptBuilt was let go of since FindReads: the depths are found again.
 	int32					miDeepest;  //The greatest CSculptBuilt::miDepth.
 
 public:
@@ -200,8 +200,9 @@ protected:
 	void					PutInScene(Ptr<CSculptPlaced> pPlaced);
 	void					TakeOutOfScene(Ptr<CSculptPlaced> pPlaced);
 	bool					IsUsed(Ptr<CSculptBuilt> pBuilt);
-	void					Unlink(Ptr<CSculptBuilt> pBuilt);
-	void					LinkReads(Ptr<CSculptBuilt> pBuilt);
+	bool					Unlink(Ptr<CSculptBuilt> pBuilt);
+	bool					LinkReads(Ptr<CSculptBuilt> pBuilt);
+	void					FindReadsAgain(Ptr<CSculptObject> pObject);
 	int32					FindDepth(Ptr<CSculptBuilt> pBuilt);
 	void					MarkReadersOf(Ptr<CSculptBuilt> pBuilt);
 	Ptr<CSculptJob>			GetReadJob(Ptr<CSculptObject> pObject);
