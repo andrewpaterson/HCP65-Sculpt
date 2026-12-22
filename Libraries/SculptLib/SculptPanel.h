@@ -28,26 +28,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NumberField.h"
 #include "WindowLib/WindowTheme.h"
 #include "SceneViewLib/ModifierStackPanel.h"
+#include "SculptBase.h"
 
 
 #define SCULPT_PANEL_WIDTH			MODIFIER_STACK_PANEL_WIDTH	//As wide as the Modify tab's, beside it in the page's tabs.
 #define SCULPT_LOOK_SPEED_MINIMUM	0.1		//The look speed's range: of what orbiting turns for a drag.
 #define SCULPT_LOOK_SPEED_MAXIMUM	4.0
-
-
-//What the material is looked at on.
-enum ESculptShape
-{
-	SS_Sphere,
-	SS_Box,
-	SS_Both,		//A sphere and a box, met: the box's faces are square to bricks, and where they meet is a hollow.
-	SS_Sculpted,	//The spheres dropped by clicking in the view.
-
-	SS_NumShapes,
-};
-
-
-extern const char* gaszSculptShapes[SS_NumShapes];  //Their names, as the Shape box and the Modify tab's bottom row say them.
 
 
 //What of the material is shown.

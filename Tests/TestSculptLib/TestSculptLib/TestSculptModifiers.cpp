@@ -25,7 +25,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/MeshShapeNormals.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptLib/SculptBake.h"
-#include "SculptLib/SculptDocument.h"
+#include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptModifiers.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptTestWindow.h"
@@ -280,10 +280,10 @@ void TestSculptPageModifyUndo(void)
 		AssertFalse(pModifiers->IsModifierEnabled(0));
 		pModifiers->SetModifierEnabled(0, true);
 
-		//Settings isn't a step; moved and removed are.
+		//The Shape is a step, as it makes the object another base (EditorPlan.txt E53); moved and removed are.
 		pPage->GetPanel()->SetShape(SS_Box);
 		pPage->PanelChanged();
-		AssertSize(4, pNodes->GetHistoryIndex());
+		AssertSize(5, pNodes->GetHistoryIndex());
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Smooth faces")));
 		AssertInt(1, pModifiers->GetSelected());
 		AssertTrue(pModifiers->MoveSelected(false));
@@ -351,7 +351,7 @@ void TestSculptPageModifyFile(void)
 		Ptr<CSculptPage>				pPage;
 		Ptr<CModifierStackPanel>		pModifiers;
 		Ptr<CMeshEditor>				pEditor;
-		Ptr<CSculptDocument>			pDocument;
+		Ptr<CSculptScene>				pScene;
 		SDialogLook					sLook;
 		int32						iIndex;
 
@@ -390,13 +390,13 @@ void TestSculptPageModifyFile(void)
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertFalse(pModifiers->IsModifierEnabled(1));
 
-		//A file whose document has no modifiers opens with none.
-		pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFile, SCULPT_DOCUMENT_NAME)));
-		AssertTrue(pDocument.IsNotNull());
-		AssertTrue(pDocument->mpModifiers.IsNotNull());
-		pDocument->mpModifiers = NULL;
-		AssertTrue(WriteNamedObjectFile(&pDocument, szNone));
-		pDocument = NULL;
+		//A file whose object has no modifiers opens with none.
+		pScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(ReadNamedObjectFile(szFile, SCULPT_SCENE_NAME)));
+		AssertTrue(pScene.IsNotNull());
+		AssertTrue(pScene->GetObjectAt(0)->mpObject->mpModifiers.IsNotNull());
+		pScene->GetObjectAt(0)->mpObject->mpModifiers = NULL;
+		AssertTrue(WriteNamedObjectFile(&pScene, szNone));
+		pScene = NULL;
 		AssertTrue(pPage->Open(szNone));
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pEditor->mcModifiers.NumModifiers());
@@ -458,7 +458,7 @@ void TestSculptPageModifyMeshing(void)
 		pEditor = pPage->GetMeshEditor();
 		pShapeEditor = CSculptBake::GetShapeEditor(&pEditor);
 		pPage->GetPanel()->SetShape(SS_Both);
-		pPage->PanelChanged();
+		pPage->PanelChanged();  //A step (EditorPlan.txt E53).
 		iFaces = pEditor->GetOutput()->NumFaces();
 		AssertTrue(CSculptBake::IsDefaultMeshing(&pEditor));
 
@@ -471,14 +471,14 @@ void TestSculptPageModifyMeshing(void)
 		//A smaller smallest cell: more faces, a step.
 		pModifiers->SetParameter(0, 0.025);
 		AssertFloat(0.025f, pShapeEditor->mfSmallest, 6);
-		AssertSize(1, pNodes->GetHistoryIndex());
+		AssertSize(2, pNodes->GetHistoryIndex());
 		iFiner = pEditor->GetOutput()->NumFaces();
 		AssertTrue(iFiner > iFaces);
 
 		//Dragged with it: one step.
 		pModifiers->SetParameter(3, 0.004);
 		pModifiers->SetParameter(3, 0.003);
-		AssertSize(2, pNodes->GetHistoryIndex());
+		AssertSize(3, pNodes->GetHistoryIndex());
 		AssertFloat(0.003f, pShapeEditor->mfCentreTolerance, 6);
 
 		//Undone, then redone.

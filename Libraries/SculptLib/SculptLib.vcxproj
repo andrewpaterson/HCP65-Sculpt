@@ -28,10 +28,11 @@
     <ClCompile Include="SculptValue.cpp" />
     <ClCompile Include="SculptRamp.cpp" />
     <ClCompile Include="SculptPanel.cpp" />
-    <ClCompile Include="SculptMaterials.cpp" />
+    <ClCompile Include="SculptStartingMaterials.cpp" />
     <ClCompile Include="SculptBake.cpp" />
     <ClCompile Include="SculptBaker.cpp" />
-    <ClCompile Include="SculptDocument.cpp" />
+    <ClCompile Include="SculptScene.cpp" />
+    <ClCompile Include="SculptBase.cpp" />
     <ClCompile Include="SculptEvolve.cpp" />
     <ClCompile Include="SculptModifiers.cpp" />
   </ItemGroup>
@@ -45,10 +46,11 @@
     <ClInclude Include="SculptValue.h" />
     <ClInclude Include="SculptRamp.h" />
     <ClInclude Include="SculptPanel.h" />
-    <ClInclude Include="SculptMaterials.h" />
+    <ClInclude Include="SculptStartingMaterials.h" />
     <ClInclude Include="SculptBake.h" />
     <ClInclude Include="SculptBaker.h" />
-    <ClInclude Include="SculptDocument.h" />
+    <ClInclude Include="SculptScene.h" />
+    <ClInclude Include="SculptBase.h" />
     <ClInclude Include="SculptEvolve.h" />
     <ClInclude Include="SculptModifiers.h" />
   </ItemGroup>

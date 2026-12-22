@@ -25,7 +25,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/ShapeDisplaced.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
-#include "SculptLib/SculptDocument.h"
+#include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
@@ -96,7 +96,7 @@ void TestSculptDisplacementUndo(void)
 		pNodes = pPage->GetNodes();
 		pPage->SetMaterial(MakeSolidBricks(LT_Persistent, 1));
 		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();
+		pPage->PanelChanged();  //A step (EditorPlan.txt E53).
 
 		//None: the box itself.
 		AssertFloat(0.0f, pNodes->GetDisplacement(), 6);
@@ -112,7 +112,7 @@ void TestSculptDisplacementUndo(void)
 		pField->SetValue(20.0);
 		pNodes->DisplacementChanged(&pField);
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
-		AssertSize(1, pNodes->GetHistoryIndex());
+		AssertSize(2, pNodes->GetHistoryIndex());
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);
 		pShape->GetBounds(&sDisplaced);
@@ -141,7 +141,7 @@ void TestSculptDisplacementUndo(void)
 
 		//Set again: undone back to it.
 		pNodes->SetDisplacement(10.0f);
-		AssertSize(2, pNodes->GetHistoryIndex());
+		AssertSize(3, pNodes->GetHistoryIndex());
 		AssertTrue(pNodes->Undo());
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
 

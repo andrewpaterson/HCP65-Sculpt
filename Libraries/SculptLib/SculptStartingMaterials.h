@@ -18,17 +18,17 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#ifndef __SCULPT_MATERIALS_H__
-#define __SCULPT_MATERIALS_H__
+#ifndef __SCULPT_STARTING_MATERIALS_H__
+#define __SCULPT_STARTING_MATERIALS_H__
 #include "SupportLib/Shape.h"
 #include "SupportLib/SolidTexture.h"
 
 
 //The materials Sculpt starts a graph from: ProceduralLib's (SolidMaterials.h), by name, for a menu.
-size				NumSculptMaterials(void);
-const char*			GetSculptMaterialName(size uiMaterial);
-Ptr<CSolidTexture>	MakeSculptMaterial(ELifetime eLifetime, size uiMaterial, uint32 uiSeed);  //NULL if there's no such material.
+size				NumStartingMaterials(void);
+const char*			GetStartingMaterialName(size uiMaterial);
+Ptr<CSolidTexture>	MakeStartingMaterial(ELifetime eLifetime, size uiMaterial, uint32 uiSeed);  //NULL if there's no such material.
 
 
-#endif // __SCULPT_MATERIALS_H__
+#endif // __SCULPT_STARTING_MATERIALS_H__
 

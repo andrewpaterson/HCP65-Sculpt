@@ -1,0 +1,143 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __SCULPT_SCENE_H__
+#define __SCULPT_SCENE_H__
+#include "BaseLib/Chars.h"
+#include "StandardLib/Array.h"
+#include "StandardLib/Object.h"
+#include "SceneViewLib/Turntable.h"
+#include "SculptBase.h"
+#include "SculptGraph.h"
+#include "SculptModifiers.h"
+
+
+#define SCULPT_SCENE_NAME		"Sculpt"	//What the object a Sculpt file holds, the scene, is called.
+
+//The schema Sculpt's files, and the materials' files it exports, are of (StandardLib's objects.md, "Files hold their
+//schema"; SetSculptSchemaIdentity).  The major version is the classes': raise it with any change to a class a file may
+//hold (a field gained, lost, moved or changed, a Save's version, or what a field means), and write the database
+//evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
+//it when Sculpt does something else with the same classes; a file of another minor version still opens.
+#define SCULPT_SCHEMA_NAME		"Sculpt"
+#define SCULPT_SCHEMA_MAJOR		3	//2 from EditorPlan.txt F9: the Displacement moved onto the Output node.  3 from F2a: the scene's classes.
+#define SCULPT_SCHEMA_MINOR		0
+
+
+//A material: a name and its graph (its nodes where they were, its Displacement on its Output node).
+class CSculptMaterial : public CObject
+{
+CONSTRUCTABLE(CSculptMaterial);
+DESTRUCTABLE(CSculptMaterial);
+public:
+	CChars				mszName;
+	Ptr<CSculptGraph>	mpGraph;
+
+	void	Init(void);
+	void	Init(const char* szName, Ptr<CSculptGraph> pGraph);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//What objects share, Max's object to its node: a base, the user's modifiers stacked on it (values never changed once
+//made, as a base's aren't) and a material.  Two CSculptInstances of one CSculptObject are Max's instances.
+class CSculptObject : public CObject
+{
+CONSTRUCTABLE(CSculptObject);
+DESTRUCTABLE(CSculptObject);
+public:
+	Ptr<CSculptBase>		mpBase;
+	Ptr<CSculptModifiers>	mpModifiers;
+	Ptr<CSculptMaterial>	mpMaterial;
+
+	void	Init(void);
+	void	Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers, Ptr<CSculptMaterial> pMaterial);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//An object of the scene, what Max calls a node and the interface calls an object (EditorPlan.txt E47): a name, which
+//two may share, its CSculptObject, its parent (NULL for the world), where it is (a position, a rotation as three
+//angles in radians, Max's Euler XYZ, and a scale, kept as typed rather than as a matrix, as Max keeps them), and its
+//flags.
+class CSculptInstance : public CObject
+{
+CONSTRUCTABLE(CSculptInstance);
+DESTRUCTABLE(CSculptInstance);
+public:
+	CChars					mszName;
+	Ptr<CSculptObject>		mpObject;
+	Ptr<CSculptInstance>	mpParent;
+	SFloat32Vec3			msPosition;
+	SFloat32Vec3			msRotation;
+	SFloat32Vec3			msScale;
+	bool					mbHidden;
+	bool					mbFrozen;
+	bool					mbCastShadows;
+	bool					mbReceiveShadows;
+
+	void	Init(void);
+	void	Init(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//What a Sculpt file holds and the editor saves (EditorPlan.txt F2): the objects, in the order they were made, and the
+//materials; and what is the scene's until a later step gives it a home, the Settings tab's Show, Samples, Relief and
+//light, and the view.  It's the named object of the file (WriteNamedObjectFile), held by the root: the page keeps one
+//from the start, and a file read takes its place.  A file of another major version doesn't open until SculptEvolver
+//brings it over.  A file that holds a material alone (ProceduralLib's WriteSolidMaterial) is opened too, as a graph
+//to arrange.  The lists are pointed to, not embedded, so a scene the evolver makes from an older file has them made
+//as any scene's are.
+class CSculptScene : public CObject
+{
+CONSTRUCTABLE(CSculptScene);
+DESTRUCTABLE(CSculptScene);
+public:
+	Ptr<CArray<CSculptInstance>>	mpObjects;
+	Ptr<CArray<CSculptMaterial>>	mpMaterials;
+	int32							miShow;  //An ESculptShow.
+	int32							miSamples;
+	float32							mfRelief;
+	SFloat32Vec3					msLight;
+	STurntable						msView;
+
+	void					Init(void);
+	void					Class(void) override;
+	void					Free(void) override;
+
+	size					NumObjects(void);
+	Ptr<CSculptInstance>	GetObjectAt(size uiIndex);  //NULL past the last.
+	size					NumMaterials(void);
+	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);
+	void					NewName(const char* szKind, bool bMaterial, CChars* pszDest);
+};
+
+
+void	AddSculptConstructors(void);  //For every class a Sculpt file may hold.
+void	SetSculptSchemaIdentity(void);  //Before a Sculpt file or one of its materials' is read or written: a page's Init calls it.
+void	SculptExportFilename(const char* szSculptFile, CChars* pszDest);
+
+
+#endif // __SCULPT_SCENE_H__
+

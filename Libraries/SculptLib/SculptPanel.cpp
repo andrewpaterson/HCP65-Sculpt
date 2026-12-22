@@ -24,7 +24,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPanel.h"
 
 
-const char* gaszSculptShapes[SS_NumShapes] = { "Sphere", "Box", "Sphere and Box", "Sculpted" };
 const char* gaszSculptShows[SSH_NumShows] = { "Baked", "Colour", "Height", "Shine", "Gloss", "Glow", "Lit Bumps", "Normals" };
 const char* gaszSculptLight[3] = { "Light X", "Light Y", "Light Z" };
 

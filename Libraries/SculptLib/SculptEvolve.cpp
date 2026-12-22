@@ -22,66 +22,71 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/EvolverFields.h"
 #include "StandardLib/EvolverFile.h"
 #include "StandardLib/Objects.h"
-#include "SculptDocument.h"
+#include "SculptScene.h"
 #include "SculptEvolve.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 1 to 2: a node gained the Displacement, 0 in every node until the
-// document's rule gives the output its own.
+// 2 to 3: CSculptDocument, renamed CSculptScene, keeps the settings and the
+// view, which the evolver copies as they were, and its other fields
+// become its one object: a material named Material01 with its graph, a
+// base of its shape and spheres, the CSculptObject of those and its
+// modifiers, and an object named for the shape (Sphere01, Box01, Sphere
+// and Box01, Sculpted01) at the origin, unturned, at scale 1, shown, not
+// frozen, casting and receiving shadows.  The objects made are written
+// with the scene, which reaches them.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveNode(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+static bool SculptEvolveScene(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
 {
-	CSculptNode*	pcNode;
+	CSculptScene*			pcScene;
+	Ptr<CSculptGraph>		pGraph;
+	Ptr<CShape>				pSculpted;
+	Ptr<CSculptModifiers>	pModifiers;
+	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSculptShapeBase>	pBase;
+	Ptr<CSculptInstance>	pInstance;
+	int32					iShape;
+	int32					iSpheres;
+	CChars					szName;
 
-	pcNode = (CSculptNode*)pcObject;
-	pcNode->mfDisplacement = 0.0f;
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// 1 to 2: the document's Displacement goes onto its graph's Output node,
-// which the node's row has evolved already.  The graph and the node are
-// marked changed, as the evolver writes only the changed objects the
-// evolved object reaches.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveDocument(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
-{
-	CSculptDocument*	pcDocument;
-	Ptr<CSculptNode>	pOutput;
-	float32				fDisplacement;
-
-	pcDocument = (CSculptDocument*)pcObject;
-	if (!pcOld->GetData("mfDisplacement", &fDisplacement, sizeof(fDisplacement)))
+	pcScene = (CSculptScene*)pcObject;
+	if (!pcOld->GetInt32("miShape", &iShape) || !pcOld->GetInt32("miSpheres", &iSpheres))
 	{
 		return false;
 	}
-	if (pcDocument->mpGraph.IsNull())
+	pGraph = pcOld->GetPointer("mpGraph");
+	pSculpted = pcOld->GetPointer("mpSculpted");
+	pModifiers = pcOld->GetPointer("mpModifiers");
+	if (pModifiers.IsNull())
 	{
-		return true;
+		pModifiers = OPMalloc<CSculptModifiers>();
 	}
-	pOutput = pcDocument->mpGraph->GetOutput();
-	pOutput->mfDisplacement = fDisplacement;
-	pOutput->SetDirty(true);
-	pcDocument->mpGraph->SetDirty(true);
+
+	pcScene->mpObjects = OPMalloc<CArray<CSculptInstance>>();
+	pcScene->mpMaterials = OPMalloc<CArray<CSculptMaterial>>();
+	pMaterial = OPMalloc<CSculptMaterial>("Material01", pGraph);
+	pcScene->mpMaterials->Add(pMaterial);
+	pBase = OPMalloc<CSculptShapeBase>((ESculptShape)iShape, pSculpted, iSpheres);
+	szName.Init(pBase->GetKindName());
+	szName.Append("01");
+	pInstance = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, pModifiers, pMaterial), Ptr<CSculptInstance>());
+	szName.Kill();
+	pcScene->mpObjects->Add(pInstance);
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The node's row first: the document's rule reads the node.
+// The rename first: the rows name classes as they are now.
 //
 //////////////////////////////////////////////////////////////////////////
 void AddSculptEvolverRows(CEvolver* pcEvolver)
 {
-	pcEvolver->AddFieldChange("CSculptNode", SculptEvolveNode);
-	pcEvolver->AddFieldChange("CSculptDocument", SculptEvolveDocument);
+	pcEvolver->AddRename("CSculptDocument", "CSculptScene");
+	pcEvolver->AddFieldChange("CSculptScene", SculptEvolveScene);
 }
 
 

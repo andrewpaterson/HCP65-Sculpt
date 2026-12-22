@@ -27,9 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ShapeSmoothUnion.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
-#include "SculptDocument.h"
-#include "SupportLib/Box.h"
-#include "SupportLib/ShapeUnion.h"
+#include "SculptScene.h"
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/ShapeDisplaced.h"
 #include "ProceduralLib/SolidChannel.h"
@@ -55,7 +53,6 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddSculptConstructors();  //For Open: they can't be added once objects are shared between threads, as a baker's are.
 	SetSculptSchemaIdentity();  //For Open, Save and Export Material: what the page reads and writes is of Sculpt's schema.
-	miSpheres = 0;
 	mbInScene = false;
 	mbCoarse = false;
 
@@ -100,10 +97,9 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	mapBakes.Init();
 	mapSteps.Init();
-	mpDocument = OPNMalloc<CSculptDocument>(SCULPT_DOCUMENT_NAME);  //One page an object system: the name is the document's.
-	ORoot()->Add(mpDocument);
 	MakeScene();
-	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);  //After MakeScene gives it the editor, which is a change.
+	MakeDrawnScene();
+	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);  //After MakeDrawnScene gives it the editor, which is a change.
 	mpPanel->SetBake(GetBake()->miSamples, GetBake()->mfRelief, &GetBake()->msLight);
 	SetMaterial(MakeSolidMarble(LT_Persistent, SCULPT_MATERIAL_SEED));  //The graph's, a database object.
 
@@ -128,16 +124,14 @@ void CSculptPage::Class(void)
 	M_Pointer(mpPanel);
 	M_Pointer(mpModifiers);
 	M_Pointer(mpTabs);
-	M_Pointer(mpScene);
+	M_Pointer(mpDrawn);
 	M_Pointer(mpMesh);
-	M_Pointer(mpSculpted);
 	M_Pointer(mpBaker);
 	W_Pointer(mwCommands);
 	M_Embedded(mapBakes);
 	M_Embedded(mapSteps);
-	M_Pointer(mpDocument);
-	M_Pointer(mpCopied);
-	U_Int32(miSpheres);
+	M_Pointer(mpScene);
+	M_Pointer(mpCurrent);
 	U_Bool(mbInScene);
 	U_Bool(mbCoarse);
 }
@@ -182,6 +176,27 @@ void CSculptPage::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The scene the page starts with, held by the root: one object, a sphere
+// (the panel's first shape) with no modifiers, and its material, whose
+// graph SetMaterial gives it.  One page an object system: the name is
+// the scene's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeScene(void)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSculptBase>		pBase;
+
+	mpScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
+	ORoot()->Add(mpScene);
+	pMaterial = AddMaterial(NULL, NULL);
+	pBase = OPMalloc<CSculptShapeBase>(mpPanel->GetShape(), Ptr<CShape>(), 0);
+	mpCurrent = AddObject(NULL, OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), pMaterial), NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A camera ten from the origin along z, looking back along -z, so the
 // plane of the screen starts as z = 0, and an editor whose stack meshes
 // the shape and bakes the material onto it (CSculptBake::MakeEditor;
@@ -190,19 +205,19 @@ void CSculptPage::Free(void)
 // nothing to draw.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::MakeScene(void)
+void CSculptPage::MakeDrawnScene(void)
 {
 	Ptr<CCamera>				pCamera;
 	Ptr<CArray<CMeshEditor>>	pEditors;
 
-	mpScene = OTMalloc<CScene>();
+	mpDrawn = OTMalloc<CScene>();
 
 	pCamera = OTMalloc<CCamera>();
 	pCamera->mfFOV = SCULPT_CAMERA_FOV;
 	pCamera->mpConnection = OTMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, SCULPT_CAMERA_DISTANCE);
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
-	mpScene->mapCameras.Add(pCamera);
+	mpDrawn->mapCameras.Add(pCamera);
 
 	mpMesh = CSculptBake::MakeEditor();
 	pEditors = OTMalloc<CArray<CMeshEditor>>();
@@ -210,7 +225,7 @@ void CSculptPage::MakeScene(void)
 	mpModifiers->SetEditors(&pEditors, SCULPT_SPHERE_RADIUS);
 	pEditors = NULL;
 
-	mpView->GetDraw()->SetScene(mpScene, "Sculpt: no spheres");
+	mpView->GetDraw()->SetScene(mpDrawn, "Sculpt: no spheres");
 }
 
 
@@ -241,52 +256,64 @@ static Ptr<CInstance> SculptInstance(Ptr<CMeshEditor> pEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the material is looked at on, as the panel has it: a sphere a
-// unit in radius, a box, the two met as the gallery has them (the box
-// turned about y, up, so its sides aren't square to the texture's axes), or
-// the spheres dropped.  NULL for no spheres yet.  A box's top and bottom
-// are kept off the tenths of a unit, where bricks' courses meet: a face
-// that lies in the mortar between two courses is all mortar.
+// What the material is looked at on: the current object's base's shape
+// (CSculptBase::MakeShape), persistent, as WeatherMaterial's graph may
+// keep it.  NULL for no spheres yet, or a base of no mesh.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CShape> CSculptPage::GetShape(void)
 {
-	Ptr<CShapeUnion>	pUnion;
-	SFloat32Box			sBox;
-	SFloat32Vec3		sCentre;
-	SFloat32Vec3		asAxes[3];
-	ESculptShape		eShape;
+	if (mpCurrent.IsNull() || mpCurrent->mpObject.IsNull() || mpCurrent->mpObject->mpBase.IsNull())
+	{
+		return NULL;
+	}
+	return mpCurrent->mpObject->mpBase->MakeShape();
+}
 
-	eShape = mpPanel->GetShape();
-	if (eShape == SS_Sculpted)
-	{
-		return mpDocument->mpSculpted;  //Persistent, as WeatherMaterial's graph may keep it.
-	}
-	if (eShape == SS_Sphere)
-	{
-		sCentre.Init(0, 0, 0);
-		return OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
-	}
-	if (eShape == SS_Box)
-	{
-		sCentre.Init(0, 0, 0);
-		asAxes[0].Init(1, 0, 0);
-		asAxes[1].Init(0, 1, 0);
-		asAxes[2].Init(0, 0, 1);
-		sBox.Init(&sCentre, &asAxes[0], 0.8f, &asAxes[1], 0.75f, &asAxes[2], 0.8f);
-		return OPMalloc<CBox>(&sBox);
-	}
 
-	pUnion = OPMalloc<CShapeUnion>();
-	sCentre.Init(-1.05f, 0.0f, 0.0f);
-	pUnion->Add(OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
-	sCentre.Init(1.0f, -0.25f, 0.0f);
-	asAxes[0].Init(0.5f, 0.0f, -0.8660254f);
-	asAxes[1].Init(-0.8660254f, 0.0f, -0.5f);
-	asAxes[2].Init(0, 1, 0);
-	sBox.Init(&sCentre, &asAxes[0], 0.8f, &asAxes[1], 0.8f, &asAxes[2], 0.8f);
-	pUnion->Add(OPMalloc<CBox>(&sBox));
-	return pUnion;
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object's base, if it's one of the panel's shapes.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptShapeBase> CSculptPage::GetShapeBase(void)
+{
+	if (mpCurrent.IsNull() || mpCurrent->mpObject.IsNull())
+	{
+		return NULL;
+	}
+	return Ptr<CSculptShapeBase>(dynamic_cast<CSculptShapeBase*>(&mpCurrent->mpObject->mpBase));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object's base is pBase from now: not a step of itself, as
+// whoever calls this keeps the step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetBase(Ptr<CSculptBase> pBase)
+{
+	mpCurrent->mpObject->mpBase = pBase;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The panel's Shape says the current object's base's, if the panel's
+// shapes are what it is.  Not a change of the object's: the panel's
+// change event finds the two the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowBaseInPanel(void)
+{
+	Ptr<CSculptShapeBase>	pBase;
+
+	pBase = GetShapeBase();
+	if (pBase.IsNotNull() && (mpPanel->GetShape() != pBase->GetShape()))
+	{
+		mpPanel->SetShape(pBase->GetShape());
+	}
 }
 
 
@@ -494,28 +521,28 @@ void CSculptPage::Show(bool bShape, bool bCoarse)
 
 	if (bShape && !mbInScene)
 	{
-		mpScene->mapInstances.Add(SculptInstance(mpMesh));
+		mpDrawn->mapInstances.Add(SculptInstance(mpMesh));
 		mbInScene = true;
 	}
 	else if (!bShape && mbInScene)
 	{
-		mpScene->mapInstances.RemoveAll();
+		mpDrawn->mapInstances.RemoveAll();
 		mbInScene = false;
 	}
 
 	szName.Init("Sculpt: ");
-	if (mpPanel->GetShape() != SS_Sculpted)
+	if (GetShapeBase().IsNull() || (GetShapeBase()->GetShape() != SS_Sculpted))
 	{
 		szName.Append("a material");
 	}
-	else if (miSpheres == 0)
+	else if (NumSpheres() == 0)
 	{
 		szName.Append("no spheres");
 	}
 	else
 	{
-		szName.Append(miSpheres);
-		szName.Append((miSpheres == 1) ? " sphere" : " spheres");
+		szName.Append(NumSpheres());
+		szName.Append((NumSpheres() == 1) ? " sphere" : " spheres");
 	}
 	if (bCoarse)
 	{
@@ -585,31 +612,30 @@ void CSculptPage::WeatherMaterial(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The page's document written to szFilename (with the object files'
-// extension, given or not): the material's graph with its nodes where
-// they are, the spheres dropped and the user's modifiers, as it holds
-// them (KeepDocument), and the panel's settings and the view, set in it
-// now.  Nothing is copied.
+// The scene written to szFilename (with the object files' extension,
+// given or not): its objects and materials as they are, and the panel's
+// settings and the view, set in it now.  Nothing is copied.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Save(const char* szFilename)
 {
-	mpDocument->miShape = mpPanel->GetShape();
-	mpDocument->miShow = mpPanel->GetShow();
-	mpDocument->miSamples = mpPanel->GetSamples();
-	mpDocument->mfRelief = mpPanel->GetRelief();
-	mpPanel->GetLight(&mpDocument->msLight);
-	mpDocument->msView = mpView->GetDraw()->GetView();
-	return WriteNamedObjectFile(&mpDocument, szFilename);
+	mpScene->miShow = mpPanel->GetShow();
+	mpScene->miSamples = mpPanel->GetSamples();
+	mpScene->mfRelief = mpPanel->GetRelief();
+	mpPanel->GetLight(&mpScene->msLight);
+	mpScene->msView = mpView->GetDraw()->GetView();
+	return WriteNamedObjectFile(&mpScene, szFilename);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file read, in place of the page's document: its graph is shown, its spheres are the sculpted
-// shape, its modifiers the user's, its settings the panel's and its view
-// the view's (a change Shift+Z undoes, as any other of the view's).  The history of changes
-// starts again, as Blender's does.  A file of a material alone is
+// A Sculpt file read, in place of the page's scene: its first object is
+// the current one, its material's graph shown, its base the shape and
+// its modifiers the user's; the scene's settings are the panel's and its
+// view the view's (a change Shift+Z undoes, as any other of the view's).
+// The history of changes starts again, as Blender's does.  A scene with
+// no object, or whose first has no material, is read as no scene.  A file of a material alone is
 // its graph, arranged, and nothing else changes; pbMaterial, if given,
 // says which it was.  False, with nothing changed, if the file is
 // neither, or if another version of Sculpt wrote it, which *pbOld says:
@@ -622,7 +648,9 @@ bool CSculptPage::Save(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 {
-	Ptr<CSculptDocument>	pDocument;
+	Ptr<CSculptScene>		pScene;
+	Ptr<CSculptInstance>	pFirst;
+	Ptr<CSculptObject>		pObject;
 	Ptr<CSolidTexture>		pSurface;
 	ENamedObjectFile		eKind;
 	float32					fDisplacement;
@@ -638,7 +666,7 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 		return false;
 	}
 
-	pDocument = Ptr<CSculptDocument>(dynamic_cast<CSculptDocument*>(ReadNamedObjectFile(szFilename, SCULPT_DOCUMENT_NAME, &bMismatched)));
+	pScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(ReadNamedObjectFile(szFilename, SCULPT_SCENE_NAME, &bMismatched)));
 	if (bMismatched)
 	{
 		if (pbOld != NULL)
@@ -647,7 +675,15 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 		}
 		return false;
 	}
-	if (pDocument.IsNull() || pDocument->mpGraph.IsNull())
+	if (pScene.IsNotNull())
+	{
+		pFirst = pScene->GetObjectAt(0);
+	}
+	if (pFirst.IsNotNull())
+	{
+		pObject = pFirst->mpObject;
+	}
+	if (pObject.IsNull() || pObject->mpMaterial.IsNull() || pObject->mpMaterial->mpGraph.IsNull())
 	{
 		pSurface = ReadSolidMaterial(szFilename, NULL, &fDisplacement);
 		if (pSurface.IsNull())
@@ -666,15 +702,22 @@ bool CSculptPage::Open(const char* szFilename, bool* pbMaterial, bool* pbOld)
 		*pbMaterial = false;
 	}
 
-	mpSculpted = CopySculpted(Lifetime(), pDocument->mpSculpted);
-	mpCopied = mpSculpted;
-	miSpheres = pDocument->miSpheres;
-	mpPanel->SetShape((ESculptShape)pDocument->miShape);
-	mpPanel->SetShow((ESculptShow)pDocument->miShow);
-	mpPanel->SetBake(pDocument->miSamples, pDocument->mfRelief, &pDocument->msLight);
-	ShowModifiers(pDocument->mpModifiers.IsNotNull() ? pDocument->mpModifiers : OTMalloc<CSculptModifiers>());
-	mpNodes->SetGraph(pDocument->mpGraph);
-	mpView->GetDraw()->SetView(&pDocument->msView);
+	mpScene = pScene;  //It is already: what was read took the place of the page's scene.
+	mpCurrent = pFirst;
+	if (pObject->mpBase.IsNull())
+	{
+		pObject->mpBase = OPMalloc<CSculptShapeBase>();
+	}
+	if (pObject->mpModifiers.IsNull())
+	{
+		pObject->mpModifiers = OPMalloc<CSculptModifiers>();
+	}
+	ShowBaseInPanel();  //First, so that the panel's change events find its Shape the base's.
+	mpPanel->SetShow((ESculptShow)mpScene->miShow);
+	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
+	ShowModifiers(pObject->mpModifiers);
+	mpNodes->SetGraph(pObject->mpMaterial->mpGraph);
+	mpView->GetDraw()->SetView(&mpScene->msView);
 	Rebake(true);
 	return true;
 }
@@ -705,11 +748,21 @@ void CSculptPage::MaterialChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The panel's shape, show or bake settings were changed.
+// The panel's shape, show or bake settings were changed.  A Shape other
+// than the current object's base's makes it another base, the spheres
+// dropped kept in it, and is a step of the history.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::PanelChanged(void)
 {
+	Ptr<CSculptShapeBase>	pBase;
+
+	pBase = GetShapeBase();
+	if (pBase.IsNotNull() && (mpPanel->GetShape() != pBase->GetShape()))
+	{
+		SetBase(OPMalloc<CSculptShapeBase>(mpPanel->GetShape(), pBase->mpSculpted, pBase->miSpheres));
+		mpNodes->KeepChange();
+	}
 	Rebake(true);
 }
 
@@ -750,7 +803,7 @@ void CSculptPage::ModifiersChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The stack's bottom row is named for the shape the panel shows, and its
+// The stack's bottom row is named for the current object's base, and its
 // distances are shares of the shape's size, half the longest side of its
 // bounds.  No shape (no spheres yet) leaves the size as it was.
 //
@@ -762,7 +815,7 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 	float32			fLongest;
 	const char*		szName;
 
-	szName = gaszSculptShapes[mpPanel->GetShape()];
+	szName = mpCurrent->mpObject->mpBase->GetKindName();
 	if (StringCompare(szName, mpModifiers->GetBaseName()) != 0)
 	{
 		mpModifiers->SetBaseName(szName);
@@ -796,8 +849,8 @@ Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
 Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CMeshEditor> CSculptPage::GetMeshEditor(void) const { return mpMesh; }
-Ptr<CSculptDocument> CSculptPage::GetDocument(void) const { return mpDocument; }
-Ptr<CShape> CSculptPage::GetSculpted(void) const { return mpSculpted; }
+Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
+Ptr<CSculptInstance> CSculptPage::GetCurrent(void) const { return mpCurrent; }
 Ptr<CMeshBake> CSculptPage::GetBake(void) { return CSculptBake::GetBake(&mpMesh); }
 void CSculptPage::SetJobs(CJobs* pcJobs) { GetBake()->SetJobs(pcJobs); }
 
@@ -816,7 +869,7 @@ void CSculptPage::SetBaker(Ptr<CSculptBaker> pBaker)
 	mpBaker = pBaker;
 	if (mpBaker.IsNotNull() && mbInScene)
 	{
-		mpScene->mapInstances.RemoveAll();
+		mpDrawn->mapInstances.RemoveAll();
 		mbInScene = false;
 	}
 	Rebake(mbCoarse);
@@ -853,31 +906,29 @@ void CSculptPage::BakeFine(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A sphere where the view's point x, y is on the plane of the screen,
-// joined to the others by a smooth union.  False if the point isn't on
-// the plane (the view hasn't been drawn yet), or the shape shown isn't
-// the sculpted one.
+// joined to the others by a smooth union: the current object's base is
+// another, of them.  False if the point isn't on the plane (the view
+// hasn't been drawn yet), or the shape shown isn't the sculpted one.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::DropSphere(int32 x, int32 y)
 {
-	SFloat32Vec3	sCentre;
-	Ptr<CSphere>	pSphere;
+	SFloat32Vec3			sCentre;
+	Ptr<CShape>				pSculpted;
+	Ptr<CSculptShapeBase>	pBase;
 
-	if ((mpPanel->GetShape() != SS_Sculpted) || !mpView->GetDraw()->ScreenToPlane(x, y, &sCentre))
+	pBase = GetShapeBase();
+	if (pBase.IsNull() || (pBase->GetShape() != SS_Sculpted) || !mpView->GetDraw()->ScreenToPlane(x, y, &sCentre))
 	{
 		return false;
 	}
 
-	pSphere = OLMalloc<CSphere>(Lifetime(), &sCentre, SCULPT_SPHERE_RADIUS);
-	if (mpSculpted.IsNull())
+	pSculpted = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	if (pBase->mpSculpted.IsNotNull())
 	{
-		mpSculpted = pSphere;
+		pSculpted = OPMalloc<CShapeSmoothUnion>(pBase->mpSculpted, pSculpted, SCULPT_BLEND_RADIUS);
 	}
-	else
-	{
-		mpSculpted = OLMalloc<CShapeSmoothUnion>(Lifetime(), mpSculpted, pSphere, SCULPT_BLEND_RADIUS);
-	}
-	miSpheres++;
+	SetBase(OPMalloc<CSculptShapeBase>(SS_Sculpted, pSculpted, pBase->miSpheres + 1));
 	mpNodes->KeepChange();
 	Rebake(true);
 	return true;
@@ -890,12 +941,14 @@ bool CSculptPage::DropSphere(int32 x, int32 y)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Clear(void)
 {
-	if (mpSculpted.IsNull())
+	Ptr<CSculptShapeBase>	pBase;
+
+	pBase = GetShapeBase();
+	if (pBase.IsNull() || pBase->mpSculpted.IsNull())
 	{
 		return;
 	}
-	mpSculpted = NULL;
-	miSpheres = 0;
+	SetBase(OPMalloc<CSculptShapeBase>(pBase->GetShape(), Ptr<CShape>(), 0));
 	mpNodes->KeepChange();
 	Rebake(true);
 }
@@ -905,17 +958,117 @@ void CSculptPage::Clear(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CSculptPage::NumSpheres(void) const
+int32 CSculptPage::NumSpheres(void)
 {
-	return miSpheres;
+	Ptr<CSculptShapeBase>	pBase;
+
+	pBase = GetShapeBase();
+	return pBase.IsNull() ? 0 : pBase->miSpheres;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The graph's history kept a step: the spheres and the user's modifiers
-// as they are now are kept beside it, and those of any step it forgot
-// are forgotten.  The document holds the step.
+// A material of the scene, named szName (NULL for Material01 and on),
+// whose graph is pGraph, persistent.  Not a step: F5 makes the editing
+// functions' changes steps.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+	CChars					szNew;
+
+	if (szName == NULL)
+	{
+		mpScene->NewName("Material", true, &szNew);
+		pMaterial = OPMalloc<CSculptMaterial>(szNew.Text(), pGraph);
+		szNew.Kill();
+	}
+	else
+	{
+		pMaterial = OPMalloc<CSculptMaterial>(szName, pGraph);
+	}
+	mpScene->mpMaterials->Add(pMaterial);
+	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object of the scene, the last, of pObject, which other objects may
+// share, hung from pParent (NULL for the world), named szName (NULL for
+// its base's kind and the next two digits, as Max names a new object).
+// At the origin, unturned, at scale 1, shown, not frozen, casting and
+// receiving shadows.  Held and saved, but not drawn until F2b, unless
+// it's the first.  Not a step.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptPage::AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent)
+{
+	Ptr<CSculptInstance>	pInstance;
+	CChars					szNew;
+
+	if (szName == NULL)
+	{
+		mpScene->NewName(pObject->mpBase.IsNotNull() ? pObject->mpBase->GetKindName() : "Object", false, &szNew);
+		pInstance = OPMalloc<CSculptInstance>(szNew.Text(), pObject, pParent);
+		szNew.Kill();
+	}
+	else
+	{
+		pInstance = OPMalloc<CSculptInstance>(szName, pObject, pParent);
+	}
+	mpScene->mpObjects->Add(pInstance);
+	return pInstance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where pObject is, from its parent: its position, its rotation (three
+// angles in radians, Max's Euler XYZ) and its scale; NULL leaves one as
+// it was.  Not a step, and not yet drawn (F2b).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::PlaceObject(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale)
+{
+	if (psPosition != NULL)
+	{
+		pObject->msPosition = *psPosition;
+	}
+	if (psRotation != NULL)
+	{
+		pObject->msRotation = *psRotation;
+	}
+	if (psScale != NULL)
+	{
+		pObject->msScale = *psScale;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Not a step, and not yet drawn (F2b).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows)
+{
+	pObject->mbHidden = bHidden;
+	pObject->mbFrozen = bFrozen;
+	pObject->mbCastShadows = bCastShadows;
+	pObject->mbReceiveShadows = bReceiveShadows;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The graph's history kept a step: the current object's base and the
+// user's modifiers as they are now are kept beside it, and those of any
+// step it forgot are forgotten.  The modifiers are the object's: the
+// last step's, or its own, if the stack's are the same, else made anew.
+// The object's material has the graph shown.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::HistoryKept(void)
@@ -923,31 +1076,38 @@ void CSculptPage::HistoryKept(void)
 	size					uiIndex;
 	Ptr<CSculptModifiers>	pModifiers;
 	Ptr<CSculptStep>		pStep;
+	Ptr<CSculptObject>		pObject;
 
 	uiIndex = mpNodes->GetHistoryIndex();
 	while (mapSteps.NumElements() > uiIndex)
 	{
 		mapSteps.RemoveAt(mapSteps.NumElements() - 1);
 	}
+	pObject = mpCurrent->mpObject;
 	if ((uiIndex > 0) && mapSteps.Get(uiIndex - 1)->mpModifiers->Same(&mpMesh))
 	{
 		pModifiers = mapSteps.Get(uiIndex - 1)->mpModifiers;
 	}
+	else if (pObject->mpModifiers.IsNotNull() && pObject->mpModifiers->Same(&mpMesh))
+	{
+		pModifiers = pObject->mpModifiers;
+	}
 	else
 	{
-		pModifiers = OLMalloc<CSculptModifiers>(Lifetime(), &mpMesh);
+		pModifiers = OPMalloc<CSculptModifiers>(&mpMesh);
 	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), mpSculpted, miSpheres, pModifiers);
+	pObject->mpModifiers = pModifiers;
+	pObject->mpMaterial->mpGraph = mpNodes->GetGraph();
+	pStep = OLMalloc<CSculptStep>(Lifetime(), pObject->mpBase, pModifiers);
 	mapSteps.Add(pStep);
-	KeepDocument(pStep);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An undo or a redo shows a step of the graph's history: the spheres and
-// the user's modifiers are as they were then, and the document holds
-// them.  The change event, after, bakes them.
+// An undo or a redo shows a step of the graph's history: the current
+// object's base and modifiers are as they were then, and its material
+// has the graph shown.  The change event, after, bakes them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::HistoryShown(void)
@@ -957,76 +1117,12 @@ void CSculptPage::HistoryShown(void)
 	pStep = mapSteps.Get(mpNodes->GetHistoryIndex());
 	if (pStep.IsNotNull())
 	{
-		mpSculpted = pStep->mpSculpted;
-		miSpheres = pStep->miSpheres;
+		SetBase(pStep->mpBase);
+		mpCurrent->mpObject->mpModifiers = pStep->mpModifiers;
+		mpCurrent->mpObject->mpMaterial->mpGraph = mpNodes->GetGraph();
+		ShowBaseInPanel();
 		ShowModifiers(pStep->mpModifiers);
-		KeepDocument(pStep);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The document holds pStep, the step of the history shown: the graph
-// shown (with its Displacement), pStep's spheres and the user's
-// modifiers.
-// The spheres and the modifiers are its own, persistent, as pStep's are
-// transient.  The spheres are copied when pStep's aren't those copied
-// last (mpCopied): only the sphere added when pStep's are those and one
-// more, as a drop makes them, else all of them (a clear, an undo or a
-// redo).  The modifiers are made again only when the stack's differ from
-// them.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::KeepDocument(Ptr<CSculptStep> pStep)
-{
-	CShapeSmoothUnion*	pcUnion;
-
-	mpDocument->mpGraph = mpNodes->GetGraph();
-	if (pStep->mpSculpted.Object() != mpCopied.Object())
-	{
-		pcUnion = dynamic_cast<CShapeSmoothUnion*>(&pStep->mpSculpted);
-		if ((pcUnion != NULL) && mpCopied.IsNotNull() && (pcUnion->mpShape1.Object() == mpCopied.Object()))
-		{
-			mpDocument->mpSculpted = OPMalloc<CShapeSmoothUnion>(mpDocument->mpSculpted, CopySculpted(LT_Persistent, pcUnion->mpShape2), pcUnion->mfRadius);
-		}
-		else
-		{
-			mpDocument->mpSculpted = CopySculpted(LT_Persistent, pStep->mpSculpted);
-		}
-		mpCopied = pStep->mpSculpted;
-	}
-	mpDocument->miSpheres = pStep->miSpheres;
-	if (mpDocument->mpModifiers.IsNull() || !mpDocument->mpModifiers->Same(&mpMesh))
-	{
-		mpDocument->mpModifiers = OPMalloc<CSculptModifiers>(&mpMesh);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A copy of pShape, spheres dropped, each object of it made with
-// eLifetime: its spheres and the smooth unions joining them, which are
-// all a drop makes.  NULL for no spheres.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CShape> CSculptPage::CopySculpted(ELifetime eLifetime, Ptr<CShape> pShape)
-{
-	CSphere*			pcSphere;
-	CShapeSmoothUnion*	pcUnion;
-
-	pcSphere = dynamic_cast<CSphere*>(&pShape);
-	if (pcSphere != NULL)
-	{
-		return OLMalloc<CSphere>(eLifetime, &pcSphere->msSphere);
-	}
-	pcUnion = dynamic_cast<CShapeSmoothUnion*>(&pShape);
-	if (pcUnion != NULL)
-	{
-		return OLMalloc<CShapeSmoothUnion>(eLifetime, CopySculpted(eLifetime, pcUnion->mpShape1), CopySculpted(eLifetime, pcUnion->mpShape2), pcUnion->mfRadius);
-	}
-	return NULL;
 }
 
 
@@ -1057,11 +1153,10 @@ void CSculptPage::ShowModifiers(Ptr<CSculptModifiers> pModifiers)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptStep::Init(Ptr<CShape> pSculpted, int32 iSpheres, Ptr<CSculptModifiers> pModifiers)
+void CSculptStep::Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers)
 {
 	PreInit();
-	mpSculpted = pSculpted;
-	miSpheres = iSpheres;
+	mpBase = pBase;
 	mpModifiers = pModifiers;
 	PostInit();
 }
@@ -1070,8 +1165,7 @@ void CSculptStep::Init(Ptr<CShape> pSculpted, int32 iSpheres, Ptr<CSculptModifie
 void CSculptStep::Class(void)
 {
 	Transient();  //A step of the page's history: never saved.
-	M_Pointer(mpSculpted);
-	U_Int32(miSpheres);
+	M_Pointer(mpBase);
 	M_Pointer(mpModifiers);
 }
 

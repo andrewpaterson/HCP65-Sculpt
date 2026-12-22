@@ -19,7 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "ProceduralLib/SolidMaterials.h"
-#include "SculptMaterials.h"
+#include "SculptStartingMaterials.h"
 
 
 typedef Ptr<CSolidTexture> (*SculptMaterialFunc)(ELifetime eLifetime, uint32 uiSeed);
@@ -43,17 +43,17 @@ SSculptMaterial gasSculptMaterials[] =
 };
 
 
-size NumSculptMaterials(void) { return sizeof(gasSculptMaterials) / sizeof(SSculptMaterial); }
-const char* GetSculptMaterialName(size uiMaterial) { return (uiMaterial < NumSculptMaterials()) ? gasSculptMaterials[uiMaterial].szName : NULL; }
+size NumStartingMaterials(void) { return sizeof(gasSculptMaterials) / sizeof(SSculptMaterial); }
+const char* GetStartingMaterialName(size uiMaterial) { return (uiMaterial < NumStartingMaterials()) ? gasSculptMaterials[uiMaterial].szName : NULL; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSculptMaterial(ELifetime eLifetime, size uiMaterial, uint32 uiSeed)
+Ptr<CSolidTexture> MakeStartingMaterial(ELifetime eLifetime, size uiMaterial, uint32 uiSeed)
 {
-	if (uiMaterial >= NumSculptMaterials())
+	if (uiMaterial >= NumStartingMaterials())
 	{
 		return NULL;
 	}

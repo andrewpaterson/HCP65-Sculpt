@@ -34,14 +34,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneView.h"
 #include "SculptBaker.h"
-#include "SculptDocument.h"
+#include "SculptScene.h"
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
 
 
-#define SCULPT_SPHERE_RADIUS	1.0f	//Of each sphere dropped.
-#define SCULPT_BLEND_RADIUS		0.5f	//How far the smooth union fills the seams between spheres.
 #define SCULPT_TEXELS_PER_UNIT	128.0f	//The baked texture's density,
 #define SCULPT_COARSE_SHARE		0.25f	//and how much of it a change is first shown at: a sixteenth of the texels, one sample each.
 #define SCULPT_FINE_PAUSE		330		//Milliseconds after the last change before it's baked at the whole density.
@@ -51,20 +49,19 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_OLD_FILE			"Couldn't open it: another version of Sculpt wrote it."
 
 
-//What else than the graph a step of the page's history had: the spheres dropped and the user's modifiers.  Shapes are
-//never changed once made (a sphere dropped makes a new union), nor are a CSculptModifiers' values, so the steps share
-//them.  The steps' spheres and modifiers are the page's, transient; the page's document has its own
-//(CSculptPage::KeepDocument).
+//What else than the graph a step of the page's history had: the current object's base and the user's modifiers.
+//Neither is changed once made (a sphere dropped makes a new base, a change in the Modify tab new modifiers), so the
+//steps share them with the object, whose they were then (EditorPlan.txt F2a; F5 replaces this with a step of one
+//history).
 class CSculptStep : public CObject
 {
 CONSTRUCTABLE(CSculptStep);
 DESTRUCTABLE(CSculptStep);
 public:
-	Ptr<CShape>				mpSculpted;
-	int32					miSpheres;
+	Ptr<CSculptBase>		mpBase;
 	Ptr<CSculptModifiers>	mpModifiers;
 
-	void	Init(Ptr<CShape> pSculpted, int32 iSpheres, Ptr<CSculptModifiers> pModifiers);
+	void	Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers);
 	void	Class(void) override;
 	void	Free(void) override;
 };
@@ -117,22 +114,24 @@ public:
 //SCULPT_BAKED_PAUSE and gives it to its stack as the stack's output (CMeshEditor::SetOutput).  A bake made after a
 //newer one has been shown is not.
 //
-//The material's changes, the spheres' and the stack's are undone together (Control+Z, Control+Shift+Z), as Blender has
-//one history: the graph's history is the page's (CSculptNodes), and beside each of its steps the page keeps the spheres
-//and the user's modifiers as they were then (CSculptStep).  Dropping a sphere and clearing them are steps, and so is
-//weathering the material; so is each change in the Modify tab (a modifier added, removed, moved, turned off or on, a
-//parameter changed), a parameter dragged being one step as a setting of the graph's is.  "Show end result" isn't a
-//step, as it changes what's looked at rather than what's made.  The view's changes are undone on their own (Shift+Z),
-//as Max's are.
+//The material's changes, the object's and the stack's are undone together (Control+Z, Control+Shift+Z), as Blender has
+//one history: the graph's history is the page's (CSculptNodes), and beside each of its steps the page keeps the current
+//object's base and the user's modifiers as they were then (CSculptStep).  Dropping a sphere, clearing them and the
+//Shape are steps, as they make another base, and so is weathering the material; so is each change in the Modify tab (a
+//modifier added, removed, moved, turned off or on, a parameter changed), a parameter dragged being one step as a
+//setting of the graph's is.  "Show end result" isn't a step, as it changes what's looked at rather than what's made, nor
+//are the panel's other settings.  The view's changes are undone on their own (Shift+Z), as Max's are.
 //
-//Save writes all of it, the user's modifiers and the view too, to one file (a CSculptDocument), and Open reads one, or
-//a file of a material alone.  The page keeps the document, the material's database object, from Init on, and the root
-//holds it, as it holds every program's database objects: the page's own objects are transient, and never saved.  The
-//document holds the graph (its Displacement with it), the spheres and the user's modifiers as each step of the history
-//is kept or shown (KeepDocument), and Save sets the panel's settings and the view in it and writes it.  Open reads a Sculpt
-//file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers with
-//it.  ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).
-//Opening a file, and New, start the history again: as Blender's, they aren't undone.
+//What's edited is the scene (CSculptScene), the database objects themselves: the page keeps it from Init on, and the
+//root holds it, as it holds every program's database objects; the page's own objects are transient, and never saved.
+//The page works on the scene's first object, the current one (EditorPlan.txt F2a): a sphere dropped gives its
+//CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
+//material's graph, and the Shape sets which shape its base is.  The other objects, which only the editing functions
+//make (AddObject, PlaceObject, SetObjectFlags), are held and saved but not drawn until F2b.  Save sets the panel's
+//settings and the view in the scene and writes it, and Open reads a Sculpt file's in its place, or a file of a
+//material alone: what's read takes the place of the object of its name, the page's and the root's pointers with it.
+//ExportMaterial writes the material alone, as another program reads it (ProceduralLib's ReadSolidMaterial).  Opening
+//a file, and New, start the history again: as Blender's, they aren't undone.
 //Design page: Docs/sculpt/design.md
 class CSculptPage : public CGridContainer
 {
@@ -148,16 +147,14 @@ protected:
 	Ptr<CSculptPanel>			mpPanel;  //The Settings tab,
 	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
-	Ptr<CScene>					mpScene;
+	Ptr<CScene>					mpDrawn;  //SupportLib's scene, what the view draws.
 	Ptr<CMeshEditor>			mpMesh;  //Whose stack meshes the shape and bakes the material on it (CSculptBake::MakeEditor).
-	Ptr<CShape>					mpSculpted;  //The spheres dropped so far, NULL for none: transient, as the history's steps sharing them are.
 	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
 	CArray<CSculptBake>			mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
 	CArray<CSculptStep>			mapSteps;  //The spheres and modifiers at each step of mpNodes' history, by its index.
-	Ptr<CSculptDocument>		mpDocument;  //What Save writes, persistent and held by the root too: the step shown.
-	Ptr<CShape>					mpCopied;  //The page's spheres the document's are a persistent copy of.
-	int32						miSpheres;
+	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
+	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show: its first.
 	bool						mbInScene;  //The editor's instance is in the scene: it is while there's a shape.
 	bool						mbCoarse;  //The last bake asked for is at the coarse density, and the whole one is posted.
 
@@ -172,14 +169,15 @@ public:
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
 	Ptr<CMeshEditor>			GetMeshEditor(void) const;
-	Ptr<CSculptDocument>		GetDocument(void) const;
+	Ptr<CSculptScene>			GetScene(void) const;
+	Ptr<CSculptInstance>		GetCurrent(void) const;
 	Ptr<CMeshBake>				GetBake(void);  //The stack's, which has the last bake's settings.
 	void						SetJobs(CJobs* pcJobs);  //Threads to bake on (CMeshBake::SetJobs).  They outlive the page.
 	void						SetBaker(Ptr<CSculptBaker> pBaker);  //A thread to bake on, in place of this one.
 	bool						IsBaking(void);  //A baker has bakes of the page's still to make or to show.
 	void						ShowBaked(void);
 	Ptr<CShape>					GetShape(void);
-	Ptr<CShape>					GetSculpted(void) const;
+	Ptr<CSculptShapeBase>		GetShapeBase(void);
 	void						PanelChanged(void);
 	void						ViewChanged(void);
 	void						ModifiersChanged(void);
@@ -193,7 +191,11 @@ public:
 	void						BakeFine(void);
 	bool						DropSphere(int32 x, int32 y);
 	void						Clear(void);
-	int32						NumSpheres(void) const;
+	int32						NumSpheres(void);
+	Ptr<CSculptMaterial>		AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph);
+	Ptr<CSculptInstance>		AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
+	void						PlaceObject(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
+	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
 	void						HistoryKept(void);
 	void						HistoryShown(void);
 
@@ -204,6 +206,9 @@ public:
 
 protected:
 	void						MakeScene(void);
+	void						MakeDrawnScene(void);
+	void						SetBase(Ptr<CSculptBase> pBase);
+	void						ShowBaseInPanel(void);
 	void						Rebake(bool bCoarse);
 	Ptr<CSculptBake>			DescribeBake(Ptr<CShape> pShape, bool bCoarse);
 	Ptr<CShape>					DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface);
@@ -211,8 +216,6 @@ protected:
 	void						Show(bool bShape, bool bCoarse);
 	void						ShowShapeInStack(Ptr<CShape> pShape);
 	void						ShowModifiers(Ptr<CSculptModifiers> pModifiers);
-	void						KeepDocument(Ptr<CSculptStep> pStep);
-	Ptr<CShape>					CopySculpted(ELifetime eLifetime, Ptr<CShape> pShape);
 };
 
 

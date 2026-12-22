@@ -37,9 +37,9 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/KeymapPage.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/SettingsDialog.h"
-#include "SculptLib/SculptDocument.h"
+#include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptKeys.h"
-#include "SculptLib/SculptMaterials.h"
+#include "SculptLib/SculptStartingMaterials.h"
 #include "SculptTick.h"
 #include "SculptApp.h"
 #include "BaseLib/ThreadRole.h"
@@ -277,9 +277,9 @@ void CSculptApp::MakeMenus(void)
 	pFileMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("File", pFileMenu);
 	mpNewMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	for (i = 0; i < NumSculptMaterials(); i++)
+	for (i = 0; i < NumStartingMaterials(); i++)
 	{
-		mpNewMenu->AddItem(GetSculptMaterialName(i))->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
+		mpNewMenu->AddItem(GetStartingMaterialName(i))->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
 	}
 	pFileMenu->AddItem("New", NULL, mpNewMenu);
 	pFileMenu->AddItem(mpCommands->Find("File.Open"));
@@ -377,7 +377,7 @@ bool CSculptApp::Run(void)
 
 	if (mbInputs)
 	{
-		for (i = 0; i < NumSculptMaterials(); i++)
+		for (i = 0; i < NumStartingMaterials(); i++)
 		{
 			mpNewMenu->GetItem(i)->GetClickEvent()->Remove(this);
 		}
@@ -665,11 +665,11 @@ void CSculptApp::NewMenuItemClicked(CMenuItem* pcItem)
 {
 	size	i;
 
-	for (i = 0; i < NumSculptMaterials(); i++)
+	for (i = 0; i < NumStartingMaterials(); i++)
 	{
 		if (&mpNewMenu->GetItem(i) == pcItem)
 		{
-			mpPage->SetMaterial(MakeSculptMaterial(LT_Persistent, i, SCULPT_MATERIAL_SEED));  //The graph's, a database object.
+			mpPage->SetMaterial(MakeStartingMaterial(LT_Persistent, i, SCULPT_MATERIAL_SEED));  //The graph's, a database object.
 		}
 	}
 }

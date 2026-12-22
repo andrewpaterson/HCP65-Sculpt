@@ -1,6 +1,6 @@
-Status: in progress 2026-12-22 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver)
-Next: F2a, the scene's classes and its file (Sculpt 3.0), then F6a, F2b, F4, F5, F6b, F6c
-Waiting on the user: question E12 (which other generators), when the user raises it
+Status: in progress 2026-12-22 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), built with (a) assumed
+Next: F6a, the queue (ProceduralLib's mesher stop flag, told to the other sessions first), then F2b, F4, F5, F6b, F6c
+Waiting on the user: question E53 (the Shape is a step of the history: (a) assumed and built); question E12 (which other generators), when the user raises it
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -309,7 +309,7 @@ The steps, in the order they are built:
     the user 2026-12-22: (a)): what a program persists is its objects, never a "document". The class is
     CSculptScene, CSculptDocument renamed as F2 rewrites it, its files and the page's members named for it with it;
     the file's named object stays "Sculpt".
-  - F2a. The scene's classes and its file.
+  - F2a. The scene's classes and its file. Built 2026-12-22 (below, "As built").
     - The database objects' classes above, each added to AddSculptConstructors. SculptDocument.h and .cpp become
       SculptScene.h and .cpp. SculptMaterials.h, the six materials File's New offers, is renamed so it isn't taken
       for CSculptMaterial's file (proposed: SculptStartingMaterials.h).
@@ -338,6 +338,28 @@ The steps, in the order they are built:
     - Cost: about 900 lines new or changed and 500 of tests. Every Sculpt file written before it fails to open
       until the evolver's rule is run on it; none is kept. Every exported material written before it is refused
       too, until the evolver is run over it (question E51).
+    - As built, 2026-12-22: about 1,200 lines new or changed and 750 of tests, more than costed, as the page's
+      editing functions and the scene's names came with it. SculptScene.h has CSculptScene, CSculptInstance,
+      CSculptObject and CSculptMaterial; SculptBase.h has CSculptBase (no mesh) and CSculptShapeBase, which makes
+      the four shapes (MakeShape, out of the page's GetShape), ESculptShape moving there from SculptPanel.h.
+      SculptStartingMaterials.h's functions are renamed with it (NumStartingMaterials, MakeStartingMaterial). The
+      page's editing functions: AddMaterial, AddObject, PlaceObject and SetObjectFlags, none a step until F5; a new
+      object or material is named as Max names one (CSculptScene::NewName: Sphere01, then one more than the most).
+      SupportLib's scene is the page's mpDrawn until F2b. Found building it:
+      - The Shape is a step now, as it makes another base; it wasn't one (question E53, (a) assumed). Three tests
+        count one step more where they set the Shape first, and TestSculptPageModifyUndo's "Settings isn't a step"
+        says the Shape is.
+      - The scene's two lists are objects it points to (Ptr<CArray<...>>), not embedded: an object the evolver makes
+        is built as a load builds one, and an embedded list it didn't read would be left with no flags (unordered).
+      - A scene saved again after it's opened isn't the same bytes: the objects read have other indexes, and a file
+        holds them. So "makes the same bytes" is tested as what the scene makes, the mesh's and the bake's (the
+        baseline's hashes), with the second file as long as the first.
+      - The evolver's tests are for 2 to 3 now (the version-1 classes go, a copy of version 2's CSculptDocument
+        comes), with each shape's name and a file without modifiers; a material at version 1 is two behind and
+        refused. Their object systems are flushed before they are killed, as a dirty root was logged.
+      Measured (Release x64, TestSculptLib with SCULPT_SCENE_REPORT): 1 object 22,227 bytes, saved in 12 ms and
+      opened in 35; 100 objects 57,469 bytes, 13 and 47 ms; 1,000 objects 363,494 bytes, 70 and 108 ms (design.md,
+      "Speed"). TestSculptLib 1,435 checks pass; the baseline is as Stage 1's (101 of 101).
   - F2b. Many objects in the drawn scene (built after F6a).
     - CSculptBuilder, as above. A change to a CSculptObject keeps the mesh that is drawn (CSceneCanvasDraw::KeepMesh,
       as the page does now for its one), asks the queue for a coarse job, and for the whole one once nothing has
@@ -1433,6 +1455,16 @@ Found while building, each built with the answer in brackets assumed (the house 
   evolves it, and says where. (b) It keeps nothing, as evolver.md has it: the user copies the files first.
   [(a) assumed; nothing is built on it until F9.]
   Answered 2026-12-22: (a). F9 says so.
+- E53. Whether the Shape is a step of the history (F2a). Until F2a the Settings tab's Shape was the panel's alone:
+  saved in the file but not undone, so an undo kept the shape shown and changed only the spheres, the modifiers and
+  the graph. From F2a the shape is the object's base, and a base is never changed once made, so choosing another
+  makes another base.
+  (a) Choosing another Shape is a step, undone and redone with the rest, as every change to an object is in Max;
+  an undo puts the panel's Shape back. (b) It isn't a step: an undo makes a base of the Shape shown and the step's
+  spheres, so the shape stays as it is, as it did before F2a. (b) is a rule F5 would have to carry into its one
+  history.
+  [(a) assumed and built: TestSculptModifiers, TestSculptDisplacement and TestSculptPage count one step more where
+  they set the Shape first.]
 
 Found on reading it again (2026-12-19)
 --------------------------------------

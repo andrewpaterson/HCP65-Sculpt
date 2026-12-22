@@ -40,9 +40,9 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "ThreadLib/WorkerThreadJobs.h"
-#include "SculptLib/SculptDocument.h"
+#include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptKeys.h"
-#include "SculptLib/SculptMaterials.h"
+#include "SculptLib/SculptStartingMaterials.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
@@ -124,17 +124,21 @@ bool TestSculptPageSameShape(Ptr<CShape> pShape, Ptr<CShape> pCopy)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The page's spheres are transient, as the history's steps sharing them
-// are; the document's are a persistent copy of them, and GetShape's.
+// The spheres are the current object's base's, persistent, as the
+// history's steps sharing them are, and GetShape's.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptPageSpheresCopied(Ptr<CSculptPage> pPage)
+void TestSculptPageSpheresKept(Ptr<CSculptPage> pPage)
 {
-	AssertTrue(pPage->GetSculpted()->IsTransient());
-	AssertFalse(pPage->GetDocument()->mpSculpted->IsTransient());
-	AssertTrue(pPage->GetDocument()->mpSculpted == pPage->GetShape());
-	AssertTrue(pPage->GetSculpted() != pPage->GetShape());
-	AssertTrue(TestSculptPageSameShape(pPage->GetSculpted(), pPage->GetShape()));
+	Ptr<CSculptShapeBase>	pBase;
+
+	pBase = pPage->GetShapeBase();
+	AssertTrue(pBase == pPage->GetCurrent()->mpObject->mpBase);
+	AssertTrue(pPage->GetCurrent() == pPage->GetScene()->GetObjectAt(0));
+	AssertFalse(pBase->IsTransient());
+	AssertFalse(pBase->mpSculpted->IsTransient());
+	AssertTrue(pBase->mpSculpted == pPage->GetShape());
+	AssertInt(pPage->NumSpheres(), pBase->miSpheres);
 }
 
 
@@ -146,8 +150,8 @@ void TestSculptPageSpheresCopied(Ptr<CSculptPage> pPage)
 // and Delete (Shape.Clear, a command of the page's, over the view, with
 // the view's commands) takes them away.  The page's material is marble, its graph
 // in the node editor under the view, until it's given another.  The
-// page's spheres are transient and the document's a persistent copy of
-// them, after an undo and a save and an open too.
+// spheres are the scene's object's, persistent, after an undo and a save
+// and an open too.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageSpheres(void)
@@ -292,8 +296,8 @@ void TestSculptPageSpheres(void)
 		pView->ReleaseAction(&sEvent);
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->IsCoarse());
-		AssertInt(2, pPage->GetDocument()->miSpheres);  //The page's document holds the spheres shown.
-		TestSculptPageSpheresCopied(pPage);
+		AssertInt(2, pPage->GetShapeBase()->miSpheres);  //The scene's object holds the spheres shown.
+		TestSculptPageSpheresKept(pPage);
 
 		pView->PressAction(&sEvent);
 		sEvent = TestSculptPageEvent(80, 30);
@@ -311,22 +315,29 @@ void TestSculptPageSpheres(void)
 		AssertString("Shape.Clear", pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT)->GetName());
 		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
-		AssertTrue(pPage->GetDocument()->mpSculpted.IsNull());
+		AssertTrue(pPage->GetShapeBase()->mpSculpted.IsNull());
 
-		//Each drop and the clear are undone, and redone, with the material's changes.
-		AssertSize(3, pPage->GetNodes()->GetHistoryIndex());
+		//Each drop and the clear are undone, and redone, with the material's changes.  The Shape's three changes before
+		//them are steps too (EditorPlan.txt E53).
+		AssertSize(6, pPage->GetNodes()->GetHistoryIndex());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->GetShape().IsNotNull());
-		AssertInt(2, pPage->GetDocument()->miSpheres);
-		TestSculptPageSpheresCopied(pPage);  //Copied again, as the cleared step's were none.
+		AssertInt(2, pPage->GetShapeBase()->miSpheres);
+		TestSculptPageSpheresKept(pPage);
 		AssertTrue(pPage->IsCoarse());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(1, pPage->NumSpheres());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(0, pPage->NumSpheres());
 		AssertTrue(pPage->GetShape().IsNull());
-		AssertFalse(pPage->GetNodes()->CanUndo());
+		AssertInt(SS_Sculpted, pPage->GetPanel()->GetShape());
+		AssertTrue(pPage->GetNodes()->Undo());
+		AssertInt(SS_Both, pPage->GetPanel()->GetShape());
+		AssertInt(SS_Both, pPage->GetShapeBase()->GetShape());
+		AssertFalse(pPage->DropSphere(10, 10));
+		AssertTrue(pPage->GetNodes()->Redo());
+		AssertInt(SS_Sculpted, pPage->GetPanel()->GetShape());
 		AssertTrue(pPage->GetNodes()->Redo());
 		AssertInt(1, pPage->NumSpheres());
 		AssertTrue(pPage->GetNodes()->Redo());
@@ -337,28 +348,28 @@ void TestSculptPageSpheres(void)
 
 		//Clearing nothing is no step; a drop after an undo forgets what was undone.
 		pPage->Clear();
-		AssertSize(3, pPage->GetNodes()->GetHistoryIndex());
+		AssertSize(6, pPage->GetNodes()->GetHistoryIndex());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(2, pPage->NumSpheres());
 		sEvent = TestSculptPageEvent(40, 30);
 		pView->PressAction(&sEvent);
 		pView->ReleaseAction(&sEvent);
 		AssertInt(3, pPage->NumSpheres());
-		AssertSize(3, pPage->GetNodes()->GetHistoryIndex());
+		AssertSize(6, pPage->GetNodes()->GetHistoryIndex());
 		AssertFalse(pPage->GetNodes()->CanRedo());
 		AssertTrue(pPage->GetNodes()->Undo());
 		AssertInt(2, pPage->NumSpheres());
 		AssertTrue(pPage->GetNodes()->Redo());
 		AssertInt(3, pPage->NumSpheres());
-		TestSculptPageSpheresCopied(pPage);
+		TestSculptPageSpheresKept(pPage);
 
-		//Saved and opened, the spheres read are the document's, and the page's a transient copy of them.
+		//Saved and opened, the spheres read are the object's.
 		AssertTrue(pPage->Save(szFile));
 		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
 		AssertTrue(pPage->Open(szFile));
 		AssertInt(3, pPage->NumSpheres());
-		TestSculptPageSpheresCopied(pPage);
+		TestSculptPageSpheresKept(pPage);
 		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
 
@@ -369,13 +380,13 @@ void TestSculptPageSpheres(void)
 		AssertTrue(pPage->IsCoarse());
 
 		//Each of the materials there are to start from is a graph of more than its output; one there isn't is none.
-		AssertSize(6, NumSculptMaterials());
-		AssertString("Marble", GetSculptMaterialName(0));
-		AssertNull((void*)GetSculptMaterialName(6));
-		AssertTrue(MakeSculptMaterial(LT_Persistent, 6, 1).IsNull());
-		for (i = 0; i < NumSculptMaterials(); i++)
+		AssertSize(6, NumStartingMaterials());
+		AssertString("Marble", GetStartingMaterialName(0));
+		AssertNull((void*)GetStartingMaterialName(6));
+		AssertTrue(MakeStartingMaterial(LT_Persistent, 6, 1).IsNull());
+		for (i = 0; i < NumStartingMaterials(); i++)
 		{
-			pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, i, 1));
+			pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, i, 1));
 			AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > 2);
 			AssertFalse(pPage->GetNodes()->CanUndo());
 		}
@@ -383,7 +394,7 @@ void TestSculptPageSpheres(void)
 		//Weathered on a sphere it's a larger graph round the same material; with no shape nothing is.
 		pPage->GetPanel()->SetShape(SS_Sphere);
 		pPage->PanelChanged();
-		pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, 0, 1));
+		pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, 0, 1));
 		uiNodes = pPage->GetNodes()->GetEditor()->NumNodes();
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
@@ -548,7 +559,7 @@ int TestSculptPageRenameField(const char* szFrom, const char* szTo, const char* 
 // held their schema (the page's own, and a material's, written here as
 // they then were; among such files were those written before y was up), or
 // one whose classes aren't as they are now, here a field renamed in the
-// document's class and in the material's (EditorPlan.txt F1b), or one of
+// scene's class and in the material's (EditorPlan.txt F1b), or one of
 // another schema: no name, as Sculpt wrote until it named its own, or
 // another major version (EditorPlan.txt E38).  Another minor version
 // opens.
@@ -591,7 +602,7 @@ void TestSculptPageFile(void)
 		bool						bMaterial;
 		bool						bOld;
 		Ptr<CSolidMaterial>			pOldMaterial;
-		Ptr<CSculptDocument>		pOldDocument;
+		Ptr<CSculptScene>			pOldScene;
 		float32						fRed;
 		size						uiNodes;
 		size						i;
@@ -687,11 +698,11 @@ void TestSculptPageFile(void)
 			pPage->GetPanel()->SetShow(SSH_Baked);
 			sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 			pPage->GetPanel()->SetBake(MESH_BAKE_SAMPLES, 1.0f, &sLight);
-			for (i = 0; i < NumSculptMaterials(); i++)
+			for (i = 0; i < NumStartingMaterials(); i++)
 			{
 				szMaterials.Init(getenv("SCULPT_MATERIAL_FILES"));
-				cFileUtil.AppendToPath(&szMaterials, GetSculptMaterialName(i));
-				pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, i, 1));
+				cFileUtil.AppendToPath(&szMaterials, GetStartingMaterialName(i));
+				pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, i, 1));
 				AssertTrue(pPage->Save(szMaterials.Text()));
 				szMaterials.Kill();
 			}
@@ -716,15 +727,15 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 
 		//Files an older Sculpt wrote are refused, and nothing changes.
-		pOldDocument = pPage->GetDocument();
-		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldDocument, szDirectory, "Old"));
-		pOldDocument = NULL;
+		pOldScene = pPage->GetScene();
+		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldScene, szDirectory, "Old"));
+		pOldScene = NULL;
 		AssertTrue(cFileUtil.Exists(szOldSculpt));
 		bOld = false;
 		AssertFalse(pPage->Open(szOldSculpt, NULL, &bOld));
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);  //The page's document, not one read.
+		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);  //The page's scene, not one read.
 		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 		pOldMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
 		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldMaterial, szDirectory, "Old Rust"));
@@ -743,7 +754,7 @@ void TestSculptPageFile(void)
 		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);  //The page's document, not one read.
+		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);  //The page's scene, not one read.
 		AssertInt(1, TestSculptPageRenameField(szMaterial, szOtherMaterial, "mfDisplacement", "mfDisplacemenT"));
 		bOld = false;
 		sLogConfig = gcLogger.SetSilent();
@@ -759,7 +770,7 @@ void TestSculptPageFile(void)
 		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
 		//nothing changes.  One of another minor version opens.
 		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
-		AssertInt(2, SCULPT_SCHEMA_MAJOR);
+		AssertInt(3, SCULPT_SCHEMA_MAJOR);
 		gcObjects.SetSchemaIdentity("", 0, 0);
 		AssertTrue(pPage->Save(szUnnamedSculpt));
 		AssertTrue(pPage->ExportMaterial(szUnnamedMaterial));
@@ -783,7 +794,7 @@ void TestSculptPageFile(void)
 		AssertTrue(bOld);
 		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertTrue(pPage->GetDocument()->mpGraph == pGraph);
+		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);
 		bOld = true;
 		bMaterial = true;
 		AssertTrue(pPage->Open(szMinorSculpt, &bMaterial, &bOld));
@@ -1581,17 +1592,19 @@ void TestSculptPageModifyBaked(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The page keeps its document, the material's database object, from the
-// start: persistent, named for Sculpt files and held by the root, where
-// the page is transient.  It holds the graph shown and the user's
-// modifiers, its own, as the history is kept, undone and redone.  A file
-// opened takes its place, in the root as in the page.
+// The page keeps its scene, the database objects, from the start:
+// persistent, named for Sculpt files and held by the root, where the page
+// is transient.  Its one object is a sphere named Sphere01 of a material
+// named Material01; the object's material holds the graph shown, and the
+// object the user's modifiers, persistent, as the history is kept,
+// undone and redone.  A file opened takes its place, in the root as in
+// the page.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptPageDocument(void)
+void TestSculptPageScene(void)
 {
-	char		szDirectory[] = "Output" _FS_ "TestSculptPageDocument";
-	char		szFile[] = "Output" _FS_ "TestSculptPageDocument" _FS_ "Mine";
+	char		szDirectory[] = "Output" _FS_ "TestSculptPageScene";
+	char		szFile[] = "Output" _FS_ "TestSculptPageScene" _FS_ "Mine";
 	CFileUtil	cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -1606,7 +1619,8 @@ void TestSculptPageDocument(void)
 		Ptr<CSculptPage>			pPage;
 		Ptr<CSculptNodes>			pNodes;
 		Ptr<CModifierStackPanel>	pModifiers;
-		Ptr<CSculptDocument>		pDocument;
+		Ptr<CSculptScene>			pScene;
+		Ptr<CSculptObject>			pObject;
 		Ptr<CSculptGraph>			pGraph;
 		Ptr<CSculptModifiers>		pKept;
 		SDialogLook					sLook;
@@ -1621,55 +1635,82 @@ void TestSculptPageDocument(void)
 		pModifiers = pPage->GetModifierPanel();
 
 		//Persistent and the root's; the page is transient.
-		pDocument = pPage->GetDocument();
-		AssertTrue(pDocument.IsNotNull());
+		pScene = pPage->GetScene();
+		AssertTrue(pScene.IsNotNull());
 		AssertTrue(pPage->IsTransient());
-		AssertFalse(pDocument->IsTransient());
-		AssertString(SCULPT_DOCUMENT_NAME, pDocument->GetName());
-		AssertTrue(ORoot()->GetAll()->Contains(pDocument));
-		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
-		AssertFalse(pDocument->mpGraph->IsTransient());
-		AssertTrue(pDocument->mpModifiers.IsNotNull());
-		AssertFalse(pDocument->mpModifiers->IsTransient());
-		AssertTrue(pDocument->mpModifiers->Same(&pPage->GetMeshEditor()));
+		AssertFalse(pScene->IsTransient());
+		AssertString(SCULPT_SCENE_NAME, pScene->GetName());
+		AssertTrue(ORoot()->GetAll()->Contains(pScene));
+		AssertSize(1, pScene->NumObjects());
+		AssertSize(1, pScene->NumMaterials());
+		AssertTrue(pPage->GetCurrent() == pScene->GetObjectAt(0));
+		AssertString("Sphere01", pPage->GetCurrent()->mszName.Text());
+		AssertTrue(pPage->GetCurrent()->mpParent.IsNull());
+		AssertFalse(pPage->GetCurrent()->IsTransient());
+		pObject = pPage->GetCurrent()->mpObject;
+		AssertFalse(pObject->IsTransient());
+		AssertTrue(pObject->mpMaterial == pScene->GetMaterialAt(0));
+		AssertString("Material01", pObject->mpMaterial->mszName.Text());
+		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertFalse(pObject->mpMaterial->mpGraph->IsTransient());
+		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());
+		AssertTrue(pObject->mpModifiers.IsNotNull());
+		AssertFalse(pObject->mpModifiers->IsTransient());
+		AssertTrue(pObject->mpModifiers->Same(&pPage->GetMeshEditor()));
 
 		//Another graph, and back: it holds the one shown, persistent as the graph it replaced.
 		pGraph = pNodes->GetGraph();
 		pPage->WeatherMaterial();
-		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
-		AssertTrue(pDocument->mpGraph != pGraph);
+		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertTrue(pObject->mpMaterial->mpGraph != pGraph);
 		AssertTrue(pNodes->Undo());
-		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
-		AssertFalse(pDocument->mpGraph->IsTransient());
+		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertFalse(pObject->mpMaterial->mpGraph->IsTransient());
 
-		//A modifier added, undone and redone: the document's modifiers are its own, persistent.
-		pKept = pDocument->mpModifiers;
+		//A modifier added, undone and redone: the object's modifiers, persistent, the steps'.
+		pKept = pObject->mpModifiers;
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
-		AssertTrue(pDocument->mpModifiers != pKept);
-		AssertInt(1, pDocument->mpModifiers->NumModifiers());
-		AssertFalse(pDocument->mpModifiers->IsTransient());
+		AssertTrue(pObject->mpModifiers != pKept);
+		AssertInt(1, pObject->mpModifiers->NumModifiers());
+		AssertFalse(pObject->mpModifiers->IsTransient());
 		AssertTrue(pNodes->Undo());
-		AssertInt(0, pDocument->mpModifiers->NumModifiers());
+		AssertTrue(pObject->mpModifiers == pKept);
+		AssertInt(0, pObject->mpModifiers->NumModifiers());
 		AssertTrue(pNodes->Redo());
-		AssertInt(1, pDocument->mpModifiers->NumModifiers());
+		AssertInt(1, pObject->mpModifiers->NumModifiers());
 		pKept = NULL;
 
-		//Saved, another material, then opened: what's read takes the document's place, and the root holds no more.
+		//The Shape makes another base, a step undone with the rest; the spheres dropped are kept in it.
+		pPage->GetPanel()->SetShape(SS_Box);
+		pPage->PanelChanged();
+		AssertInt(SS_Box, pPage->GetShapeBase()->GetShape());
+		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
+		AssertTrue(pNodes->Undo());
+		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());
+		AssertInt(SS_Sphere, pPage->GetPanel()->GetShape());
+		AssertString("Sphere", pPage->GetModifierPanel()->GetBaseName());
+		AssertTrue(pNodes->Redo());
+		AssertInt(SS_Box, pPage->GetPanel()->GetShape());
+		AssertTrue(pNodes->Undo());
+
+		//Saved, another material, then opened: what's read takes the scene's place, and the root holds no more.
 		AssertTrue(pPage->Save(szFile));
 		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4));
-		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
+		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
 		pGraph = pNodes->GetGraph();
 		uiRootObjects = ORoot()->NumObjects();
-		pDocument = NULL;
+		pScene = NULL;
+		pObject = NULL;
 		AssertTrue(pPage->Open(szFile));
-		pDocument = pPage->GetDocument();
+		pScene = pPage->GetScene();
 		AssertTrue(pNodes->GetGraph() != pGraph);
-		AssertTrue(pDocument->mpGraph == pNodes->GetGraph());
-		AssertInt(1, pDocument->mpModifiers->NumModifiers());
-		AssertTrue(ORoot()->GetAll()->Contains(pDocument));
+		AssertTrue(pPage->GetCurrent() == pScene->GetObjectAt(0));
+		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertInt(1, pPage->GetCurrent()->mpObject->mpModifiers->NumModifiers());
+		AssertTrue(ORoot()->GetAll()->Contains(pScene));
 		AssertSize(uiRootObjects, ORoot()->NumObjects());
 
-		pDocument = NULL;
+		pScene = NULL;
 		pGraph = NULL;
 		pModifiers = NULL;
 		pNodes = NULL;
@@ -1698,7 +1739,7 @@ void TestSculptPage(void)
 	TestSculptPageModify();
 	TestSculptPageModifyBaked();
 	TestSculptPageFile();
-	TestSculptPageDocument();
+	TestSculptPageScene();
 	TestSculptPageRebaked(false, false);
 	TestSculptPageRebaked(false, true);
 	TestSculptPageNormals(false);

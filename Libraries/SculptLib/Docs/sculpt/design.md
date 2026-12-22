@@ -187,16 +187,16 @@ field being typed in undoes its own typing.  A real Control+Z arrives only as th
 ([`CWindow::InputCommand`]), never as a Z key, so undo is bound to the command; a test calling the action itself
 hides this. The page, or the window's content when nothing is focussed, undoes the graph.
 
-Dropping a sphere, clearing the spheres and weathering the material are steps too. The history says when it keeps a
-step and when it shows one (the kept and shown events of [`CSculptNodes`]). Beside each step the page keeps the
-spheres and the user's modifiers as they were ([`CSculptStep`]). Shapes are never changed once made, nor are the
-modifiers' values, so the steps share them.
+Dropping a sphere, clearing the spheres, choosing another Shape and weathering the material are steps too. The
+history says when it keeps a step and when it shows one (the kept and shown events of [`CSculptNodes`]). Beside each
+step the page keeps the current object's base and the user's modifiers as they were ([`CSculptStep`]). A base is never
+changed once made, nor are the modifiers' values: a drop, a clear or a Shape makes another base
+([`CSculptPage::DropSphere`]), so the steps share them with the object rather than copy them.
 
-The steps' spheres are transient, as the steps are, and the page makes them so ([`CSculptPage::DropSphere`]). The
-document has its own persistent copy of the spheres of the step shown ([`CSculptPage::KeepDocument`]). A drop copies
-only the sphere it adds; a clear, an undo or a redo copies them all, and a file opened gives the page a transient copy
-of the document's. [`CSculptPage::GetShape`] gives the document's copy, as a weathered material's graph keeps the shape
-it was made round, and the graph is saved.
+The bases, their spheres and the modifiers are database objects, persistent, as the object holding them is.
+[`CSculptPage::GetShape`] makes the base's shape ([`CSculptShapeBase::MakeShape`]), persistent too, as a weathered
+material's graph keeps the shape it was made round, and the graph is saved. An undo gives the object the step's base
+and modifiers again, and the panel's Shape says the base's.
 
 Each change in the Modify tab is a step, as Blender has one history: a modifier added, removed, moved, turned off or
 on, or a parameter changed. A parameter dragged is one step, as a setting is ([`CSculptNodes::KeepChange`]), and a
@@ -246,16 +246,45 @@ With a graph kept for every change there are too many objects to validate them a
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
 while it runs (its own reason is the text's glyphs).
 
+## The scene
+
+What's edited is the scene ([`CSculptScene`]), the database objects themselves, which the root holds from the page's
+start ([`CSculptPage::MakeScene`]). Its classes are 3ds Max's:
+
+- [`CSculptInstance`] is an object of the scene, what Max calls a node: a name, which two may share, its
+  CSculptObject, its parent (none for the world), its position, rotation (three angles, Max's Euler XYZ) and scale,
+  kept as typed rather than as a matrix, and its flags: hidden, frozen, Cast Shadows and Receive Shadows.
+- [`CSculptObject`] is what objects share, Max's object to its node: a base, the user's modifiers stacked on it and a
+  material. Two objects of one CSculptObject are Max's instances.
+- [`CSculptBase`] is what the stack starts from. The one kind so far, [`CSculptShapeBase`], is one of the panel's four
+  shapes, with the spheres dropped. The base class makes no mesh, for the lights, cameras and dummies to come.
+- [`CSculptMaterial`] is a name and a graph.
+- The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
+  light and the view, until they have homes of their own.
+
+The page works on the scene's first object, the current one ([`CSculptPage::GetCurrent`]): a sphere dropped gives its
+CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
+material's graph, and the Shape says which shape its base is. A page starts with one object, Sphere01, of a material,
+Material01; a new object is named for its kind with two digits, one more than the most of its kind, as Max names them
+([`CSculptScene::NewName`]).
+
+The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
+[`CSculptPage::SetObjectFlags`]) change the other objects, which only the tests make so far. Those objects are held and
+saved whole, but only the first is drawn, and their changes aren't steps of the history.
+
 ## Files
 
-A Sculpt file is a [`CSculptDocument`]. It holds:
+A Sculpt file is the scene, [`CSculptScene`]. It holds:
 
-- the graph, with its nodes where they were and the material's Displacement on its Output node;
-- the spheres dropped;
+- the objects, each with its CSculptObject, base, spheres and modifiers, shared as they are in the scene;
 - the user's modifiers and the shape's meshing ([`CSculptModifiers`]: each modifier's class, flags and parameters, and
   the base row's parameters, written by its own Save so the file holds no modifier objects);
+- the materials, each graph with its nodes where they were and its Displacement on its Output node;
 - the panel's settings;
 - the view.
+
+A file holds what an object is made from, not what is made from it: the mesh and the bake are made again when it
+opens.
 
 A material is data, not code: the graph itself, each node naming its operator and holding its settings, which may be
 written to disk.  Sculpt writes no C++ to paste in; ProceduralLib's material functions stay as a help to programmers.
@@ -263,20 +292,21 @@ written to disk.  Sculpt writes no C++ to paste in; ProceduralLib's material fun
 Objects with enums saved before 2026-11-17 don't load, and nothing reads them: StandardLib registered an enum field as
 16 bytes where it is 4, so saving read and loading wrote 12 bytes past it.  It passes the enum's size now.
 
-The page keeps its document from the start, persistent and held by the root, as a program's database objects are,
-while the page and everything else on it are transient. The document holds the graph, the spheres and the user's
-modifiers of the step of the history shown ([`CSculptPage::KeepDocument`]); Save sets the
-panel's settings and the view in it and writes it. A file opened takes the document's place, in the root and the
-page, as a named object read takes the place of the one of its name.
+The page keeps its scene from the start, persistent and held by the root, as a program's database objects are,
+while the page and everything else on it are transient. Save sets the panel's settings and the view in it and writes
+it. A file opened takes the scene's place, in the root and the page, as a named object read takes the place of the one
+of its name, and its first object is the current one.
 
-The document is written as the named object of a chunk file of objects, which holds its schema
-([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files hold their schema").
-It is one class that gains fields as Sculpt does (the subclasses kept for files without descriptions, the view's and
-the modifiers', were folded into it on 2026-12-20).
+The scene is written as the named object of a chunk file of objects, which holds its schema
+([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files hold their schema"). Its two
+lists are objects it points to, not embedded in it, so a scene the evolver makes from an older file has them made as
+any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
+read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 2.0
-([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]).  It was 1.0 until the Displacement moved onto the Output node. The page's Init gives them to the object system
-([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 3.0
+([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
+2.0 until the scene's classes. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save
+and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([The Evolver](../libraries/standardlib/evolver.md)).
@@ -305,7 +335,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v1`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v2`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -316,9 +346,13 @@ exported materials alike, and evolves each from the major version before Sculpt'
 - An exported material holds none of Sculpt's own classes, so the evolver brings it over with no rule run, its
   version raised.
 
-The rows from 1 to 2: each node gains the Displacement at 0; then the document's rule reads its old Displacement and
-puts it on its graph's Output node.  The node's row comes first, as the document's rule reads the node.  The rule
-marks the graph and the node as changed, as the evolver writes only the changed objects the evolved one reaches.
+The rows from 2 to 3: CSculptDocument is renamed CSculptScene, and the scene's rule makes its one object from the old
+fields. The object is named for the shape (Sphere01, Box01, Sphere and Box01, Sculpted01), of a CSculptObject of a
+base of the shape and spheres, the old modifiers, and a material named Material01 with the old graph. The object is
+at the origin, unturned, at scale 1, shown, not frozen, casting and receiving shadows. The settings and the view keep
+their names, so the evolver copies them as they were, and what the rule makes is written with the scene, which reaches
+it. (The rows from 1 to 2, which moved the Displacement onto the Output node, are in HCP65-Sculpt's history at
+98769d0.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are
@@ -335,7 +369,7 @@ Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with
 [`WriteSolidMaterial`], which another program reads back with one call, the displacement with it
 ([`ReadSolidMaterial`]'s `pfDisplacement`); nodes not linked through to the output aren't in it. Open
 ([`CSculptPage::Open`]) reads either kind of file. File's New is a menu of ProceduralLib's six materials
-([`MakeSculptMaterial`]); Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on the shape
+([`MakeStartingMaterial`]); Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on the shape
 shown, giving it Cavity nodes of that shape.
 
 ## Baking
@@ -470,6 +504,18 @@ noise are the slowest to sample. So a change with displacement on takes seconds 
 bake too, as the coarse density is the bake's, not the meshing's; the window stays live, showing the last mesh. The
 base row's rollout, the shape's cells, is where detail is traded for speed.
 
+A scene's file and the time to save and open it (TestSculptLib with `SCULPT_SCENE_REPORT`, Release x64,
+2026-12-22): objects sharing a CSculptObject in sevens and three materials, each placed and flagged.
+
+| Objects | Bytes | Save | Open |
+|---|---|---|---|
+| 1 | 22,227 | 12 ms | 35 ms |
+| 100 | 57,469 | 13 ms | 47 ms |
+| 1,000 | 363,494 | 70 ms | 108 ms |
+
+Each object adds about 340 bytes; the scene of one is mostly its three graphs. Open includes giving the page the first
+object's material and stack.
+
 ## The plan's steps
 
 SculptPlan.txt's 24 steps were built on 2026-11-17, each with a note of where it differs from what was proposed;
@@ -488,7 +534,7 @@ the files of the time brought over to both.
 | 13-15: enums, colours, ramps | combo boxes; [`CColourField`] and [`CColourPicker`], [`CSculptValue`]; [`CColourRampBar`], [`CSculptRamp`] |
 | 16-18: add, remove, copy; Separate and Combine; undo | the Add menu, [`SolidCopy`]; [`CSolidChannel`], [`CSolidCombine`]; graph copies |
 | 19: the panel | shape, show and bake settings. Not the normals |
-| 20-22: materials and files | File's New and Weather; [`CSculptDocument`]; [`WriteSolidMaterial`] and [`ReadSolidMaterial`] |
+| 20-22: materials and files | File's New and Weather; the file (now the scene's, [`CSculptScene`]); [`WriteSolidMaterial`] and [`ReadSolidMaterial`] |
 | 23: tune the materials | not done as written: each was looked at in Sculpt, which found the view looking from above and the all-mortar box, both mended; the numbers are unchanged |
 | 24: clean up | done |
 

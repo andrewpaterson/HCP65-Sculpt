@@ -31,7 +31,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshBake.h"
 #include "SupportLib/MeshEditor.h"
 #include "ThreadLib/WorkerThreadJobs.h"
-#include "SculptLib/SculptMaterials.h"
+#include "SculptLib/SculptStartingMaterials.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
@@ -142,10 +142,10 @@ static uint64 TestSculptBaselineImageHash(Ptr<CImage> pImage)
 //
 // A line for what the page shows now, made by its own stack on this
 // thread: the case's name, the mesh's faces, and the hashes of the mesh
-// and of the image baked onto it.
+// and of the image baked onto it.  TestSculptScene's too.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest)
+void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest)
 {
 	Ptr<CMesh>	pMesh;
 	char		szHashes[64];
@@ -204,7 +204,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
 		pWindow->Show();
 		bDropped = sTest.bDropped;
 
-		uiMaterials = bOne ? 1 : NumSculptMaterials();
+		uiMaterials = bOne ? 1 : NumStartingMaterials();
 		uiShapes = bOne ? 1 : SS_NumShapes;
 		uiDisplacements = bOne ? 1 : 2;
 		for (uiMaterial = 0; uiMaterial < uiMaterials; uiMaterial++)
@@ -216,14 +216,14 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
 					fDisplacement = (uiDisplaced == 0) ? 0.0f : TEST_SCULPT_BASELINE_DISPLACEMENT;
 					pPage->GetPanel()->SetShape((ESculptShape)uiShape);
 					pPage->PanelChanged();
-					pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED), fDisplacement);
+					pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED), fDisplacement);
 					for (uiWhole = 0; uiWhole < (bOne ? 1u : 2u); uiWhole++)
 					{
 						if (uiWhole == 1)
 						{
 							pPage->BakeFine();
 						}
-						szName.Init(GetSculptMaterialName(uiMaterial));
+						szName.Init(GetStartingMaterialName(uiMaterial));
 						szName.Append('/');
 						szName.Append(gaszSculptShapes[uiShape]);
 						szName.Append((uiDisplaced == 0) ? "/plain" : "/displaced");

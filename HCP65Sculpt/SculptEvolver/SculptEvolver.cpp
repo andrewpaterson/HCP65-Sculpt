@@ -23,7 +23,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/TypeNames.h"
-#include "SculptLib/SculptDocument.h"
+#include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptEvolve.h"
 
 
