@@ -1,0 +1,325 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela TestSculptLib
+
+Codaphela TestSculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela TestSculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <stdio.h>
+#include <stdlib.h>
+#include "BaseLib/Chars.h"
+#include "BaseLib/FNVHash.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/StringHelper.h"
+#include "BaseLib/TextFile.h"
+#include "StandardLib/Objects.h"
+#include "SupportLib/Image.h"
+#include "SupportLib/Mesh.h"
+#include "SupportLib/MeshBake.h"
+#include "SupportLib/MeshEditor.h"
+#include "ThreadLib/WorkerThreadJobs.h"
+#include "SculptLib/SculptMaterials.h"
+#include "SculptLib/SculptPage.h"
+#include "SculptTestWindow.h"
+#include "TestLib/Assert.h"
+
+
+#define TEST_SCULPT_BASELINE_DISPLACEMENT	1.0f	//The Output node's Displacement of a displaced case.
+#define TEST_SCULPT_BASELINE_SPHERES		3		//Dropped for the Sculpted shape.
+
+
+//The page whose window ticks, and whether its spheres were dropped.
+struct STestSculptBaseline
+{
+	CSculptPage*	pcPage;  //Held by the test.
+	bool			bDropped;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At the third tick, once the view has been drawn, three spheres are
+// dropped (for the Sculpted shape, which the panel shows, as a sphere is
+// dropped only then): in the middle of the view, to its left and above
+// it.  Two ticks on the window closes.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptBaselineTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
+{
+	STestSculptBaseline*	psTest;
+	SInt32Vec2				sSize;
+	SInt32Vec2				asAt[TEST_SCULPT_BASELINE_SPHERES];
+	size					i;
+
+	psTest = (STestSculptBaseline*)pvData;
+	if (iTick == 3)
+	{
+		sSize = psTest->pcPage->GetView()->GetActualSize();
+		asAt[0].Init(sSize.x / 2, sSize.y / 2);
+		asAt[1].Init(sSize.x / 2 - sSize.x / 8, sSize.y / 2);
+		asAt[2].Init(sSize.x / 2, sSize.y / 2 - sSize.y / 8);
+		psTest->bDropped = true;
+		for (i = 0; i < TEST_SCULPT_BASELINE_SPHERES; i++)
+		{
+			psTest->bDropped &= psTest->pcPage->DropSphere(asAt[i].x, asAt[i].y);
+		}
+	}
+	return iTick < 5;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcMesh's positions, faces, normals and texture coordinates, hashed:
+// what the stack made, as the renderer draws it.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 TestSculptBaselineMeshHash(CMesh* pcMesh)
+{
+	uint64			ulliHash;
+	CMeshUVLayer*	pcLayer;
+	int				iIndex;
+	size			i;
+
+	ulliHash = FNV_HASH64_START;
+	for (iIndex = 0; iIndex < pcMesh->NumCorners(); iIndex++)
+	{
+		ulliHash = FNVHash64(pcMesh->GetPosition(iIndex), sizeof(SFloat32Vec3), ulliHash);
+	}
+	for (iIndex = 0; iIndex < pcMesh->NumFaces(); iIndex++)
+	{
+		ulliHash = FNVHash64(pcMesh->GetFaceCorners(iIndex), NUM_FACE_CORNERS * sizeof(int), ulliHash);
+	}
+	ulliHash = FNVHash64(pcMesh->mcNormals.mcNormals.GetData(), pcMesh->mcNormals.mcNormals.NumElements() * sizeof(SFloat32Vec3), ulliHash);
+	ulliHash = FNVHash64(pcMesh->mcNormals.mcFaces.GetData(), pcMesh->mcNormals.mcFaces.NumElements() * sizeof(SMeshNormalFace), ulliHash);
+	for (i = 0; i < (size)pcMesh->mcUVs.mcLayers.NumElements(); i++)
+	{
+		pcLayer = pcMesh->mcUVs.mcLayers.Get(i);
+		ulliHash = FNVHash64(pcLayer->mcUVs.GetData(), pcLayer->mcUVs.NumElements() * sizeof(SFloat32Vec2), ulliHash);
+		ulliHash = FNVHash64(pcLayer->mcFaces.GetData(), pcLayer->mcFaces.NumElements() * sizeof(SMeshUVFace), ulliHash);
+		ulliHash = FNVHash64(&pcLayer->miLayoutWidth, sizeof(pcLayer->miLayoutWidth), ulliHash);
+		ulliHash = FNVHash64(&pcLayer->miLayoutHeight, sizeof(pcLayer->miLayoutHeight), ulliHash);
+	}
+	return ulliHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pImage's size and pixels hashed; 0 for no image.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 TestSculptBaselineImageHash(Ptr<CImage> pImage)
+{
+	uint64	ulliHash;
+	uint32	auiSize[2];
+
+	if (pImage.IsNull())
+	{
+		return 0;
+	}
+	auiSize[0] = pImage->GetWidth();
+	auiSize[1] = pImage->GetHeight();
+	ulliHash = FNVHash64(auiSize, sizeof(auiSize));
+	return FNVHash64(pImage->GetData(), pImage->GetByteSize(), ulliHash);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line for what the page shows now, made by its own stack on this
+// thread: the case's name, the mesh's faces, and the hashes of the mesh
+// and of the image baked onto it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest)
+{
+	Ptr<CMesh>	pMesh;
+	char		szHashes[64];
+
+	pMesh = pPage->GetMeshEditor()->GetOutput();
+	AssertTrue(pMesh->NumFaces() > 0);
+	pszDest->Append(szName);
+	pszDest->Append(' ');
+	pszDest->Append(pMesh->NumFaces());
+	snprintf(szHashes, sizeof(szHashes), " %016llx %016llx", (unsigned long long)TestSculptBaselineMeshHash(&pMesh), (unsigned long long)TestSculptBaselineImageHash(pPage->GetBake()->mpImage));
+	pszDest->Append(szHashes);
+	pszDest->AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lines of every case into pszDest: each of the six materials on
+// each of the panel's four shapes, plain and displaced, coarse and
+// whole.  With bOne, only marble on the sphere, plain and coarse.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
+{
+	bool	bDropped;
+
+	bDropped = false;
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		STestSculptBaseline			sTest;
+		CChars						szName;
+		size						uiMaterials;
+		size						uiShapes;
+		size						uiDisplacements;
+		size						uiMaterial;
+		size						uiShape;
+		size						uiDisplaced;
+		size						uiWhole;
+		float32						fDisplacement;
+
+		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptBaselineTick, &sTest);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetJobs(pcJobs);
+		sTest.pcPage = &pPage;
+		sTest.bDropped = false;
+		pPage->GetPanel()->SetShape(SS_Sculpted);
+		pPage->PanelChanged();
+		pWindow->SetContainer(pPage);
+		pWindow->Show();
+		bDropped = sTest.bDropped;
+
+		uiMaterials = bOne ? 1 : NumSculptMaterials();
+		uiShapes = bOne ? 1 : SS_NumShapes;
+		uiDisplacements = bOne ? 1 : 2;
+		for (uiMaterial = 0; uiMaterial < uiMaterials; uiMaterial++)
+		{
+			for (uiShape = 0; uiShape < uiShapes; uiShape++)
+			{
+				for (uiDisplaced = 0; uiDisplaced < uiDisplacements; uiDisplaced++)
+				{
+					fDisplacement = (uiDisplaced == 0) ? 0.0f : TEST_SCULPT_BASELINE_DISPLACEMENT;
+					pPage->GetPanel()->SetShape((ESculptShape)uiShape);
+					pPage->PanelChanged();
+					pPage->SetMaterial(MakeSculptMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED), fDisplacement);
+					for (uiWhole = 0; uiWhole < (bOne ? 1u : 2u); uiWhole++)
+					{
+						if (uiWhole == 1)
+						{
+							pPage->BakeFine();
+						}
+						szName.Init(GetSculptMaterialName(uiMaterial));
+						szName.Append('/');
+						szName.Append(gaszSculptShapes[uiShape]);
+						szName.Append((uiDisplaced == 0) ? "/plain" : "/displaced");
+						szName.Append((uiWhole == 0) ? "/coarse" : "/whole");
+						szName.Replace(' ', '_');
+						TestSculptBaselineLine(pPage, szName.Text(), pszDest);
+						szName.Kill();
+					}
+				}
+			}
+		}
+
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	return bDropped;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Sculpt makes, held to across EditorPlan.txt's Stage 2, whose steps
+// rewrite the page, its file and its bakes but are to make the same
+// meshes and images.  No test can hold bytes across configurations, as a
+// Release build's floats differ from a Debug one's in the last bits, so
+// the hashes are kept in a file of the user's, not in the tests.
+//
+// SCULPT_BASELINE=file: with no such file, every case's line is written
+// to it; with one, each line made now must be the file's.  It is made in
+// Release x64 before Stage 2's first step and compared after each; a
+// line that differs is explained before the next step is built.  The
+// bakes' rows are shared among a pool of threads, which bakes the same
+// bytes (TestSculptBakeJobs).  It takes minutes.
+//
+// Unset, one case is made, so the code stays working.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBaselineCompare(void)
+{
+	const char*			szFile;
+	CWorkerThreadJobs	cJobs;
+	CChars				szLines;
+	CTextFile			cFile;
+	CFileUtil			cFileUtil;
+
+	szFile = getenv("SCULPT_BASELINE");
+	szLines.Init();
+	if (szFile == NULL)
+	{
+		AssertTrue(TestSculptBaselineLines(NULL, true, &szLines));
+		AssertTrue(szLines.StartsWith("Marble/Sphere/plain/coarse "));
+		szLines.Kill();
+		return;
+	}
+
+	cJobs.Init();
+	AssertTrue(TestSculptBaselineLines(&cJobs, false, &szLines));
+	cJobs.Kill();
+	if (!cFileUtil.Exists(szFile))
+	{
+		cFile.Init(szLines.Text());
+		AssertTrue(cFile.Write(szFile));
+		cFile.Kill();
+		printf("The baseline is written to %s.\n", szFile);
+	}
+	else
+	{
+		cFile.Init();
+		AssertTrue(cFile.Read(szFile));
+		if (StringCompare(cFile.Text(), szLines.Text()) != 0)
+		{
+			printf("Not as the baseline in %s.  Made now:\n%s", szFile, szLines.Text());
+		}
+		AssertString(cFile.Text(), szLines.Text());
+		cFile.Kill();
+	}
+	fflush(stdout);
+	szLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBaseline(void)
+{
+	BeginTests();
+
+	TestSculptBaselineCompare();
+
+	TestStatistics();
+}

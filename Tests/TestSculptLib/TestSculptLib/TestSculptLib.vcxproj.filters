@@ -45,6 +45,9 @@
     <ClCompile Include="TestSculptBake.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
+    <ClCompile Include="TestSculptBaseline.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
     <ClCompile Include="TestSculptModifiers.cpp">
       <Filter>Source\Modifiers</Filter>
     </ClCompile>
