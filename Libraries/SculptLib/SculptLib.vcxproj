@@ -29,8 +29,8 @@
     <ClCompile Include="SculptRamp.cpp" />
     <ClCompile Include="SculptPanel.cpp" />
     <ClCompile Include="SculptStartingMaterials.cpp" />
-    <ClCompile Include="SculptBake.cpp" />
-    <ClCompile Include="SculptBaker.cpp" />
+    <ClCompile Include="SculptJob.cpp" />
+    <ClCompile Include="SculptQueue.cpp" />
     <ClCompile Include="SculptScene.cpp" />
     <ClCompile Include="SculptBase.cpp" />
     <ClCompile Include="SculptEvolve.cpp" />
@@ -47,8 +47,8 @@
     <ClInclude Include="SculptRamp.h" />
     <ClInclude Include="SculptPanel.h" />
     <ClInclude Include="SculptStartingMaterials.h" />
-    <ClInclude Include="SculptBake.h" />
-    <ClInclude Include="SculptBaker.h" />
+    <ClInclude Include="SculptJob.h" />
+    <ClInclude Include="SculptQueue.h" />
     <ClInclude Include="SculptScene.h" />
     <ClInclude Include="SculptBase.h" />
     <ClInclude Include="SculptEvolve.h" />

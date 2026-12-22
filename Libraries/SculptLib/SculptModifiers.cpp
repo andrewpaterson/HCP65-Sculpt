@@ -25,7 +25,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ObjectWriter.h"
 #include "SupportLib/MeshModifierList.h"
 #include "SupportLib/MeshModifierStack.h"
-#include "SculptBake.h"
+#include "SculptJob.h"
 #include "SculptModifiers.h"
 
 
@@ -63,10 +63,10 @@ void CSculptModifiers::Init(CMeshEditor* pcEditor)
 		mafBaseParameters.Add(GetStackBaseParameter(pcEditor, i));
 	}
 
-	iNumModifiers = CSculptBake::NumUserModifiers(pcEditor);
+	iNumModifiers = CSculptJob::NumUserModifiers(pcEditor);
 	for (i = 0; i < iNumModifiers; i++)
 	{
-		pModifier = pcEditor->mcModifiers.GetModifier(CSculptBake::UserModifierIndex(i));
+		pModifier = pcEditor->mcModifiers.GetModifier(CSculptJob::UserModifierIndex(i));
 		iNumParameters = pModifier->NumParameters();
 
 		maszClasses.Add(pModifier->ClassName());
@@ -376,7 +376,7 @@ int CSculptModifiers::StackFlags(CMeshEditor* pcEditor, int32 iModifier)
 	int32	iIndex;
 	int		iFlags;
 
-	iIndex = CSculptBake::UserModifierIndex(iModifier);
+	iIndex = CSculptJob::UserModifierIndex(iModifier);
 	iFlags = pcEditor->mcModifiers.IsEnabled(iIndex) ? MESH_MODIFIER_ENABLED : 0;
 	iFlags |= pcEditor->mcModifiers.IsAlwaysShown(iIndex) ? MESH_MODIFIER_ALWAYS_SHOWN : 0;
 	return iFlags;
@@ -427,7 +427,7 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 
 	if (NumBaseParameters() == 0)
 	{
-		CSculptBake::DefaultMeshing(pcEditor);
+		CSculptJob::DefaultMeshing(pcEditor);
 	}
 	for (i = 0; (i < NumBaseParameters()) && (i < NumStackBaseParameters(pcEditor)); i++)
 	{
@@ -435,12 +435,12 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 	}
 
 	pcStack = &pcEditor->mcModifiers;
-	while (CSculptBake::NumUserModifiers(pcEditor) > 0)
+	while (CSculptJob::NumUserModifiers(pcEditor) > 0)
 	{
-		pcStack->RemoveModifier(CSculptBake::UserModifierIndex(0));
+		pcStack->RemoveModifier(CSculptJob::UserModifierIndex(0));
 	}
 
-	iIndex = CSculptBake::UserModifierIndex(0);
+	iIndex = CSculptJob::UserModifierIndex(0);
 	for (i = 0; i < NumModifiers(); i++)
 	{
 		iListed = ListedIndex(i);
@@ -479,7 +479,7 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 	bool				bSameValues;
 
 	SafeAssign(pbSameKinds, false);
-	if (CSculptBake::NumUserModifiers(pcEditor) != NumModifiers())
+	if (CSculptJob::NumUserModifiers(pcEditor) != NumModifiers())
 	{
 		return false;
 	}
@@ -487,7 +487,7 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 	bSameValues = SameBase(pcEditor);
 	for (i = 0; i < NumModifiers(); i++)
 	{
-		pModifier = pcEditor->mcModifiers.GetModifier(CSculptBake::UserModifierIndex(i));
+		pModifier = pcEditor->mcModifiers.GetModifier(CSculptJob::UserModifierIndex(i));
 		if ((StringCompare(pModifier->ClassName(), GetModifierClass(i)) != 0) || (StackFlags(pcEditor, i) != maiFlags.GetValue(i)) || (pModifier->NumParameters() != maiNumParameters.GetValue(i)))
 		{
 			return false;
@@ -517,7 +517,7 @@ bool CSculptModifiers::SameBase(CMeshEditor* pcEditor)
 
 	if (NumBaseParameters() == 0)
 	{
-		return CSculptBake::IsDefaultMeshing(pcEditor);
+		return CSculptJob::IsDefaultMeshing(pcEditor);
 	}
 	if (NumBaseParameters() != NumStackBaseParameters(pcEditor))
 	{

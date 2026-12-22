@@ -87,7 +87,7 @@ static bool TestSculptBaselineTick(Ptr<CWindow> pWindow, int32 iTick, void* pvDa
 // what the stack made, as the renderer draws it.
 //
 //////////////////////////////////////////////////////////////////////////
-static uint64 TestSculptBaselineMeshHash(CMesh* pcMesh)
+uint64 TestSculptBaselineMeshHash(CMesh* pcMesh)
 {
 	uint64			ulliHash;
 	CMeshUVLayer*	pcLayer;
@@ -122,7 +122,7 @@ static uint64 TestSculptBaselineMeshHash(CMesh* pcMesh)
 // pImage's size and pixels hashed; 0 for no image.
 //
 //////////////////////////////////////////////////////////////////////////
-static uint64 TestSculptBaselineImageHash(Ptr<CImage> pImage)
+uint64 TestSculptBaselineImageHash(Ptr<CImage> pImage)
 {
 	uint64	ulliHash;
 	uint32	auiSize[2];
@@ -140,9 +140,9 @@ static uint64 TestSculptBaselineImageHash(Ptr<CImage> pImage)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line for what the page shows now, made by its own stack on this
-// thread: the case's name, the mesh's faces, and the hashes of the mesh
-// and of the image baked onto it.  TestSculptScene's too.
+// A line for what the page shows now, made by its queue on this thread
+// (it isn't started): the case's name, the mesh's faces, and the hashes
+// of the mesh and of the image baked onto it.  TestSculptScene's too.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest)
@@ -155,7 +155,7 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 	pszDest->Append(szName);
 	pszDest->Append(' ');
 	pszDest->Append(pMesh->NumFaces());
-	snprintf(szHashes, sizeof(szHashes), " %016llx %016llx", (unsigned long long)TestSculptBaselineMeshHash(&pMesh), (unsigned long long)TestSculptBaselineImageHash(pPage->GetBake()->mpImage));
+	snprintf(szHashes, sizeof(szHashes), " %016llx %016llx", (unsigned long long)TestSculptBaselineMeshHash(&pMesh), (unsigned long long)TestSculptBaselineImageHash(pMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage));
 	pszDest->Append(szHashes);
 	pszDest->AppendNewLine();
 }
@@ -262,7 +262,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
 // Release x64 before Stage 2's first step and compared after each; a
 // line that differs is explained before the next step is built.  The
 // bakes' rows are shared among a pool of threads, which bakes the same
-// bytes (TestSculptBakeJobs).  It takes minutes.
+// bytes (TestSculptJobRows).  It takes minutes.
 //
 // Unset, one case is made, so the code stays working.
 //

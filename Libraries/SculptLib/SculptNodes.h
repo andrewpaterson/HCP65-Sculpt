@@ -69,13 +69,16 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //Every change is kept for undoing (Control+Z, and Control+Shift+Z to redo): the graph as it was after each, a copy
 //(CSculptGraph::Copy), the first being the graph as it was given.  Undo shows a copy of the one before, so GetGraph is
 //then another graph.  A setting dragged changes many times a second: changes of settings closer together than
-//SCULPT_NODES_UNDO_PAUSE are one step.  A change after an undo forgets what was undone.
+//SCULPT_NODES_UNDO_PAUSE are one step, timed from when the last was handled (SettingHandled, after the change event
+//for a setting of the graph's), not from when it was kept, as the time the program took to show it isn't the user's:
+//without a queue's thread a change is meshed and baked before the next comes, up to seconds.  A change after an undo
+//forgets what was undone.
 //
 //What else a program undoes with the graph it keeps beside the history: the kept event is called when a step is kept
 //(GetHistoryIndex is which, and any after it are forgotten), the shown event when one is shown by an undo or a redo,
 //before the change event.  A change of the program's own is kept as a step by KeepChange, as a setting's if it's one
-//of a setting of the program's, so that one dragged is a step; ChangeGraph gives the editor
-//another graph as a change to undo, where SetGraph starts the history again.
+//of a setting of the program's, so that one dragged is a step (the program calls SettingHandled once it has shown
+//it); ChangeGraph gives the editor another graph as a change to undo, where SetGraph starts the history again.
 //
 //The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
 //how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's a field of the output
@@ -135,6 +138,7 @@ public:
 	void							FieldChanged(void);
 	void							DisplacementChanged(CNumberField* pcField);
 	void							KeepChange(bool bSetting = false);
+	void							SettingHandled(void);
 	size							GetHistoryIndex(void) const;
 	bool							Undo(void);
 	bool							Redo(void);

@@ -1,6 +1,6 @@
 #include "BaseLib/Chars.h"
 #include "StandardLib/Objects.h"
-#include "SculptLib/SculptBaker.h"
+#include "SculptLib/SculptQueue.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertTransient.h"
 
@@ -20,7 +20,7 @@ void TestTransientTools(void)
 	ObjectsInit();
 
 	szWrong.Init();
-	CheckTransientClass<CSculptBaker>("CSculptBaker", &szWrong);
+	CheckTransientClass<CSculptQueue>("CSculptQueue", &szWrong);
 	AssertString("", szWrong.Text());
 	szWrong.Kill();
 

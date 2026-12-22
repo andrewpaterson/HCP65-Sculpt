@@ -80,7 +80,8 @@
     <ClCompile Include="TestSculptPage.cpp" />
     <ClCompile Include="TestSculptGraph.cpp" />
     <ClCompile Include="TestSculptNodes.cpp" />
-    <ClCompile Include="TestSculptBake.cpp" />
+    <ClCompile Include="TestSculptJob.cpp" />
+    <ClCompile Include="TestSculptQueue.cpp" />
     <ClCompile Include="TestSculptBaseline.cpp" />
     <ClCompile Include="TestSculptDisplacement.cpp" />
     <ClCompile Include="TestSculptEvolve.cpp" />
@@ -89,6 +90,7 @@
     <ClCompile Include="TestSculptModifiers.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="SculptTestJobs.h" />
     <ClInclude Include="SculptTestWindow.h" />
   </ItemGroup>
   <ItemGroup>

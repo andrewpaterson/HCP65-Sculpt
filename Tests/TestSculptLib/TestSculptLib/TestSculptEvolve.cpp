@@ -28,7 +28,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
-#include "SculptLib/SculptBake.h"
+#include "SculptLib/SculptJob.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptEvolve.h"
 #include "SculptLib/SculptPage.h"
@@ -154,8 +154,8 @@ static bool TestSculptEvolveWriteTwo(const char* szFilename, ESculptShape eShape
 		pDocument->msView.fYaw = 0.7f;
 		if (bModifiers)
 		{
-			pEditor = CSculptBake::MakeEditor();
-			pEditor->mcModifiers.InsertModifier(CSculptBake::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
+			pEditor = CSculptJob::MakeEditor();
+			pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
 			pDocument->mpModifiers = OPMalloc<CSculptModifiers>(&pEditor);
 			pEditor = NULL;
 		}

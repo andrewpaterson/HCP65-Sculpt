@@ -84,6 +84,7 @@ public:
 	int32							GetSamples(void);
 	float32							GetRelief(void);
 	void							GetLight(SFloat32Vec3* psLight);
+	bool							GetUnitLight(SFloat32Vec3* psLight);
 	void							SetBake(int32 iSamples, float32 fRelief, SFloat32Vec3* psLight);
 	CComponentEvent<CSculptPanel>*	GetChangeEvent(void);
 	float32							GetLookSpeed(void);

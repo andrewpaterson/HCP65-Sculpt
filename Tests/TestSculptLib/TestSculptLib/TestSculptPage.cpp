@@ -649,7 +649,7 @@ void TestSculptPageFile(void)
 		sView.fYaw = 0.0f;
 		pPage->GetView()->GetDraw()->SetView(&sView);
 		uiViewUndos = pPage->GetView()->GetDraw()->NumViewUndos();
-		AssertTrue(ObjectsLocking(true));  //As the app opens it, with a baker.
+		AssertTrue(ObjectsLocking(true));  //As the app opens it, with a queue's thread.
 		bMaterial = true;
 		AssertTrue(pPage->Open(szFile, &bMaterial));
 		AssertFalse(bMaterial);
@@ -823,7 +823,7 @@ struct STestSculptRebake
 {
 	CSculptPage*	pcPage;  //Held by the test.
 	uint32			auiSeen[4];  //The middle of the view after each change has been drawn.
-	int32			iTick;  //The ticks counted: those at which no baker had anything of the page's still to make.
+	int32			iTick;  //The ticks counted: those at which the queue had nothing of the page's still to make.
 	int32			iBaking;  //The ticks at which one had.
 	int64			iTicked;  //When the last tick ended, in microseconds.
 	int64			iLongest;  //The longest the window has taken from one tick's end to the next's start: a frame.
@@ -835,7 +835,7 @@ struct STestSculptRebake
 //
 // The material is made red, then green coarsely, then green finely, then
 // blue, a few ticks apart so each is drawn; the middle of the view is
-// noted before each change.  While a baker's thread is still making what
+// noted before each change.  While the queue's thread is still making what
 // a change asked for, the ticks wait for it and aren't counted (ten
 // seconds of them stop the test).  With bMarble the material is then
 // marble, coarsely and then finely: a bake that takes as long as Sculpt's.
@@ -916,7 +916,7 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 // What's drawn is the material as it now is, after each change and after
 // the coarse bake gives way to the whole one: with the rasteriser and,
 // where there's a device for it, with Vulkan.  The view's bytes are B, G,
-// R.  With bBaker each bake is made on a baker's thread and shown when
+// R.  With bThread each bake is made on the queue's thread and shown when
 // it's made: the same is drawn, the window's thread having waited for
 // none of them in its frames.
 //
@@ -924,7 +924,7 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 // for each the hardware runs at once as the app bakes.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptPageRebaked(bool bVulkan, bool bBaker)
+void TestSculptPageRebaked(bool bVulkan, bool bThread)
 {
 	CWorkerThreadJobs	cJobs;
 	CJobs*				pcJobs;
@@ -942,7 +942,7 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 		Ptr<CFontColours>			pFontColours;
 		Ptr<CWindowTheme>			pTheme;
 		Ptr<CSculptPage>			pPage;
-		Ptr<CSculptBaker>			pBaker;
+		Ptr<CSculptQueue>			pQueue;
 		SDialogLook					sLook;
 		STestSculptRebake			sTest;
 		size						uiThreadErrors;
@@ -953,13 +953,13 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
 		pPage->SetJobs(pcJobs);
-		if (bBaker)
+		if (bThread)
 		{
 			AssertTrue(ObjectsLocking(true));
-			pBaker = OTMalloc<CSculptBaker>(pcJobs);
-			ORoot()->Add(pBaker);
-			AssertTrue(pBaker->Start());
-			pPage->SetBaker(pBaker);
+			pQueue = OTMalloc<CSculptQueue>(pcJobs);
+			ORoot()->Add(pQueue);
+			AssertTrue(pQueue->Start());
+			pPage->SetQueue(pQueue);
 		}
 		sTest.pcPage = &pPage;
 		sTest.iTick = 0;
@@ -975,10 +975,10 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 		pWindow->Show();
 		AssertInt(sTest.bMarble ? 28 : 20, sTest.iTick);
 		AssertFalse(pPage->IsBaking());
-		AssertTrue(bBaker == (sTest.iBaking > 0));
+		AssertTrue(bThread == (sTest.iBaking > 0));
 		if (pcJobs != NULL)
 		{
-			printf("The page's longest frame, drawn by %s, baked by %s: %d ms\n", bVulkan ? "Vulkan" : "the rasteriser", bBaker ? "a baker's thread" : "the window's thread", (int)(sTest.iLongest / 1000));
+			printf("The page's longest frame, drawn by %s, baked by %s: %d ms\n", bVulkan ? "Vulkan" : "the rasteriser", bThread ? "the queue's thread" : "the window's thread", (int)(sTest.iLongest / 1000));
 			fflush(stdout);
 		}
 
@@ -988,11 +988,11 @@ void TestSculptPageRebaked(bool bVulkan, bool bBaker)
 		AssertTrue(((sTest.auiSeen[2] >> 8) & 0xFF) > 2 * (((sTest.auiSeen[2] >> 16) & 0xFF) + (sTest.auiSeen[2] & 0xFF)));
 		AssertTrue((sTest.auiSeen[3] & 0xFF) > 2 * (((sTest.auiSeen[3] >> 16) & 0xFF) + ((sTest.auiSeen[3] >> 8) & 0xFF)));
 
-		if (bBaker)
+		if (bThread)
 		{
-			pBaker->Stop();
-			ORoot()->Remove(pBaker);
-			pBaker = NULL;
+			pQueue->Stop();
+			ORoot()->Remove(pQueue);
+			pQueue = NULL;
 			AssertTrue(ObjectsLocking(false));
 			AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
 		}
@@ -1464,7 +1464,7 @@ struct STestSculptModifyBaked
 	CSculptPage*	pcPage;  //Held by the test.
 	int32			iTick;
 	int32			iBaking;
-	bool			bAddedBaking;  //A bake was given to the baker as the modifier was added,
+	bool			bAddedBaking;  //A job was given to the queue as the modifier was added,
 	bool			bUndoneBaking;  //and as it was undone.
 	uint32			uiSeen;  //The middle of the view once the modifier's bake is shown,
 	uint32			uiUndone;  //and once it's undone.
@@ -1522,11 +1522,11 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With a baker, a modifier added in the Modify tab is baked on the
-// baker's thread from copies of the page's modifiers, with no object
+// With a queue's thread, a modifier added in the Modify tab is baked on
+// the thread from copies of the page's modifiers, with no object
 // touched from the wrong thread, and drawn: the material, red, is in the
 // middle of the view.  Undone, the stack the history puts back is baked
-// on the baker's thread too, and drawn.
+// on the queue's thread too, and drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageModifyBaked(void)
@@ -1538,7 +1538,7 @@ void TestSculptPageModifyBaked(void)
 		Ptr<CFontColours>			pFontColours;
 		Ptr<CWindowTheme>			pTheme;
 		Ptr<CSculptPage>			pPage;
-		Ptr<CSculptBaker>			pBaker;
+		Ptr<CSculptQueue>			pQueue;
 		SDialogLook					sLook;
 		SSolidSample				sSample;
 		STestSculptModifyBaked		sTest;
@@ -1551,10 +1551,10 @@ void TestSculptPageModifyBaked(void)
 		sSample.Init(Set32BitColour((uint8)255, (uint8)0, (uint8)0));
 		pPage->SetMaterial(OPMalloc<CSolidFlat>(&sSample));
 		AssertTrue(ObjectsLocking(true));
-		pBaker = OTMalloc<CSculptBaker>((CJobs*)NULL);
-		ORoot()->Add(pBaker);
-		AssertTrue(pBaker->Start());
-		pPage->SetBaker(pBaker);
+		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
+		ORoot()->Add(pQueue);
+		AssertTrue(pQueue->Start());
+		pPage->SetQueue(pQueue);
 		sTest.pcPage = &pPage;
 		sTest.iTick = 0;
 		sTest.iBaking = 0;
@@ -1573,9 +1573,9 @@ void TestSculptPageModifyBaked(void)
 		AssertTrue(((sTest.uiSeen >> 16) & 0xFF) > 2 * (((sTest.uiSeen >> 8) & 0xFF) + (sTest.uiSeen & 0xFF)));
 		AssertTrue(((sTest.uiUndone >> 16) & 0xFF) > 2 * (((sTest.uiUndone >> 8) & 0xFF) + (sTest.uiUndone & 0xFF)));
 
-		pBaker->Stop();
-		ORoot()->Remove(pBaker);
-		pBaker = NULL;
+		pQueue->Stop();
+		ORoot()->Remove(pQueue);
+		pQueue = NULL;
 		AssertTrue(ObjectsLocking(false));
 		AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
 		pPage = NULL;

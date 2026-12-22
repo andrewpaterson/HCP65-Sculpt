@@ -190,6 +190,26 @@ void CSculptPanel::GetLight(SFloat32Vec3* psLight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The light made a unit, or false if its three numbers are all 0.  Made
+// here, where the code around it seldom changes: floats are compiled
+// fast (/fp:fast, Common.props), so the same sums in a function rewritten
+// may round differently in their last bit, and a bake's light with them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPanel::GetUnitLight(SFloat32Vec3* psLight)
+{
+	GetLight(psLight);
+	if (psLight->Magnitude() <= 0.0f)
+	{
+		return false;
+	}
+	psLight->Normalize();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bake's settings shown, without calling the change event.
 //
 //////////////////////////////////////////////////////////////////////////

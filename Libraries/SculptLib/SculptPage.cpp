@@ -51,7 +51,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	CGridContainer::Init(pWindow);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
-	AddSculptConstructors();  //For Open: they can't be added once objects are shared between threads, as a baker's are.
+	AddSculptConstructors();  //For Open: they can't be added once objects are shared between threads, as a queue's are.
 	SetSculptSchemaIdentity();  //For Open, Save and Export Material: what the page reads and writes is of Sculpt's schema.
 	mbInScene = false;
 	mbCoarse = false;
@@ -83,7 +83,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
 	mpModifiers = OTMalloc<CModifierStackPanel>(pWindow, psLook);
 	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
-	mpModifiers->SetCountsShown(false);  //They'd make the mesh on this thread, which a baker makes on its own.
+	mpModifiers->SetCountsShown(false);  //They'd make the mesh with the page's stack, which the queue makes.
 	mpTabs = OTMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
 	mpTabs->AddTab("Modify", mpModifiers);
 	mpTabs->AddTab("Settings", mpPanel);
@@ -95,7 +95,9 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	AddComponent(mpSplit, 0, 2, 1, 1, 1, 1);
 	AddComponent(mpTabs, 1, 2, 1, 1, 0, 1);
 
-	mapBakes.Init();
+	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
+	mapJobs.Init();
+	muiRevision = 0;
 	mapSteps.Init();
 	MakeScene();
 	MakeDrawnScene();
@@ -126,9 +128,10 @@ void CSculptPage::Class(void)
 	M_Pointer(mpTabs);
 	M_Pointer(mpDrawn);
 	M_Pointer(mpMesh);
-	M_Pointer(mpBaker);
+	M_Pointer(mpQueue);
 	W_Pointer(mwCommands);
-	M_Embedded(mapBakes);
+	M_Embedded(mapJobs);
+	U_Size(muiRevision);
 	M_Embedded(mapSteps);
 	M_Pointer(mpScene);
 	M_Pointer(mpCurrent);
@@ -141,8 +144,8 @@ void CSculptPage::Class(void)
 //
 // The view and the nodes may outlive the page (something else may hold
 // them), so it's no longer told of clicks and changes; nor is the whole
-// bake still to come.  A baker finishes what it was given without the
-// page: it holds the bakes itself.
+// bake still to come.  A started queue finishes what it was given
+// without the page: it holds the jobs itself.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Free(void)
@@ -199,7 +202,7 @@ void CSculptPage::MakeScene(void)
 //
 // A camera ten from the origin along z, looking back along -z, so the
 // plane of the screen starts as z = 0, and an editor whose stack meshes
-// the shape and bakes the material onto it (CSculptBake::MakeEditor;
+// the shape and bakes the material onto it (CSculptJob::MakeEditor;
 // SetMaterial gives it a material), which the Modify tab acts on.  The
 // editor's instance goes in with the first shape: until then there's
 // nothing to draw.
@@ -219,7 +222,7 @@ void CSculptPage::MakeDrawnScene(void)
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	mpDrawn->mapCameras.Add(pCamera);
 
-	mpMesh = CSculptBake::MakeEditor();
+	mpMesh = CSculptJob::MakeEditor();
 	pEditors = OTMalloc<CArray<CMeshEditor>>();
 	pEditors->Add(mpMesh);
 	mpModifiers->SetEditors(&pEditors, SCULPT_SPHERE_RADIUS);
@@ -353,7 +356,7 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 	{
 		return pShape;
 	}
-	pDisplaced = OTMalloc<CShapeDisplaced>(pShape, pSurface, mpNodes->GetDisplacement(), CSculptBake::GetShapeEditor(&mpMesh)->mfSmallest);
+	pDisplaced = OTMalloc<CShapeDisplaced>(pShape, pSurface, mpNodes->GetDisplacement(), CSculptJob::GetShapeEditor(&mpMesh)->mfSmallest);
 	if (pDisplaced->mfReach == 0.0f)
 	{
 		return pShape;
@@ -364,31 +367,25 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the page shows as it is now: pShape, the panel's, and the
-// material's surface, baked as the panel says at the coarse density or
-// the whole one.  Only the baked show has relief, as a channel's greys
-// and the colour alone are the texture's own.  A light of no length
-// leaves the bake's as it was.  The shape is meshed as the Modify tab's
-// base row says (the stack's own), and displaced by the page's own
-// material only without a baker: with one, the baker's is displaced by
-// the copy it's given (Rebake), and the page's stack isn't meshed.
+// What the page shows as it is now: pShape, the panel's, displaced by
+// pSurface, the material's surface (the page's own or a copy), and
+// pSurface baked as the panel says at the coarse density or the whole
+// one.  Only the baked show has relief, as a channel's greys and the
+// colour alone are the texture's own.  A light of no length leaves the
+// bake's as it was.  The shape is meshed as the Modify tab's base row
+// says (the stack's own).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptBake> CSculptPage::DescribeBake(Ptr<CShape> pShape, bool bCoarse)
+Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, bool bCoarse)
 {
-	SFloat32Vec3		sLight;
-	Ptr<CSculptBake>	pBake;
+	SFloat32Vec3	sLight;
+	Ptr<CSculptJob>	pBake;
 
-	mpPanel->GetLight(&sLight);
-	if (sLight.Magnitude() > 0.0f)
-	{
-		sLight.Normalize();
-	}
-	else
+	if (!mpPanel->GetUnitLight(&sLight))
 	{
 		sLight = GetBake()->msLight;
 	}
-	pBake = OTMalloc<CSculptBake>(mpBaker.IsNull() ? DisplaceShape(pShape, mpNodes->GetGraph()->GetSurface()) : pShape, GetShown(mpNodes->GetGraph()->GetSurface()),
+	pBake = OTMalloc<CSculptJob>(DisplaceShape(pShape, pSurface), GetShown(pSurface),
 			SCULPT_TEXELS_PER_UNIT * (bCoarse ? SCULPT_COARSE_SHARE : 1.0f),
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
 			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
@@ -400,27 +397,31 @@ Ptr<CSculptBake> CSculptPage::DescribeBake(Ptr<CShape> pShape, bool bCoarse)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the page shows is baked again, as it is now.  The stack is given
-// the bake's settings, and either makes its mesh again itself (Touch
-// moves its modifier counter, which the render scene makes a new mesh
-// for), or, with a baker, is left showing what it does until the baker's
-// thread has made the mesh (ShowBaked): the baker is given the bake with
-// a copy of the material and of the user's modifiers, which nothing
-// changes while they're read there.
-// With no shape there's nothing to make, and nothing asked for earlier
-// is shown.  A coarse bake posts the whole one for SCULPT_FINE_PAUSE from
-// now, in place of any already posted.
+// What the page shows is baked again, as it is now: the queue is asked
+// for a job for the current object, with a copy of the user's modifiers,
+// and the stack is given the job's settings.  Made at once (the queue
+// has no thread) it is shown at once; otherwise the stack is left
+// showing what it does until the queue's thread has made it (ShowBaked),
+// and the job has a copy of the material too, which nothing changes
+// while it's read there.  With no shape there's nothing to make, and
+// nothing asked for earlier is shown.  A coarse bake posts the whole one
+// for SCULPT_FINE_PAUSE from now, in place of any already posted.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Rebake(bool bCoarse)
 {
-	Ptr<CSculptBake>	pBake;
+	Ptr<CSculptJob>		pJob;
 	Ptr<CShape>			pShape;
 	Ptr<CSolidTexture>	pSurface;
 
 	pShape = GetShape();
-	pBake = DescribeBake(pShape, bCoarse);
-	pBake->Apply(&mpMesh);
+	pSurface = mpNodes->GetGraph()->GetSurface();
+	if (mpQueue->IsStarted() && pShape.IsNotNull())
+	{
+		pSurface = mpNodes->GetGraph()->Copy(Lifetime())->GetSurface();
+	}
+	pJob = DescribeBake(pShape, pSurface, bCoarse);
+	pJob->Apply(&mpMesh);
 	ShowShapeInStack(pShape);
 
 	mpWindow->CancelPosted(this);
@@ -430,64 +431,60 @@ void CSculptPage::Rebake(bool bCoarse)
 		mpWindow->PostAfter(SCULPT_FINE_PAUSE, this, &CSculptPage::BakeFine);
 	}
 
-	if (mpBaker.IsNotNull() && pBake->mpShape.IsNotNull())
+	if (pShape.IsNull())
 	{
-		pSurface = mpNodes->GetGraph()->Copy(Lifetime())->GetSurface();
-		pBake->mpTexture = GetShown(pSurface);
-		pBake->mpShape = DisplaceShape(pShape, pSurface);
-		pBake->CopyModifiers(&mpMesh);
-		mapBakes.Add(pBake);
-		mpBaker->Bake(pBake);
-		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::ShowBaked);
+		mapJobs.RemoveAll();
+		Show(false, bCoarse);
+		return;
 	}
-	else
-	{
-		mapBakes.RemoveAll();
-		mpMesh->mcModifiers.Touch();
-		Show(pBake->mpShape.IsNotNull(), bCoarse);
-	}
+	pJob->CopyModifiers(&mpMesh);
+	muiRevision++;
+	pJob->SetFor(mpCurrent->mpObject, muiRevision);
+	mapJobs.Add(pJob);
+	mpQueue->Ask(pJob);
+	ShowBaked();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The newest bake the baker has made is shown: its mesh is the stack's
+// The newest job the queue has made is shown: its mesh is the stack's
 // output, as if the stack had made it, and the view is given it cooked,
-// as the baker's thread cooked it.  That bake and those before it are
-// done with, as are any the baker dropped.  While there are others still
-// to be made this is posted again.
+// as the queue cooked it.  That job and those before it are done with,
+// as are any the queue dropped.  While there are others still to be made
+// this is posted again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowBaked(void)
 {
-	Ptr<CSculptBake>	pBake;
-	size				uiDone;
-	size				i;
+	Ptr<CSculptJob>	pJob;
+	size			uiDone;
+	size			i;
 
 	uiDone = 0;
-	for (i = mapBakes.NumElements(); (i > 0) && (uiDone == 0); i--)
+	for (i = mapJobs.NumElements(); (i > 0) && (uiDone == 0); i--)
 	{
-		pBake = mapBakes.Get(i - 1);
-		if (pBake->IsBaked())
+		pJob = mapJobs.Get(i - 1);
+		if (pJob->IsBaked())
 		{
-			if (pBake->mpMesh.IsNotNull())
+			if (pJob->mpMesh.IsNotNull())
 			{
-				mpMesh->SetOutput(pBake->mpMesh);
-				mpView->GetDraw()->SetCooked(mpMesh, pBake->mpCooked);
-				Show(true, pBake->mbCoarse);
+				mpMesh->SetOutput(pJob->mpMesh);
+				mpView->GetDraw()->SetCooked(mpMesh, pJob->mpCooked);
+				Show(true, pJob->mbCoarse);
 			}
 			uiDone = i;
 		}
 	}
 	for (i = 0; i < uiDone; i++)
 	{
-		mapBakes.RemoveAt(0);
+		mapJobs.RemoveAt(0);
 	}
-	for (i = mapBakes.NumElements(); i > 0; i--)
+	for (i = mapJobs.NumElements(); i > 0; i--)
 	{
-		if (mapBakes.Get(i - 1)->IsDropped())
+		if (mapJobs.Get(i - 1)->IsDropped())
 		{
-			mapBakes.RemoveAt(i - 1);
+			mapJobs.RemoveAt(i - 1);
 		}
 	}
 
@@ -504,7 +501,7 @@ void CSculptPage::ShowBaked(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::IsBaking(void)
 {
-	return mapBakes.NumElements() > 0;
+	return mapJobs.NumElements() > 0;
 }
 
 
@@ -771,10 +768,9 @@ void CSculptPage::PanelChanged(void)
 //
 // The Modify tab changed the stack, which is baked again.  A change of
 // what's made, not of "Show end result", is a step of the history, a
-// parameter's as a setting is, so one dragged is one step.  With a
-// baker, the mesh drawn is kept until the baker's is shown, as the view
-// would otherwise make the stack's output now, bake and all, seeing it
-// changed.
+// parameter's as a setting is, so one dragged is one step.  The mesh
+// drawn is kept until the queue's is shown, as the view would otherwise
+// make the stack's output now, bake and all, seeing it changed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ModifiersChanged(void)
@@ -793,11 +789,9 @@ void CSculptPage::ModifiersChanged(void)
 		}
 	}
 
-	if (mpBaker.IsNotNull())
-	{
-		mpView->GetDraw()->KeepMesh(mpMesh);
-	}
+	mpView->GetDraw()->KeepMesh(mpMesh);
 	Rebake(true);
+	mpNodes->SettingHandled();
 }
 
 
@@ -851,23 +845,23 @@ Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CMeshEditor> CSculptPage::GetMeshEditor(void) const { return mpMesh; }
 Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
 Ptr<CSculptInstance> CSculptPage::GetCurrent(void) const { return mpCurrent; }
-Ptr<CMeshBake> CSculptPage::GetBake(void) { return CSculptBake::GetBake(&mpMesh); }
-void CSculptPage::SetJobs(CJobs* pcJobs) { GetBake()->SetJobs(pcJobs); }
+Ptr<CMeshBake> CSculptPage::GetBake(void) { return CSculptJob::GetBake(&mpMesh); }
+void CSculptPage::SetJobs(CJobs* pcJobs) { mpQueue->SetJobs(pcJobs); }
+Ptr<CSculptQueue> CSculptPage::GetQueue(void) const { return mpQueue; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Bakes are pBaker's thread's to make from now; with NULL, the stack's
-// own again.  What the page shows is asked for again from whichever it
-// is.  Given a baker, the editor's instance leaves the scene until the
-// baker has made that, so that nothing asks the stack for a mesh it
-// hasn't made, which it would make then and there.
+// Bakes are pQueue's to make from now, and what the page shows is asked
+// for again from it.  Given a started one, the editor's instance leaves
+// the scene until the queue has made that, so that nothing asks the
+// stack for a mesh, which it would make then and there.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::SetBaker(Ptr<CSculptBaker> pBaker)
+void CSculptPage::SetQueue(Ptr<CSculptQueue> pQueue)
 {
-	mpBaker = pBaker;
-	if (mpBaker.IsNotNull() && mbInScene)
+	mpQueue = pQueue;
+	if (mpQueue->IsStarted() && mbInScene)
 	{
 		mpDrawn->mapInstances.RemoveAll();
 		mbInScene = false;
@@ -1130,8 +1124,8 @@ void CSculptPage::HistoryShown(void)
 //
 // The user's modifiers are pModifiers', unless they're the same already,
 // and the Modify tab shows them.  Not a change of the tab's, so not a
-// step: whoever calls this bakes them.  With a baker the mesh drawn is
-// kept, as for a change in the tab.
+// step: whoever calls this bakes them.  The mesh drawn is kept until the
+// queue makes the next, as for a change in the tab.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowModifiers(Ptr<CSculptModifiers> pModifiers)
@@ -1140,10 +1134,7 @@ void CSculptPage::ShowModifiers(Ptr<CSculptModifiers> pModifiers)
 	{
 		return;
 	}
-	if (mpBaker.IsNotNull())
-	{
-		mpView->GetDraw()->KeepMesh(mpMesh);
-	}
+	mpView->GetDraw()->KeepMesh(mpMesh);
 	pModifiers->Give(&mpMesh);
 	mpModifiers->StacksChanged();
 }

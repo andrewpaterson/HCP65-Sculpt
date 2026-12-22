@@ -48,7 +48,10 @@
     <ClCompile Include="TestSculptNodes.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
-    <ClCompile Include="TestSculptBake.cpp">
+    <ClCompile Include="TestSculptJob.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSculptQueue.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
     <ClCompile Include="TestSculptBaseline.cpp">
@@ -65,6 +68,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="SculptTestJobs.h">
+      <Filter>Source\Bake</Filter>
+    </ClInclude>
     <ClInclude Include="SculptTestWindow.h">
       <Filter>Source\Harness</Filter>
     </ClInclude>

@@ -445,6 +445,7 @@ void CSculptNodes::FieldChanged(void)
 {
 	Keep(true);
 	mcChanged.Call(this);
+	SettingHandled();
 }
 
 
@@ -485,6 +486,22 @@ void CSculptNodes::Keep(bool bSetting)
 void CSculptNodes::KeepChange(bool bSetting)
 {
 	Keep(bSetting);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The setting's change kept last has been shown: the next is timed from
+// now, so that it is the same step if it comes within
+// SCULPT_NODES_UNDO_PAUSE of this, however long showing it took.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::SettingHandled(void)
+{
+	if (miSettingTime != 0)
+	{
+		miSettingTime = GetDebugTickCount();
+	}
 }
 
 

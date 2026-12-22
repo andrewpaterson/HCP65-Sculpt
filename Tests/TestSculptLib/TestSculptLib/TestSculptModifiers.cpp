@@ -20,11 +20,12 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "BaseLib/NativeThread.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshModifierList.h"
 #include "ProceduralLib/MeshShapeNormals.h"
 #include "ProceduralLib/SolidMaterials.h"
-#include "SculptLib/SculptBake.h"
+#include "SculptLib/SculptJob.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptModifiers.h"
 #include "SculptLib/SculptPage.h"
@@ -48,7 +49,7 @@ static bool TestSculptModifiersNoTick(Ptr<CWindow> pWindow, int32 iTick, void* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A stack CSculptBake::MakeEditor makes with the user's modifiers: an
+// A stack CSculptJob::MakeEditor makes with the user's modifiers: an
 // edge collapse, and a quantise turned off.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -58,8 +59,8 @@ static Ptr<CMeshEditor> TestSculptModifiersEditor(void)
 	Ptr<CMeshModifier>	pModifier;
 	int32				iIndex;
 
-	pEditor = CSculptBake::MakeEditor();
-	iIndex = CSculptBake::UserModifierIndex(0);
+	pEditor = CSculptJob::MakeEditor();
+	iIndex = CSculptJob::UserModifierIndex(0);
 	pModifier = MakeListedMeshModifier(LT_Persistent, SculptTestListed("Edge collapse"), 1);
 	pModifier->SetParameterValue(0, 0.05);
 	pEditor->mcModifiers.InsertModifier(iIndex, pModifier);
@@ -104,7 +105,7 @@ void TestSculptModifiersValues(void)
 		int32					iIndex;
 
 		pEditor = TestSculptModifiersEditor();
-		iIndex = CSculptBake::UserModifierIndex(0);
+		iIndex = CSculptJob::UserModifierIndex(0);
 		pModifiers = OPMalloc<CSculptModifiers>(&pEditor);
 		AssertInt(2, pModifiers->NumModifiers());
 		AssertString("CMeshEdgeCollapse", pModifiers->GetModifierClass(0));
@@ -150,7 +151,7 @@ void TestSculptModifiersValues(void)
 		AssertDouble(0.03, pModifiers->GetBaseParameter(0), 6);
 
 		//Given to a stack, its own between Sculpt's: new modifiers, the same.
-		pOther = CSculptBake::MakeEditor();
+		pOther = CSculptJob::MakeEditor();
 		pOther->mcModifiers.InsertModifier(iIndex, MakeListedMeshModifier(LT_Persistent, SculptTestListed("Smooth faces"), 1));
 		pModifiers->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 2, pOther->mcModifiers.NumModifiers());
@@ -160,13 +161,13 @@ void TestSculptModifiersValues(void)
 		AssertFalse(pOther->mcModifiers.IsEnabled(iIndex + 1));
 		AssertString("CMeshUnwrap", pOther->mcModifiers.GetModifier(iIndex + 2)->ClassName());
 		AssertString("CMeshBake", pOther->mcModifiers.GetModifier(iIndex + 3)->ClassName());
-		AssertFloat(0.03f, CSculptBake::GetShapeEditor(&pOther)->mfSmallest, 6);
-		AssertFalse(CSculptBake::IsDefaultMeshing(&pOther));
+		AssertFloat(0.03f, CSculptJob::GetShapeEditor(&pOther)->mfSmallest, 6);
+		AssertFalse(CSculptJob::IsDefaultMeshing(&pOther));
 
 		//None, as a file written before they were kept: MakeEditor's meshing.
 		pNone->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pOther->mcModifiers.NumModifiers());
-		AssertTrue(CSculptBake::IsDefaultMeshing(&pOther));
+		AssertTrue(CSculptJob::IsDefaultMeshing(&pOther));
 		AssertTrue(pNone->Same(&pOther));
 		AssertFalse(pNone->Same(&pEditor));
 
@@ -241,7 +242,7 @@ void TestSculptPageModifyUndo(void)
 		pNodes = pPage->GetNodes();
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
-		iIndex = CSculptBake::UserModifierIndex(0);
+		iIndex = CSculptJob::UserModifierIndex(0);
 		AssertFalse(pNodes->CanUndo());
 
 		//Added: a step.
@@ -362,7 +363,7 @@ void TestSculptPageModifyFile(void)
 		pWindow->Layout();
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
-		iIndex = CSculptBake::UserModifierIndex(0);
+		iIndex = CSculptJob::UserModifierIndex(0);
 
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
 		pModifiers->SetParameter(0, 0.05);
@@ -456,11 +457,11 @@ void TestSculptPageModifyMeshing(void)
 		pNodes = pPage->GetNodes();
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
-		pShapeEditor = CSculptBake::GetShapeEditor(&pEditor);
+		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
 		pPage->GetPanel()->SetShape(SS_Both);
 		pPage->PanelChanged();  //A step (EditorPlan.txt E53).
 		iFaces = pEditor->GetOutput()->NumFaces();
-		AssertTrue(CSculptBake::IsDefaultMeshing(&pEditor));
+		AssertTrue(CSculptJob::IsDefaultMeshing(&pEditor));
 
 		//The base row shows the four.
 		pModifiers->Select(-1);
@@ -475,7 +476,8 @@ void TestSculptPageModifyMeshing(void)
 		iFiner = pEditor->GetOutput()->NumFaces();
 		AssertTrue(iFiner > iFaces);
 
-		//Dragged with it: one step.
+		//Dragged a while later (the history makes settings changed closer together one step): one step.
+		ThreadSleep(SCULPT_NODES_UNDO_PAUSE + 50);
 		pModifiers->SetParameter(3, 0.004);
 		pModifiers->SetParameter(3, 0.003);
 		AssertSize(3, pNodes->GetHistoryIndex());
@@ -484,19 +486,19 @@ void TestSculptPageModifyMeshing(void)
 		//Undone, then redone.
 		AssertTrue(pNodes->Undo());
 		AssertTrue(pNodes->Undo());
-		pShapeEditor = CSculptBake::GetShapeEditor(&pEditor);
-		AssertTrue(CSculptBake::IsDefaultMeshing(&pEditor));
+		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
+		AssertTrue(CSculptJob::IsDefaultMeshing(&pEditor));
 		AssertInt(iFaces, pEditor->GetOutput()->NumFaces());
 		AssertDouble(SCULPT_SMALLEST_CELL, pShapeEditor->GetParameterValue(0), 6);
 		AssertTrue(pNodes->Redo());
-		AssertFloat(0.025f, CSculptBake::GetShapeEditor(&pEditor)->mfSmallest, 6);
+		AssertFloat(0.025f, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest, 6);
 		AssertInt(iFiner, pEditor->GetOutput()->NumFaces());
 
 		//Saved, put back and opened.
 		AssertTrue(pPage->Save(szFile));
-		CSculptBake::DefaultMeshing(&pEditor);
+		CSculptJob::DefaultMeshing(&pEditor);
 		AssertTrue(pPage->Open(szFile));
-		AssertFloat(0.025f, CSculptBake::GetShapeEditor(&pEditor)->mfSmallest, 6);
+		AssertFloat(0.025f, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest, 6);
 		AssertFalse(pNodes->CanUndo());
 
 		pShapeEditor = NULL;

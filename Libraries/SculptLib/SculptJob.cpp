@@ -25,14 +25,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/MeshShapeNormals.h"
-#include "SculptBake.h"
+#include "SculptJob.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int iSamples, float32 fRelief, SFloat32Vec3* psLight, bool bCoarse, ESculptBakeNormals eNormals)
+void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int iSamples, float32 fRelief, SFloat32Vec3* psLight, bool bCoarse, ESculptBakeNormals eNormals)
 {
 	PreInit();
 	mpShape = pShape;
@@ -42,6 +42,8 @@ void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 
 	mfRelief = fRelief;
 	msLight = *psLight;
 	mbCoarse = bCoarse;
+	mpObject = NULL;
+	muiRevision = 0;
 	meNormals = eNormals;
 	mapModifiers.Init();
 	mfSmallest = SCULPT_SMALLEST_CELL;
@@ -50,7 +52,7 @@ void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 
 	mfCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
 	mpMesh = NULL;
 	mpCooked = NULL;
-	miState = SBS_Described;
+	miState = SJS_Described;
 	miStop = 0;
 	PostInit();
 }
@@ -60,7 +62,7 @@ void CSculptBake::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::Class(void)
+void CSculptJob::Class(void)
 {
 	M_Pointer(mpShape);
 	M_Pointer(mpTexture);
@@ -69,6 +71,8 @@ void CSculptBake::Class(void)
 	U_Float32(mfRelief);
 	U_3Float32(msLight);
 	U_Bool(mbCoarse);
+	M_Pointer(mpObject);
+	U_Size(muiRevision);
 	U_Enum(meNormals);
 	M_Embedded(mapModifiers);
 	U_Float32(mfSmallest);
@@ -86,7 +90,7 @@ void CSculptBake::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::Free(void)
+void CSculptJob::Free(void)
 {
 }
 
@@ -99,7 +103,7 @@ void CSculptBake::Free(void)
 // modifiers go between the normals and the unwrap.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshEditor> CSculptBake::MakeEditor(void)
+Ptr<CMeshEditor> CSculptJob::MakeEditor(void)
 {
 	Ptr<CMeshEditor>	pEditor;
 
@@ -117,7 +121,7 @@ Ptr<CMeshEditor> CSculptBake::MakeEditor(void)
 // How many of a stack MakeEditor made are the user's.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CSculptBake::NumUserModifiers(CMeshEditor* pcEditor)
+int32 CSculptJob::NumUserModifiers(CMeshEditor* pcEditor)
 {
 	return pcEditor->mcModifiers.NumModifiers() - SCULPT_SHAPE_MODIFIERS - SCULPT_BAKE_MODIFIERS;
 }
@@ -127,7 +131,7 @@ int32 CSculptBake::NumUserModifiers(CMeshEditor* pcEditor)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CSculptBake::UserModifierIndex(int32 iModifier)
+int32 CSculptJob::UserModifierIndex(int32 iModifier)
 {
 	return SCULPT_SHAPE_MODIFIERS + iModifier;
 }
@@ -138,7 +142,7 @@ int32 CSculptBake::UserModifierIndex(int32 iModifier)
 // A stack MakeEditor made: its bake is last and its unwrap before it.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshBake> CSculptBake::GetBake(CMeshEditor* pcEditor)
+Ptr<CMeshBake> CSculptJob::GetBake(CMeshEditor* pcEditor)
 {
 	return pcEditor->mcModifiers.GetModifier(pcEditor->mcModifiers.NumModifiers() - 1);
 }
@@ -148,7 +152,7 @@ Ptr<CMeshBake> CSculptBake::GetBake(CMeshEditor* pcEditor)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshUnwrap> CSculptBake::GetUnwrap(CMeshEditor* pcEditor)
+Ptr<CMeshUnwrap> CSculptJob::GetUnwrap(CMeshEditor* pcEditor)
 {
 	return pcEditor->mcModifiers.GetModifier(pcEditor->mcModifiers.NumModifiers() - 2);
 }
@@ -159,7 +163,7 @@ Ptr<CMeshUnwrap> CSculptBake::GetUnwrap(CMeshEditor* pcEditor)
 // A stack MakeEditor made: the shape editor is first.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshShapeEditor> CSculptBake::GetShapeEditor(CMeshEditor* pcEditor)
+Ptr<CMeshShapeEditor> CSculptJob::GetShapeEditor(CMeshEditor* pcEditor)
 {
 	return pcEditor->mcModifiers.GetModifier(0);
 }
@@ -171,7 +175,7 @@ Ptr<CMeshShapeEditor> CSculptBake::GetShapeEditor(CMeshEditor* pcEditor)
 // could be changed.  The stack isn't touched.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::DefaultMeshing(CMeshEditor* pcEditor)
+void CSculptJob::DefaultMeshing(CMeshEditor* pcEditor)
 {
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 
@@ -188,7 +192,7 @@ void CSculptBake::DefaultMeshing(CMeshEditor* pcEditor)
 // pcEditor's stack meshes the shape as DefaultMeshing has it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptBake::IsDefaultMeshing(CMeshEditor* pcEditor)
+bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
 {
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 
@@ -203,7 +207,7 @@ bool CSculptBake::IsDefaultMeshing(CMeshEditor* pcEditor)
 // The shape's meshing in pcEditor's stack (one MakeEditor made).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::CopyMeshing(CMeshEditor* pcEditor)
+void CSculptJob::CopyMeshing(CMeshEditor* pcEditor)
 {
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 
@@ -222,7 +226,7 @@ void CSculptBake::CopyMeshing(CMeshEditor* pcEditor)
 // only code could have added) isn't.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::CopyModifiers(CMeshEditor* pcEditor)
+void CSculptJob::CopyModifiers(CMeshEditor* pcEditor)
 {
 	CMeshModifierStack*	pcStack;
 	Ptr<CMeshModifier>	pCopy;
@@ -255,7 +259,7 @@ void CSculptBake::CopyModifiers(CMeshEditor* pcEditor)
 // Nor are the user's modifiers.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::Apply(CMeshEditor* pcEditor)
+void CSculptJob::Apply(CMeshEditor* pcEditor)
 {
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 	Ptr<CMeshShapeNormals>	pNormals;
@@ -287,10 +291,11 @@ void CSculptBake::Apply(CMeshEditor* pcEditor)
 // worker's objects, freed there; the mesh, with its material and images,
 // is adopted by the main object system before this, a main object, is
 // pointed at it, and so is the mesh cooked.  Stopped, what the stack made
-// isn't whole and goes with the stack.
+// isn't whole and goes with the stack: false, and the state is the
+// caller's to set.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::Make(CJobs* pcJobs)
+bool CSculptJob::Make(CJobs* pcJobs)
 {
 	Ptr<CMeshEditor>	pEditor;
 	Ptr<CMeshBake>		pBake;
@@ -307,11 +312,13 @@ void CSculptBake::Make(CJobs* pcJobs)
 	pBake = GetBake(&pEditor);
 	pBake->SetJobs(pcJobs);
 	pBake->SetStop(&miStop);
+	GetShapeEditor(&pEditor)->SetStop(&miStop);
 	pMesh = pEditor->GetOutput();
-	if (AtomicLoad(&miStop) != 0)
+	GetShapeEditor(&pEditor)->SetStop(NULL);  //The stack is let go of here, but miStop isn't its.
+	pBake->SetStop(NULL);
+	if (IsStopped())
 	{
-		SetState(SBS_Dropped);
-		return;
+		return false;
 	}
 
 	pCooked = OTMalloc<CCookedMesh>();
@@ -323,7 +330,8 @@ void CSculptBake::Make(CJobs* pcJobs)
 	}
 	mpMesh = pMesh;
 	mpCooked = pCooked;
-	SetState(SBS_Baked);
+	SetState(SJS_Baked);
+	return true;
 }
 
 
@@ -331,7 +339,7 @@ void CSculptBake::Make(CJobs* pcJobs)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::Stop(void)
+void CSculptJob::Stop(void)
 {
 	AtomicStore(&miStop, 1);
 }
@@ -341,9 +349,35 @@ void CSculptBake::Stop(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ESculptBakeState CSculptBake::GetState(void)
+bool CSculptJob::IsStopped(void)
 {
-	return (ESculptBakeState)AtomicLoad(&miState);
+	return AtomicLoad(&miStop) != 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Stopped to let another job by (the queue's), it waits to be made again
+// from the start: nothing of the stopped making is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::Restart(void)
+{
+	AtomicStore(&miStop, 0);
+	SetState(SJS_Waiting);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The job is for pObject's uiRevision'th change, as its asker counts.
+// Set before the queue is given it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::SetFor(Ptr<CSculptObject> pObject, size uiRevision)
+{
+	mpObject = pObject;
+	muiRevision = uiRevision;
 }
 
 
@@ -351,11 +385,21 @@ ESculptBakeState CSculptBake::GetState(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBake::SetState(ESculptBakeState eState)
+ESculptJobState CSculptJob::GetState(void)
+{
+	return (ESculptJobState)AtomicLoad(&miState);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::SetState(ESculptJobState eState)
 {
 	AtomicStore(&miState, (int32)eState);
 }
 
 
-bool CSculptBake::IsBaked(void) { return GetState() == SBS_Baked; }
-bool CSculptBake::IsDropped(void) { return GetState() == SBS_Dropped; }
+bool CSculptJob::IsBaked(void) { return GetState() == SJS_Baked; }
+bool CSculptJob::IsDropped(void) { return GetState() == SJS_Dropped; }

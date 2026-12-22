@@ -51,12 +51,12 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 //~/.config/HCP65Sculpt/Keymap.xml on Linux, only for the commands changed; HCP65_SCULPT_KEYMAP if it is set.  A command that
 //shows a dialog is posted (CCommandSet::AddPosted), done at the window's next tick, as a dialog reads the input itself.
 //
-//The page's bakes are made on a thread of their own (SculptLib's CSculptBaker), so the window is drawn, and answers,
-//without waiting for one: the objects' locking is on while the app runs.  The baker is stopped when the window closes.
+//The page's bakes are made on a thread of their own (SculptLib's CSculptQueue), so the window is drawn, and answers,
+//without waiting for one: the objects' locking is on while the app runs.  The queue is stopped when the window closes.
 //
 //From the environment: HCP65_SCULPT_SNAPSHOT=file saves the window as a PNG there once it's been drawn, and
 //HCP65_SCULPT_EXIT then closes it, which is how it's looked at on the reference screen (HCP65SculptRef).
-//HCP65_SCULPT_NO_BAKER has the page bake on the window's thread, as it did before there was a baker.
+//HCP65_SCULPT_NO_BAKER has the page bake on the window's thread: its queue isn't started.
 class CSculptApp : public CObject
 {
 CONSTRUCTABLE(CSculptApp);
@@ -76,7 +76,7 @@ protected:
 	CChars						mszExportFile;  //The material's file last exported to or opened, empty if none has been.
 	Ptr<CMenuContainer>			mpNewMenu;  //A material to start from: its items are in SculptStartingMaterials.h's order.
 	Ptr<CSculptPage>			mpPage;
-	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes for the page; NULL if the page bakes itself.
+	Ptr<CSculptQueue>			mpQueue;  //Whose thread bakes for the page; NULL if the page's own, not started, does.
 	SDialogLook					msDialogLook;
 	Ptr<CInput>					mpInput;
 	Ptr<CWindowInputSource>		mpInputSource;

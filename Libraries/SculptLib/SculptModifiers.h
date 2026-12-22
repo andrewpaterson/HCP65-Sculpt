@@ -30,7 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_MODIFIERS_SAME	1e-6	//Parameters closer than this share of the larger are the same (Same).
 
 
-//The Modify tab's stack (CSculptBake::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
+//The Modify tab's stack (CSculptJob::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
 //(the shape's meshing, SculptPlan.txt M5), and the user's modifiers between them and Sculpt's at the top, each one's
 //class, its flags (on, always shown) and its parameters.  It holds no modifier, so the stack changing
 //doesn't change it: a step of the page's history keeps one (CSculptStep), and a Sculpt file holds one (CSculptObject).
@@ -59,7 +59,7 @@ protected:
 
 public:
 	void	Init(void);  //None.
-	void	Init(CMeshEditor* pcEditor);  //pcEditor's, a stack CSculptBake::MakeEditor made.
+	void	Init(CMeshEditor* pcEditor);  //pcEditor's, a stack CSculptJob::MakeEditor made.
 	void	Class(void) override;
 	void	Free(void) override;
 	bool	Save(CObjectWriter* pcFile) override;

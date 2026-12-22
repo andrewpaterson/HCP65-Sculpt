@@ -54,7 +54,7 @@ THREAD_NAME(SculptJobs);	//The threads a page's bake shares its rows among, gcSc
 
 
 //The threads a page's bake shares its rows among, one for each the hardware runs at once.  They never touch an
-//object's count: the thread that bakes (the baker's, or the window's) holds everything they read, and waits for them
+//object's count: the thread that bakes (the queue's, or the window's) holds everything they read, and waits for them
 //(SupportLib's MeshBake.h).
 THREAD_ROLE(SculptJobs);
 static CWorkerThreadJobs	gcSculptJobs;
@@ -114,10 +114,10 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
-			mpBaker = OTMalloc<CSculptBaker>(&gcSculptJobs);
-			if (mpBaker->Start())
+			mpQueue = OTMalloc<CSculptQueue>(&gcSculptJobs);
+			if (mpQueue->Start())
 			{
-				mpPage->SetBaker(mpBaker);
+				mpPage->SetQueue(mpQueue);
 			}
 		}
 		MakeIcons();
@@ -321,7 +321,7 @@ void CSculptApp::Class(void)
 	U_String(mszExportFile);
 	M_Pointer(mpNewMenu);
 	M_Pointer(mpPage);
-	M_Pointer(mpBaker);
+	M_Pointer(mpQueue);
 	U_Data(SDialogLook, msDialogLook);
 	M_Pointer(mpInput);
 	M_Pointer(mpInputSource);
@@ -355,7 +355,7 @@ void CSculptApp::Free(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Runs the window until it is closed (if Setup worked), then stops the
-// baker's thread (here, where no Free is running: CSculptBaker says why)
+// queue's thread (here, where no Free is running: CSculptQueue says why)
 // and takes the menu's listener and the component input out of the
 // window.
 //
@@ -369,9 +369,9 @@ bool CSculptApp::Run(void)
 		mpWindow->Show();
 	}
 
-	if (mpBaker.IsNotNull())
+	if (mpQueue.IsNotNull())
 	{
-		mpBaker->Stop();
+		mpQueue->Stop();
 		ObjectsLocking(false);
 	}
 
@@ -623,7 +623,7 @@ void CSculptApp::Report(const char* szMessage, const char* szFilename)
 //
 // Counts down to the snapshot, keeping the window ticking, then saves
 // what the window shows, and exits if that's asked for too.  The ticks
-// while a baker is still making what the page is to show don't count.
+// while the queue is still making what the page is to show don't count.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
@@ -633,7 +633,7 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 
 	if (mpPage->IsBaking())
 	{
-		//What's to be seen is still being made on the baker's thread: the ticks are counted from when it's shown.
+		//What's to be seen is still being made on the queue's thread: the ticks are counted from when it's shown.
 		pWindow->RequestTick(1);
 		return;
 	}

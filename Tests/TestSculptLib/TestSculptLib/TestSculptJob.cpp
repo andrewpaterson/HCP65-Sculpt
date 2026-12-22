@@ -37,6 +37,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ThreadLib/WorkerThreadJobs.h"
 #include "SculptLib/SculptPage.h"
 #include "TestLib/Assert.h"
+#include "SculptTestJobs.h"
 
 
 #define TEST_SCULPT_BAKE_MATERIALS	6
@@ -80,7 +81,7 @@ protected:
 // The uiIndex'th material and its name.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSolidTexture> TestSculptBakeMaterial(size uiIndex, const char** pszName)
+static Ptr<CSolidTexture> TestSculptJobMaterial(size uiIndex, const char** pszName)
 {
 	static const char*	aszNames[TEST_SCULPT_BAKE_MATERIALS] = { "Marble", "Wood", "Stone", "Rust", "Bricks", "Tiles" };
 
@@ -107,7 +108,7 @@ static Ptr<CSolidTexture> TestSculptBakeMaterial(size uiIndex, const char** pszN
 // image baked.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> TestSculptBakeTimes(Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int32 iSamples, CJobs* pcJobs, int64* piWhole, int64* piBake)
+static Ptr<CImage> TestSculptJobTimes(Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, int32 iSamples, CJobs* pcJobs, int64* piWhole, int64* piBake)
 {
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CMeshShapeEditor>	pShape;
@@ -145,7 +146,7 @@ static Ptr<CImage> TestSculptBakeTimes(Ptr<CSolidTexture> pTexture, float32 fTex
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptBakeSameImage(Ptr<CImage> pFirst, Ptr<CImage> pSecond)
+bool TestSculptJobSameImage(Ptr<CImage> pFirst, Ptr<CImage> pSecond)
 {
 	if ((pFirst->GetWidth() != pSecond->GetWidth()) || (pFirst->GetHeight() != pSecond->GetHeight()))
 	{
@@ -162,7 +163,7 @@ static bool TestSculptBakeSameImage(Ptr<CImage> pFirst, Ptr<CImage> pSecond)
 // at once: a ThreadSanitizer build says if any of them isn't only read.)
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptBakeJobs(void)
+void TestSculptJobRows(void)
 {
 	CWorkerThreadJobs	cJobs;
 	Ptr<CSolidTexture>	pMaterial;
@@ -178,11 +179,11 @@ void TestSculptBakeJobs(void)
 	cJobs.Init(4);
 	for (i = 0; i < TEST_SCULPT_BAKE_MATERIALS; i++)
 	{
-		pMaterial = TestSculptBakeMaterial(i, &szName);
-		pAlone = TestSculptBakeTimes(pMaterial, 16.0f, 2, NULL, &iWhole, &iBake);
-		pShared = TestSculptBakeTimes(pMaterial, 16.0f, 2, &cJobs, &iWhole, &iBake);
+		pMaterial = TestSculptJobMaterial(i, &szName);
+		pAlone = TestSculptJobTimes(pMaterial, 16.0f, 2, NULL, &iWhole, &iBake);
+		pShared = TestSculptJobTimes(pMaterial, 16.0f, 2, &cJobs, &iWhole, &iBake);
 		AssertTrue(pAlone->GetHeight() > 16);
-		AssertTrue(TestSculptBakeSameImage(pAlone, pShared));
+		AssertTrue(TestSculptJobSameImage(pAlone, pShared));
 	}
 	cJobs.Kill();
 	AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
@@ -194,7 +195,7 @@ void TestSculptBakeJobs(void)
 // The marble behind a texture that takes a Ptr to it at every sample, held by the root as a material in use is.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSolidTexture> TestSculptBakeHeldMarble(void)
+static Ptr<CSolidTexture> TestSculptJobHeldMarble(void)
 {
 	Ptr<CTestSculptHolder>	pHolder;
 
@@ -212,7 +213,7 @@ static Ptr<CSolidTexture> TestSculptBakeHeldMarble(void)
 // without the object system's lock, as the object is held by the root.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptBakeRegisteredJobs(void)
+void TestSculptJobRegisteredRows(void)
 {
 	CWorkerThreadJobs	cJobs;
 	Ptr<CSolidTexture>	pMaterial;
@@ -223,17 +224,17 @@ void TestSculptBakeRegisteredJobs(void)
 	size				uiThreadErrors;
 
 	uiThreadErrors = ObjectsNumThreadErrors();
-	pMaterial = TestSculptBakeHeldMarble();
-	pAlone = TestSculptBakeTimes(pMaterial, 16.0f, 2, NULL, &iWhole, &iBake);
+	pMaterial = TestSculptJobHeldMarble();
+	pAlone = TestSculptJobTimes(pMaterial, 16.0f, 2, NULL, &iWhole, &iBake);
 
 	AssertTrue(ObjectsLocking(true));
 	cJobs.Init(4, ObjectsThreadInit, ObjectsThreadKill);
-	pShared = TestSculptBakeTimes(pMaterial, 16.0f, 2, &cJobs, &iWhole, &iBake);
+	pShared = TestSculptJobTimes(pMaterial, 16.0f, 2, &cJobs, &iWhole, &iBake);
 	cJobs.Kill();
 	AssertSize(0, ObjectsNumThreads());
 	AssertTrue(ObjectsLocking(false));
 
-	AssertTrue(TestSculptBakeSameImage(pAlone, pShared));
+	AssertTrue(TestSculptJobSameImage(pAlone, pShared));
 	AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
 	AssertSize(1, pMaterial.NumStackFroms());
 	pAlone = NULL;
@@ -249,7 +250,7 @@ void TestSculptBakeRegisteredJobs(void)
 // with relief fRelief, and what eNormals says of the height.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, float32 fRelief = 1.0f, ESculptBakeNormals eNormals = SBN_None)
+Ptr<CSculptJob> TestSculptJobDescribed(Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit, float32 fRelief, ESculptBakeNormals eNormals)
 {
 	Ptr<CSphere>	pSphere;
 	SFloat32Vec3	sCentre;
@@ -259,7 +260,7 @@ static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, flo
 	pSphere = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
 	sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	sLight.Normalize();
-	return OPMalloc<CSculptBake>(pSphere, pTexture, fTexelsPerUnit, 2, fRelief, &sLight, false, eNormals);
+	return OPMalloc<CSculptJob>(pSphere, pTexture, fTexelsPerUnit, 2, fRelief, &sLight, false, eNormals);
 }
 
 
@@ -270,12 +271,12 @@ static Ptr<CSculptBake> TestSculptBakeDescribed(Ptr<CSolidTexture> pTexture, flo
 // with fSmallest the smallest cell (the shape row's Smallest cell).
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSculptBake> TestSculptBakeDisplaced(Ptr<CSolidTexture> pTexture, float32 fAmount, float32 fSmallest)
+Ptr<CSculptJob> TestSculptJobDisplaced(Ptr<CSolidTexture> pTexture, float32 fAmount, float32 fSmallest)
 {
-	Ptr<CSculptBake>	pBake;
+	Ptr<CSculptJob>	pBake;
 	Ptr<CShape>			pSphere;
 
-	pBake = TestSculptBakeDescribed(pTexture, 16.0f);
+	pBake = TestSculptJobDescribed(pTexture, 16.0f);
 	pBake->mfSmallest = fSmallest;
 	pSphere = pBake->mpShape;
 	pBake->mpShape = OPMalloc<CShapeDisplaced>(pSphere, pTexture, fAmount, fSmallest);
@@ -288,13 +289,13 @@ static Ptr<CSculptBake> TestSculptBakeDisplaced(Ptr<CSolidTexture> pTexture, flo
 // A bake of two unit spheres met, an isosurface, with pTexture.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSculptBake> TestSculptBakeUnion(Ptr<CSolidTexture> pTexture)
+Ptr<CSculptJob> TestSculptJobUnion(Ptr<CSolidTexture> pTexture)
 {
-	Ptr<CSculptBake>	pBake;
+	Ptr<CSculptJob>	pBake;
 	Ptr<CShapeUnion>	pUnion;
 	SFloat32Vec3		sCentre;
 
-	pBake = TestSculptBakeDescribed(pTexture, 16.0f);
+	pBake = TestSculptJobDescribed(pTexture, 16.0f);
 	pUnion = OPMalloc<CShapeUnion>();
 	sCentre.Init(-0.5f, 0.0f, 0.0f);
 	pUnion->Add(OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
@@ -313,7 +314,7 @@ static Ptr<CSculptBake> TestSculptBakeUnion(Ptr<CSolidTexture> pTexture)
 // page does (CSculptPage::DisplaceShape).
 //
 //////////////////////////////////////////////////////////////////////////
-static int64 TestSculptBakeMeshTime(Ptr<CSolidTexture> pTexture, float32 fAmount, int* piFaces)
+static int64 TestSculptJobMeshTime(Ptr<CSolidTexture> pTexture, float32 fAmount, int* piFaces)
 {
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CShape>				pShape;
@@ -345,7 +346,7 @@ static int64 TestSculptBakeMeshTime(Ptr<CSolidTexture> pTexture, float32 fAmount
 // The image a made bake's mesh is textured with.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> TestSculptBakeImage(Ptr<CSculptBake> pBake, EMaterialImage eImage = MI_Diffuse)
+Ptr<CImage> TestSculptJobImage(Ptr<CSculptJob> pBake, EMaterialImage eImage)
 {
 	return pBake->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(eImage)->mpImage;
 }
@@ -353,11 +354,11 @@ static Ptr<CImage> TestSculptBakeImage(Ptr<CSculptBake> pBake, EMaterialImage eI
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for a baker to have made pBake, or dropped it: false if it does
+// Waits for a queue to have made pBake, or dropped it: false if it does
 // neither in ten seconds.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptBakeWait(Ptr<CSculptBake> pBake)
+bool TestSculptJobWait(Ptr<CSculptJob> pBake)
 {
 	int32	i;
 
@@ -375,7 +376,7 @@ static bool TestSculptBakeWait(Ptr<CSculptBake> pBake)
 // for a mesh of fSize.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMeshModifier> TestSculptBakeListed(const char* szClassName, float64 fSize)
+Ptr<CMeshModifier> TestSculptJobListed(const char* szClassName, float64 fSize)
 {
 	int32	i;
 
@@ -392,196 +393,6 @@ static Ptr<CMeshModifier> TestSculptBakeListed(const char* szClassName, float64 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A baker's thread makes a bake's mesh in an object system of its own
-// (level 3 of CommonLibraries' StandardLib/ThreadSafetyPlan.txt) and the
-// main one adopts it: the mesh, its material and its image are main
-// objects, the image is the one the bake makes on this thread, the
-// baker's own objects are gone, and no thread is told it did wrong.  A
-// bake given while another waits takes its place; one given to a baker
-// with no thread is dropped at once; and the baker holds what it was
-// given, so a bake let go of here is still made.  A bake stopped is
-// dropped, with no mesh; the baker stops one at the whole density for
-// the bake that follows it.  A bake with the user's modifiers is made
-// with copies of the thread's own, the same mesh as made here, and so is
-// one meshed finer than MakeEditor's, and one of a shape displaced by a
-// material's height.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestSculptBaker(void)
-{
-	CWorkerThreadJobs	cJobs;
-	Ptr<CSolidTexture>	pMaterial;
-	Ptr<CSolidTexture>	pBricks;
-	Ptr<CSculptBaker>	pBaker;
-	Ptr<CSculptBake>	pAlone;
-	Ptr<CSculptBake>	pAlone2;
-	Ptr<CSculptBake>	pBake;
-	Ptr<CSculptBake>	apBakes[3];
-	Ptr<CMeshEditor>	pEditor;
-	Ptr<CMeshModifier>	pCollapse;
-	Ptr<CMaterial>		pBaked;
-	int					iFaces;
-	size				uiThreadErrors;
-	int64				iObjects;
-	size				i;
-	SLogConfig			sLogConfig;
-
-	uiThreadErrors = ObjectsNumThreadErrors();
-	iObjects = gcObjects.NumMemoryIndexes();
-	pMaterial = MakeSolidMarble(LT_Persistent, 1);
-	ORoot()->Add(pMaterial);
-	pAlone = TestSculptBakeDescribed(pMaterial, 16.0f);
-	pAlone->Make(NULL);
-	AssertTrue(pAlone->IsBaked());
-	AssertTrue(pAlone->mpMesh->NumFaces() > 0);
-
-	//Stopped before it's made, it isn't.
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
-	pBake->Stop();
-	pBake->Make(NULL);
-	AssertTrue(pBake->IsDropped());
-	AssertTrue(pBake->mpMesh.IsNull());
-
-	//No thread: dropped.
-	pBaker = OTMalloc<CSculptBaker>(&cJobs);
-	ORoot()->Add(pBaker);
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
-	AssertInt(SBS_Described, pBake->GetState());
-	pBaker->Bake(pBake);
-	AssertTrue(pBake->IsDropped());
-	sLogConfig = gcLogger.SetSilent();
-	AssertFalse(pBaker->Start());  //Nor a thread without the locking.
-	gcLogger.SetConfig(&sLogConfig);
-
-	AssertTrue(ObjectsLocking(true));
-	cJobs.Init(4);
-	AssertTrue(pBaker->Start());
-	sLogConfig = gcLogger.SetSilent();
-	AssertFalse(pBaker->Start());
-	gcLogger.SetConfig(&sLogConfig);
-
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
-	pBaker->Bake(pBake);
-	AssertTrue(TestSculptBakeWait(pBake));
-	AssertTrue(pBake->IsBaked());
-	AssertTrue(pBake->mpMesh->GetObjectsThisIn() == &gcObjects);
-	pBaked = pBake->mpMesh->mcMaterials.mapMaterials.Get(0);
-	AssertTrue(pBaked->GetObjectsThisIn() == &gcObjects);
-	AssertTrue(TestSculptBakeImage(pBake)->GetObjectsThisIn() == &gcObjects);
-	AssertInt(pAlone->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
-	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pAlone), TestSculptBakeImage(pBake)));
-	pBaked = NULL;
-
-	//With a modifier of the user's: the thread runs a copy of its own, and makes the same mesh as this thread does.
-	pEditor = CSculptBake::MakeEditor();
-	pCollapse = TestSculptBakeListed("CMeshEdgeCollapse", SCULPT_SPHERE_RADIUS);
-	pCollapse->SetParameterValue(0, 0.1);
-	pEditor->mcModifiers.InsertModifier(CSculptBake::UserModifierIndex(0), pCollapse);
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
-	pBake->CopyModifiers(&pEditor);
-	pBaker->Bake(pBake);
-	AssertTrue(TestSculptBakeWait(pBake));
-	AssertTrue(pBake->IsBaked());
-	AssertTrue(pBake->mpMesh->GetObjectsThisIn() == &gcObjects);
-	AssertTrue(pBake->mpMesh->NumFaces() < pAlone->mpMesh->NumFaces());
-	pAlone2 = TestSculptBakeDescribed(pMaterial, 16.0f);
-	pAlone2->CopyModifiers(&pEditor);
-	pAlone2->Make(NULL);
-	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
-	AssertTrue(pBake->mapModifiers.Get(0)->GetObjectsThisIn() == &gcObjects);
-	pAlone2 = NULL;
-	pCollapse = NULL;
-	pEditor = NULL;
-
-	//With bumps, the bump image is a main object too.
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f, 0.0f, SBN_Bumps);
-	pBaker->Bake(pBake);
-	AssertTrue(TestSculptBakeWait(pBake));
-	AssertTrue(pBake->IsBaked());
-	AssertTrue(TestSculptBakeImage(pBake, MI_Bump).IsNotNull());
-	AssertTrue(TestSculptBakeImage(pBake, MI_Bump)->GetObjectsThisIn() == &gcObjects);
-
-	//Meshed finer than MakeEditor's: the meshing copied from a stack is the thread's, which meshes two spheres as this
-	//thread does, with more faces.
-	pEditor = CSculptBake::MakeEditor();
-	CSculptBake::GetShapeEditor(&pEditor)->SetParameterValue(0, 0.025);
-	pBake = TestSculptBakeUnion(pMaterial);
-	pAlone2 = TestSculptBakeUnion(pMaterial);
-	pAlone2->Make(NULL);
-	iFaces = pAlone2->mpMesh->NumFaces();
-	pBake->CopyMeshing(&pEditor);
-	AssertFloat(0.025f, pBake->mfSmallest, 6);
-	pBaker->Bake(pBake);
-	AssertTrue(TestSculptBakeWait(pBake));
-	AssertTrue(pBake->IsBaked());
-	AssertTrue(pBake->mpMesh->NumFaces() > iFaces);
-	pAlone2 = TestSculptBakeUnion(pMaterial);
-	pAlone2->CopyMeshing(&pEditor);
-	pAlone2->Make(NULL);
-	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
-	pAlone2 = NULL;
-	pEditor = NULL;
-
-	//Displaced: the thread meshes the sphere moved by the bricks' height, as this thread does, and it isn't the sphere.
-	//Meshed coarser than the page's start, as the shape row may: at the smallest cell it takes seconds, twice over.
-	pBricks = MakeSolidBricks(LT_Persistent, 1);
-	ORoot()->Add(pBricks);
-	pBake = TestSculptBakeDisplaced(pBricks, 20.0f, 0.1f);
-	pBaker->Bake(pBake);
-	AssertTrue(TestSculptBakeWait(pBake));
-	AssertTrue(pBake->IsBaked());
-	AssertTrue(pBake->mpMesh->GetObjectsThisIn() == &gcObjects);
-	pAlone2 = TestSculptBakeDisplaced(pBricks, 20.0f, 0.1f);
-	pAlone2->Make(NULL);
-	AssertInt(pAlone2->mpMesh->NumFaces(), pBake->mpMesh->NumFaces());
-	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pAlone2), TestSculptBakeImage(pBake)));
-	AssertTrue(pBake->mpMesh->NumFaces() != pAlone->mpMesh->NumFaces());
-	pAlone2 = NULL;
-
-	//Three at once: the last is made, and each of the others is made, or was dropped or stopped for the one after it.
-	for (i = 0; i < 3; i++)
-	{
-		apBakes[i] = TestSculptBakeDescribed(pMaterial, 32.0f);
-		pBaker->Bake(apBakes[i]);
-	}
-	for (i = 0; i < 3; i++)
-	{
-		AssertTrue(TestSculptBakeWait(apBakes[i]));
-	}
-	AssertTrue(apBakes[2]->IsBaked());
-	AssertTrue(apBakes[2]->mpMesh->NumFaces() > 0);
-	AssertTrue(apBakes[0]->IsDropped() == apBakes[0]->mpMesh.IsNull());
-	AssertTrue(apBakes[1]->IsDropped() == apBakes[1]->mpMesh.IsNull());
-	for (i = 0; i < 3; i++)
-	{
-		apBakes[i] = NULL;
-	}
-
-	//Let go of here, it is the baker's to make or to drop: Stop waits for it.
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
-	pBaker->Bake(pBake);
-	pBake = NULL;
-
-	pBaker->Stop();
-	cJobs.Kill();
-	AssertFalse(pBaker->IsStarted());
-	AssertSize(0, ObjectsNumThreads());
-	ObjectsCollect();
-	AssertTrue(ObjectsLocking(false));
-	AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
-
-	//Nothing is left of the bakes, here or the baker's.
-	pAlone = NULL;
-	pBaker = NULL;
-	pMaterial = NULL;
-	pBricks = NULL;
-	ORoot()->RemoveAll();
-	AssertLong(iObjects, gcObjects.NumMemoryIndexes());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The user's modifiers are copied from a stack MakeEditor made, those on
 // and shown, and the bake runs its copies between the shape's normals
 // and the unwrap: an edge collapse leaves fewer faces, off or not shown
@@ -591,33 +402,33 @@ void TestSculptBaker(void)
 // by where they are, though the user adds an unwrap of their own.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptBakeModifiers(void)
+void TestSculptJobModifiers(void)
 {
 	Ptr<CSolidTexture>	pMaterial;
 	Ptr<CMeshEditor>	pEditor;
 	Ptr<CMeshModifier>	pCollapse;
-	Ptr<CSculptBake>	pNone;
-	Ptr<CSculptBake>	pBake;
+	Ptr<CSculptJob>	pNone;
+	Ptr<CSculptJob>	pBake;
 	int					iNoneFaces;
 	int					iCollapsedFaces;
 
 	pMaterial = MakeSolidMarble(LT_Persistent, 1);
 	ORoot()->Add(pMaterial);
-	pNone = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pNone = TestSculptJobDescribed(pMaterial, 16.0f);
 	pNone->Make(NULL);
 	iNoneFaces = pNone->mpMesh->NumFaces();
 	AssertTrue(iNoneFaces > 100);
 
-	pEditor = CSculptBake::MakeEditor();
-	AssertInt(0, CSculptBake::NumUserModifiers(&pEditor));
-	pCollapse = TestSculptBakeListed("CMeshEdgeCollapse", SCULPT_SPHERE_RADIUS);
+	pEditor = CSculptJob::MakeEditor();
+	AssertInt(0, CSculptJob::NumUserModifiers(&pEditor));
+	pCollapse = TestSculptJobListed("CMeshEdgeCollapse", SCULPT_SPHERE_RADIUS);
 	pCollapse->SetParameterValue(0, 0.1);
-	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptBake::UserModifierIndex(0), pCollapse));
-	AssertInt(1, CSculptBake::NumUserModifiers(&pEditor));
-	AssertString("CMeshBake", CSculptBake::GetBake(&pEditor)->ClassName());
-	AssertString("CMeshUnwrap", CSculptBake::GetUnwrap(&pEditor)->ClassName());
+	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), pCollapse));
+	AssertInt(1, CSculptJob::NumUserModifiers(&pEditor));
+	AssertString("CMeshBake", CSculptJob::GetBake(&pEditor)->ClassName());
+	AssertString("CMeshUnwrap", CSculptJob::GetUnwrap(&pEditor)->ClassName());
 
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pBake = TestSculptJobDescribed(pMaterial, 16.0f);
 	pBake->CopyModifiers(&pEditor);
 	AssertSize(1, pBake->mapModifiers.NumElements());
 	AssertFalse(pBake->mapModifiers.Get(0) == pCollapse);
@@ -631,38 +442,38 @@ void TestSculptBakeModifiers(void)
 	iCollapsedFaces = pBake->mpMesh->NumFaces();
 	AssertTrue(iCollapsedFaces > 0);
 	AssertTrue(iCollapsedFaces < iNoneFaces);
-	AssertTrue(TestSculptBakeImage(pBake).IsNotNull());
+	AssertTrue(TestSculptJobImage(pBake).IsNotNull());
 
 	//Off, or not shown, it's passed over.
-	pEditor->mcModifiers.SetEnabled(CSculptBake::UserModifierIndex(0), false);
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pEditor->mcModifiers.SetEnabled(CSculptJob::UserModifierIndex(0), false);
+	pBake = TestSculptJobDescribed(pMaterial, 16.0f);
 	pBake->CopyModifiers(&pEditor);
 	AssertSize(0, pBake->mapModifiers.NumElements());
 	pBake->Make(NULL);
 	AssertInt(iNoneFaces, pBake->mpMesh->NumFaces());
-	pEditor->mcModifiers.SetEnabled(CSculptBake::UserModifierIndex(0), true);
-	pEditor->mcModifiers.SetShown(CSculptBake::UserModifierIndex(0));
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	pEditor->mcModifiers.SetEnabled(CSculptJob::UserModifierIndex(0), true);
+	pEditor->mcModifiers.SetShown(CSculptJob::UserModifierIndex(0));
+	pBake = TestSculptJobDescribed(pMaterial, 16.0f);
 	pBake->CopyModifiers(&pEditor);
 	AssertSize(0, pBake->mapModifiers.NumElements());
 	pEditor->mcModifiers.SetShown(MESH_MODIFIER_STACK_ALL);
 
 	//The user's own unwrap, under Sculpt's: Sculpt's is still the one given the bake's density.
-	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptBake::UserModifierIndex(1), TestSculptBakeListed("CMeshUnwrap", SCULPT_SPHERE_RADIUS)));
-	pBake = TestSculptBakeDescribed(pMaterial, 24.0f);
+	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(1), TestSculptJobListed("CMeshUnwrap", SCULPT_SPHERE_RADIUS)));
+	pBake = TestSculptJobDescribed(pMaterial, 24.0f);
 	pBake->Apply(&pEditor);
-	AssertFloat(24.0f, CSculptBake::GetUnwrap(&pEditor)->mfTexelsPerUnit, 3);
+	AssertFloat(24.0f, CSculptJob::GetUnwrap(&pEditor)->mfTexelsPerUnit, 3);
 	pBake->CopyModifiers(&pEditor);
 	AssertSize(2, pBake->mapModifiers.NumElements());
 	pBake->Make(NULL);
 	AssertInt(iCollapsedFaces, pBake->mpMesh->NumFaces());
 
-	//Stopped, dropped.
-	pBake = TestSculptBakeDescribed(pMaterial, 16.0f);
+	//Stopped, not made: its state is its queue's to say.
+	pBake = TestSculptJobDescribed(pMaterial, 16.0f);
 	pBake->CopyModifiers(&pEditor);
 	pBake->Stop();
-	pBake->Make(NULL);
-	AssertTrue(pBake->IsDropped());
+	AssertFalse(pBake->Make(NULL));
+	AssertInt(SJS_Described, pBake->GetState());
 	AssertTrue(pBake->mpMesh.IsNull());
 
 	pBake = NULL;
@@ -682,7 +493,7 @@ void TestSculptBakeModifiers(void)
 // one small bake says the stack works.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptBakeReport(void)
+void TestSculptJobReport(void)
 {
 	float32				afDensities[4] = { 128.0f, 64.0f, 32.0f, 16.0f };
 	float32				afDisplacements[3] = { 1.0f, 10.0f, 40.0f };
@@ -699,7 +510,7 @@ void TestSculptBakeReport(void)
 
 	if (getenv("SCULPT_BAKE_REPORT") == NULL)
 	{
-		TestSculptBakeTimes(MakeSolidMarble(LT_Persistent, 1), 8.0f, 1, NULL, &iWhole, &iBake);
+		TestSculptJobTimes(MakeSolidMarble(LT_Persistent, 1), 8.0f, 1, NULL, &iWhole, &iBake);
 		AssertTrue(iWhole >= 0);
 		return;
 	}
@@ -717,11 +528,11 @@ void TestSculptBakeReport(void)
 		printf("\n");
 		for (i = 0; i < TEST_SCULPT_BAKE_MATERIALS; i++)
 		{
-			pMaterial = TestSculptBakeMaterial(i, &szName);
+			pMaterial = TestSculptJobMaterial(i, &szName);
 			printf("%-8s", szName);
 			for (j = 0; j < 4; j++)
 			{
-				TestSculptBakeTimes(pMaterial, afDensities[j], MESH_BAKE_SAMPLES, pcJobs, &iWhole, &iBake);
+				TestSculptJobTimes(pMaterial, afDensities[j], MESH_BAKE_SAMPLES, pcJobs, &iWhole, &iBake);
 				printf("  %14d %5d", (int)iWhole, (int)iBake);
 			}
 			printf("\n");
@@ -731,7 +542,7 @@ void TestSculptBakeReport(void)
 
 	//And the marble behind a texture that takes a Ptr at every sample: alone, then on threads registered with the
 	//object system with its locking on.
-	pMaterial = TestSculptBakeHeldMarble();
+	pMaterial = TestSculptJobHeldMarble();
 	for (k = 0; k < 2; k++)
 	{
 		if (k == 1)
@@ -742,7 +553,7 @@ void TestSculptBakeReport(void)
 		printf("%-8s", (k == 0) ? "Ptr, 1" : "Ptr, all");
 		for (j = 0; j < 4; j++)
 		{
-			TestSculptBakeTimes(pMaterial, afDensities[j], MESH_BAKE_SAMPLES, (k == 0) ? NULL : &cJobs, &iWhole, &iBake);
+			TestSculptJobTimes(pMaterial, afDensities[j], MESH_BAKE_SAMPLES, (k == 0) ? NULL : &cJobs, &iWhole, &iBake);
 			printf("  %14d %5d", (int)iWhole, (int)iBake);
 		}
 		printf("\n");
@@ -756,12 +567,12 @@ void TestSculptBakeReport(void)
 	printf("A sphere of radius %.1f meshed with its normals: milliseconds and faces, plain and displaced\n", SCULPT_SPHERE_RADIUS);
 	for (i = 0; i < TEST_SCULPT_BAKE_MATERIALS; i++)
 	{
-		pMaterial = TestSculptBakeMaterial(i, &szName);
-		iWhole = TestSculptBakeMeshTime(pMaterial, 0.0f, &iFaces);
+		pMaterial = TestSculptJobMaterial(i, &szName);
+		iWhole = TestSculptJobMeshTime(pMaterial, 0.0f, &iFaces);
 		printf("%-8s  plain %5d ms %7d faces", szName, (int)iWhole, iFaces);
 		for (j = 0; j < 3; j++)
 		{
-			iWhole = TestSculptBakeMeshTime(pMaterial, afDisplacements[j], &iFaces);
+			iWhole = TestSculptJobMeshTime(pMaterial, afDisplacements[j], &iFaces);
 			printf("   x%-3.0f %5d ms %7d faces", afDisplacements[j], (int)iWhole, iFaces);
 		}
 		printf("\n");
@@ -780,14 +591,14 @@ void TestSculptBakeReport(void)
 // which has no height, and shaded by relief their colour is another.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptBakeNormals(void)
+void TestSculptJobNormals(void)
 {
 	Ptr<CSolidTexture>	pMarble;
 	Ptr<CSolidTexture>	pBricks;
-	Ptr<CSculptBake>	pFlat;
-	Ptr<CSculptBake>	pBumps;
-	Ptr<CSculptBake>	pShaded;
-	Ptr<CSculptBake>	pColours;
+	Ptr<CSculptJob>	pFlat;
+	Ptr<CSculptJob>	pBumps;
+	Ptr<CSculptJob>	pShaded;
+	Ptr<CSculptJob>	pColours;
 	Ptr<CImage>			pNormals;
 	CMesh*				pcMesh;
 	SFloat32Vec2*		psTopUV;
@@ -803,31 +614,31 @@ void TestSculptBakeNormals(void)
 	pBricks = MakeSolidBricks(LT_Persistent, 1);
 	ORoot()->Add(pMarble);
 	ORoot()->Add(pBricks);
-	pShaded = TestSculptBakeDescribed(pBricks, 16.0f);
+	pShaded = TestSculptJobDescribed(pBricks, 16.0f);
 	pShaded->Make(NULL);
-	AssertTrue(TestSculptBakeImage(pShaded, MI_Bump).IsNull());
+	AssertTrue(TestSculptJobImage(pShaded, MI_Bump).IsNull());
 
-	pBumps = TestSculptBakeDescribed(pBricks, 16.0f, 1.0f, SBN_Bumps);  //The relief is left out: the renderer lights the bumps.
+	pBumps = TestSculptJobDescribed(pBricks, 16.0f, 1.0f, SBN_Bumps);  //The relief is left out: the renderer lights the bumps.
 	pBumps->Make(NULL);
 	AssertTrue(pBumps->IsBaked());
-	pNormals = TestSculptBakeImage(pBumps, MI_Bump);
+	pNormals = TestSculptJobImage(pBumps, MI_Bump);
 	AssertTrue(pNormals.IsNotNull());
-	AssertInt(TestSculptBakeImage(pBumps)->GetWidth(), pNormals->GetWidth());
-	AssertInt(TestSculptBakeImage(pBumps)->GetHeight(), pNormals->GetHeight());
-	AssertFalse(TestSculptBakeSameImage(TestSculptBakeImage(pShaded), TestSculptBakeImage(pBumps)));
+	AssertInt(TestSculptJobImage(pBumps)->GetWidth(), pNormals->GetWidth());
+	AssertInt(TestSculptJobImage(pBumps)->GetHeight(), pNormals->GetHeight());
+	AssertFalse(TestSculptJobSameImage(TestSculptJobImage(pShaded), TestSculptJobImage(pBumps)));
 
-	pFlat = TestSculptBakeDescribed(pMarble, 16.0f, 1.0f, SBN_Bumps);
+	pFlat = TestSculptJobDescribed(pMarble, 16.0f, 1.0f, SBN_Bumps);
 	pFlat->Make(NULL);
-	AssertTrue(TestSculptBakeImage(pFlat, MI_Bump).IsNotNull());
-	AssertFalse(TestSculptBakeSameImage(TestSculptBakeImage(pFlat, MI_Bump), pNormals));
+	AssertTrue(TestSculptJobImage(pFlat, MI_Bump).IsNotNull());
+	AssertFalse(TestSculptJobSameImage(TestSculptJobImage(pFlat, MI_Bump), pNormals));
 
 	//As colours (Show's Normals): unlit, with no bump image.  Marble's height is flat, so the texel under the highest
 	//vertex, the sphere's top, has its normal, +y: (128, 255, 128).
-	pColours = TestSculptBakeDescribed(pMarble, 16.0f, 1.0f, SBN_Colours);
+	pColours = TestSculptJobDescribed(pMarble, 16.0f, 1.0f, SBN_Colours);
 	pColours->Make(NULL);
-	AssertTrue(TestSculptBakeImage(pColours, MI_Bump).IsNull());
+	AssertTrue(TestSculptJobImage(pColours, MI_Bump).IsNull());
 	AssertTrue(pColours->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbUnlit);
-	AssertTrue(TestSculptBakeSameImage(TestSculptBakeImage(pFlat, MI_Bump), TestSculptBakeImage(pColours)));
+	AssertTrue(TestSculptJobSameImage(TestSculptJobImage(pFlat, MI_Bump), TestSculptJobImage(pColours)));
 	pcMesh = &pColours->mpMesh;
 	psTopUV = NULL;
 	fTop = -1.0f;
@@ -843,7 +654,7 @@ void TestSculptBakeNormals(void)
 		}
 	}
 	AssertNotNull(psTopUV);
-	pImage = TestSculptBakeImage(pColours);
+	pImage = TestSculptJobImage(pColours);
 	x = (int)(psTopUV->x * pImage->GetWidth());
 	y = (int)(psTopUV->y * pImage->GetHeight());
 	x = (x >= (int)pImage->GetWidth()) ? (int)pImage->GetWidth() - 1 : x;
@@ -870,17 +681,16 @@ void TestSculptBakeNormals(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptBake(void)
+void TestSculptJob(void)
 {
 	BeginTests();
 	ObjectsInit();
 
-	TestSculptBakeReport();
-	TestSculptBakeJobs();
-	TestSculptBakeRegisteredJobs();
-	TestSculptBakeNormals();
-	TestSculptBakeModifiers();
-	TestSculptBaker();
+	TestSculptJobReport();
+	TestSculptJobRows();
+	TestSculptJobRegisteredRows();
+	TestSculptJobNormals();
+	TestSculptJobModifiers();
 
 	ObjectsDiscard();
 	ObjectsKill(false);

@@ -33,7 +33,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/TabbedContainer.h"
 #include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneView.h"
-#include "SculptBaker.h"
+#include "SculptQueue.h"
 #include "SculptScene.h"
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
@@ -43,7 +43,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_TEXELS_PER_UNIT	128.0f	//The baked texture's density,
 #define SCULPT_COARSE_SHARE		0.25f	//and how much of it a change is first shown at: a sixteenth of the texels, one sample each.
 #define SCULPT_FINE_PAUSE		330		//Milliseconds after the last change before it's baked at the whole density.
-#define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether a baker has made what it was given.
+#define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether the queue has made what it was given.
 #define SCULPT_MATERIAL_SEED	1		//The material it starts with is marble of this seed.
 #define SCULPT_VIEW_SHARE		550		//Of the page's height the view has, out of SPLIT_CONTAINER_WHOLE: the node editor has the rest.
 #define SCULPT_OLD_FILE			"Couldn't open it: another version of Sculpt wrote it."
@@ -78,11 +78,11 @@ public:
 //
 //The stack's bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted), standing for the two
 //modifiers that mesh it, and the unwrap and bake at its top aren't listed (CModifierStackPanel::SetFixed): what the
-//user adds goes between them, and is baked onto as the shape is (CSculptBake::CopyModifiers).  Distances in the
+//user adds goes between them, and is baked onto as the shape is (CSculptJob::CopyModifiers).  Distances in the
 //rollout are shares of the shape's size, half its bounds' longest side.  "Show end result" off still unwraps and
 //bakes what it shows.
 //
-//What's looked at is a shape meshed as an isosurface, unwrapped and the material baked onto it (a CSculptBake says
+//What's looked at is a shape meshed as an isosurface, unwrapped and the material baked onto it (a CSculptJob says
 //what of, and its MakeEditor is the stack of modifiers that makes it): the graph's surface, or one channel of it as
 //greys (the panel's Show), baked again whenever the graph or the panel changes it.  Lit Bumps bakes the height as
 //normals (the material's bump image) for the renderer to light each pixel by, with the view's light, which turns with
@@ -108,11 +108,13 @@ public:
 //the density, which is a sixteenth of the work, and at the whole density once nothing has changed for a third of a
 //second (the window's PostAfter).
 //
-//Who bakes: without a baker, the page's own stack, when the view next asks for its mesh, which is while the window is
-//drawn.  With one (SetBaker) each bake is given to the baker's thread, with a copy of the material so that the page
-//may go on changing its own, and the window is drawn as it was until the mesh is made: the page looks for it every
-//SCULPT_BAKED_PAUSE and gives it to its stack as the stack's output (CMeshEditor::SetOutput).  A bake made after a
-//newer one has been shown is not.
+//Who bakes: a queue (CSculptQueue), given each bake as a job (CSculptJob) for the current object, with a copy of the
+//user's modifiers.  The page's own stack is never meshed: it holds the Modify tab's modifiers and the last bake's
+//settings, and is given each mesh made as its output (CMeshEditor::SetOutput), which the view draws.  Not started, the
+//queue makes the job at once, on the window's thread.  Started (SetQueue), it makes it on its own thread, given a
+//copy of the material too so that the page may go on changing its own, and the window is drawn as it was until the
+//mesh is made (CRenderScene::KeepMesh): the page looks for it every SCULPT_BAKED_PAUSE.  A job made after a newer one
+//has been shown is not.
 //
 //The material's changes, the object's and the stack's are undone together (Control+Z, Control+Shift+Z), as Blender has
 //one history: the graph's history is the page's (CSculptNodes), and beside each of its steps the page keeps the current
@@ -148,10 +150,11 @@ protected:
 	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CScene>					mpDrawn;  //SupportLib's scene, what the view draws.
-	Ptr<CMeshEditor>			mpMesh;  //Whose stack meshes the shape and bakes the material on it (CSculptBake::MakeEditor).
-	Ptr<CSculptBaker>			mpBaker;  //Whose thread bakes; NULL for the stack itself, on this thread.
+	Ptr<CMeshEditor>			mpMesh;  //Whose stack meshes the shape and bakes the material on it (CSculptJob::MakeEditor).
+	Ptr<CSculptQueue>			mpQueue;  //What makes the bakes: one of the page's own, not started, until SetQueue.
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
-	CArray<CSculptBake>			mapBakes;  //Given to the baker and not yet shown or dropped, the oldest first.
+	CArray<CSculptJob>			mapJobs;  //Given to the queue and not yet shown or dropped, the oldest first.
+	size						muiRevision;  //How many jobs the page has asked for: the newest's revision.
 	CArray<CSculptStep>			mapSteps;  //The spheres and modifiers at each step of mpNodes' history, by its index.
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show: its first.
@@ -172,9 +175,10 @@ public:
 	Ptr<CSculptScene>			GetScene(void) const;
 	Ptr<CSculptInstance>		GetCurrent(void) const;
 	Ptr<CMeshBake>				GetBake(void);  //The stack's, which has the last bake's settings.
-	void						SetJobs(CJobs* pcJobs);  //Threads to bake on (CMeshBake::SetJobs).  They outlive the page.
-	void						SetBaker(Ptr<CSculptBaker> pBaker);  //A thread to bake on, in place of this one.
-	bool						IsBaking(void);  //A baker has bakes of the page's still to make or to show.
+	void						SetJobs(CJobs* pcJobs);  //Threads to bake rows on (CMeshBake::SetJobs), the queue's.  They outlive the page.
+	void						SetQueue(Ptr<CSculptQueue> pQueue);  //What makes the bakes, a thread's, in place of the page's own.
+	Ptr<CSculptQueue>			GetQueue(void) const;
+	bool						IsBaking(void);  //The queue has jobs of the page's still to make, or the page to show.
 	void						ShowBaked(void);
 	Ptr<CShape>					GetShape(void);
 	Ptr<CSculptShapeBase>		GetShapeBase(void);
@@ -210,7 +214,7 @@ protected:
 	void						SetBase(Ptr<CSculptBase> pBase);
 	void						ShowBaseInPanel(void);
 	void						Rebake(bool bCoarse);
-	Ptr<CSculptBake>			DescribeBake(Ptr<CShape> pShape, bool bCoarse);
+	Ptr<CSculptJob>				DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, bool bCoarse);
 	Ptr<CShape>					DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface);
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
 	void						Show(bool bShape, bool bCoarse);

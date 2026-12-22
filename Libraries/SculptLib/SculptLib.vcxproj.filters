@@ -57,10 +57,10 @@
     <ClCompile Include="SculptStartingMaterials.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
-    <ClCompile Include="SculptBake.cpp">
+    <ClCompile Include="SculptJob.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
-    <ClCompile Include="SculptBaker.cpp">
+    <ClCompile Include="SculptQueue.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
     <ClCompile Include="SculptScene.cpp">
@@ -107,10 +107,10 @@
     <ClInclude Include="SculptStartingMaterials.h">
       <Filter>Source\Graph</Filter>
     </ClInclude>
-    <ClInclude Include="SculptBake.h">
+    <ClInclude Include="SculptJob.h">
       <Filter>Source\Bake</Filter>
     </ClInclude>
-    <ClInclude Include="SculptBaker.h">
+    <ClInclude Include="SculptQueue.h">
       <Filter>Source\Bake</Filter>
     </ClInclude>
     <ClInclude Include="SculptScene.h">

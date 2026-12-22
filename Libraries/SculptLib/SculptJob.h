@@ -18,8 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#ifndef __SCULPT_BAKE_H__
-#define __SCULPT_BAKE_H__
+#ifndef __SCULPT_JOB_H__
+#define __SCULPT_JOB_H__
 #include "BaseLib/Jobs.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
@@ -30,6 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "RenderLib/CookedMesh.h"
+#include "SculptScene.h"
 
 
 #define SCULPT_SMALLEST_CELL	0.05f	//The isosurface octree's cells, smallest
@@ -38,14 +39,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_BAKE_MODIFIERS	2		//At its top: CMeshUnwrap and CMeshBake.  The user's modifiers are between them.
 
 
-//Where a bake is, between the thread that described it and a baker's.
-enum ESculptBakeState
+//Where a job is, between the thread that described it and the queue's.
+enum ESculptJobState
 {
-	SBS_Described,	//Nobody has been asked to make it.
-	SBS_Waiting,	//A baker has it, and hasn't started.
-	SBS_Baking,
-	SBS_Baked,		//Its mesh is made.
-	SBS_Dropped,	//A baker was given another before this one was made, and didn't start it or stopped it: it has no mesh.
+	SJS_Described,	//Nobody has been asked to make it.
+	SJS_Waiting,	//A queue has it, and hasn't started it (or stopped it, to make it again later).
+	SJS_Baking,
+	SJS_Baked,		//Its mesh is made.
+	SJS_Dropped,	//The queue was given a newer job for its object first, or was stopped: it has no mesh.
 };
 
 
@@ -58,37 +59,43 @@ enum ESculptBakeNormals
 };
 
 
-//What Sculpt's page shows, described: a shape meshed as an isosurface (ProceduralLib's CMeshShapeEditor) with the
-//shape's normals (CMeshShapeNormals), the user's modifiers, unwrapped (CMeshUnwrap) and a texture baked onto it
-//(CMeshBake).  MakeEditor is an editor whose stack of those modifiers makes it, the user's none, and Apply gives such a
-//stack this bake's settings.  Sculpt's own modifiers are found in a stack by where they are, SCULPT_SHAPE_MODIFIERS at
-//the bottom and SCULPT_BAKE_MODIFIERS at the top, not by class: the user may add an Unwrap of their own.
+//What Sculpt's page shows of one CSculptObject, described, for a CSculptQueue to make: a shape meshed as an isosurface
+//(ProceduralLib's CMeshShapeEditor) with the shape's normals (CMeshShapeNormals), the user's modifiers, unwrapped
+//(CMeshUnwrap) and a texture baked onto it (CMeshBake).  MakeEditor is an editor whose stack of those modifiers makes
+//it, the user's none, and Apply gives such a stack this bake's settings.  Sculpt's own modifiers are found in a stack
+//by where they are, SCULPT_SHAPE_MODIFIERS at the bottom and SCULPT_BAKE_MODIFIERS at the top, not by class: the user
+//may add an Unwrap of their own.
 //
-//CopyMeshing copies the shape's meshing (CMeshShapeEditor's cells, split angle and centre tolerance, the Modify tab's base
-//row: SculptPlan.txt M5) from the page's stack, and Apply gives it to the stack the mesh is made with.  It's MakeEditor's
-//(DefaultMeshing) until then.
+//CopyMeshing copies the shape's meshing (CMeshShapeEditor's cells, split angle and centre tolerance, the Modify tab's
+//base row: SculptPlan.txt M5) from the page's stack, and Apply gives it to the stack the mesh is made with.  It's
+//MakeEditor's (DefaultMeshing) until then.
 //
 //CopyModifiers copies the user's modifiers from the page's stack into mapModifiers, those that are on and shown, as
 //modifiers of their classes from SupportLib's Modifier list given their parameters (CopyListedMeshModifier), so the
 //page may go on changing its own while this is made; Make copies them again, into the thread's own object system, and
 //puts them in the stack it makes the mesh with.
 //
+//mpObject is the CSculptObject it is for, and muiRevision which of the jobs asked for that object it is, counted by
+//whoever asks: the queue keeps one job waiting for each object, and the asker shows the newest made.
+//
 //Make makes its mesh on the thread that calls it, in that thread's object system: a worker's (StandardLib's
-//ObjectsWorker.h), whose mesh the main object system then adopts, is how a CSculptBaker makes one without the page's
+//ObjectsWorker.h), whose mesh the main object system then adopts, is how a CSculptQueue makes one without the page's
 //thread waiting.  For that the shape and the texture must be ones nothing changes while it's made: the page gives a
-//copy of its material's graph.  mpMesh is the mesh once the state is SBS_Baked, and mpCooked the mesh cooked as a
-//renderer wants it (RenderLib's CCookedMesh), which a baker's thread does too so that the thread which draws needn't
-//(CRenderScene::SetCooked).
+//copy of its material's graph.  mpMesh is the mesh once the state is SJS_Baked, and mpCooked the mesh cooked as a
+//renderer wants it (RenderLib's CCookedMesh), which the queue's thread does too so that the thread which draws
+//needn't (CRenderScene::SetCooked).
 //
-//Stop, from another thread while it's made, has Make give up as soon as the bake notices (CMeshBake::SetStop, which
-//is most of a bake at the whole density): it is then SBS_Dropped, with no mesh.
+//Stop, from another thread while it's made, has Make give up as soon as the mesher or the bake notices
+//(CMeshShapeEditor::SetStop and CMeshBake::SetStop, between them nearly all of a job's time): Make then returns
+//false, with no mesh and its state left as it was, for the queue to say whether it is dropped or made again later
+//(Restart).
 //
-//The state and the stop are read and written by both threads (atomically); everything else is set before a baker is
-//given it, and mpMesh by the baker before it says SBS_Baked.
-class CSculptBake : public CObject
+//The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
+//given it, and mpMesh by the queue's thread before it says SJS_Baked.
+class CSculptJob : public CObject
 {
-CONSTRUCTABLE(CSculptBake);
-DESTRUCTABLE(CSculptBake);
+CONSTRUCTABLE(CSculptJob);
+DESTRUCTABLE(CSculptJob);
 public:
 	Ptr<CShape>				mpShape;
 	Ptr<CSolidTexture>		mpTexture;
@@ -96,7 +103,9 @@ public:
 	int						miSamples;  //CMeshBake's: the most each way in a texel.
 	float32					mfRelief;
 	SFloat32Vec3			msLight;  //A unit.
-	bool					mbCoarse;  //At less than the whole density, to show a change as it's made: the page's to know.
+	bool					mbCoarse;  //At less than the whole density, to show a change as it's made.  Made before whole ones.
+	Ptr<CSculptObject>		mpObject;  //What it is made for.  NULL is an object of its own, which no other job replaces.
+	size					muiRevision;  //Which of its object's jobs: the asker's count.
 	ESculptBakeNormals		meNormals;
 	CArray<CMeshModifier>	mapModifiers;  //The user's, copied, those on and shown, in the stack's order.
 	float32					mfSmallest;  //The shape's meshing: CMeshShapeEditor's.
@@ -126,14 +135,17 @@ public:
 	void					CopyMeshing(CMeshEditor* pcEditor);
 	void					CopyModifiers(CMeshEditor* pcEditor);
 	void					Apply(CMeshEditor* pcEditor);
-	void					Make(CJobs* pcJobs);  //On pcJobs' threads too, if it isn't NULL (CMeshBake::SetJobs).
+	bool					Make(CJobs* pcJobs);  //On pcJobs' threads too, if it isn't NULL (CMeshBake::SetJobs).  False if stopped.
 	void					Stop(void);
+	bool					IsStopped(void);
+	void					Restart(void);  //Stopped, to be made again: not stopped, and waiting.
+	void					SetFor(Ptr<CSculptObject> pObject, size uiRevision);
 
-	ESculptBakeState	GetState(void);
-	void				SetState(ESculptBakeState eState);
+	ESculptJobState	GetState(void);
+	void				SetState(ESculptJobState eState);
 	bool				IsBaked(void);
 	bool				IsDropped(void);
 };
 
 
-#endif // __SCULPT_BAKE_H__
+#endif // __SCULPT_JOB_H__

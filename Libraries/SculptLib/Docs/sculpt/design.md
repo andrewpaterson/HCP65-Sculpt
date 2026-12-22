@@ -33,12 +33,12 @@ The base row's rollout is the shape's meshing, as 3ds Max shows a base object's 
 parameters): the isosurface's smallest and largest cells and its centre tolerance, as percentages of the shape's
 size, and its split angle. A sphere or a box alone is its own mesh and doesn't use them. The smallest cell goes down
 to a hundredth of the size, where two spheres take half a second to mesh ([`MESH_SHAPE_LEAST_CELL`]); a displaced
-shape takes far longer (see [Speed](#speed)). A bake carries the meshing to the baker's stack
-([`CSculptBake::CopyMeshing`]), and the displacement is averaged over the smallest cell.
+shape takes far longer (see [Speed](#speed)). A job carries the meshing to the stack it is made with
+([`CSculptJob::CopyMeshing`]), and the displacement is averaged over the smallest cell.
 
 The faces line is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on the window's
-thread. With a baker, a change in the tab keeps the mesh drawn until the baker's mesh is shown
-([`CSceneCanvasDraw::KeepMesh`]), as the view would otherwise make the stack's output then and there, bake and all.
+thread. A change in the tab keeps the mesh drawn until the queue's mesh is shown ([`CSceneCanvasDraw::KeepMesh`]), as
+the view would otherwise make the stack's output then and there, bake and all.
 
 The command panel, the modifier stack and the view follow 3ds Max.  The node editor and what goes with it follow
 Blender: the page's layout, nodes, links, unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour
@@ -87,7 +87,7 @@ A channel is shown by baking a [`CSolidChannel`] of the material; the colour alo
 relief.
 
 Lit Bumps bakes the height's tilted normals, in the mesh's space, as the material's bump image (CMeshBake's mbNormals,
-which [`CSculptBake`]'s meNormals asks for), and puts no relief in the colour. The renderer lights each pixel by
+which [`CSculptJob`]'s meNormals asks for), and puts no relief in the colour. The renderer lights each pixel by
 them, as Blender's Material Preview does. The scene has no lights, so it is lit by the renderers' default light, over
 the camera's shoulder, which moves as the view turns.
 
@@ -355,8 +355,8 @@ it. (The rows from 1 to 2, which moved the Displacement onto the Output node, ar
 98769d0.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
-classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the baker running, objects are
-shared between threads and no constructor may be added.
+classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,
+objects are shared between threads and no constructor may be added.
 
 A Sculpt file and a material's are both DRG files, so neither is let to be written over by the other without being
 chosen. A material's file opened is imported, as Blender imports: Save doesn't write to it, but asks, starting beside
@@ -375,11 +375,12 @@ shown, giving it Cavity nodes of that shape.
 ## Baking
 
 What the view shows is a mesh editor whose stack meshes the shape, gives it the shape's normals, runs the user's
-modifiers, unwraps it and bakes the material onto it ([`CSculptBake::MakeEditor`]). A [`CSculptBake`] describes one
-bake (the shape, the texture, the density, the samples, the relief, the light, the user's modifiers) and gives a stack
-its settings ([`CSculptBake::Apply`]). Sculpt's own four modifiers are found in a stack by where they are, two at the
-bottom ([`SCULPT_SHAPE_MODIFIERS`]) and two at the top ([`SCULPT_BAKE_MODIFIERS`]), not by their classes, as the
-user may add an unwrap of their own; the user's are between them ([`CSculptBake::UserModifierIndex`]).
+modifiers, unwraps it and bakes the material onto it ([`CSculptJob::MakeEditor`]). A [`CSculptJob`] describes one
+bake of a [`CSculptObject`] (the shape, the texture, the density, the samples, the relief, the light, the user's
+modifiers) and gives a stack its settings ([`CSculptJob::Apply`]). Sculpt's own four modifiers are found in a stack by
+where they are, two at the bottom ([`SCULPT_SHAPE_MODIFIERS`]) and two at the top ([`SCULPT_BAKE_MODIFIERS`]), not by
+their classes, as the user may add an unwrap of their own; the user's are between them
+([`CSculptJob::UserModifierIndex`]).
 
 The material's Output node has a Displacement, as Blender's material has "Displacement and Bump" (Blender's Material
 Output node takes a displacement; 3ds Max's Displace modifier is a mesh's). The Displacement is how many times the
@@ -401,7 +402,7 @@ setting of the graph's, undone as any other ([`CSculptNodes::SetDisplacement`]).
 graph and in Export Material's file.  It was kept beside the graph until 2026-12-22, from when files without
 descriptions held the graph's classes.
 
-With a baker, the shape is displaced by the copy of the graph the baker is given, so the baker's thread samples its
+With the queue's thread, the shape is displaced by the copy of the graph the job is given, so the thread samples its
 own textures.
 
 The material is baked into the mesh's texels on the processor, not worked out a pixel at a time on the graphics card
@@ -414,37 +415,59 @@ once nothing has changed for 330 ms ([`CSculptPage::Rebake`], posted with [`CWin
 cancels the post). The status line says "coarse" while the coarse bake is shown.  The coarse and whole densities
 follow from the bake times under [Speed](#speed).
 
+What makes each bake is a queue ([`CSculptQueue`]), given it as a job for the current object
+([`CSculptPage::Rebake`]). The page's own stack is never meshed: it holds the Modify tab's modifiers and the last
+bake's settings, and is given each mesh made as its output ([`CMeshEditor::SetOutput`]), which the view draws. There
+is one way of making a mesh, [`CSculptJob::Make`], whether the queue has a thread or not.
+
 Two kinds of threads make a bake, and both are the app's:
 
 - **The pool.** A bake's rows are shared among a [`CWorkerThreadJobs`], one thread for each the hardware runs at
   once ([`CSculptPage::SetJobs`], [`CMeshBake::SetJobs`]). The image is the same byte for byte. Its threads aren't
   registered with the object system, so a texture's [`CSolidTexture::TextureSample`] and a shape's
   [`CShape::Distance`] must not copy, assign or let go of a [`Ptr`]: a Debug build reports one that does, and
-  TestSculptBakeJobs bakes every starting material that way. How this is safe is on [Objects and
+  TestSculptJobRows bakes every starting material that way. How this is safe is on [Objects and
   Threads](../libraries/standardlib/threads.md#using-objects-from-threads).
-- **The baker.** [`CSculptBaker`] is a thread with an object system of its own ([`ObjectsWorkerInit()`]) that makes
-  each bake's mesh ([`CSculptBake::Make`]) behind the window. The page gives it the bake with a copy of the graph and
-  of the user's modifiers that are on and shown ([`CSculptBake::CopyModifiers`]: each made again of its class from
-  SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on changing its
-  own, and leaves the view showing the last mesh. The thread copies the modifiers again, into its own object system,
-  so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. The baker's thread
-  makes the mesh and cooks it as the renderer wants it ([`CCookedMesh`]), as Sculpt's scenes will get larger; both are
-  adopted by the main object system ([`ObjectsAdopt`]) before the bake is said to be baked. The page looks every 2 ms
-  ([`CSculptPage::ShowBaked`]), as WindowLib has no way for another thread to wake a window, and none is to be built
-  for this; it makes the newest mesh made its stack's output ([`CMeshEditor::SetOutput`]) and gives the view the
-  cooked mesh ([`CSceneCanvasDraw::SetCooked`]); with Vulkan only the copy to the graphics card is left to the
-  window's thread.
+- **The queue's thread.** Started ([`CSculptQueue::Start`]), the queue is a thread with an object system of its own
+  ([`ObjectsWorkerInit()`]) that makes each job's mesh behind the window. The page gives it the job with a copy of the
+  graph and of the user's modifiers that are on and shown ([`CSculptJob::CopyModifiers`]: each made again of its class
+  from SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on
+  changing its own, and leaves the view showing the last mesh. The thread copies the modifiers again, into its own
+  object system, so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. It
+  makes the mesh and cooks it as the renderer wants it ([`CCookedMesh`]); both are adopted by the main object system
+  ([`ObjectsAdopt`]) before the job is said to be made. The page looks every 2 ms ([`CSculptPage::ShowBaked`]), as
+  WindowLib has no way for another thread to wake a window, and none is to be built for this; it makes the newest
+  mesh made its stack's output and gives the view the cooked mesh ([`CSceneCanvasDraw::SetCooked`]); with Vulkan only
+  the copy to the graphics card is left to the window's thread.
 
-The baker makes one bake at a time and keeps one waiting ([`CSculptBaker::Bake`]). A bake given while another waits
-takes its place and that one is dropped, as it is already out of date. One at the whole density being made is
-stopped ([`CSculptBake::Stop`], through [`CMeshBake::SetStop`]); a coarse one is finished, so something shows while
-changes keep coming. A bake's state ([`ESculptBakeState`]) and its stop are the only things both threads write.
+The queue keeps one job waiting for each [`CSculptObject`] ([`CSculptQueue::Ask`]):
 
-The objects' locking ([`ObjectsLocking`]) is on while the app runs with a baker: a pointer's copy on the window's
-thread takes about 25 ns against 12. [`CSculptBaker::Stop`] waits for the thread and must not be called from a
-Free, as the thread may be waiting for the objects' lock a Free holds; the app stops it when the window closes.
-`HCP65_SCULPT_NO_BAKER` turns the baker and the locking off: the page's stack then bakes when the view next asks for
-its mesh, in the window's frame.
+- A newer job for an object takes the waiting one's place, and that one is dropped, as it is already out of date.
+- That object's whole job being made is stopped for it ([`CSculptJob::Stop`]); a coarse one is finished, so something
+  shows while changes keep coming. A job for one object never drops or stops another's.
+- Every coarse job is made before any whole one, then they are made in the order asked.
+- A coarse job asked while another object's whole job is being made stops that one, which waits again, first of the
+  whole ones, and is made from the start once no coarse job waits ([`CSculptJob::Restart`]). Otherwise a setting
+  dragged while a scene is still being made would show nothing until a whole job of up to seconds ended.
+
+A stop reaches the mesher as well as the bake ([`CMeshShapeEditor::SetStop`], [`CMeshBake::SetStop`]): a displaced
+shape is up to 8 s in the meshing, and a whole job of one, 5.5 s, is stopped in 15 ms (TestSculptQueueStopped,
+Release x64). A job's state ([`ESculptJobState`]) and its stop are the only things both threads write.
+
+The objects' locking ([`ObjectsLocking`]) is on while the app runs with the queue's thread: a pointer's copy on the
+window's thread takes about 25 ns against 12. [`CSculptQueue::Stop`] drops the jobs that wait, stops the one being
+made and waits for the thread; it must not be called from a Free, as the thread may be waiting for the objects' lock a
+Free holds, so the app stops it when the window closes. `HCP65_SCULPT_NO_BAKER` leaves the queue unstarted, and the
+locking off: each job is then made at once on the window's thread, as it is asked for, as most tests have it.
+
+The history makes settings changed within half a second of each other one step (a drag), timed from when the last
+change was shown, not from when it was made ([`CSculptNodes::SettingHandled`]): without the queue's thread a change is
+meshed and baked before the next one is read, which can take longer than that.
+
+The light is made a unit in the panel ([`CSculptPanel::GetUnitLight`]), not in the page. Floats are compiled fast
+(`/fp:fast`, CommonLibraries' `Common.props`), so the same sums in a function rewritten may round differently in the
+last bit: when the page's [`CSculptPage::DescribeBake`] was rewritten the light moved by one bit, and 1 texel in
+28,800 of a coarse marble sphere's image by one level. In the panel, whose code seldom changes, it keeps its bits.
 
 ## Speed
 
@@ -477,7 +500,8 @@ a GTX 1050 Ti, 24 hardware threads; the build not recorded), and what was done:
 Left then, the whole bake still held the window for under a fifth of a second. On 2026-11-19 the baker took every
 bake off the window's thread: the window's longest frame while marble is changed and baked went from about 70 ms to
 13 ms (TestSculptLib's page test with `SCULPT_BAKE_REPORT`), the 13 ms being the new mesh cooked and given to the
-renderer. Cooking on the baker's thread followed; a sphere's mesh is too small for it to show, and the longest
+renderer. Cooking on the baker's thread followed (the baker was a thread for the page's one object, which the queue,
+[`CSculptQueue`], replaced on 2026-12-22); a sphere's mesh is too small for it to show, and the longest
 frame stayed 14 to 16 ms.
 
 The status line's "ms a frame" is the last frame's drawing time ([`CSceneCanvasDraw`]), shown half a second after
@@ -500,7 +524,7 @@ height:
 
 A plain sphere is its own mesh; displaced, it's an isosurface (a sphere's as an isosurface took 321 ms before marble,
 with no height, was left plain), and a rough height splits the octree to its smallest cells. Stone's three layers of
-noise are the slowest to sample. So a change with displacement on takes seconds on the baker's thread, the coarse
+noise are the slowest to sample. So a change with displacement on takes seconds on the queue's thread, the coarse
 bake too, as the coarse density is the bake's, not the meshing's; the window stays live, showing the last mesh. The
 base row's rollout, the shape's cells, is where detail is traded for speed.
 
