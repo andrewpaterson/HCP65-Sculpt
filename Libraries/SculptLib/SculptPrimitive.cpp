@@ -97,10 +97,24 @@ static Ptr<CShape> MakeSphereShape(const float64* pafValues)
 }
 
 
+//Each number is of the primitive's modifier's settings.
+static const SSculptCreateStep gasSculptBoxSteps[] =
+{
+	{ SCA_Rectangle,	0,	1 },
+	{ SCA_Height,		2,	-1 },
+};
+
+
+static const SSculptCreateStep gasSculptSphereSteps[] =
+{
+	{ SCA_Radius,		0,	-1 },
+};
+
+
 static const SSculptPrimitive gasSculptPrimitives[SP_NumPrimitives] =
 {
-	{ "Box",	MakeBoxSource,		MakeBoxShape },
-	{ "Sphere",	MakeSphereSource,	MakeSphereShape },
+	{ "Box",	MakeBoxSource,		MakeBoxShape,		gasSculptBoxSteps,		2,	"Drag a box's base, with Control a square, then move to its height and click; right click ends." },
+	{ "Sphere",	MakeSphereSource,	MakeSphereShape,	gasSculptSphereSteps,	1,	"Drag a sphere from its middle; right click ends." },
 };
 
 

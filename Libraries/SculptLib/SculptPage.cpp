@@ -36,6 +36,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/SolidChannel.h"
 #include "WindowLib/Window.h"
+#include "SculptCreateTool.h"
 #include "SculptPage.h"
 
 
@@ -65,6 +66,8 @@ static bool SculptFocus(SFloat32Vec3* psCentre, float32* pfRadius, void* pvPage)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan)
 {
+	Ptr<CGridContainer>	pModify;
+
 	PreInit();
 
 	CGridContainer::Init(pWindow);
@@ -129,8 +132,23 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpSphereButtons->AddComponent(mpDropSpheres, 0, 0, 1, 1, 1, 0);
 	mpSphereButtons->AddGap(1, 0, psLook->pcTheme->GetMetric(TM_DialogRowGap), 1);
 	mpSphereButtons->AddComponent(mpClearSpheres, 2, 0, 1, 1, 1, 0);
+	mpCreate = OTMalloc<CSculptCreatePanel>(pWindow, psLook);
+	mpCreate->GetKindEvent()->Add(this, &CSculptPage::CreateClicked);
+	mpCreate->GetSettingEvent()->Add(this, &CSculptPage::CreateSettingChanged);
+	mpCreate->GetNameRow()->GetNameEvent()->Add(this, &CSculptPage::NameEdited);
+	mpCreate->GetNameRow()->GetColourEvent()->Add(this, &CSculptPage::ColourEdited);
+	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
+	mpNameRow->GetNameEvent()->Add(this, &CSculptPage::NameEdited);
+	mpNameRow->GetColourEvent()->Add(this, &CSculptPage::ColourEdited);
+	pModify = OTMalloc<CGridContainer>(pWindow);
+	pModify->AddComponent(mpNameRow, 0, 0, 1, 1, 1, 0);
+	pModify->AddGap(0, 1, 1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
+	pModify->AddComponent(mpModifiers, 0, 2, 1, 1, 1, 1);
+	pModify->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTabs = OTMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
-	mpTabs->AddTab("Modify", mpModifiers);
+	mpTabs->GetSelectionEvent()->Add(this, &CSculptPage::TabChosen);
+	mpTabs->AddTab("Create", mpCreate);
+	mpTabs->AddTab("Modify", pModify);
 	mpTabs->AddTab("Settings", mpPanel);
 	mpTabs->SetDesiredSize(MODIFIER_STACK_PANEL_WIDTH, -1);
 	mpTabs->SetAlignment(CSH_Right, CSV_Stretch);
@@ -163,6 +181,8 @@ void CSculptPage::Class(void)
 	M_Pointer(mpSplit);
 	M_Pointer(mpEditor);
 	M_Pointer(mpNodes);
+	M_Pointer(mpCreate);
+	M_Pointer(mpNameRow);
 	M_Pointer(mpPanel);
 	M_Pointer(mpModifiers);
 	M_Pointer(mpTabs);
@@ -175,6 +195,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpScene);
 	M_Pointer(mpSelection);
 	M_Pointer(mpCurrent);
+	M_Pointer(mpMade);
 	U_Bool(mbLocked);
 	M_Pointer(mpTool);
 	M_Pointer(mpBrackets);
@@ -235,6 +256,22 @@ void CSculptPage::Free(void)
 	if (mpModifiers.IsNotNull())
 	{
 		mpModifiers->GetChangeEvent()->Remove(this);
+	}
+	if (mpCreate.IsNotNull())
+	{
+		mpCreate->GetKindEvent()->Remove(this);
+		mpCreate->GetSettingEvent()->Remove(this);
+		mpCreate->GetNameRow()->GetNameEvent()->Remove(this);
+		mpCreate->GetNameRow()->GetColourEvent()->Remove(this);
+	}
+	if (mpNameRow.IsNotNull())
+	{
+		mpNameRow->GetNameEvent()->Remove(this);
+		mpNameRow->GetColourEvent()->Remove(this);
+	}
+	if (mpTabs.IsNotNull())
+	{
+		mpTabs->GetSelectionEvent()->Remove(this);
 	}
 	CGridContainer::Free();
 }
@@ -318,7 +355,9 @@ void CSculptPage::AddStartingSphere(size uiMaterial)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowScene(bool bView, bool bSelect)
 {
+	SetTool(NULL);  //What it's part way through making is of the scene that was.
 	mpCurrent = NULL;
+	mpMade = NULL;
 	mpBuilder->Reset(mpScene);
 	mpNodes->SetGraph(NULL);  //So that a graph of the scene's own is framed.
 	SetCurrent(bSelect ? mpScene->GetObjectAt(0) : Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
@@ -676,6 +715,11 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	}
 
 	mpCurrent = pObject;
+	if (mpMade != pObject)
+	{
+		mpMade = NULL;
+	}
+	ShowNames();
 	pEditor = GetMeshEditor();
 	apEditors.Init();
 	if (pEditor.IsNotNull())
@@ -844,6 +888,7 @@ void CSculptPage::ShowBaseInPanel(void)
 	{
 		mpPanel->SetShape(pBase->GetShape());
 	}
+	ShowMade();
 	ShowSphereButtons();
 }
 
@@ -1761,6 +1806,8 @@ Ptr<CMeshBake> CSculptPage::GetBake(void)
 
 
 Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
+Ptr<CSculptCreatePanel> CSculptPage::GetCreatePanel(void) const { return mpCreate; }
+Ptr<CSculptNameRow> CSculptPage::GetNameRow(void) const { return mpNameRow; }
 Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
@@ -2016,6 +2063,65 @@ void CSculptPage::SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, boo
 	}
 	pStep->Add(pEdit);
 	Do(pStep);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObject's name is szName: a step, Rename, a name typed being one.  Two
+// objects may have one name, as Max's may.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::Rename(Ptr<CSculptInstance> pObject, const char* szName)
+{
+	Ptr<CSculptProperties>		pAfter;
+	Ptr<CSculptPropertiesEdit>	pEdit;
+	Ptr<CSculptStep>			pStep;
+
+	if (pObject->mszName.Equals(szName))
+	{
+		return;
+	}
+	pAfter = OLMalloc<CSculptProperties>(Lifetime(), pObject);
+	pAfter->mszName.ReInit();
+	pAfter->mszName.Append(szName);
+	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	pEdit->Add(pObject, pAfter);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Rename", true);
+	pStep->Add(pEdit);
+	Do(pStep);
+	mpHistory->SettingHandled();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every selected object's colour is uiColour, as Max's swatch does: a
+// step, Object Colour, a colour dragged being one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetSelectedColour(ARGB32 uiColour)
+{
+	Ptr<CSculptProperties>		pAfter;
+	Ptr<CSculptPropertiesEdit>	pEdit;
+	Ptr<CSculptStep>			pStep;
+	size						i;
+
+	if (mpSelection->NumObjects() == 0)
+	{
+		return;
+	}
+	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	for (i = 0; i < mpSelection->NumObjects(); i++)
+	{
+		pAfter = OLMalloc<CSculptProperties>(Lifetime(), mpSelection->GetObjectAt(i));
+		pAfter->muiColour = uiColour;
+		pEdit->Add(mpSelection->GetObjectAt(i), pAfter);
+	}
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Object Colour", true);
+	pStep->Add(pEdit);
+	Do(pStep);
+	mpHistory->SettingHandled();
 }
 
 
@@ -2407,6 +2513,10 @@ void CSculptPage::ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptPrope
 	}
 	mpBuilder->Placed(pObject);
 	mpBuilder->FlagsChanged(pObject);
+	if (pObject == mpCurrent)
+	{
+		ShowNames();
+	}
 	mpView->GetDraw()->SceneChanged(NULL);
 }
 
@@ -2420,8 +2530,6 @@ void CSculptPage::ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptPrope
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex)
 {
-	Ptr<CSculptBuilt>	pBuilt;
-
 	if (uiIndex >= mpScene->NumObjects())
 	{
 		mpScene->mpObjects->Add(pObject);
@@ -2430,12 +2538,80 @@ void CSculptPage::ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex)
 	{
 		mpScene->mpObjects->Insert(uiIndex, pObject);
 	}
+	DrawObject(pObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::DrawObject(Ptr<CSculptInstance> pObject)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+
 	mpBuilder->Added(pObject);
 	pBuilt = mpBuilder->FindBuilt(pObject->mpObject);
 	if (pBuilt.IsNotNull() && (pBuilt->muiAsked == 0))
 	{
 		Rebake(true, SRB_One, pBuilt);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object of pBase, with no material, being made with the mouse: it's
+// drawn, and isn't the scene's until it's kept, so nothing else that's
+// done meanwhile meets it.  Its name and colour are the next.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptPage::DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition)
+{
+	Ptr<CSculptInstance>	pMaking;
+	CChars					szName;
+
+	mpScene->NewName(pBase->GetKindName(), false, &szName);
+	pMaking = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
+	szName.Kill();
+	pMaking->muiColour = SculptObjectColour(mpScene->NumObjects());
+	pMaking->msPosition = *psPosition;
+	DrawObject(pMaking);
+	return pMaking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::DropMaking(Ptr<CSculptInstance> pObject)
+{
+	mpBuilder->Removed(pObject);
+	mpView->GetDraw()->SceneChanged(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was being made is the scene's, and all that's selected: a step,
+// Create, already done.  The Create tab's settings are its.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject)
+{
+	Ptr<CSculptSelection>	pAfter;
+	Ptr<CSculptStep>		pStep;
+
+	pAfter = OLMalloc<CSculptSelection>(Lifetime());
+	pAfter->AddNew(pObject);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create");
+	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pObject, mpScene->NumObjects(), true));
+	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
+	mpScene->mpObjects->Add(pObject);
+	mpHistory->Add(pStep);
+	mpMade = pObject;
+	ApplySelection(pAfter);
 }
 
 
@@ -2550,8 +2726,13 @@ void CSculptPage::LeftButton(CSceneView* pcView)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 {
+	CSculptCreateTool*	pcCreate;
+
+	mpTool->Cancel(this);
 	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
 	mpDropSpheres->SetHighlighted(IsDroppingSpheres());
+	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
+	mpCreate->SetHighlighted((pcCreate != NULL) ? pcCreate->GetKind() : -1);
 	mpView->GetDraw()->LinesChanged();
 	KeysChanged();
 }
@@ -2565,12 +2746,13 @@ Ptr<CButton> CSculptPage::GetClearSpheresButton(void) const { return mpClearSphe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A right click in the view: back to selecting.
+// A right click in the view: what the tool is part way through is
+// dropped, or with nothing part way it's back to selecting.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::EndTool(void)
 {
-	if (dynamic_cast<CSculptSelectTool*>(&mpTool) == NULL)
+	if (!mpTool->Cancel(this) && (dynamic_cast<CSculptSelectTool*>(&mpTool) == NULL))
 	{
 		SetTool(NULL);
 	}
@@ -2620,6 +2802,123 @@ void CSculptPage::GiveMeshes(void)
 void CSculptPage::DropSpheresClicked(void)
 {
 	SetTool(IsDroppingSpheres() ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptSphereTool>(Lifetime())));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of the Create tab's buttons: its primitive is made with the mouse
+// from now, or no longer if it was already.  What was made last isn't
+// what the settings are of, as the next will be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::CreateClicked(CSculptCreatePanel* pcPanel)
+{
+	CSculptCreateTool*	pcTool;
+	ESculptPrimitive	eKind;
+
+	eKind = (ESculptPrimitive)pcPanel->GetClicked();
+	pcTool = dynamic_cast<CSculptCreateTool*>(&mpTool);
+	if ((pcTool != NULL) && (pcTool->GetKind() == eKind))
+	{
+		SetTool(NULL);
+		return;
+	}
+	mpMade = NULL;
+	pcPanel->ShowKind(eKind);
+	SetTool(OLMalloc<CSculptCreateTool>(Lifetime(), eKind));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A setting in the Create tab is the object's it made last, while that's
+// current: another base, a step, a drag's changes being one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::CreateSettingChanged(CSculptCreatePanel* pcPanel)
+{
+	Ptr<CSculptPrimitiveBase>	pBase;
+	Ptr<CSculptPrimitiveBase>	pAfter;
+	Ptr<CMeshModifier>			pSettings;
+	Ptr<CSculptStep>			pStep;
+
+	pBase = GetPrimitiveBase();
+	pSettings = pcPanel->GetSettings();
+	if (mpMade.IsNull() || pBase.IsNull() || (pBase->GetPrimitive() != pcPanel->GetKind()) || pBase->IsSame(&pSettings))
+	{
+		return;
+	}
+	pAfter = OPMalloc<CSculptPrimitiveBase>(pBase->GetPrimitive(), &pSettings);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Parameter Change", true);
+	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), mpMade->mpObject, pBase, pAfter));
+	Do(pStep);
+	mpHistory->SettingHandled();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Create tab's settings are as what it made last has them, if they
+// were changed elsewhere: undone, or in the Modify tab.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowMade(void)
+{
+	Ptr<CSculptPrimitiveBase>	pBase;
+	int32						i;
+
+	pBase = GetPrimitiveBase();
+	if (mpMade.IsNull() || pBase.IsNull() || (pBase->GetPrimitive() != mpCreate->GetKind()))
+	{
+		return;
+	}
+	for (i = 0; i < mpCreate->GetSettings()->NumParameters(); i++)
+	{
+		mpCreate->SetSetting(i, pBase->GetValue(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowNames(void)
+{
+	mpCreate->GetNameRow()->Show(mpCurrent);
+	mpNameRow->Show(mpCurrent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name typed is the current object's, once it has any letters.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::NameEdited(CSculptNameRow* pcRow)
+{
+	if (mpCurrent.IsNotNull() && (pcRow->GetNameField()->GetText()[0] != 0))
+	{
+		Rename(mpCurrent, pcRow->GetNameField()->GetText());
+	}
+}
+
+
+void CSculptPage::ColourEdited(CSculptNameRow* pcRow) { SetSelectedColour(pcRow->GetColour()); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Another tab than Create ends making things, as Max's does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::TabChosen(void)
+{
+	if ((dynamic_cast<CSculptCreateTool*>(&mpTool) != NULL) && (mpTabs->IndexOf(mpTabs->GetSelected()) != mpTabs->IndexOfPage(mpCreate)))
+	{
+		SetTool(NULL);
+	}
 }
 
 

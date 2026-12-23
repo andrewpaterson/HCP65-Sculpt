@@ -44,6 +44,7 @@ void CSculptTool::Class(void)
 void CSculptTool::Free(void) {}
 void CSculptTool::AddLines(CRenderLines* pcLines, SRenderLinesView* psView) {}
 bool CSculptTool::CanBeUsed(CSculptPage* pcPage) { return true; }
+bool CSculptTool::Cancel(CSculptPage* pcPage) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

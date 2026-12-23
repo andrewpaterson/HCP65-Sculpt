@@ -40,6 +40,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
+#include "SculptCreatePanel.h"
+#include "SculptNameRow.h"
 #include "SculptPrimitive.h"
 #include "SculptTool.h"
 
@@ -82,8 +84,8 @@ enum ESculptOpen
 //zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, the
 //up arrow walks (Max's Walkthrough), R switches between Vulkan and the rasteriser and Home puts the view back), under
 //a line saying what's drawn and a line of help; and its material's graph in a node editor below (CSculptNodes), a sash
-//between the two.  To their right are tabs, as 3ds Max's command panel has them: Modify, the modifier stack of what's
-//looked at (SceneViewLib's CModifierStackPanel), shown first, and Settings, a panel (CSculptPanel) of what isn't the
+//between the two.  To their right are tabs, as 3ds Max's command panel has them: Create (CSculptCreatePanel), shown first;
+//Modify, the current object's name and colour (CSculptNameRow) and its modifier stack (SceneViewLib's CModifierStackPanel); and Settings, a panel (CSculptPanel) of what isn't the
 //material's: the shape, what's shown, and the bake's settings.  Which tab is shown isn't kept in a file.
 //
 //The stack's bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted), standing for the two
@@ -147,6 +149,8 @@ enum ESculptOpen
 //one.  A scene opens with nothing selected, and a new one with the object it starts with, if it has one.  Selecting is a step of the history that
 //only selects (Select, SelectAll, SelectNone, SelectInvert), which Undo passes over and Undo Step doesn't; a hidden or a frozen
 //object can't be selected.  An object deleted, hidden or frozen isn't selected any more, and is again once that's undone.
+//Create's buttons choose the tool that makes a primitive with the mouse (CSculptCreateTool): it's drawn while it's made (DrawMaking) and
+//is the scene's at the end, selected, as one step (KeepMaking).
 //SetCurrent selects one object and is no step.  With none current the Modify tab and the node editor are empty,
 //and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
 //have no object at all.  A sphere dropped gives its
@@ -174,8 +178,10 @@ protected:
 	Ptr<CSplitContainer>		mpSplit;  //The view over the node editor.
 	Ptr<CNodeEditor>			mpEditor;
 	Ptr<CSculptNodes>			mpNodes;  //The material's graph, in mpEditor.
-	Ptr<CSculptPanel>			mpPanel;  //The Settings tab,
-	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab,
+	Ptr<CSculptCreatePanel>		mpCreate;  //The Create tab,
+	Ptr<CSculptNameRow>			mpNameRow;  //the current object's name and colour, over the stack in the Modify tab,
+	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
+	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab's stack,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CSculptBuilder>			mpBuilder;  //SupportLib's scene, what the view draws, kept in step with mpScene.
 	Ptr<CSculptQueue>			mpQueue;  //What makes the bakes: one of the page's own, not started, until SetQueue.
@@ -186,6 +192,7 @@ protected:
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptSelection>		mpSelection;  //Never NULL, and never changed: another takes its place (ApplySelection).
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show, the one selected last; NULL for none.
+	Ptr<CSculptInstance>		mpMade;  //What Create made last, while it's current: the Create tab's settings are its.  NULL for none.
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
@@ -207,6 +214,8 @@ public:
 	Ptr<CSceneView>				GetView(void) const;
 	Ptr<CSculptNodes>			GetNodes(void) const;
 	Ptr<CSculptPanel>			GetPanel(void) const;
+	Ptr<CSculptCreatePanel>		GetCreatePanel(void) const;
+	Ptr<CSculptNameRow>			GetNameRow(void) const;
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
 	Ptr<CMeshEditor>			GetMeshEditor(void);  //The current object's, the builder's; NULL for none.
@@ -267,6 +276,8 @@ public:
 	Ptr<CSculptInstance>		AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
 	void						PlaceObject(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
+	void						Rename(Ptr<CSculptInstance> pObject, const char* szName);
+	void						SetSelectedColour(ARGB32 uiColour);
 	bool						Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
 	bool						RemoveObjects(Ptr<CSculptSelection> pObjects);
@@ -291,11 +302,20 @@ public:
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
 
+	Ptr<CSculptInstance>		DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition);
+	void						DropMaking(Ptr<CSculptInstance> pObject);
+	void						KeepMaking(Ptr<CSculptInstance> pObject);
+
 	void						LeftButton(CSceneView* pcView);
 	void						EndTool(void);
 	void						MakeLines(CSceneCanvasDraw* pcDraw);
 	void						GiveMeshes(void);
 	void						DropSpheresClicked(void);
+	void						CreateClicked(CSculptCreatePanel* pcPanel);
+	void						CreateSettingChanged(CSculptCreatePanel* pcPanel);
+	void						NameEdited(CSculptNameRow* pcRow);
+	void						ColourEdited(CSculptNameRow* pcRow);
+	void						TabChosen(void);
 	void						AddCommands(Ptr<CCommandSet> pCommands);
 	void						KeysChanged(void);
 	const char*					GetHelp(void);
@@ -306,6 +326,9 @@ protected:
 	void						ShowScene(bool bView, bool bSelect);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
 	void						ShowSphereButtons(void);
+	void						ShowNames(void);
+	void						ShowMade(void);
+	void						DrawObject(Ptr<CSculptInstance> pObject);
 	void						ShowSelection(void);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
 	void						AddStartingSphere(size uiMaterial);

@@ -628,7 +628,7 @@ void CSculptHistory::Add(Ptr<CSculptStep> pStep)
 	bMerged = false;
 	pLast = GetLastDone();
 	if (pStep->mbSetting && pLast.IsNotNull() && pLast->mbSetting && (miSettingTime != 0) && (iNow - miSettingTime < SCULPT_UNDO_PAUSE) &&
-		(pStep->mapEdits.NumElements() == 1) && (pLast->mapEdits.NumElements() == 1))
+		(pStep->mapEdits.NumElements() == 1) && (pLast->mapEdits.NumElements() == 1) && pStep->mszName.Equals(pLast->mszName))
 	{
 		bMerged = pLast->mapEdits.Get(0)->Merge(&pStep->mapEdits.Get(0));
 		if (bMerged && (pLast == mpSaved))

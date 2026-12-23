@@ -36,13 +36,34 @@ enum ESculptPrimitive
 };
 
 
+//What a step of making a primitive with the mouse sets, from where the pointer is.
+enum ESculptCreateAlong
+{
+	SCA_Rectangle,	//A drag on the ground from corner to corner: iSetting is its length, along z, and iOther its width, along x.  With Control a square.
+	SCA_Radius,		//A drag on the ground from the middle: how far.
+	SCA_Height,		//Movement with the button up, ended by a click: how far up, or down, which moves the object down.
+};
+
+
+struct SSculptCreateStep
+{
+	ESculptCreateAlong	eAlong;
+	int32				iSetting;  //Which of the primitive's settings,
+	int32				iOther;  //and the second it sets, -1 for none.
+};
+
+
 //What there is to know of each: its name, a modifier of its class that makes its mesh, y up, its settings its parameters (CMeshModifier::
-//GetParameter) at their defaults; and its shape of such settings, NULL for one that has none.
+//GetParameter) at their defaults; its shape of such settings, NULL for one that has none; and the
+//steps that make it with the mouse, the first a drag (CSculptCreateTool), and how the page's help says them.
 struct SSculptPrimitive
 {
 	const char*			szName;
 	Ptr<CMeshModifier>	(*fMakeSource)(ELifetime eLifetime);
 	Ptr<CShape>			(*fMakeShape)(const float64* pafValues);
+	const SSculptCreateStep*	pasSteps;
+	int32				iNumSteps;
+	const char*			szHelp;
 };
 
 

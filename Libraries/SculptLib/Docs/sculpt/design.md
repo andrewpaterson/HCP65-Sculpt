@@ -13,9 +13,14 @@ the rest (the app's start, about 500 lines) is written again.
 ## The page
 
 The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
-(the view has 550 of 1000 of the height to start), and to their right two tabs, as 3ds Max's command panel has them:
-Modify, the modifier stack ([`CModifierStackPanel`], shown first), and Settings, the panel [`CSculptPanel`]. The
-column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab shown isn't kept in the
+(the view has 550 of 1000 of the height to start), and to their right three tabs, as 3ds Max's command panel has them:
+
+- Create ([`CSculptCreatePanel`], shown first): what can be made with the mouse ([Creating](#creating)).
+- Modify: the current object's name and colour ([`CSculptNameRow`]) and its modifier stack
+  ([`CModifierStackPanel`]).
+- Settings: the panel [`CSculptPanel`].
+
+The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab shown isn't kept in the
 file. A line over the view says what is drawn, and a line of help.
 
 The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor`]):
@@ -74,9 +79,11 @@ of Fall's keys while walking, so it too can be moved or taken away. The keys can
 Otherwise the left button is for what is being worked on, not for the view. What it does is a tool's
 ([`CSculptTool`]), and the page has one at a time ([`CSculptPage::SetTool`]). The view tells it of the button's press,
 movement and release ([`CSceneView::GetLeftEvent`]), and it can draw lines over the scene. The line of help says what
-it does. A right click ends it, and the page goes back to selecting.
+it does. A right click drops what it's part way through ([`CSculptTool::Cancel`]). With nothing part way it ends the
+tool, and the page goes back to selecting.
 
 - Selecting ([`CSculptSelectTool`]) is the tool when no other is chosen ([What is selected](#what-is-selected)).
+- Creating ([`CSculptCreateTool`]) is a button in the Create tab for each kind of object ([Creating](#creating)).
 - Drop Spheres ([`CSculptSphereTool`]) is a button in the Modify tab, in the rollout of a Sculpted object's base. Each
   click drops a sphere a unit in radius where the pointer is, on the plane of the screen through what the view turns
   about ([`CSculptPage::DropSphere`]). The spheres dropped are joined by a smooth union ([`CShapeSmoothUnion`],
@@ -268,8 +275,8 @@ history ([`CSculptPage::UndoCommand`]). The Edit menu's items are greyed with no
 How many steps are kept is Preferences' General page, Scene Undo's Levels, as Max's: 100 to start with
 ([`SCULPT_UNDO_LEVELS`]), from 1 to [`SCULPT_UNDO_LEVELS_MOST`] ([`CSculptGeneralPage`]). The number counts changes
 only, so selecting never pushes an edit out; of the steps that only select [`SCULPT_SELECT_STEPS`] are kept. Past them
-the oldest go, and a number made smaller forgets the oldest at once ([`CSculptHistory::SetLimit`]). OK writes it to the settings
-file.
+the oldest go, and a number made smaller forgets the oldest at once ([`CSculptHistory::SetLimit`]). OK writes it to the
+settings file.
 
 ## Settings
 
@@ -353,10 +360,9 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 
 ### What is selected
 
-Any of the scene's objects can be selected, as in Max, but for a hidden or a frozen one
-([`CSculptPage::IsSelectable`]). The selection ([`CSculptSelection`]) is the page's and not the scene's: a scene opens
-with nothing selected, and a new one of a material starts with its object selected. It has a level, of which only the object level is
-built.
+Any of the scene's objects can be selected, as in Max, but for a hidden or a frozen one ([`CSculptPage::IsSelectable`]).
+The selection ([`CSculptSelection`]) is the page's and not the scene's: a scene opens with nothing selected, and a new
+one of a material starts with its object selected. It has a level, of which only the object level is built.
 
 A selection the page has been given isn't changed after. Another takes its place, as a step ([`CSculptPage::Select`]),
 so the step's edit holds the one before and the one after rather than copying them.
@@ -405,10 +411,14 @@ A page starts with an empty scene ([`SCULPT_EMPTY_SCENE`]), as Max does. A new o
 digits, one more than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
-[`CSculptPage::SetObjectFlags`], [`CSculptPage::Link`], [`CSculptPage::RemoveObjects`]) change the scene's objects.
-Their changes are steps of the history, all but adding a material. Only Delete, Edit's entry and the Delete key over the
-view, has a command yet: it takes what is selected away as one step ([`CSculptPage::DeleteCommand`]). The rest are
-called by the tests.
+[`CSculptPage::SetObjectFlags`], [`CSculptPage::Rename`], [`CSculptPage::SetSelectedColour`], [`CSculptPage::Link`],
+[`CSculptPage::RemoveObjects`]) change the scene's objects. Their changes are steps of the history, all but adding a
+material. Of them these can be given yet, and the rest are called by the tests:
+
+- Delete, Edit's entry and the Delete key over the view, takes what is selected away as one step
+  ([`CSculptPage::DeleteCommand`]).
+- The name and the colour, in the Create and the Modify tab, as in Max. A name typed is the current object's, and one
+  with no letters isn't taken. A colour is every selected object's. Typing a name, or dragging a colour, is one step.
 
 [`CSculptPage::Link`] hangs an object from another, as Max's Select and Link, or from the world, as its Unlink. The
 object stays where it is in the world: its position, rotation and scale become its world matrix from its new parent's.
@@ -429,6 +439,31 @@ A primitive's mesh is its own, and isn't meshed from a shape: SupportLib's modif
 - Its normals come from its distance shape, as every mesh's here do.
 - With a material it's unwrapped and baked as it is. With one that displaces it, its shape is meshed in its place, as
   its own mesh has no vertices for the bumps. With the displacement back at 0 it's its own mesh again.
+
+### Creating
+
+A primitive is made with the mouse, as Max's Create makes one. Its button in the Create tab chooses the tool
+([`CSculptCreateTool`]), which makes one after another until a right click, the button again, or another tab.
+
+- Its kind's row of the table has the steps ([`SSculptCreateStep`]), each saying which settings it sets and along what.
+  The one tool plays them all, so a new kind is a row and not a routine.
+- The first step is a drag on the ground, the home grid's plane: a box's base from corner to corner (with Control a
+  square), or a sphere from its middle.
+- Each step after it follows the pointer with the button up, and a click ends it: a box's height. The height is where
+  the upright line through the pointer's place on the ground passes nearest the line of sight. Looked at from above,
+  that line is a point, and the height is how far the pointer has gone up the picture.
+- A right click part way drops what's being made and leaves the tool. So does letting go of the first drag before it
+  has any size.
+
+What's being made is drawn, and isn't the scene's: only the builder has it ([`CSculptPage::DrawMaking`]). At the last
+click it's added to the scene and selected, as one step, Create ([`CSculptPage::KeepMaking`]).
+
+The Create tab has the kind's settings throughout. They follow the mouse, and what the mouse doesn't set, the
+segments, is what the next one is made with. While the one made last is current they're its own: a change to one is a
+step of that object, and undoing it changes the tab back.
+
+A box pulled below the ground is moved down and its height kept above nothing. Max makes its height negative, and leaves
+its pivot on the ground.
 
 ### Objects with no material
 
@@ -464,12 +499,12 @@ taken from its matrix ([`CSculptBuilder::SetPlace`]), which loses a shear a pare
 turn about y is found with `atan2`, as `asin` near a quarter turn is out by a thousandth of a radian.
 
 A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through
-[`CSceneCanvasDraw::PickAt`]), or the nearest there that may be selected, for a click. A pick, Zoom Extents and walking never ask a drawn object's
-stack for its mesh, which the window's thread would have to make again, bake and all. Nor does the renderer: the view
-lets a mesh go once it's drawn, so the builder gives it the maker's again when an object's colour changes and when the
-renderer is switched ([`CSculptBuilder::GiveMeshes`]). The maker makes each mesh's tree
-of faces and its bounds with the mesh ([`CScenePickMade`], [`CSculptJob`]'s mpPick), and the builder gives them to the
-view when it gives it the mesh ([`CSceneCanvasDraw::SetMade`]). So what is picked is what is drawn, a mesh about to be
+[`CSceneCanvasDraw::PickAt`]), or the nearest there that may be selected, for a click. A pick, Zoom Extents and walking
+never ask a drawn object's stack for its mesh, which the window's thread would have to make again, bake and all. Nor
+does the renderer: the view lets a mesh go once it's drawn, so the builder gives it the maker's again when an object's
+colour changes and when the renderer is switched ([`CSculptBuilder::GiveMeshes`]). The maker makes each mesh's tree of
+faces and its bounds with the mesh ([`CScenePickMade`], [`CSculptJob`]'s mpPick), and the builder gives them to the view
+when it gives it the mesh ([`CSceneCanvasDraw::SetMade`]). So what is picked is what is drawn, a mesh about to be
 replaced included.
 
 ## Files
@@ -505,8 +540,8 @@ read have other indexes, which the file holds.
 
 The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 4.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
-2.0 until the scene's classes, and 3.0 until objects had colours and pivots. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save
-and Export Material write them and Open asks for them.
+2.0 until the scene's classes, and 3.0 until objects had colours and pivots. The page's Init gives them to the object
+system ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([The Evolver](../libraries/standardlib/evolver.md)).
@@ -567,10 +602,10 @@ reads the input itself. It asks through three functions a test's class answers i
 chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFiles::AskToSave`]) and what went wrong
 ([`CSculptFiles::Report`]).
 
-- New is a menu of Empty Scene and ProceduralLib's six materials ([`MakeStartingMaterial`]). A material makes a scene
-  of one object, Sphere01, a sphere with the material chosen, named for it (Marble01). Either has the panel's settings
-  as Sculpt starts with ([`CSculptPage::NewScene`]). The view stays where it is, as Max's New leaves the viewports. The new scene takes the
-  old one's place by its name, as a scene read does.
+- New is a menu of Empty Scene and ProceduralLib's six materials ([`MakeStartingMaterial`]). A material makes a scene of
+  one object, Sphere01, a sphere with the material chosen, named for it (Marble01). Either has the panel's settings as
+  Sculpt starts with ([`CSculptPage::NewScene`]). The view stays where it is, as Max's New leaves the viewports. The new
+  scene takes the old one's place by its name, as a scene read does.
 - Open reads Sculpt files alone, as Max's does ([`CSculptPage::Open`], [`ESculptOpen`]). It refuses a material's
   file, saying Import Material reads it; a scene file of SupportLib's, saying Sculpt doesn't read those yet; and an old
   file ([`SCULPT_OLD_FILE`]). Nothing changes when it refuses.
@@ -972,7 +1007,8 @@ the files of the time brought over to both.
 - Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.
 - The steps' names are Max's where Max has a name for the same edit (Move, Rotate, Scale, Create, Delete, Object
   Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
-  Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere and Clear Spheres.
+  Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere, Clear Spheres, Rename
+  and Object Colour.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
 - What becomes of a reader when what it reads is deleted is left to the first base that reads (S9a or G5): it keeps

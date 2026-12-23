@@ -66,6 +66,15 @@
     <ClCompile Include="SculptPrimitive.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptNameRow.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptCreatePanel.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptCreateTool.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptStartingMaterials.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
@@ -135,6 +144,15 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptPrimitive.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptNameRow.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptCreatePanel.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptCreateTool.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptStartingMaterials.h">

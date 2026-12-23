@@ -1415,21 +1415,24 @@ void TestSculptPageModify(void)
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
 
-		AssertSize(2, pTabs->NumTabs());
-		AssertString("Modify", pTabs->GetTab(0)->GetText());
-		AssertString("Settings", pTabs->GetTab(1)->GetText());
+		AssertSize(3, pTabs->NumTabs());
+		AssertString("Create", pTabs->GetTab(0)->GetText());
+		AssertString("Modify", pTabs->GetTab(1)->GetText());
+		AssertString("Settings", pTabs->GetTab(2)->GetText());
 		AssertTrue(pTabs->GetSelected() == pTabs->GetTab(0));
-		AssertTrue(pTabs->GetPage(0) == pModifiers);
-		AssertTrue(pTabs->GetPage(1) == pPage->GetPanel());
+		AssertTrue(pTabs->GetPage(0) == pPage->GetCreatePanel());
+		AssertTrue(pTabs->GetPage(1) == pModifiers->GetParent());
+		AssertTrue(pTabs->GetPage(1) == pPage->GetNameRow()->GetParent());
+		AssertTrue(pTabs->GetPage(2) == pPage->GetPanel());
 		AssertInt(MODIFIER_STACK_PANEL_WIDTH, pTabs->GetActualSize().x);
 
 		//Settings by keys, Modify by the pointer.
-		pTab = pTabs->GetTab(1);
+		pTab = pTabs->GetTab(2);
 		pWindow->GetFocus()->SetFocus(pTab);
 		pWindow->InputCommand(CIC_Space, true);
 		AssertTrue(pTabs->GetSelected() == pTab);
 		AssertTrue(pPage->GetPanel()->GetParent().IsNotNull());
-		pTab = pTabs->GetTab(0);
+		pTab = pTabs->GetTab(1);
 		pWindow->Layout();
 		pWindow->PointerMoved(pTab->GetPosition().x + 2, pTab->GetPosition().y + 2);
 		pWindow->InputCommand(CIC_ActivateComponent, true);

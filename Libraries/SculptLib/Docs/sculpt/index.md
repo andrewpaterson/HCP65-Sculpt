@@ -22,7 +22,7 @@ answer, Max's is taken.
 |---|---|---|
 | The app | `HCP65Sculpt/HCP65Sculpt` | [`CSculptApp`]: the window, its menu bar (File, Edit, Add) over the page, the thread pool and the queue; Windows', X11's and the reference screen's mains |
 | SculptEvolver | `HCP65Sculpt/SculptEvolver` | Sculpt's evolver program: brings Sculpt files and exported materials of the version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)) |
-| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the bake ([`CSculptJob`], [`CSculptQueue`], [`CSculptMaker`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
+| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the Create tab ([`CSculptCreatePanel`]), the view's tools ([`CSculptTool`]), the bake ([`CSculptJob`], [`CSculptQueue`], [`CSculptMaker`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
 | TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake and the page, in windows drawn into memory with no screen |
 
 The page is SculptLib's rather than the app's so that it is tested without the app: SculptTestWindow
@@ -79,8 +79,7 @@ cd HCP65-Sculpt/HCP65Sculpt/HCP65Sculpt && ../../../build/HCP65Sculpt/HCP65Sculp
 ```
 
 It runs from its sources' folder, where its font (`Resources/InterVariable.ttf`) and WinInputLib's device files are
-found. A file given as the first argument is opened: a Sculpt file or a material's. Without one it opens showing
-marble on a sphere. The build is 64-bit only on Linux; Visual Studio's solution is `HCP65Sculpt/HCP65Sculpt.sln`
+found. A Sculpt file given as the first argument is opened. Without one it opens with an empty scene. The build is 64-bit only on Linux; Visual Studio's solution is `HCP65Sculpt/HCP65Sculpt.sln`
 (built with Visual Studio 2019, Release x64, on 2026-12-06).  Both build with the Vulkan headers in CommonLibraries
 (`ThirdParty/Vulkan-Headers`): no Vulkan SDK is needed.
 
@@ -94,8 +93,9 @@ marble on a sphere. The build is 64-bit only on Linux; Visual Studio's solution 
 | `HCP65_SCULPT_RECENT=file` | reads and writes Open Recent's files there rather than in the user's Recent.xml |
 | `HCP65_SCULPT_SETTINGS=file` | reads and writes the settings (the undo levels and whether the home grid is shown) there rather than in the user's Settings.xml |
 
-A Sculpt file or a material's file whose classes have changed since it was saved isn't opened, and Sculpt says why:
-nothing converts an old file.  Every file saved before Sculpt's files were made y up (2026-12-19) is such a file.
+A Sculpt file or a material's file whose classes have changed since it was saved isn't opened, and Sculpt says why.
+SculptEvolver brings one of the major version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)). A file
+saved before the versions began can't be brought up to date.
 
 HCP65SculptRef (built beside HCP65Sculpt; with Visual Studio it is the Reference|x64 configuration's
 `x64\Reference\HCP65Sculpt.exe`) draws the same window on WinRefLib's reference screen, in memory: with
@@ -107,6 +107,7 @@ TestSculptLib builds with CMake as CommonLibraries' tests do. What its tests rea
 | Set in the environment | Does |
 |---|---|
 | `SCULPT_PAGE_PICTURE=file` | saves the page test's window as a PNG |
+| `SCULPT_CREATE_PICTURE=file` | saves the creation test's window, with a box and a sphere made, as a PNG |
 | `SCULPT_PAGE_FILE=file` | saves the file test's page as a Sculpt file |
 | `SCULPT_MATERIAL_FILES=folder` | saves a Sculpt file of each starting material on the sphere and on the box, to open in Sculpt |
 | `SCULPT_BUILDER_REPORT` | prints, for 1, 100 and 1,000 objects of one CSculptObject and of one each, with each renderer, the time to make them, the view's frame and the bytes of their images and corners |

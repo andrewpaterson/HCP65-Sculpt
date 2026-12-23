@@ -34,7 +34,8 @@ class CSculptPage;
 //tool, of the ones that move, turn or make things, is another class here.
 //
 //AddLines is called before each frame, for what it draws over everything.  CanBeUsed is asked whenever what's selected or its
-//base changes: a tool that can't be any more is ended.  GetHelp is what the page's line of help says of it.
+//base changes: a tool that can't be any more is ended.  Cancel is called by a right click, and before it's let go of:
+//true if it was part way through something, which it has dropped.  GetHelp is what the page's line of help says of it.
 //Design page: Docs/sculpt/design.md
 class CSculptTool : public CObject
 {
@@ -47,6 +48,7 @@ public:
 	virtual void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) =0;
 	virtual void			AddLines(CRenderLines* pcLines, SRenderLinesView* psView);
 	virtual bool			CanBeUsed(CSculptPage* pcPage);
+	virtual bool			Cancel(CSculptPage* pcPage);
 	virtual const char*		GetHelp(void) =0;
 };
 
