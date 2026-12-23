@@ -215,6 +215,7 @@ public:
 	bool					ShowMade(bool bAll);
 	bool					IsMaking(void);
 	size					NumMaking(void);
+	bool					IsCoarse(void);  //Some mesh is, or was last asked for, at less than the whole density.
 	void					FindInView(STurntable* psView, int32 iWidth, int32 iHeight);
 	bool					IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight);
 	bool					IsHidden(Ptr<CSculptBuilt> pBuilt);

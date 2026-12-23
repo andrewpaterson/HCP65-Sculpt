@@ -5,6 +5,7 @@
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/NumberControl.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 
@@ -31,6 +32,7 @@ void TestSculptCollapse(void);
 void TestSculptCompound(void);
 void TestSculptTools(void);
 void TestSculptArrange(void);
+void TestSculptExport(void);
 void TestSculptOperands(void);
 void TestSculptMaterials(void);
 void TestSculptPrimitive(void);
@@ -71,6 +73,7 @@ static STestSculpt	gasTests[] =
 	{ "TestSculptCompound", TestSculptCompound },
 	{ "TestSculptTools", TestSculptTools },
 	{ "TestSculptArrange", TestSculptArrange },
+	{ "TestSculptExport", TestSculptExport },
 	{ "TestSculptOperands", TestSculptOperands },
 	{ "TestSculptMaterials", TestSculptMaterials },
 	{ "TestSculptPrimitive", TestSculptPrimitive },
@@ -102,6 +105,7 @@ int __cdecl main(int argc, char* argv[])
 	TypeConverterInit();
 	MemoryInit();
 	DataIOInit();
+	NumberInit();
 
 	iRun = 0;
 	for (uiTest = 0; uiTest < sizeof(gasTests) / sizeof(gasTests[0]); uiTest++)
@@ -118,6 +122,7 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
+	NumberKill();
 	DataIOKill();
 	MemoryKill();
 	TypeConverterKill();

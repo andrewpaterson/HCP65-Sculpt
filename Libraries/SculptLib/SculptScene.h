@@ -175,7 +175,7 @@ public:
 ARGB32	SculptObjectColour(size uiIndex);  //The colour of the object made when a scene has uiIndex of them, the palette's in turn.
 void	AddSculptConstructors(void);  //For every class a Sculpt file may hold.
 void	SetSculptSchemaIdentity(void);  //Before a Sculpt file or one of its materials' is read or written: a page's Init calls it.
-void	SculptExportFilename(const char* szSculptFile, CChars* pszDest);
+void	SculptExportFilename(const char* szSculptFile, CChars* pszDest, const char* szWhat = " Material.DRG");
 
 
 #endif // __SCULPT_SCENE_H__

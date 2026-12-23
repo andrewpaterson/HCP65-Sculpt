@@ -22,7 +22,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "WindowLib/FileChooser.h"
 #include "WindowLib/MessageDialog.h"
 #include "SculptStartingMaterials.h"
 #include "SculptFiles.h"
@@ -47,6 +46,8 @@ void CSculptFiles::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CImageCel
 	mpPage = pPage;
 	mszFile.Init();
 	mszExportFile.Init();
+	mszSceneFile.Init();
+	mpPage->GetExportEvent()->Add(this, &CSculptFiles::Exported);
 	mcRecent.Init();
 	mszRecentFile.Init(szRecentFile);
 	if (!mszRecentFile.Empty() && cFileUtil.Exists(mszRecentFile.Text()) && !mcRecent.Read(mszRecentFile.Text()))
@@ -72,6 +73,7 @@ void CSculptFiles::Class(void)
 	M_Pointer(mpPage);
 	U_String(mszFile);
 	U_String(mszExportFile);
+	U_String(mszSceneFile);
 	U_Unknown(CRecentFiles, mcRecent);
 	U_String(mszRecentFile);
 }
@@ -83,8 +85,13 @@ void CSculptFiles::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptFiles::Free(void)
 {
+	if (mpPage.IsNotNull())
+	{
+		mpPage->GetExportEvent()->Remove(this);
+	}
 	mszRecentFile.Kill();
 	mcRecent.Kill();
+	mszSceneFile.Kill();
 	mszExportFile.Kill();
 	mszFile.Kill();
 }
@@ -362,6 +369,68 @@ bool CSculptFiles::ExportMaterial(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// File's Export, and with bSelected Export Selected: asks for a file and
+// has the page write what the objects are made into there, as soon as
+// it's all made.  It starts at the file last exported to, or else beside
+// the Sculpt file with a name of its own.  The Sculpt file itself is
+// refused: a game's file has nothing in it to edit again.  False if
+// nothing is to be written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptFiles::Export(bool bSelected)
+{
+	CChars	szChosen;
+	CChars	szStart;
+	bool	bExports;
+
+	if (!mpPage->CanExport(bSelected))
+	{
+		return false;
+	}
+	if (!mszSceneFile.Empty())
+	{
+		szStart.Init(mszSceneFile.Text());
+	}
+	else
+	{
+		SculptExportFilename(mszFile.Text(), &szStart, SCULPT_SCENE_FILE);
+	}
+	szChosen.Init();
+	bExports = false;
+	if (ChooseExport(bSelected ? "Export Selected" : "Export", szStart.Text(), &szChosen))
+	{
+		if (!mszFile.Empty() && (CompareFileNamesNTFS(szChosen.Text(), mszFile.Text()) == 0))
+		{
+			Report("That's the Sculpt file itself: export to another.", szChosen.Text());
+		}
+		else
+		{
+			mszSceneFile.Set(szChosen.Text());
+			bExports = mpPage->Export(szChosen.Text(), bSelected);
+		}
+	}
+	szChosen.Kill();
+	szStart.Kill();
+	return bExports;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page's export event.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptFiles::Exported(CSculptPage* pcPage)
+{
+	if (!pcPage->WasExportWritten())
+	{
+		Report("Couldn't export.", mszSceneFile.Text());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // File's Exit and the window's close button: whether Sculpt may close,
 // once any unsaved work is saved or let go.
 //
@@ -496,10 +565,36 @@ bool CSculptFiles::ChooseFile(const char* szTitle, bool bSave, const char* szSta
 		{ "Sculpt and Material Files (*.DRG)", "DRG" },
 		{ "All Files", NULL },
 	};
+
+	return ShowChooser(szTitle, bSave, szStart, asTypes, sizeof(asTypes) / sizeof(SFileChooserType), pszChosen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first type is what szStart is, as the chooser adds the chosen
+// type's extension to a name without it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptFiles::ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen)
+{
+	static SFileChooserType	asTypes[] =
+	{
+		{ "Scene Files (*.DRG)", "DRG" },
+		{ "Wavefront OBJ Files (*.OBJ)", SCULPT_EXPORT_OBJ },
+		{ "Scene Files (*.DRG)", "DRG" },
+	};
+
+	return ShowChooser(szTitle, true, szStart, &asTypes[CSculptExport::IsOBJ(szStart) ? 1 : 0], 2, pszChosen);
+}
+
+
+bool CSculptFiles::ShowChooser(const char* szTitle, bool bSave, const char* szStart, SFileChooserType* asTypes, size uiNumTypes, CChars* pszChosen)
+{
 	Ptr<CFileChooser>	pChooser;
 	bool				bChosen;
 
-	pChooser = OTMalloc<CFileChooser>(mpWindow, mpsLook, szTitle, bSave, szStart, asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpFolderIcon, mpFileIcon);
+	pChooser = OTMalloc<CFileChooser>(mpWindow, mpsLook, szTitle, bSave, szStart, asTypes, uiNumTypes, mpFolderIcon, mpFileIcon);
 	bChosen = pChooser->Show();
 	if (bChosen)
 	{

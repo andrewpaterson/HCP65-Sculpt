@@ -44,6 +44,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCloneDialog.h"
 #include "SculptClones.h"
 #include "SculptCompound.h"
+#include "SculptExport.h"
 #include "SculptOperandForm.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
@@ -203,7 +204,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
 //with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial adds a material's file's
 //material to the scene's, as a step undone, and ExportMaterial writes the one shown alone, as another program reads it
-//(ProceduralLib's ReadSolidMaterial).  Opening a file, and New, start the history again: as Max's Reset, they aren't
+//(ProceduralLib's ReadSolidMaterial).  Export writes what the objects are made into, for a game, once it's all made.  Opening a file, and New, start the history again: as Max's Reset, they aren't
 //undone.  IsChanged says whether there's unsaved work: the history isn't at the step the scene was saved, opened or
 //made new at, or the panel's settings aren't the scene's.
 //Design page: Docs/sculpt/design.md
@@ -265,6 +266,9 @@ protected:
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	STurntable					msPrioritised;  //The view the waiting jobs' priorities were found for.
 	size						muiMakingShown;  //How many CSculptObjects the status said were still to make.
+	Ptr<CSculptExport>			mpExport;  //What's to be exported once everything is made; NULL for nothing.
+	bool						mbExportWritten;  //The last export was.
+	CComponentEvent<CSculptPage>	mcExported;
 	float32						mfTexelsPerUnit;  //A new material's density: SCULPT_TEXELS_PER_UNIT, less in tests of many objects.
 
 public:
@@ -366,6 +370,13 @@ public:
 	bool						Open(const char* szFilename, ESculptOpen* peResult = NULL);
 	bool						ImportMaterial(const char* szFilename, bool* pbOld = NULL);
 	bool						ExportMaterial(const char* szFilename);
+	bool						Export(const char* szFilename, bool bSelected);
+	bool						CanExport(bool bSelected);
+	bool						IsExporting(void) const;
+	void						CancelExport(void);
+	void						FinishExport(void);
+	bool						WasExportWritten(void) const;
+	CComponentEvent<CSculptPage>*	GetExportEvent(void);  //An export was written, or couldn't be: WasExportWritten.
 	bool						IsChanged(void);
 	void						MaterialChanged(void);
 	bool						IsCoarse(void) const;

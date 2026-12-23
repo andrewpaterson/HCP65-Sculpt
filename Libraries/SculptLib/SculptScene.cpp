@@ -465,7 +465,7 @@ void SetSculptSchemaIdentity(void)
 // no Sculpt file.
 //
 //////////////////////////////////////////////////////////////////////////
-void SculptExportFilename(const char* szSculptFile, CChars* pszDest)
+void SculptExportFilename(const char* szSculptFile, CChars* pszDest, const char* szWhat)
 {
 	CFileUtil	cFileUtil;
 
@@ -476,5 +476,5 @@ void SculptExportFilename(const char* szSculptFile, CChars* pszDest)
 	}
 	pszDest->Append(szSculptFile);
 	cFileUtil.RemoveExtension(pszDest);
-	pszDest->Append(" Material.DRG");
+	pszDest->Append(szWhat);
 }

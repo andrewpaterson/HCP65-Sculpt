@@ -1,0 +1,131 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "SculptExport.h"
+#include "SculptPage.h"
+
+//CSculptPage's functions for File's Export and Export Selected.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scene, or what's selected, is written to szFilename as soon as
+// every object is made whole, now if they all are (CSculptExport).  While
+// it waits the status bar says so and has a Cancel (CancelExport), and the
+// scene may be worked on: what's written is as it is then.  The event is
+// called once it's written or couldn't be (WasExportWritten).  Another
+// scene, opened or new, cancels it.  False if there's nothing to write or
+// one is going on.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Export(const char* szFilename, bool bSelected)
+{
+	if (!CanExport(bSelected))
+	{
+		return false;
+	}
+	mpExport = OTMalloc<CSculptExport>(szFilename, bSelected ? mpSelection : Ptr<CSculptSelection>());
+	mpStatusBar->SetExporting(true);
+	ShowStatus(false);
+	FinishExport();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An operand is no object of the scene's list, so with operands alone
+// selected there's nothing to write.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::CanExport(bool bSelected)
+{
+	size	i;
+
+	if (IsExporting())
+	{
+		return false;
+	}
+	if (!bSelected)
+	{
+		return mpScene->NumObjects() > 0;
+	}
+	for (i = 0; i < mpSelection->NumObjects(); i++)
+	{
+		if (!mpBuilder->FindPlaced(mpSelection->GetObjectAt(i))->mbOperand)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+bool CSculptPage::IsExporting(void) const { return mpExport.IsNotNull(); }
+bool CSculptPage::WasExportWritten(void) const { return mbExportWritten; }
+CComponentEvent<CSculptPage>* CSculptPage::GetExportEvent(void) { return &mcExported; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing has been written yet, so nothing is.  What's being made is
+// made all the same: the view shows it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::CancelExport(void)
+{
+	if (IsExporting())
+	{
+		mpExport = NULL;
+		mpStatusBar->SetExporting(false);
+		ShowStatus(false);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes what's being exported if everything is made, first asking for
+// the whole of what has only been made coarsely.  From a tick or a posted
+// command, as whoever has the event may show a dialog.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::FinishExport(void)
+{
+	Ptr<CSculptExport>	pExport;
+
+	if (!IsExporting() || IsBaking())
+	{
+		return;
+	}
+	if (mbCoarse || mpBuilder->IsCoarse())
+	{
+		Rebake(false, SRB_Coarse);
+		if (IsBaking() || mbCoarse || mpBuilder->IsCoarse())
+		{
+			return;
+		}
+	}
+	pExport = mpExport;
+	mbExportWritten = pExport->Write(&mpBuilder, &mpScene);
+	CancelExport();
+	mcExported.Call(this);
+}
+

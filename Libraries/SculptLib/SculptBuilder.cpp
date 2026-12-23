@@ -1010,6 +1010,21 @@ size CSculptBuilder::NumMaking(void)
 }
 
 
+bool CSculptBuilder::IsCoarse(void)
+{
+	size	i;
+
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		if (mapBuilt.Get(i)->mbCoarseAsked)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The last job asked for pBuilt, if it isn't shown, let go of or dropped

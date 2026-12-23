@@ -26,6 +26,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/NumberControl.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
@@ -226,6 +227,10 @@ void CSculptApp::MakeCommands(void)
 	mpCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ImportCommand);
 	pCommand = mpCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportCommand);
 	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
+	pCommand = mpCommands->AddPosted("File.Export", "Export...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportSceneCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportScene);
+	pCommand = mpCommands->AddPosted("File.ExportSelected", "Export Selected...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportSelectedCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportSelected);
 	pCommand = mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
 	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
 	mpCommands->AddPosted("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
@@ -278,8 +283,8 @@ void CSculptApp::BindKeys(void)
 // The menu bar along the top: File has New (an empty scene),
 // Open, Open Recent, Save and Save As (a Sculpt file), Import Material
 // and Export Material (the material alone, as another program reads
-// it), Weather (the material shown, weathered by whatever it's on) and
-// Exit, in Max's order; Edit has Undo and Redo, and Undo Step and Redo
+// it), Export and Export Selected (the scene for a game), Weather (the
+// material shown, weathered by whatever it's on) and Exit, in Max's order; Edit has Undo and Redo, and Undo Step and Redo
 // Step, each saying the step's name (ShowUndoNames), Select All, None and
 // Invert, and Preferences; Materials has the
 // material list's commands (CSculptMaterialList); Views, as Max's, has the view's
@@ -311,6 +316,9 @@ void CSculptApp::MakeMenus(void)
 	pFileMenu->AddSeparator();
 	pFileMenu->AddItem(mpCommands->Find("File.ImportMaterial"));
 	pFileMenu->AddItem(mpCommands->Find("File.ExportMaterial"));
+	pFileMenu->AddSeparator();
+	pFileMenu->AddItem(mpCommands->Find("File.Export"));
+	pFileMenu->AddItem(mpCommands->Find("File.ExportSelected"));
 	pFileMenu->AddSeparator();
 	pFileMenu->AddItem(mpCommands->Find("File.Weather"));
 	pFileMenu->AddSeparator();
@@ -503,6 +511,10 @@ void CSculptApp::SaveCommand(void) { mpFiles->Save(); ShowRecentMenu(); }
 void CSculptApp::SaveAsCommand(void) { mpFiles->SaveAs(); ShowRecentMenu(); }
 void CSculptApp::ImportCommand(void) { mpFiles->ImportMaterial(); }
 void CSculptApp::ExportCommand(void) { mpFiles->ExportMaterial(); }
+void CSculptApp::ExportSceneCommand(void) { mpFiles->Export(false); }
+void CSculptApp::ExportSelectedCommand(void) { mpFiles->Export(true); }
+bool CSculptApp::CanExportScene(void) { return mpPage->CanExport(false); }
+bool CSculptApp::CanExportSelected(void) { return mpPage->CanExport(true); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -820,6 +832,7 @@ void InitSculptGlobals(void)
 	TypeConverterInit();
 	MemoryInit();
 	DataIOInit();
+	NumberInit();
 	ObjectsInit();
 	gcSculptJobs.Init();
 }
@@ -834,6 +847,7 @@ void KillSculptGlobals(void)
 	ObjectsFlush();
 	ObjectsKill();
 	gcSculptJobs.Kill();
+	NumberKill();
 	DataIOKill();
 	MemoryKill();
 	TypeConverterKill();

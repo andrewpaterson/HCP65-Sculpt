@@ -86,6 +86,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
 	msPrioritised.Init();
 	muiMakingShown = 0;
+	mbExportWritten = false;
+	mcExported.Init();
 
 	meAxes = SA_World;
 	meCentreOfOne = SC_Pivot;
@@ -274,6 +276,9 @@ void CSculptPage::Class(void)
 	U_Bool(mbCoarse);
 	U_Unknown(STurntable, msPrioritised);
 	U_Size(muiMakingShown);
+	M_Pointer(mpExport);
+	U_Bool(mbExportWritten);
+	U_Unknown(CComponentEvent<CSculptPage>, mcExported);
 	U_Float32(mfTexelsPerUnit);
 }
 
@@ -337,6 +342,7 @@ void CSculptPage::Free(void)
 	{
 		mpTabs->GetSelectionEvent()->Remove(this);
 	}
+	mcExported.Kill();
 	CGridContainer::Free();
 }
 
@@ -391,7 +397,8 @@ void CSculptPage::NewScene(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowScene(bool bView)
 {
-	SetTool(NULL);  //What it's part way through making is of the scene that was.
+	SetTool(NULL);  //What it's part way through making is of the scene that was,
+	CancelExport();  //as is what waits to be exported.
 	mpCurrent = NULL;
 	mpMade = NULL;
 	mpBuilder->Reset(mpScene);
@@ -1337,6 +1344,10 @@ void CSculptPage::ShowBaked(void)
 	{
 		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::ShowBaked);
 	}
+	else if (IsExporting() && !mbCoarse)
+	{
+		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::FinishExport);  //Not now: this may be from input.
+	}
 }
 
 
@@ -1474,8 +1485,12 @@ void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
 	{
 		pszName->Append(", coarse");
 	}
+	if (IsExporting())
+	{
+		pszName->Append(", exporting");
+	}
 	uiMaking = mpBuilder->NumMaking();
-	if ((uiMaking > 0) && (mpBuilder->NumBuilt() > 1))
+	if ((uiMaking > 0) && ((mpBuilder->NumBuilt() > 1) || IsExporting()))
 	{
 		pszName->Append(", making ");
 		pszName->Append(uiMaking);

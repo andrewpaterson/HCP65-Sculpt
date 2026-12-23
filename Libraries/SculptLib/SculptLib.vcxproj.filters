@@ -78,6 +78,9 @@
     <ClCompile Include="SculptPageCollapse.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptPageExport.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptPageTools.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -148,6 +151,9 @@
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="SculptEvolve.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptExport.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="SculptModifiers.cpp">
@@ -267,6 +273,9 @@
       <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="SculptEvolve.h">
+      <Filter>Source\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptExport.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="SculptModifiers.h">

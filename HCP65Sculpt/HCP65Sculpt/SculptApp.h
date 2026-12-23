@@ -117,6 +117,10 @@ public:
 	void	SaveAsCommand(void);
 	void	ImportCommand(void);
 	void	ExportCommand(void);
+	void	ExportSceneCommand(void);
+	void	ExportSelectedCommand(void);
+	bool	CanExportScene(void);
+	bool	CanExportSelected(void);
 	void	WeatherCommand(void);
 	void	ExitCommand(void);
 	void	UndoCommand(void);

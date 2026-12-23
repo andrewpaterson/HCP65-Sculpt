@@ -36,6 +36,7 @@
     <ClCompile Include="SculptMeshBase.cpp" />
     <ClCompile Include="SculptPlacedTexture.cpp" />
     <ClCompile Include="SculptPageCollapse.cpp" />
+    <ClCompile Include="SculptPageExport.cpp" />
     <ClCompile Include="SculptPageTools.cpp" />
     <ClCompile Include="SculptMaterialList.cpp" />
     <ClCompile Include="SculptExplorer.cpp" />
@@ -60,6 +61,7 @@
     <ClCompile Include="SculptBuilder.cpp" />
     <ClCompile Include="SculptBase.cpp" />
     <ClCompile Include="SculptEvolve.cpp" />
+    <ClCompile Include="SculptExport.cpp" />
     <ClCompile Include="SculptModifiers.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -101,6 +103,7 @@
     <ClInclude Include="SculptBuilder.h" />
     <ClInclude Include="SculptBase.h" />
     <ClInclude Include="SculptEvolve.h" />
+    <ClInclude Include="SculptExport.h" />
     <ClInclude Include="SculptModifiers.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

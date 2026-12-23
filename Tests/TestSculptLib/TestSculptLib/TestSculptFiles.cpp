@@ -47,6 +47,7 @@ public:
 	int32			miAsked;
 	int32			miReported;
 	CChars			mszReported;  //The last message Report said.
+	CChars			mszStart;  //Where ChooseExport was to start.
 
 	void Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CSculptPage> pPage, const char* szRecentFile)
 	{
@@ -56,6 +57,7 @@ public:
 		miAsked = 0;
 		miReported = 0;
 		mszReported.Init();
+		mszStart.Init();
 		CSculptFiles::Init(pWindow, psLook, Ptr<CImageCel>(), Ptr<CImageCel>(), pPage, szRecentFile);
 	}
 
@@ -68,10 +70,12 @@ public:
 		U_Int32(miAsked);
 		U_Int32(miReported);
 		U_String(mszReported);
+		U_String(mszStart);
 	}
 
 	void Free(void) override
 	{
+		mszStart.Kill();
 		mszReported.Kill();
 		mszChoose.Kill();
 		CSculptFiles::Free();
@@ -90,6 +94,12 @@ protected:
 		}
 		pszChosen->Set(mszChoose.Text());
 		return true;
+	}
+
+	bool ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen) override
+	{
+		mszStart.Set(szStart);
+		return ChooseFile(szTitle, true, szStart, pszChosen);
 	}
 
 	ESculptAnswer AskToSave(const char* szQuestion) override
@@ -760,6 +770,92 @@ void TestSculptFilesRecent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Export starts beside the Sculpt file with a name of its own, and then
+// where it last exported to.  It won't write over the Sculpt file, says
+// when it couldn't write, and is asked for nothing with nothing to write.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFilesExport(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	CChars		szScene;
+	CChars		szNowhere;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	TestSculptFilesName("Work.DRG", &szFile);
+	TestSculptFilesName("Work Scene.DRG", &szScene);
+	TestSculptFilesName("Nowhere" _FS_ "Work.OBJ", &szNowhere);
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTestSculptFiles>		pFiles;
+		SDialogLook					sLook;
+		filePos						uiSize;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, (const char*)NULL);
+
+		AssertFalse(pFiles->Export(false));  //Cancelled.
+		AssertString("", pFiles->mszStart.Text());
+		pFiles->Choose(szFile.Text());
+		AssertTrue(pFiles->SaveAs());
+		uiSize = cFileUtil.Size(szFile.Text());
+
+		AssertFalse(pFiles->Export(false));
+		AssertString(szScene.Text(), pFiles->mszStart.Text());
+		AssertInt(1, pFiles->miReported);
+		AssertTrue(cFileUtil.Size(szFile.Text()) == uiSize);
+
+		pFiles->Choose(szScene.Text());
+		AssertTrue(pFiles->Export(true));
+		AssertInt(1, pFiles->miReported);
+		AssertTrue(cFileUtil.Exists(szScene.Text()));
+		AssertFalse(pPage->IsChanged());
+		AssertString(szFile.Text(), pFiles->GetFile());
+
+		pFiles->Choose(szNowhere.Text());
+		AssertTrue(pFiles->Export(false));
+		AssertInt(2, pFiles->miReported);
+		AssertString("Couldn't export.", pFiles->mszReported.Text());
+		AssertString(szScene.Text(), pFiles->mszStart.Text());
+
+		AssertTrue(pFiles->New());
+		pFiles->miChosen = 0;
+		AssertFalse(pFiles->Export(false));
+		AssertFalse(pFiles->Export(true));
+		AssertInt(0, pFiles->miChosen);
+
+		pFiles = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	szNowhere.Kill();
+	szScene.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptFiles(void)
@@ -771,6 +867,7 @@ void TestSculptFiles(void)
 	TestSculptFilesAsk();
 	TestSculptFilesOpen();
 	TestSculptFilesRecent();
+	TestSculptFilesExport();
 
 	TestStatistics();
 }

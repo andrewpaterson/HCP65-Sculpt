@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "SupportLib/ImageCel.h"
 #include "WindowLib/Dialog.h"
+#include "WindowLib/FileChooser.h"
 #include "WindowLib/Window.h"
 #include "SculptPage.h"
 
@@ -34,6 +35,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_UNTITLED			"Untitled"	//What the title calls a scene not yet saved, as Max's does.
 #define SCULPT_UNTITLED_FILE	"untitled.DRG"	//What Save As suggests with no Sculpt file yet.
 #define SCULPT_ASK_TO_SAVE		"The scene has been modified.\nDo you want to save your changes?"	//Max's question.
+
+
+#define SCULPT_SCENE_FILE		" Scene.DRG"	//What Export suggests, after the Sculpt file's name.
 
 
 //An answer to the question before unsaved work is lost.
@@ -45,8 +49,8 @@ enum ESculptAnswer
 };
 
 
-//File's commands (EditorPlan.txt F4): New, Open, Open Recent, Save, Save As, Import Material and Export Material, and
-//whether Exit or the window's close button may close.  Each does what the app's command says, asking what it must
+//File's commands (EditorPlan.txt F4): New, Open, Open Recent, Save, Save As, Import Material, Export Material, Export
+//and Export Selected, and whether Exit or the window's close button may close.  Each does what the app's command says, asking what it must
 //through ChooseFile (a file chooser), AskToSave (Save, Don't Save or Cancel) and Report (what went wrong), each a
 //dialog over the window, from a tick, not from input (CWindow::ShowModal): the app posts its commands.  A test makes a
 //class of its own that answers them.
@@ -57,6 +61,9 @@ enum ESculptAnswer
 //kept in the user's file (GetSculptRecentFile) after every change; one no longer there says so when it's chosen and
 //leaves the list.  GetTitle is the window's: the file's name, Untitled with none, an asterisk first while there's
 //unsaved work.
+//
+//Export and Export Selected (S12) write a scene file, or an OBJ if the name chosen ends as one, once the page has made
+//everything (CSculptPage::Export); one that couldn't be written says so then.  They never write over the Sculpt file.
 //Design page: Docs/sculpt/design.md
 class CSculptFiles : public CObject
 {
@@ -70,6 +77,7 @@ protected:
 	Ptr<CSculptPage>	mpPage;
 	CChars				mszFile;  //The Sculpt file last opened or saved to, empty if none has been.
 	CChars				mszExportFile;  //The material's file last exported to or imported, empty if none has been.
+	CChars				mszSceneFile;  //The file the scene was last exported to, empty if none has been.
 	CRecentFiles		mcRecent;
 	CChars				mszRecentFile;  //Where mcRecent is kept, empty for nowhere.
 
@@ -86,6 +94,8 @@ public:
 	bool				SaveAs(void);
 	bool				ImportMaterial(void);
 	bool				ExportMaterial(void);
+	bool				Export(bool bSelected);
+	void				Exported(CSculptPage* pcPage);
 	bool				CanClose(void);
 
 	const char*			GetFile(void) const;
@@ -96,9 +106,11 @@ public:
 
 protected:
 	virtual bool			ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
+	virtual bool			ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen);
 	virtual ESculptAnswer	AskToSave(const char* szQuestion);
 	virtual void			Report(const char* szMessage, const char* szFilename);
 
+	bool				ShowChooser(const char* szTitle, bool bSave, const char* szStart, SFileChooserType* asTypes, size uiNumTypes, CChars* pszChosen);
 	bool				CanLoseWork(void);
 	void				KeepRecent(const char* szFilename);
 };

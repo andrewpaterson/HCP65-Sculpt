@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SCULPT_STATUS_BAR_H__
 #define __SCULPT_STATUS_BAR_H__
 #include "SupportLib/FontColours.h"
+#include "WindowLib/Button.h"
 #include "WindowLib/ComboBox.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/GridContainer.h"
@@ -39,6 +40,8 @@ class CSculptPage;
 //selected.  Along its own the position and rotation are 0, and typed ones are how much further each goes.
 //
 //Changed has them shown again later, once for however many changes, but for one that's being typed or dragged.
+//
+//While the page waits to export (CSculptPage::Export), a Cancel is at the end of its second line.
 //Design page: Docs/sculpt/design.md
 class CSculptStatusBar : public CGridContainer
 {
@@ -52,6 +55,7 @@ protected:
 	SFloat32Vec3			msGone;  //How much of each along an object's own axes has been done, while it's dragged.
 	Ptr<CComboBox>			mpAxes;  //ESculptAxes' order.
 	Ptr<CComboBox>			mpCentre;  //ESculptCentre's.
+	Ptr<CButton>			mpCancel;  //In the bar while an export waits.
 
 public:
 	void					Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, CSculptPage* pcPage);
@@ -60,16 +64,20 @@ public:
 
 	void					Changed(void);
 	void					Refresh(void);
+	void					SetExporting(bool bExporting);
 
 	Ptr<CLabel>				GetStatus(void) const;
 	Ptr<CLabel>				GetHelp(void) const;
 	Ptr<CNumberField>		GetNumber(int32 iAxis);
 	Ptr<CComboBox>			GetAxes(void) const;
 	Ptr<CComboBox>			GetCentre(void) const;
+	Ptr<CButton>			GetCancel(void) const;
+	bool					IsCancelShown(void);
 
 	void					NumberChanged(CNumberField* pcField);
 	void					AxesChosen(void);
 	void					CentreChosen(void);
+	void					CancelClicked(void);
 };
 
 

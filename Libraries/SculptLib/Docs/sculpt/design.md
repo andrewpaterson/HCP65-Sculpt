@@ -328,8 +328,8 @@ What is the user's rather than a scene's is kept in Sculpt's settings file besid
 Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from them,
 so the menus show the user's keys. The commands are:
 
-- File's New, Open, Save, Save As, Import Material, Export Material, Weather and Exit (Control+N, Control+O, Control+S,
-  Control+Shift+S and Control+Q, as Blender's);
+- File's New, Open, Save, Save As, Import Material, Export Material, Export, Export Selected, Weather and Exit
+  (Control+N, Control+O, Control+S, Control+Shift+S and Control+Q, as Blender's);
 - Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
 - the page's Select Object, Move, Rotate and Scale (Q, W, E and R, as Max's, over the view alone);
 - its Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
@@ -589,6 +589,8 @@ the middle for several, as in Max.
 
 The bar is shown again once before the next frame, however much has changed. A number being typed or dragged is left
 alone ([`CSculptStatusBar::Refresh`]).
+
+While an [export](#export) waits, a Cancel is at the end of the bar's second line.
 
 ### Pivots
 
@@ -984,6 +986,37 @@ chosen. Save As starts at the Sculpt file, or else beside the material last impo
 Blender names a file not yet saved. Import and Export Material start at the material file last exported to or
 imported, or else beside the Sculpt file as its name and " Material" ([`SculptExportFilename`]), never at the Sculpt
 file itself; the chooser asks before replacing any file.
+
+### Export
+
+File's Export writes the scene, and Export Selected what is selected, for a game to load ([`CSculptFiles::Export`],
+[`CSculptPage::Export`]). What is written is what the objects are made into, not what they are made from, so it can't be
+edited again. The file is a scene file of SupportLib's, or an OBJ if its name ends in .OBJ. The Sculpt file itself is
+refused.
+
+Export waits until every object is made whole, hidden ones too. The status says how many are left. The scene can be
+worked on while it waits, and what is written is the scene as it is when everything is made. Cancel, New or Open ends it
+with nothing written.
+
+A scene file ([`CSculptExport`]) has an instance for each object:
+
+- Its first connection is at the object's pivot, turned as the pivot is, and hangs from its parent's. A door whose pivot
+  is at its hinge is opened by turning that one connection.
+- Its mesh is what the view draws, after the whole stack. Objects that are instances share one mesh. As each may have a
+  pivot of its own, an object whose pivot was moved has a second connection, which the mesh is on, that takes it back
+  from the pivot.
+- An object with a material has its baked images. One without has a plain material of its own in its object colour.
+- An object of which nothing is made is its connection alone, so what hangs from it stays where it is.
+- A compound is one mesh, and its operands aren't written.
+- Hidden objects are written, and are shown when the file is read: a scene file doesn't say what is hidden. To keep an
+  object out, leave it out of what is selected.
+- An object whose parent isn't written stands where it is in the world.
+
+What the Settings tab's Show shows is what is baked, and so what is written: Lit Bumps gives a colour and a normals
+image, Baked a colour with the relief shaded into it.
+
+An OBJ has no instances, parents or pivots, so each object is a mesh of its own where it is in the world. Its materials
+are in an MTL file beside it, and each colour image in a PNG ([`SaveOBJ`]). It has no normals images.
 
 ### Unsaved work
 
@@ -1393,6 +1426,9 @@ the files of the time brought over to both.
 - Mirror, Array and Align show nothing until OK, where Max's show what they'd do as their numbers change. Array has no
   Totals side, only each from the last, and Align doesn't turn or scale.
 - That Align puts each of several objects at the point on its own, not all of them as one, isn't yet confirmed.
+- That Export writes what Show shows, one of the other channels as greys too, isn't yet confirmed.
+- An export is written on the window's thread, which waits for it.
+- An OBJ's images are the colours alone.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged.
