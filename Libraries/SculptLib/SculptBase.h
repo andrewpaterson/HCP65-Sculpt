@@ -28,7 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Shape.h"
 
 
-//What a base reads of another CSculptObject (EditorPlan.txt F6c).
+//What a base reads of another CSculptObject.
 enum ESculptRead
 {
 	SR_Settings,	//Its settings, its shape, where it is: small, and copied when the job is described (a compound's operands).
@@ -42,8 +42,7 @@ class CSculptJob;
 
 //What a CSculptObject's stack starts from: Max's base object, at the bottom of its modifier stack.  A base is never
 //changed once made: a change makes another, so a step of the history and a bake hold one without copying it.  This
-//class is the kind no file holds, of no mesh: a light, a camera or a dummy will be one of its kinds (EditorPlan.txt,
-//"The classes when Stage 2 is done").
+//class is the kind no file holds, of no mesh: a light, a camera or a dummy will be one of its kinds.
 //
 //A base may read other CSculptObjects (NumReads, GetRead, GetReadKind): a change to one makes this base's objects
 //again, and a read that would close a ring is refused (CSculptBuilder::WouldRing).  A base that reads what is made

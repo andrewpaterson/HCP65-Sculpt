@@ -246,9 +246,9 @@ void TestSculptHistoryGraph(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each kind of edit Stage 2 records, undone, leaves the scene field for
-// field as it was and makes the same bytes (the current object's mesh
-// and bake), and redone, as it was after: a material's graph, a stack, a
+// Each kind of edit recorded, undone, leaves the scene field for field
+// as it was and makes the same bytes (the current object's mesh and
+// bake), and redone, as it was after: a material's graph, a stack, a
 // base, a placement, properties, an object added and one removed, whose
 // children are placed in the world and put back.
 //

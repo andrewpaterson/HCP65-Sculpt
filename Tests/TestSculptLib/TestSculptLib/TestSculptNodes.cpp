@@ -812,9 +812,9 @@ void TestSculptNodesAddCopyRemove(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each change is an edit, named, a setting's or not, for the page's
-// history (EditorPlan.txt F5): a setting, a link taken off, a node added,
-// a node moved, and another graph given.  A graph set or shown is none.
-// The editor keeps no history: Control+Z in it is the page's.
+// history: a setting, a link taken off, a node added, a node moved, and
+// another graph given.  A graph set or shown is none. The editor keeps
+// no history: Control+Z in it is the page's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptNodesEdits(void)

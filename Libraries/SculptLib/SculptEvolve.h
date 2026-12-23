@@ -31,11 +31,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //Sculpt exports are both of Sculpt's schema, so both are evolved by them; a material's file holds none of the classes a
 //row is of, and is brought over with its version raised.
 //
-//5 to 6 (EditorPlan.txt S9a): the panel's four shapes go.  A sphere becomes a Sphere, a box a Box, placed where it was; a
+//5 to 6: the panel's four shapes go.  A sphere becomes a Sphere, a box a Box, placed where it was; a
 //sphere and a box met a compound of the two; and the spheres dropped a compound of spheres joined as they were, each object of
-//them its own, as a compound's instances can't share it.  (4 to 5, S5a's, took the shape out of each cavity: SculptEvolve.cpp at
-//HCP65-Sculpt 69b57cf.  3 to 4, S0's, gave objects colours and pivots, and materials their images' sizes: at a4f70e3.  2 to 3,
-//F2a's, made the scene of a CSculptDocument: at 7af94a0.  1 to 2, F9's, moved the material's Displacement onto its graph's
+//them its own, as a compound's instances can't share it.  (4 to 5 took the shape out of each cavity: SculptEvolve.cpp at
+//HCP65-Sculpt 69b57cf.  3 to 4 gave objects colours and pivots, and materials their images' sizes: at a4f70e3.  2 to 3
+//made the scene of a CSculptDocument: at 7af94a0.  1 to 2 moved the material's Displacement onto its graph's
 //Output node: at 2265cd7.)
 void	AddSculptEvolverRows(CEvolver* pcEvolver);
 

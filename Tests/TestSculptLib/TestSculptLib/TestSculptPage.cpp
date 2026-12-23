@@ -431,19 +431,15 @@ int TestSculptPageRenameField(const char* szFrom, const char* szTo, const char* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Saved and opened, the page is as it was: the material, its nodes
-// where they were, the panel's settings and the view (Shift+Z undoes
-// it).  Opening starts the history of changes again.  The material exported is
-// what another program reads, and a file of one opens as a graph.  A
-// file that's neither changes nothing, nor does one another version of
-// Sculpt wrote: it's refused as old.  That's one written before files
-// held their schema (the page's own, and a material's, written here as
-// they then were; among such files were those written before y was up), or
-// one whose classes aren't as they are now, here a field renamed in the
-// scene's class and in the material's (EditorPlan.txt F1b), or one of
-// another schema: no name, as Sculpt wrote until it named its own, or
-// another major version (EditorPlan.txt E38).  Another minor version
-// opens.
+// Saved and opened, the page is as it was: the material, its nodes where they were, the panel's
+// settings and the view (Shift+Z undoes it).  Opening starts the history of changes again.  The
+// material exported is what another program reads, and a file of one opens as a graph.  A file
+// that's neither changes nothing, nor does one another version of Sculpt wrote: it's refused as
+// old.  That's one written before files held their schema (the page's own, and a material's,
+// written here as they then were; among such files were those written before y was up), or one
+// whose classes aren't as they are now, here a field renamed in the scene's class and in the
+// material's, or one of another schema: no name, as Sculpt wrote until it named its own, or another
+// major version.  Another minor version opens.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageFile(void)

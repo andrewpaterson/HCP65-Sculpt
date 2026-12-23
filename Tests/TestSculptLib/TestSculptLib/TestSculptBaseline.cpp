@@ -384,22 +384,19 @@ static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, int3
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What Sculpt makes, held to across EditorPlan.txt's Stage 2, whose steps
-// rewrite the page, its file and its bakes but are to make the same
-// meshes and images.  No test can hold bytes across configurations, as a
-// Release build's floats differ from a Debug one's in the last bits, so
-// the hashes are kept in a file of the user's, not in the tests.
+// What Sculpt makes, held to while the page, its file and its bakes are
+// rewritten: they are to make the same meshes and images.  No test can
+// hold bytes across configurations, as a Release build's floats differ
+// from a Debug one's in the last bits, so the hashes are kept in a file
+// of the user's, not in the tests.
 //
-// SCULPT_BASELINE=file: with no such file, every case's line is written
-// to it; with one, each line made now must be the file's.  It is made in
-// Release x64 before Stage 2's first step and compared after each; a
-// line that differs is explained before the next step is built.  The
-// bakes' rows are shared among a pool of threads, which bakes the same
-// bytes (TestSculptJobRows).  It takes minutes, so
-// SCULPT_BASELINE_MATERIAL=index makes one material's cases and compares
-// them with the file's lines for it, for several runs side by side, and
-// SCULPT_BASELINE_SHAPE=index with it one of its shapes'; neither writes a
-// file.
+// SCULPT_BASELINE=file: with no such file, every case's line is written to it; with one, each line
+// made now must be the file's.  It is made in Release x64 before such work is begun and compared
+// after each part of it; a line that differs is explained before the next is begun.  The bakes'
+// rows are shared among a pool of threads, which bakes the same bytes (TestSculptJobRows).  It
+// takes minutes, so SCULPT_BASELINE_MATERIAL=index makes one material's cases and compares them
+// with the file's lines for it, for several runs side by side, and SCULPT_BASELINE_SHAPE=index with
+// it one of its shapes'; neither writes a file.
 //
 // Unset, one case is made, so the code stays working.
 //

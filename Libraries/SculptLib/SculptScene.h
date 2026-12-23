@@ -45,7 +45,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
 //it when Sculpt does something else with the same classes; a file of another minor version still opens.
 #define SCULPT_SCHEMA_NAME		"Sculpt"
-#define SCULPT_SCHEMA_MAJOR		6	//2 from EditorPlan.txt F9: the Displacement moved onto the Output node.  3 from F2a: the scene's classes.  4 from S0: colours, pivots and images' sizes.  5 from S5a: a cavity has no shape of its own.  6 from S9a: compounds take the place of the panel's four shapes.
+#define SCULPT_SCHEMA_MAJOR		6	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.
 #define SCULPT_SCHEMA_MINOR		0
 
 
@@ -107,7 +107,7 @@ struct SSculptPlace
 };
 
 
-//An object of the scene, what Max calls a node and the interface calls an object (EditorPlan.txt E47): a name, which
+//An object of the scene, what Max calls a node and the interface calls an object: a name, which
 //two may share, its CSculptObject, its parent (NULL for the world), where it is (a position, a rotation as three
 //angles in radians, Max's Euler XYZ, and a scale, kept as typed rather than as a matrix, as Max keeps them), its
 //flags, the colour it's drawn in with no material, and its pivot, a position and a rotation in the object's own space:
@@ -138,7 +138,7 @@ public:
 };
 
 
-//What a Sculpt file holds and the editor saves (EditorPlan.txt F2): the objects, in the order they were made, and the
+//What a Sculpt file holds and the editor saves: the objects, in the order they were made, and the
 //materials; and what is the scene's until a later step gives it a home, the Settings tab's Show, Samples, Relief and
 //light, and the view.  It's the named object of the file (WriteNamedObjectFile), held by the root: the page keeps one
 //from the start, and a file read takes its place.  A file of another major version doesn't open until SculptEvolver

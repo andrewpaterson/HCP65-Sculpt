@@ -39,7 +39,7 @@ class CSculptPage;
 
 
 //One thing a step changed, which it puts back (Undo) and puts again (Redo) through the page's Apply functions, which
-//change the database objects and what's drawn and record nothing (EditorPlan.txt F5).  A setting dragged is one step:
+//change the database objects and what's drawn and record nothing.  A setting dragged is one step:
 //Merge takes a later edit's "after", keeping its own "before", if it's of the same kind and thing (CanMerge).
 class CSculptEdit : public CObject
 {
@@ -57,7 +57,7 @@ public:
 };
 
 
-//A material's graph, as it was before and after: two copies of that one graph (EditorPlan.txt question E49).  Undone,
+//A material's graph, as it was before and after: two copies of that one graph.  Undone,
 //the material is given a copy of the one before, as the node editor's undo gave one.
 class CSculptGraphEdit : public CSculptEdit
 {
@@ -169,7 +169,7 @@ public:
 };
 
 
-//Some objects' names, parents and flags before and after, for S4's rename and S10's Hide, Freeze and Link.
+//Some objects' names, parents and flags before and after, for renaming, hiding, freezing and linking them.
 class CSculptPropertiesEdit : public CSculptEdit
 {
 CONSTRUCTABLE(CSculptPropertiesEdit);
@@ -248,7 +248,7 @@ public:
 };
 
 
-//An object added to the scene or removed from it, at muiIndex in its list, so S9's Create and S10's Delete and Clone
+//An object added to the scene or removed from it, at muiIndex in its list: Create, Delete and Clone
 //need no other kind.
 class CSculptObjectEdit : public CSculptEdit
 {
@@ -350,7 +350,7 @@ public:
 };
 
 
-//The scene's one history (EditorPlan.txt F5): its steps and how many of them are done, the rest undone.  Undo and Redo;
+//The scene's one history: its steps and how many of them are done, the rest undone.  Undo and Redo;
 //a step added after an undo forgets what was undone; past the limit (Max's Scene Undo Levels) the oldest go.
 //
 //There are two undos, as LogiCim has (BaseLib's CUndoStack).  Undo goes back to before the last change that wasn't only to what's

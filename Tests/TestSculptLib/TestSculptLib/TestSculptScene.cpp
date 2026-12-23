@@ -377,11 +377,11 @@ void TestSculptSceneNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file's size, and the time to save and open it, for scenes of 1, 100
-// and 1,000 objects (EditorPlan.txt F2a).  Reported with
-// SCULPT_SCENE_REPORT set; without it, only 1,000 is made and checked.
-// The page has a started queue, as the app's has, so the open is the
-// file read and the objects asked for, not made.
+// The file's size, and the time to save and open it, for scenes of 1,
+// 100 and 1,000 objects.  Reported with SCULPT_SCENE_REPORT set;
+// without it, only 1,000 is made and checked. The page has a started
+// queue, as the app's has, so the open is the file read and the objects
+// asked for, not made.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptSceneMeasures(void)

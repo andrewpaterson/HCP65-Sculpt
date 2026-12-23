@@ -49,7 +49,7 @@ enum ESculptAnswer
 };
 
 
-//File's commands (EditorPlan.txt F4): New, Open, Open Recent, Save, Save As, Import Material, Export Material, Export
+//File's commands: New, Open, Open Recent, Save, Save As, Import Material, Export Material, Export
 //and Export Selected, and whether Exit or the window's close button may close.  Each does what the app's command says, asking what it must
 //through ChooseFile (a file chooser), AskToSave (Save, Don't Save or Cancel) and Report (what went wrong), each a
 //dialog over the window, from a tick, not from input (CWindow::ShowModal): the app posts its commands.  A test makes a
@@ -62,7 +62,7 @@ enum ESculptAnswer
 //leaves the list.  GetTitle is the window's: the file's name, Untitled with none, an asterisk first while there's
 //unsaved work.
 //
-//Export and Export Selected (S12) write a scene file, or an OBJ if the name chosen ends as one, once the page has made
+//Export and Export Selected write a scene file, or an OBJ if the name chosen ends as one, once the page has made
 //everything (CSculptPage::Export); one that couldn't be written says so then.  They never write over the Sculpt file.
 //Design page: Docs/sculpt/design.md
 class CSculptFiles : public CObject

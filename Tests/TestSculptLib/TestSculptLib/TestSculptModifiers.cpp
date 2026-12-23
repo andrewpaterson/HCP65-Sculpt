@@ -284,7 +284,7 @@ void TestSculptPageModifyUndo(void)
 		AssertFalse(pModifiers->IsModifierEnabled(0));
 		pModifiers->SetModifierEnabled(0, true);
 
-		//The Shape is a step, as it makes the object another base (EditorPlan.txt E53); moved and removed are.
+		//The Shape is a step, as it makes the object another base; moved and removed are.
 		SculptTestSetShape(pPage, STS_Box);
 		AssertSize(5, pPage->GetHistory()->NumDone());
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Smooth faces")));
@@ -426,10 +426,10 @@ void TestSculptPageModifyFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Modify tab's base row is the shape's meshing (SculptPlan.txt M5):
-// its four parameters, the shape editor's.  A smaller smallest cell
-// meshes the sphere and box met with more faces; the change is a step,
-// a drag one step, undone and redone; the Sculpt file keeps it.
+// The Modify tab's base row is the shape's meshing: its four
+// parameters, the shape editor's.  A smaller smallest cell meshes the
+// sphere and box met with more faces; the change is a step, a drag one
+// step, undone and redone; the Sculpt file keeps it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPageModifyMeshing(void)
@@ -464,7 +464,7 @@ void TestSculptPageModifyMeshing(void)
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
 		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
-		SculptTestSetShape(pPage, STS_SphereAndBox);  //A step (EditorPlan.txt E53).
+		SculptTestSetShape(pPage, STS_SphereAndBox);  //A step.
 		iFaces = pEditor->GetOutput()->NumFaces();
 		AssertTrue(CSculptJob::IsDefaultMeshing(&pEditor));
 

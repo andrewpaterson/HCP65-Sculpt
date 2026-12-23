@@ -1416,12 +1416,12 @@ static void TestSculptBuilderMakersCase(CJobs* pcJobs, int32 iObjects, size uiMa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With SCULPT_MAKERS_REPORT set, prints the time to make 1, 100 and 1,000
-// CSculptObjects, coarse and whole, with 1, 2, 4, 8 and 15 makers, at
-// TEST_SCULPT_BUILDER_TEXELS, and the window's longest frame meanwhile
-// (EditorPlan.txt F6b); then, with SCULPT_QUEUE_MAKERS makers at the
-// page's own density, the time until 100 objects are all there, coarse
-// and whole, with each of the six materials, plain and displaced.
+// With SCULPT_MAKERS_REPORT set, prints the time to make 1, 100 and
+// 1,000 CSculptObjects, coarse and whole, with 1, 2, 4, 8 and 15
+// makers, at TEST_SCULPT_BUILDER_TEXELS, and the window's longest frame
+// meanwhile; then, with SCULPT_QUEUE_MAKERS makers at the page's own
+// density, the time until 100 objects are all there, coarse and whole,
+// with each of the six materials, plain and displaced.
 // SCULPT_MAKERS_CASE=objects,makers prints one case, for a profiler.
 // Without either, one case: 10 objects with 2 makers.
 //

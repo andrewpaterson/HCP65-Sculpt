@@ -45,7 +45,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What a CSculptBuilder keeps for one CSculptObject whose base makes a mesh: its editor, whose stack is the object's
 //(the Modify tab's, for the current object's), which of the jobs asked for it was asked last and which is shown, and
-//its shape's bounds, in its own space, as the last job asked for had it.  And who reads whom (EditorPlan.txt F6c):
+//its shape's bounds, in its own space, as the last job asked for had it.  And who reads whom:
 //the CSculptBuilts its base reads, those whose bases read it, and how deep it is in that, so what is read is asked for
 //first.
 class CSculptBuilt : public CObject
@@ -111,7 +111,7 @@ public:
 typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapSculptPlaced;
 
 
-//Keeps SupportLib's scene, the drawn scene, in step with Sculpt's (EditorPlan.txt F2b): for each object a CInstance
+//Keeps SupportLib's scene, the drawn scene, in step with Sculpt's: for each object a CInstance
 //(CSculptPlaced), placed where its position, rotation and scale put it from its parent's, hidden when the object is;
 //and for each CSculptObject whose base makes a mesh, a mesh editor (CSculptBuilt), which two objects of one
 //CSculptObject share, as Max's instances share their object.  An editor is made by CSculptJob::MakeEditor, transient,
@@ -138,7 +138,7 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapScul
 //first row of the product.  The drawn scene makes the world matrices from the connections' each frame
 //(CScene::UpdateConnections).
 //
-//A base may read other CSculptObjects (EditorPlan.txt F6c, CSculptBase::NumReads).  FindReads finds who reads whom
+//A base may read other CSculptObjects (CSculptBase::NumReads).  FindReads finds who reads whom
 //again for every base changed since, and for every base reading a CSculptObject whose CSculptBuilt is new, refusing a read that would close a ring (CSculptBuilt::mbRing; WouldRing says
 //beforehand); MarkReaders marks the readers of those to be asked for, and theirs, as a change to what is read makes
 //its readers again; and each CSculptBuilt's depth (GetDeepest) lets the page ask for what is read before what reads
@@ -150,7 +150,7 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapScul
 //only has its shape's bounds (KeepOperand).
 //
 //IsInView says whether any object of a CSculptBuilt is in a view, its shape's bounds placed, for the order the queue
-//makes jobs in (EditorPlan.txt F6b); IsHidden whether every object of it is hidden.  FindInView says both of every
+//makes jobs in; IsHidden whether every object of it is hidden.  FindInView says both of every
 //CSculptBuilt at once, in one pass over the objects (mbInView, mbAllHidden), as a change to a thousand would take a
 //million looks one by one.
 //

@@ -44,8 +44,7 @@ struct SSculptSettings
 };
 
 
-//Preferences' General page, as Max's: Scene Undo's Levels, how many steps of the history are kept (CSculptHistory,
-//EditorPlan.txt F5).  OK keeps a number from 1 to SCULPT_UNDO_LEVELS_MOST; anything else keeps what there was.  The
+//Preferences' General page, as Max's: Scene Undo's Levels, how many steps of the history are kept (CSculptHistory).  OK keeps a number from 1 to SCULPT_UNDO_LEVELS_MOST; anything else keeps what there was.  The
 //program sets the history's limit from it and writes it to the user's settings file (WriteSculptSettings), which it
 //reads at the start (ReadSculptSettings).
 class CSculptGeneralPage : public CSettingsPage

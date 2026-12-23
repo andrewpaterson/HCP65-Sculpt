@@ -38,7 +38,7 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CConnection*>	CHashMapSculpt
 typedef CHashMapPrimitiveTemplate<CSculptBuilt*, CMeshEditor*>		CHashMapSculptMesh;
 
 
-//What File's Export and Export Selected write (EditorPlan.txt S12): the scene's objects, or those that were selected when it was
+//What File's Export and Export Selected write: the scene's objects, or those that were selected when it was
 //asked for and are still in it when it's written.  The page keeps one while what the objects are drawn with is made (CSculptPage::Export), and
 //Write then writes it: an OBJ (SupportLib's SaveOBJ) if the file's name says so, otherwise a scene file.
 //

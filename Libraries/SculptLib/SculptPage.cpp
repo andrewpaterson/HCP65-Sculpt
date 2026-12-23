@@ -1058,9 +1058,9 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMateria
 //////////////////////////////////////////////////////////////////////////
 //
 // The CSculptObjects eWhich says are baked again, as they are now, and
-// those that read them, and theirs (EditorPlan.txt F6c): the queue is
-// asked for a job for each (AskFor), what is read before what reads it,
-// and what it has made is shown.  A coarse bake posts the whole ones for
+// those that read them, and theirs: the queue is asked for a job for
+// each (AskFor), what is read before what reads it, and what it has
+// made is shown.  A coarse bake posts the whole ones for
 // SCULPT_FINE_PAUSE from now, in place of any already posted, for every
 // object asked for coarsely meanwhile; so does a whole one, if a reader
 // was asked for coarsely, as what it read was.
@@ -1653,17 +1653,16 @@ static bool IsSculptSupportSceneFile(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 //
 // A Sculpt file read, in place of the page's scene, and shown
-// (ShowScene), its view too.  *peResult, if given, says what was made of
-// the file; false, with nothing changed, but for a Sculpt file.  Open
-// reads scenes alone, as Max's does (EditorPlan.txt F4): a material's
-// file is refused, as Import Material reads it, and so is a scene file of
-// SupportLib's.  So is a file another version of Sculpt wrote: one
-// without a schema, written before files held theirs (among them those
-// written before y was up, EditorPlan.txt F7), or one its schema refuses:
-// another schema name or major version, or a class that isn't as it was
-// written with (E28).  Old files fail to open, and nothing in Sculpt
-// converts them (E22, E31): Sculpt's evolver does.  A scene may have no
-// object, and an object no material.
+// (ShowScene), its view too.  *peResult, if given, says what was made
+// of the file; false, with nothing changed, but for a Sculpt file.
+// Open reads scenes alone, as Max's does: a material's file is refused,
+// as Import Material reads it, and so is a scene file of SupportLib's.
+// So is a file another version of Sculpt wrote: one without a schema,
+// written before files held theirs (among them those written before y
+// was up), or one its schema refuses: another schema name or major
+// version, or a class that isn't as it was written with.  Old files
+// fail to open, and nothing in Sculpt converts them: Sculpt's evolver
+// does.  A scene may have no object, and an object no material.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
@@ -3273,11 +3272,12 @@ bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 // pObjects taken out of the scene, and out of what's drawn; a
 // CSculptObject goes from the builder if no other object has it.  Their
 // children that aren't among them stay where they are, linked to the
-// world, as Max's Unlink leaves them (EditorPlan.txt E54; AddLink).
-// False, with nothing changed, if none is in the scene.  A step, Delete:
-// they're deselected, the children placed and linked to the world, then
-// the objects removed from the last in the scene's list to the first, so
-// each goes back where it was.  An operand is taken out of its compound.
+// world, as Max's Unlink leaves them (AddLink).  False, with nothing
+// changed, if none is in the scene.  A step, Delete: they're
+// deselected, the children placed and linked to the world, then the
+// objects removed from the last in the scene's list to the first, so
+// each goes back where it was.  An operand is taken out of its
+// compound.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)

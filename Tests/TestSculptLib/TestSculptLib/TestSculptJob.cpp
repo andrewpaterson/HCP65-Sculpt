@@ -208,10 +208,10 @@ static Ptr<CSolidTexture> TestSculptJobHeldMarble(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A pool whose threads are registered with the object system, its locking on (level 2 of CommonLibraries'
-// StandardLib/ThreadSafetyPlan.txt), bakes a texture that takes a Ptr at every sample, on every thread at once,
-// to the one object: the image is the one baked alone, and no thread is told it did wrong.  Each Ptr is taken
-// without the object system's lock, as the object is held by the root.
+// A pool whose threads are registered with the object system, its locking on (StandardLib's level 2, readers
+// and writers), bakes a texture that takes a Ptr at every sample, on every thread at once, to the one object:
+// the image is the one baked alone, and no thread is told it did wrong.  Each Ptr is taken without the object
+// system's lock, as the object is held by the root.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptJobRegisteredRows(void)
@@ -565,7 +565,7 @@ void TestSculptJobReport(void)
 	pMaterial = NULL;
 	ORoot()->RemoveAll();
 
-	//Meshing displaced: a sphere's isosurface plain, and moved by each material's height (SculptPlan.txt M4).
+	//Meshing displaced: a sphere's isosurface plain, and moved by each material's height.
 	printf("A sphere of radius %.1f meshed with its normals: milliseconds and faces, plain and displaced\n", TEST_SCULPT_JOB_RADIUS);
 	for (i = 0; i < TEST_SCULPT_BAKE_MATERIALS; i++)
 	{

@@ -141,12 +141,11 @@ void TestSculptQueueAlone(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The queue's thread makes a job's mesh in an object system of its own
-// (level 3 of CommonLibraries' StandardLib/ThreadSafetyPlan.txt) and the
-// main one adopts it: the mesh, its material and its image are main
-// objects, byte for byte what the job makes by hand on this thread.  So
-// it is with the user's modifiers (the thread runs copies of its own),
-// with bumps, meshed finer than MakeEditor's, and displaced.  A second
-// Start is refused.
+// (StandardLib's level 3) and the main one adopts it: the mesh, its
+// material and its image are main objects, byte for byte what the job
+// makes by hand on this thread.  So it is with the user's modifiers
+// (the thread runs copies of its own), with bumps, meshed finer than
+// MakeEditor's, and displaced.  A second Start is refused.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestSculptQueueMade(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMaterial, Ptr<CSolidTexture> pBricks)
@@ -511,10 +510,9 @@ static void TestSculptQueueMakers(CJobs* pcJobs, Ptr<CSolidTexture> pMaterial, P
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With one maker, the order (EditorPlan.txt F6b): every job of an object
-// shown before any of a hidden one, then coarse before whole, then the
-// higher priority, which SetPriority changes while it waits, then the
-// order asked.
+// With one maker, the order: every job of an object shown before any of
+// a hidden one, then coarse before whole, then the higher priority,
+// which SetPriority changes while it waits, then the order asked.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestSculptQueuePriority(CJobs* pcJobs, Ptr<CSolidTexture> pMaterial, Ptr<CSolidTexture> pBricks)

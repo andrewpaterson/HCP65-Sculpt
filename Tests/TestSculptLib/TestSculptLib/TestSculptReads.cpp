@@ -46,7 +46,7 @@ static int32	giTestSculptReadsMade;
 static int32	giTestSculptReadsUnready;
 
 
-//A base for the tests (EditorPlan.txt F6c): a sphere about what it reads, TEST_SCULPT_READS_GROWTH times as big.  It
+//A base for the tests: a sphere about what it reads, TEST_SCULPT_READS_GROWTH times as big.  It
 //reads one CSculptObject: its settings (its base's shape, read on the thread that describes the job) or its mesh, made
 //(read on the maker's thread, once made).
 class CTestSculptReadingBase : public CSculptBase

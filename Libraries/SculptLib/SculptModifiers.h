@@ -31,7 +31,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The Modify tab's stack (CSculptJob::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
-//(the shape's meshing, SculptPlan.txt M5, kept for a primitive too though it's shown only while its material displaces it), and the user's modifiers between them and Sculpt's at the top, each one's
+//(the shape's meshing, kept for a primitive too though it's shown only while its material displaces it), and the user's modifiers between them and Sculpt's at the top, each one's
 //class, its flags (on, always shown) and its parameters.  It holds no modifier, so the stack changing
 //doesn't change it: an edit of the history keeps two (CSculptStackEdit), and a Sculpt file holds one (CSculptObject).
 //Give puts the base row's parameters in a stack's own modifiers at the bottom, MakeEditor's if it has none (it was
@@ -44,7 +44,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //Its own Save writes the values, so a file holds no modifier objects and needs none of their classes to be read; in a
 //file that's a block of the version SaveVersion says (1: the base row's parameters follow the
-//user's modifiers).  A file written with another version doesn't open (EditorPlan.txt E36), so Load reads only this.
+//user's modifiers).  A file written with another version doesn't open, so Load reads only this.
 //Design page: Docs/sculpt/design.md
 class CSculptModifiers : public CObject
 {

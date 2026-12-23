@@ -73,7 +73,7 @@ enum ESculptBakeNormals
 //may add an Unwrap of their own.
 //
 //CopyMeshing copies the shape's meshing (CMeshShapeEditor's cells, split angle and centre tolerance, the Modify tab's
-//base row: SculptPlan.txt M5) from the page's stack, and Apply gives it to the stack the mesh is made with.  It's
+//base row) from the page's stack, and Apply gives it to the stack the mesh is made with.  It's
 //MakeEditor's (DefaultMeshing) until then.  A stack with a base's own modifier in the mesher's place has a meshing too, for
 //when the material displaces it (GetMeshing), which the base row shows only then (SetDisplaced).
 //

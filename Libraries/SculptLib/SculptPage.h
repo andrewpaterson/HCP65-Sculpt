@@ -145,10 +145,10 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //
 //The line of help says what the left button does and the commands' keys as they are (KeysChanged).
 //
-//y is up, in the materials, the shape and the view, as in scenes and games (EditorPlan.txt F7): the view turns about y and
+//y is up, in the materials, the shape and the view, as in scenes and games: the view turns about y and
 //the shape's front, +z, faces it at the start.
 //
-//A bake at the whole density is a quarter of a second to a second for a sphere (SculptPlan.txt, step 12), too long to
+//A bake at the whole density is a quarter of a second to a second for a sphere, too long to
 //follow a number being dragged.  So a change, of the shape, the material or the panel, is baked at once at a quarter of
 //the density, which is a sixteenth of the work, and at the whole density once nothing has changed for a third of a
 //second (the window's PostAfter), for every CSculptObject that changed meanwhile.
@@ -168,7 +168,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //many CSculptObjects are still to make, of how many.  New and Open drop the jobs that wait and stop those being made.
 //
 //What's edited is undone in one history (CSculptHistory; Control+Z, Control+Shift+Z), as Max's Edit, Undo: each step
-//holds only what it changed (EditorPlan.txt F5).  The node editor's edits are steps (NodesEdited), and so are the
+//holds only what it changed.  The node editor's edits are steps (NodesEdited), and so are the
 //current object's base (dropping a sphere, clearing them and the Shape) and each change in the Modify tab (a modifier
 //added, removed, moved, turned off or on, a parameter changed), a parameter or a setting of the graph's dragged being
 //one step; and the editing functions' changes (AddObject, PlaceObject, SetObjectFlags, RemoveObject).  A step is done
@@ -197,12 +197,12 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
 //have no object at all.  A primitive's setting changed gives its CSculptObject another base, a change in the Modify tab puts the
 //stack's new values in it, and the node editor changes its material's graph.  The other objects, which only the editing functions
-//make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
+//make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed.
 //PickObject is the object drawn at a point of the view, or with bSelectable the nearest there that may be selected.  What the
 //left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes an empty scene, as
 //Sculpt starts.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
-//with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial adds a material's file's
+//with it.  Open reads scenes alone: ImportMaterial adds a material's file's
 //material to the scene's, as a step undone, and ExportMaterial writes the one shown alone, as another program reads it
 //(ProceduralLib's ReadSolidMaterial).  Export writes what the objects are made into, for a game, once it's all made.  Opening a file, and New, start the history again: as Max's Reset, they aren't
 //undone.  IsChanged says whether there's unsaved work: the history isn't at the step the scene was saved, opened or

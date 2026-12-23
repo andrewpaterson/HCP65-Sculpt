@@ -65,19 +65,19 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //X or Delete removes the selected nodes (never the output), each input they fed having its own value again; Shift+D
 //copies them, a little to the right and down, the copies sharing the originals' inputs.
 //
-//Every change is an edit for the page's history (EditorPlan.txt F5): the edit event is called after each, with its name
+//Every change is an edit for the page's history: the edit event is called after each, with its name
 //(GetEditName, which Edit's Undo says) and whether it was a setting's (IsSettingEdit: a field of a node, a ramp's key or
 //the Displacement), which the history makes one step of while one is dragged.  The change event is called when the
 //material is another, to be baked again: not for nodes moved, or a node added or copied, which feed nothing.  The
 //editor keeps no history of its own: ShowGraph gives it a graph as an undo does, telling no one, ChangeGraph another as
 //an edit, and SetGraph one to show from the start, framed; NULL for none, with which the editor is empty and adds nothing.
 //
-//The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
+//The Output node has the material's Displacement, as Blender's material has "Displacement and Bump":
 //how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's a field of the output
 //node (CSculptNode), so a graph has it and each step of the history has it with the graph; its box's number field sets
 //it as a setting.  A note stands under it when it doesn't move the object the material is shown for (ShowNote).
 //
-//It has too how large the image baked of the material is, its texels to a unit and the most a side (EditorPlan.txt S5a), which
+//It has too how large the image baked of the material is, its texels to a unit and the most a side, which
 //are the material's (CSculptMaterial) and no part of the graph: the editor is told them (ShowImageSize), and calls the image
 //size event when one is set, for its owner to give the material.
 //
