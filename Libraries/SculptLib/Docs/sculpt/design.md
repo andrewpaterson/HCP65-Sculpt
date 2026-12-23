@@ -21,7 +21,7 @@ The page is laid out as Blender's Shading workspace: the view above and the node
 - Settings: the panel [`CSculptPanel`].
 
 The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab shown isn't kept in the
-file. At the left, 240 pixels wide, is the [Scene Explorer](#the-scene-explorer). A line over the view says what is
+file. At the left, 240 pixels wide, is the [Scene Explorer](#scene-explorer). A line over the view says what is
 drawn, and a line of help.
 
 The Modify tab's stack is the current object's mesh editor's ([`CSculptPage::GetMeshEditor`]):
@@ -340,7 +340,7 @@ With a graph kept for every edit of one there are too many objects to validate t
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
 while it runs (its own reason is the text's glyphs).
 
-## The view
+## View
 
 The view is SceneViewLib's, with 3ds Max's mouse and keys ([Viewing a
 scene](../libraries/supportlib/scenes.md#viewing-a-scene)). A new page's looks at the origin from ten units away, 25
@@ -433,13 +433,13 @@ material. Of them these can be given yet, and the rest are called by the tests:
   ([`CSculptPage::DeleteCommand`]).
 - The name and the colour, in the Create and the Modify tab, as in Max. A name typed is the current object's, and one
   with no letters isn't taken. A colour is every selected object's. Typing a name, or dragging a colour, is one step.
-- Hiding, freezing and linking, in the [Scene Explorer](#the-scene-explorer).
+- Hiding, freezing and linking, in the [Scene Explorer](#scene-explorer).
 
 [`CSculptPage::Link`] hangs an object from another, as Max's Select and Link, or from the world, as its Unlink. The
 object stays where it is in the world: its position, rotation and scale become its world matrix from its new parent's.
 A link that would close a ring, to the object itself or to one below it, is refused.
 
-### The Scene Explorer
+### Scene Explorer
 
 The Scene Explorer ([`CSculptExplorer`]) is a tree of the scene's objects, each under its parent, in the order they were
 made, as Max's is by hierarchy. Views > Scene Explorer shows it and hides it, and Sculpt keeps which.
