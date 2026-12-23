@@ -259,6 +259,7 @@ void TestSculptInputsPage(void)
 		AssertFloat(0.6f, ((CSolidColour*)&pNode->mpTexture)->msColour.y, 6);
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertTrue(pPage->ImportMaterial(szMaterial));
+		AssertTrue(pPage->AssignMaterial(pPage->GetMaterial(), pPage->GetSelection()));
 		AssertTrue(TestSculptInputsNode(pNodes->GetGraph(), "CSolidValue").IsNotNull());
 		pNode = TestSculptInputsNode(pNodes->GetGraph(), "CSolidColour");
 		AssertTrue(pNode.IsNotNull());

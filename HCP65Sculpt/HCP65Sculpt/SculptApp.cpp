@@ -224,8 +224,7 @@ void CSculptApp::MakeCommands(void)
 	mpCommands->AddPosted("File.Open", "Open...", "Control+O", mpFileIcon, this, &CSculptApp::OpenCommand);
 	mpCommands->AddPosted("File.Save", "Save", "Control+S", Ptr<CImageCel>(), this, &CSculptApp::SaveCommand);
 	mpCommands->AddPosted("File.SaveAs", "Save As...", "Control+Shift+S", Ptr<CImageCel>(), this, &CSculptApp::SaveAsCommand);
-	pCommand = mpCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ImportCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
+	mpCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ImportCommand);
 	pCommand = mpCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportCommand);
 	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
 	pCommand = mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
@@ -280,10 +279,11 @@ void CSculptApp::BindKeys(void)
 // The menu bar along the top: File has New (an empty scene or a material to start from),
 // Open, Open Recent, Save and Save As (a Sculpt file), Import Material
 // and Export Material (the material alone, as another program reads
-// it), Weather (the material there is, weathered on the shape shown) and
+// it), Weather (the material shown, weathered by whatever it's on) and
 // Exit, in Max's order; Edit has Undo and Redo, and Undo Step and Redo
 // Step, each saying the step's name (ShowUndoNames), Select All, None and
-// Invert, and Preferences; Views, as Max's, has the view's
+// Invert, and Preferences; Materials has the
+// material list's commands (CSculptMaterialList); Views, as Max's, has the view's
 // commands that aren't walking's; and Add the nodes that can be added to it (the page's
 // nodes make it and take its clicks).  Its items are the commands'
 // (MakeCommands), but New's, Open Recent's and Add's.  New's items each
@@ -296,6 +296,7 @@ void CSculptApp::MakeMenus(void)
 	Ptr<CMenuContainer>	pFileMenu;
 	Ptr<CMenuContainer>	pEditMenu;
 	Ptr<CMenuContainer>	pToolsMenu;
+	Ptr<CMenuContainer>	pMaterialsMenu;
 	Ptr<CMenuContainer>	pViewsMenu;
 	size				i;
 
@@ -349,6 +350,9 @@ void CSculptApp::MakeMenus(void)
 	pToolsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Tools", pToolsMenu);
 	pToolsMenu->AddItem(mpCommands->Find("Edit.Isolate"));
+	pMaterialsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
+	mpMenuBar->AddMenu("Materials", pMaterialsMenu);
+	mpPage->GetMaterialList()->AddItems(pMaterialsMenu, mpCommands);
 	pViewsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Views", pViewsMenu);
 	pViewsMenu->AddItem(mpCommands->Find("View.Undo"));
@@ -559,7 +563,7 @@ void CSculptApp::UndoCommand(void) { mpPage->Undo(); }
 void CSculptApp::RedoCommand(void) { mpPage->Redo(); }
 void CSculptApp::UndoStepCommand(void) { mpPage->Undo(true); }
 void CSculptApp::RedoStepCommand(void) { mpPage->Redo(true); }
-bool CSculptApp::HasMaterial(void) { return mpPage->GetCurrentMaterial().IsNotNull(); }
+bool CSculptApp::HasMaterial(void) { return mpPage->HasMaterial(); }
 bool CSculptApp::CanUndo(void) { return mpPage->GetHistory()->CanUndo(); }
 bool CSculptApp::CanRedo(void) { return mpPage->GetHistory()->CanRedo(); }
 bool CSculptApp::CanUndoStep(void) { return mpPage->GetHistory()->CanUndo(true); }

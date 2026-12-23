@@ -167,7 +167,7 @@ public:
 	size					NumMaterials(void);
 	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);
 	void					NewName(const char* szKind, bool bMaterial, CChars* pszDest);
-	void					NewNameLike(const char* szName, CChars* pszDest);
+	void					NewNameLike(const char* szName, bool bMaterial, CChars* pszDest);
 };
 
 

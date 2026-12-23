@@ -586,6 +586,88 @@ void CSculptObjectEdit::Redo(CSculptPage* pcPage)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CSculptMaterialListEdit::Init(Ptr<CSculptMaterial> pMaterial, size uiIndex, bool bAdded)
+{
+	PreInit();
+	CSculptEdit::Init();
+	mpMaterial = pMaterial;
+	muiIndex = uiIndex;
+	mbAdded = bAdded;
+	PostInit();
+}
+
+
+void CSculptMaterialListEdit::Class(void)
+{
+	CSculptEdit::Class();
+	M_Pointer(mpMaterial);
+	U_Size(muiIndex);
+	U_Bool(mbAdded);
+}
+
+
+void CSculptMaterialListEdit::Free(void) { CSculptEdit::Free(); }
+
+
+void CSculptMaterialListEdit::Undo(CSculptPage* pcPage)
+{
+	if (mbAdded)
+	{
+		pcPage->ApplyMaterialRemove(mpMaterial);
+	}
+	else
+	{
+		pcPage->ApplyMaterialAdd(mpMaterial, muiIndex);
+	}
+}
+
+
+void CSculptMaterialListEdit::Redo(CSculptPage* pcPage)
+{
+	if (mbAdded)
+	{
+		pcPage->ApplyMaterialAdd(mpMaterial, muiIndex);
+	}
+	else
+	{
+		pcPage->ApplyMaterialRemove(mpMaterial);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptAssignEdit::Init(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pAfter)
+{
+	PreInit();
+	CSculptEdit::Init();
+	mpObject = pObject;
+	mpBefore = pObject->mpMaterial;
+	mpAfter = pAfter;
+	PostInit();
+}
+
+
+void CSculptAssignEdit::Class(void)
+{
+	CSculptEdit::Class();
+	M_Pointer(mpObject);
+	M_Pointer(mpBefore);
+	M_Pointer(mpAfter);
+}
+
+
+void CSculptAssignEdit::Free(void) { CSculptEdit::Free(); }
+void CSculptAssignEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyAssign(mpObject, mpBefore); }
+void CSculptAssignEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyAssign(mpObject, mpAfter); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CSculptSelectEdit::Init(Ptr<CSculptSelection> pBefore, Ptr<CSculptSelection> pAfter)
 {
 	PreInit();

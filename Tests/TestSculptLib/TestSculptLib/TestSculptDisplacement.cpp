@@ -236,6 +236,7 @@ void TestSculptDisplacementFile(void)
 
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertTrue(pPage->ImportMaterial(szMaterial));
+		AssertTrue(pPage->AssignMaterial(pPage->GetMaterial(), pPage->GetSelection()));
 		AssertFloat(12.5f, pNodes->GetDisplacement(), 6);
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) != NULL);

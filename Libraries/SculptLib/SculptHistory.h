@@ -269,6 +269,44 @@ public:
 };
 
 
+//A material added to the scene's list or taken from it, at muiIndex.
+class CSculptMaterialListEdit : public CSculptEdit
+{
+CONSTRUCTABLE(CSculptMaterialListEdit);
+DESTRUCTABLE(CSculptMaterialListEdit);
+public:
+	Ptr<CSculptMaterial>	mpMaterial;
+	size					muiIndex;
+	bool					mbAdded;
+
+	void	Init(Ptr<CSculptMaterial> pMaterial, size uiIndex, bool bAdded);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void	Undo(CSculptPage* pcPage) override;
+	void	Redo(CSculptPage* pcPage) override;
+};
+
+
+//The material a CSculptObject has, before and after: NULL for none.
+class CSculptAssignEdit : public CSculptEdit
+{
+CONSTRUCTABLE(CSculptAssignEdit);
+DESTRUCTABLE(CSculptAssignEdit);
+public:
+	Ptr<CSculptObject>		mpObject;
+	Ptr<CSculptMaterial>	mpBefore;
+	Ptr<CSculptMaterial>	mpAfter;
+
+	void	Init(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pAfter);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void	Undo(CSculptPage* pcPage) override;
+	void	Redo(CSculptPage* pcPage) override;
+};
+
+
 //What was selected before and after, held: a selection is never changed once the page has it.  A step that only selects has this
 //edit alone, and one that takes a selected object away, or hides it, has it beside its others.
 class CSculptSelectEdit : public CSculptEdit

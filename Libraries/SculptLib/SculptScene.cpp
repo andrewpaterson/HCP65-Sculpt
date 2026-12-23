@@ -312,10 +312,11 @@ void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A clone's name: the next of its original's, without its digits.
+// A clone's name, or a copied material's: the next of its original's,
+// without its digits.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptScene::NewNameLike(const char* szName, CChars* pszDest)
+void CSculptScene::NewNameLike(const char* szName, bool bMaterial, CChars* pszDest)
 {
 	CChars	szKind;
 	size	uiLength;
@@ -327,7 +328,7 @@ void CSculptScene::NewNameLike(const char* szName, CChars* pszDest)
 	}
 	szKind.Init(szName);
 	szKind.SetLength(uiLength);
-	NewName(szKind.Text(), false, pszDest);
+	NewName(szKind.Text(), bMaterial, pszDest);
 	szKind.Kill();
 }
 

@@ -719,6 +719,7 @@ void TestSculptPageFile(void)
 		AssertInt(SOP_Material, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertTrue(pPage->ImportMaterial(szMaterial));
+		AssertTrue(pPage->AssignMaterial(pPage->GetMaterial(), pPage->GetSelection()));
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() < uiNodes);  //Only what the surface is made of: not the nodes the link taken off left behind.
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() > 1);
 		AssertFloat(fRed, TestSculptPageRed(pPage->GetNodes()->GetGraph()->GetSurface()), 6);
@@ -1272,7 +1273,7 @@ void TestSculptPageKeymap(void)
 
 		//Every command is in one of Sculpt's groups: the part of its name before the dot.
 		asGroups = GetSculptKeymapGroups(&uiNumGroups);
-		AssertSize(5, uiNumGroups);
+		AssertSize(6, uiNumGroups);
 		AssertTrue(pCommands->NumCommands() > 20);
 		for (i = 0; i < pCommands->NumCommands(); i++)
 		{

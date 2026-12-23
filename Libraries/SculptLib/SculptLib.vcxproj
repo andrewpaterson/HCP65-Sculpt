@@ -32,6 +32,7 @@
     <ClCompile Include="SculptRamp.cpp" />
     <ClCompile Include="SculptPanel.cpp" />
     <ClCompile Include="SculptPrimitive.cpp" />
+    <ClCompile Include="SculptMaterialList.cpp" />
     <ClCompile Include="SculptExplorer.cpp" />
     <ClCompile Include="SculptNameRow.cpp" />
     <ClCompile Include="SculptClones.cpp" />
@@ -66,6 +67,7 @@
     <ClInclude Include="SculptRamp.h" />
     <ClInclude Include="SculptPanel.h" />
     <ClInclude Include="SculptPrimitive.h" />
+    <ClInclude Include="SculptMaterialList.h" />
     <ClInclude Include="SculptExplorer.h" />
     <ClInclude Include="SculptNameRow.h" />
     <ClInclude Include="SculptClones.h" />

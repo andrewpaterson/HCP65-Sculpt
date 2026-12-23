@@ -19,6 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/ChunkFile.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/Float4x4.h"
@@ -35,6 +36,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptStartingMaterials.h"
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/SolidChannel.h"
+#include "WindowLib/MessageDialog.h"
 #include "WindowLib/Window.h"
 #include "SculptCreateTool.h"
 #include "SculptPage.h"
@@ -193,7 +195,13 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpTabs->SetDesiredSize(MODIFIER_STACK_PANEL_WIDTH, -1);
 	mpTabs->SetAlignment(CSH_Right, CSV_Stretch);
 
-	mpExplorer = OTMalloc<CSculptExplorer>(pWindow, psLook, this);  //Where there is room for it, column 0, once it's shown.
+	mpExplorer = OTMalloc<CSculptExplorer>(pWindow, psLook, this);
+	mpMaterialList = OTMalloc<CSculptMaterialList>(pWindow, psLook, this);
+	mpSceneColumn = OTMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);  //Where there is room for it, column 0, once it's shown.
+	mpSceneColumn->SetComponents(mpExplorer, mpMaterialList);
+	mpSceneColumn->SetShare(SCULPT_EXPLORER_SHARE);
+	mpSceneColumn->SetDesiredSize(SCULPT_EXPLORER_WIDTH, -1);
+	mpSceneColumn->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(mpSplit, 1, 0, 1, 1, 1, 1);
 	AddComponent(mpTabs, 2, 0, 1, 1, 0, 1);
 	AddComponent(mpStatusBar, 0, 1, 3, 1, 1, 0);
@@ -220,7 +228,9 @@ void CSculptPage::Class(void)
 	M_Pointer(mpSplit);
 	M_Pointer(mpEditor);
 	M_Pointer(mpNodes);
+	M_Pointer(mpSceneColumn);
 	M_Pointer(mpExplorer);
+	M_Pointer(mpMaterialList);
 	M_Pointer(mpCreate);
 	M_Pointer(mpCreatePane);
 	M_Pointer(mpNameRow);
@@ -243,6 +253,8 @@ void CSculptPage::Class(void)
 	M_Pointer(mpScene);
 	M_Pointer(mpSelection);
 	M_Pointer(mpCurrent);
+	M_Pointer(mpMaterial);
+	U_Bool(mbMaterialChosen);
 	M_Pointer(mpMade);
 	M_Embedded(mapModified);
 	U_Bool(mbLocked);
@@ -420,7 +432,9 @@ void CSculptPage::ShowScene(bool bView, bool bSelect)
 	mpMade = NULL;
 	mpBuilder->Reset(mpScene);
 	mpExplorer->Changed(true);
-	mpNodes->SetGraph(NULL);  //So that a graph of the scene's own is framed.
+	mpMaterialList->Changed(true);
+	mbMaterialChosen = false;
+	ShowMaterial(Ptr<CSculptMaterial>());  //So that a graph of the scene's own is framed.
 	SetCurrent(bSelect ? mpScene->GetObjectAt(0) : Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
 	mpPanel->SetShow((ESculptShow)mpScene->miShow);
 	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
@@ -760,14 +774,14 @@ Ptr<CSculptSelection> CSculptPage::GetSelection(void) const { return mpSelection
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 {
-	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSculptGraph>		pGraph;
+	bool	bOther;
 
 	if ((mapModified.NumElements() > 0) && (mapModified.Get(0)->mpEditor->mcModifiers.GetShown() != MESH_MODIFIER_STACK_ALL))
 	{
 		mpModifiers->SetShowEndResult(true);
 	}
 
+	bOther = (mpCurrent != pObject);
 	mpCurrent = pObject;
 	if (mpMade != pObject)
 	{
@@ -781,7 +795,28 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	}
 	ShowBaseInPanel();
 
-	pMaterial = GetCurrentMaterial();
+	if (!mbMaterialChosen || (bOther && pObject.IsNotNull()))
+	{
+		mbMaterialChosen = false;
+		ShowMaterial(GetCurrentMaterial());
+	}
+	ShowUnique();
+	ShowStatus(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMaterial, one of the scene's or NULL for none, is in the node editor, and
+// is the list's row.  The editor is only given its graph if it's another, as
+// it frames what it's given.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowMaterial(Ptr<CSculptMaterial> pMaterial)
+{
+	Ptr<CSculptGraph>	pGraph;
+
+	mpMaterial = pMaterial;
 	if (pMaterial.IsNotNull())
 	{
 		pGraph = pMaterial->mpGraph;
@@ -792,8 +827,21 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 		mpNodes->SetGraph(pGraph);
 	}
 	KeepGraph();
-	ShowUnique();
-	ShowStatus(false);
+	mpMaterialList->Changed(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMaterial is chosen in the list, so it's what the node editor shows
+// until an object is selected; NULL for none, and it's the current
+// object's again.  Not a step, as in Max.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ChooseMaterial(Ptr<CSculptMaterial> pMaterial)
+{
+	mbMaterialChosen = pMaterial.IsNotNull();
+	ShowMaterial(mbMaterialChosen ? pMaterial : GetCurrentMaterial());
 }
 
 
@@ -854,18 +902,15 @@ void CSculptPage::AddModified(Ptr<CSculptInstance> pObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The history has a copy of the current object's material's graph, for
-// the next edit's before, if it hasn't one yet.
+// The history has a copy of the shown material's graph, for the next
+// edit's before, if it hasn't one yet.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepGraph(void)
 {
-	Ptr<CSculptMaterial>	pMaterial;
-
-	pMaterial = GetCurrentMaterial();
-	if (pMaterial.IsNotNull() && pMaterial->mpGraph.IsNotNull() && mpHistory->GetKept(pMaterial).IsNull())
+	if (mpMaterial.IsNotNull() && mpMaterial->mpGraph.IsNotNull() && mpHistory->GetKept(mpMaterial).IsNull())
 	{
-		mpHistory->SetKept(pMaterial, pMaterial->mpGraph->Copy(Lifetime()));
+		mpHistory->SetKept(mpMaterial, mpMaterial->mpGraph->Copy(Lifetime()));
 	}
 }
 
@@ -1127,14 +1172,11 @@ void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> p
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly)
 {
-	Ptr<CSculptObject>	pCurrent;
-
-	pCurrent = GetCurrentObject();
 	switch (eWhich)
 	{
 	case SRB_Modified:	return pBuilt->mbModified;
 	case SRB_Applied:	return pBuilt->mbApplied;
-	case SRB_Material:	return pCurrent.IsNotNull() && ((pBuilt->mpObject == pCurrent) || (pBuilt->mpObject->mpMaterial == pCurrent->mpMaterial));
+	case SRB_Material:	return mpMaterial.IsNotNull() && (pBuilt->mpObject->mpMaterial == mpMaterial);
 	case SRB_Coarse:	return pBuilt->mbCoarseAsked;
 	case SRB_One:		return pBuilt == pOnly;
 	default:			return true;
@@ -1144,8 +1186,8 @@ bool CSculptPage::IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pObject's material's graph: the node editor's for the current object's
-// material, which the material is given at each edit.  NULL for none.
+// pObject's material's graph: the node editor's for the material it
+// shows, which the material is given at each edit.  NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
@@ -1154,7 +1196,7 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
 	{
 		return NULL;
 	}
-	if (pObject->mpMaterial == GetCurrentMaterial())
+	if (pObject->mpMaterial == mpMaterial)
 	{
 		return mpNodes->GetGraph();
 	}
@@ -1511,7 +1553,8 @@ void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement
 	}
 	pMaterial = pObject->mpMaterial;
 	pMaterial->mpGraph = pGraph;
-	mpNodes->SetGraph(pGraph);
+	mbMaterialChosen = false;
+	ShowMaterial(pMaterial);
 	mpHistory->Clear(true);
 	mpHistory->SetKept(pMaterial, pGraph->Copy(Lifetime()));
 	MaterialChanged();
@@ -1692,25 +1735,24 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Import Material: the current object's material is given the
-// graph of a material's file (WriteSolidMaterial's, as Export Material
-// writes), arranged, as a step that is undone (EditorPlan.txt question
-// E50), so nothing is asked about unsaved work.  False, with nothing
-// changed, if there's no current material, or the file isn't a
-// material's, or another version of Sculpt wrote it, which *pbOld says
-// (ReadSolidMaterial).
+// File's Import Material: the material of a material's file
+// (WriteSolidMaterial's, as Export Material writes) is added to the
+// scene's, its nodes arranged, named for the file, and chosen.  A step that
+// is undone, so nothing is asked about unsaved work.  False, with nothing
+// changed, if the file isn't a material's, or another version of Sculpt
+// wrote it, which *pbOld says (ReadSolidMaterial).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::ImportMaterial(const char* szFilename, bool* pbOld)
 {
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptGraph>	pGraph;
+	CFileUtil			cFileUtil;
+	CChars				szName;
+	CChars				szNew;
 	float32				fDisplacement;
+	size				i;
 
-	if (mpNodes->GetGraph().IsNull())
-	{
-		return false;
-	}
 	pSurface = ReadSolidMaterial(szFilename, pbOld, &fDisplacement);
 	if (pSurface.IsNull())
 	{
@@ -1718,14 +1760,27 @@ bool CSculptPage::ImportMaterial(const char* szFilename, bool* pbOld)
 	}
 	pGraph = OPMalloc<CSculptGraph>(pSurface);
 	pGraph->GetOutput()->mfDisplacement = fDisplacement;
-	mpNodes->ChangeGraph(pGraph, "Import Material");
+	szName.Init(FindPathFileName(szFilename));
+	cFileUtil.RemoveExtension(&szName);
+	for (i = 0; i < mpScene->NumMaterials(); i++)
+	{
+		if (mpScene->GetMaterialAt(i)->mszName.Equals(szName))
+		{
+			mpScene->NewNameLike(szName.Text(), true, &szNew);
+			szName.Set(szNew.Text());
+			szNew.Kill();
+			break;
+		}
+	}
+	ChooseMaterial(AddMaterial(szName.Text(), pGraph, "Import Material"));
+	szName.Kill();
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The material alone, as another program reads it, with its
+// The material shown alone, as another program reads it, with its
 // displacement.  False if it isn't written, or there's none.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1957,6 +2012,7 @@ Ptr<CSculptMaterial> CSculptPage::GetCurrentMaterial(void)
 	pObject = GetCurrentObject();
 	return pObject.IsNull() ? Ptr<CSculptMaterial>() : pObject->mpMaterial;
 }
+Ptr<CSculptMaterial> CSculptPage::GetMaterial(void) const { return mpMaterial; }
 Ptr<CMeshEditor> CSculptPage::GetMeshEditor(void)
 {
 	Ptr<CSculptBuilt>	pBuilt;
@@ -1977,7 +2033,8 @@ Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
 Ptr<CSculptCreatePanel> CSculptPage::GetCreatePanel(void) const { return mpCreate; }
 Ptr<CSculptNameRow> CSculptPage::GetNameRow(void) const { return mpNameRow; }
 Ptr<CSculptExplorer> CSculptPage::GetExplorer(void) const { return mpExplorer; }
-bool CSculptPage::IsExplorerShown(void) { return mpExplorer->GetParent().IsNotNull(); }
+Ptr<CSculptMaterialList> CSculptPage::GetMaterialList(void) const { return mpMaterialList; }
+bool CSculptPage::IsExplorerShown(void) { return mpSceneColumn->GetParent().IsNotNull(); }
 void CSculptPage::ExplorerCommand(void) { SetExplorerShown(!IsExplorerShown()); }
 Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
@@ -2120,14 +2177,14 @@ int32 CSculptPage::NumSpheres(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A material of the scene, named szName (NULL for Material01 and on),
-// whose graph is pGraph, persistent.  Not a step: none of Stage 2's
-// edits is of the materials' list, which S5a's Material Editor edits.
+// A material of the scene, the last, named szName (NULL for Material01
+// and on), whose graph is pGraph, persistent.  A step, called szStep.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph)
+Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph, const char* szStep)
 {
 	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSculptStep>		pStep;
 	CChars					szNew;
 
 	if (szName == NULL)
@@ -2141,8 +2198,270 @@ Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGra
 		pMaterial = OPMalloc<CSculptMaterial>(szName, pGraph);
 	}
 	pMaterial->mfTexelsPerUnit = mfTexelsPerUnit;
-	mpScene->mpMaterials->Add(pMaterial);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), szStep);
+	pStep->Add(OLMalloc<CSculptMaterialListEdit>(Lifetime(), pMaterial, mpScene->NumMaterials(), true));
+	Do(pStep);
 	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The starting material uiStarting (SculptStartingMaterials.h) added to
+// the scene, named for it (Marble01), and chosen.  No object has it yet.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptMaterial> CSculptPage::NewMaterial(size uiStarting)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+	CChars					szName;
+
+	mpScene->NewName(GetStartingMaterialName(uiStarting), true, &szName);
+	pMaterial = AddMaterial(szName.Text(), OPMalloc<CSculptGraph>(MakeStartingMaterial(LT_Persistent, uiStarting, SCULPT_MATERIAL_SEED)));
+	szName.Kill();
+	ChooseMaterial(pMaterial);
+	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of pMaterial, with the next name like its, chosen.  No object
+// has it yet.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptMaterial> CSculptPage::CopyMaterial(Ptr<CSculptMaterial> pMaterial)
+{
+	Ptr<CSculptMaterial>	pCopy;
+	CChars					szName;
+
+	mpScene->NewNameLike(pMaterial->mszName.Text(), true, &szName);
+	pCopy = AddMaterial(szName.Text(), pMaterial->mpGraph->Copy(pMaterial->Lifetime()), "Copy Material");
+	szName.Kill();
+	pCopy->mfTexelsPerUnit = pMaterial->mfTexelsPerUnit;
+	pCopy->miLargestImage = pMaterial->miLargestImage;
+	ChooseMaterial(pCopy);
+	return pCopy;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A setting's step, as an object's name typed is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::RenameMaterial(Ptr<CSculptMaterial> pMaterial, const char* szName)
+{
+	Ptr<CSculptMaterialProperties>	pAfter;
+	Ptr<CSculptStep>				pStep;
+
+	if (pMaterial->mszName.Equals(szName))
+	{
+		return;
+	}
+	pAfter = OLMalloc<CSculptMaterialProperties>(Lifetime(), pMaterial);
+	pAfter->mszName.Set(szName);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Rename", true);
+	pStep->Add(OLMalloc<CSculptMaterialEdit>(Lifetime(), pMaterial, pAfter));
+	Do(pStep);
+	mpHistory->SettingHandled();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMaterial taken out of the scene, the objects that have it left with
+// none, in their colours: one step.  False if it isn't in the scene.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::DeleteMaterial(Ptr<CSculptMaterial> pMaterial)
+{
+	CHashMapSculptUses	cDone;
+	Ptr<CSculptObject>	pObject;
+	Ptr<CSculptStep>	pStep;
+	size				uiIndex;
+	size				i;
+
+	uiIndex = FindMaterial(pMaterial);
+	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return false;
+	}
+	mpTool->Cancel(this);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Delete Material");
+	cDone.Init();
+	for (i = 0; i < mpScene->NumObjects(); i++)
+	{
+		pObject = mpScene->GetObjectAt(i)->mpObject;
+		if ((pObject->mpMaterial == pMaterial) && !cDone.HasKey(&pObject))
+		{
+			*cDone.Put(&pObject) = 1;
+			pStep->Add(OLMalloc<CSculptAssignEdit>(Lifetime(), pObject, Ptr<CSculptMaterial>()));
+		}
+	}
+	cDone.Kill();
+	pStep->Add(OLMalloc<CSculptMaterialListEdit>(Lifetime(), pMaterial, uiIndex, false));
+	Do(pStep);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of pObjects has pMaterial, or none for NULL: one step.  Instances
+// share a material, so if only some of an object's are in pObjects it's
+// asked whether those are to be of a copy, instances of each other
+// still, or all of them have it.  False if that's cancelled, or they all
+// have it already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSelection> pObjects)
+{
+	CArray<CSculptObject>	apWithout;  //What pObjects are of, each once, that hasn't pMaterial,
+	CArray<CSculptObject>	apGiven;  //and what's given it: the same, or a copy.
+	CHashMapSculptUses		cIndices;  //Where each is in them,
+	CHashMapSculptUses		cLeft;  //and how many instances each object has that aren't in pObjects.
+	Ptr<CSculptObjectsEdit>	pCopies;
+	Ptr<CSculptObject>		pObject;
+	Ptr<CSculptStep>		pStep;
+	ESculptAssign			eAssign;
+	bool					bSome;
+	size					uiIndex;
+	size					i;
+
+	apWithout.Init();
+	apGiven.Init();
+	cIndices.Init();
+	cLeft.Init();
+	CountUses(&cLeft);
+	for (i = 0; i < pObjects->NumObjects(); i++)
+	{
+		pObject = pObjects->GetObjectAt(i)->mpObject;
+		(*cLeft.Get(&pObject))--;
+		if ((pObject->mpMaterial != pMaterial) && !cIndices.HasKey(&pObject))
+		{
+			*cIndices.Put(&pObject) = (int32)apWithout.NumElements();
+			apWithout.Add(pObject);
+		}
+	}
+	bSome = false;
+	for (i = 0; i < apWithout.NumElements(); i++)
+	{
+		bSome |= (*cLeft.Get(&apWithout.Get(i)) > 0);
+	}
+
+	eAssign = (apWithout.NumElements() == 0) ? SAS_Cancel : SAS_All;
+	if (bSome)
+	{
+		eAssign = AskInstances();
+	}
+	if (eAssign != SAS_Cancel)
+	{
+		mpTool->Cancel(this);
+		for (i = 0; i < apWithout.NumElements(); i++)
+		{
+			pObject = apWithout.Get(i);
+			apGiven.Add(((eAssign == SAS_Copy) && (*cLeft.Get(&pObject) > 0)) ? pObject->Copy() : pObject);
+		}
+		pCopies = OLMalloc<CSculptObjectsEdit>(Lifetime());
+		for (i = 0; i < pObjects->NumObjects(); i++)
+		{
+			pObject = pObjects->GetObjectAt(i)->mpObject;
+			if (cIndices.HasKey(&pObject))
+			{
+				uiIndex = (size)*cIndices.Get(&pObject);
+				if (apGiven.Get(uiIndex) != pObject)
+				{
+					pCopies->Add(pObjects->GetObjectAt(i), apGiven.Get(uiIndex));
+				}
+			}
+		}
+
+		pStep = OLMalloc<CSculptStep>(Lifetime(), pMaterial.IsNull() ? "Take Material Off" : "Assign Material");
+		if (pCopies->mapInstances.NumElements() > 0)
+		{
+			pStep->Add(pCopies);
+		}
+		for (i = 0; i < apGiven.NumElements(); i++)
+		{
+			pStep->Add(OLMalloc<CSculptAssignEdit>(Lifetime(), apGiven.Get(i), pMaterial));
+		}
+		Do(pStep);
+	}
+	cLeft.Kill();
+	cIndices.Kill();
+	apGiven.Kill();
+	apWithout.Kill();
+	return eAssign != SAS_Cancel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Shown from a tick: the commands that ask it are posted.
+//
+//////////////////////////////////////////////////////////////////////////
+ESculptAssign CSculptPage::AskInstances(void)
+{
+	Ptr<CMessageDialog>	pMessage;
+	CChars				szClicked;
+	ESculptAssign		eAssign;
+
+	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, "Materials", "What's selected has instances that aren't, which share its material.");
+	pMessage->GetDialog()->SetOKCaption("Make a Copy");
+	pMessage->GetDialog()->AddExtraButton("All Instances");
+	if (pMessage->Show())
+	{
+		return SAS_Copy;
+	}
+	szClicked.Init(pMessage->GetClicked());
+	eAssign = szClicked.Equals("All Instances") ? SAS_All : SAS_Cancel;
+	szClicked.Kill();
+	return eAssign;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where pMaterial is in the scene's list, ARRAY_ELEMENT_NOT_FOUND if it
+// isn't in it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CSculptPage::FindMaterial(Ptr<CSculptMaterial> pMaterial)
+{
+	size	i;
+
+	for (i = 0; i < mpScene->NumMaterials(); i++)
+	{
+		if (mpScene->GetMaterialAt(i) == pMaterial)
+		{
+			return i;
+		}
+	}
+	return ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+void CSculptPage::CopyMaterialCommand(void) { CopyMaterial(mpMaterial); }
+void CSculptPage::DeleteMaterialCommand(void) { DeleteMaterial(mpMaterial); }
+void CSculptPage::AssignMaterialCommand(void) { AssignMaterial(mpMaterial, mpSelection); }
+void CSculptPage::TakeMaterialOffCommand(void) { AssignMaterial(Ptr<CSculptMaterial>(), mpSelection); }
+bool CSculptPage::HasMaterial(void) { return mpMaterial.IsNotNull(); }
+bool CSculptPage::CanAssignMaterial(void) { return HasMaterial() && HasSelection(); }
+
+
+bool CSculptPage::CanTakeMaterialOff(void)
+{
+	size	i;
+
+	for (i = 0; i < mpSelection->NumObjects(); i++)
+	{
+		if (mpSelection->GetObjectAt(i)->mpObject->mpMaterial.IsNotNull())
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -2514,7 +2833,8 @@ void CSculptPage::UnfreezeAllCommand(void) { ClearFlag(SOF_Frozen); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Scene Explorer at the page's left, or the view that much wider.
+// The Scene Explorer, and the materials under it, at the page's left, or
+// the view that much wider.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::SetExplorerShown(bool bShown)
@@ -2525,12 +2845,13 @@ void CSculptPage::SetExplorerShown(bool bShown)
 	}
 	if (bShown)
 	{
-		AddComponent(mpExplorer, 0, 0, 1, 1, 0, 1);
+		AddComponent(mpSceneColumn, 0, 0, 1, 1, 0, 1);
 		mpExplorer->Changed(true);
+		mpMaterialList->Changed(true);
 	}
 	else
 	{
-		RemoveComponent(mpExplorer);
+		RemoveComponent(mpSceneColumn);
 	}
 	LayoutChanged();
 }
@@ -2632,7 +2953,7 @@ void CSculptPage::AskForClones(void)
 	if (bOne)
 	{
 		sOptions.szName.Kill();
-		mpScene->NewNameLike(mpClones->GetOf()->GetLast()->mszName.Text(), &sOptions.szName);
+		mpScene->NewNameLike(mpClones->GetOf()->GetLast()->mszName.Text(), false, &sOptions.szName);
 	}
 	if (AskCloneOptions(&sOptions, mpClones->IsDragged(), bOne))
 	{
@@ -2698,7 +3019,7 @@ void CSculptPage::KeepClones(SSculptCloneOptions* psOptions)
 			}
 			else
 			{
-				mpScene->NewNameLike(psOptions->szName.Empty() ? pClone->mszName.Text() : psOptions->szName.Text(), &szName);
+				mpScene->NewNameLike(psOptions->szName.Empty() ? pClone->mszName.Text() : psOptions->szName.Text(), false, &szName);
 				pClone->mszName.Set(szName.Text());
 				szName.Kill();
 			}
@@ -3015,7 +3336,7 @@ bool CSculptPage::FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32V
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The node editor edited the current object's material's graph: a step
+// The node editor edited the shown material's graph: a step
 // named as the edit, a setting's if it was one, of the graph as the
 // history had it before and a copy of it now, which is the next edit's
 // before.
@@ -3023,18 +3344,16 @@ bool CSculptPage::FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32V
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::NodesEdited(void)
 {
-	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSculptGraph>		pBefore;
-	Ptr<CSculptGraph>		pAfter;
-	Ptr<CSculptStep>		pStep;
+	Ptr<CSculptGraph>	pBefore;
+	Ptr<CSculptGraph>	pAfter;
+	Ptr<CSculptStep>	pStep;
 
-	pMaterial = GetCurrentMaterial();
-	pMaterial->mpGraph = mpNodes->GetGraph();
-	pBefore = mpHistory->GetKept(pMaterial);
+	mpMaterial->mpGraph = mpNodes->GetGraph();
+	pBefore = mpHistory->GetKept(mpMaterial);
 	pAfter = mpNodes->GetGraph()->Copy(Lifetime());
-	mpHistory->SetKept(pMaterial, pAfter);
+	mpHistory->SetKept(mpMaterial, pAfter);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), mpNodes->GetEditName(), mpNodes->IsSettingEdit());
-	pStep->Add(OLMalloc<CSculptGraphEdit>(Lifetime(), pMaterial, pBefore, pAfter));
+	pStep->Add(OLMalloc<CSculptGraphEdit>(Lifetime(), mpMaterial, pBefore, pAfter));
 	mpHistory->Add(pStep);
 }
 
@@ -3047,20 +3366,18 @@ void CSculptPage::NodesEdited(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ImageSized(void)
 {
-	Ptr<CSculptMaterial>			pMaterial;
 	Ptr<CSculptMaterialProperties>	pAfter;
 	Ptr<CSculptStep>				pStep;
 
-	pMaterial = GetCurrentMaterial();
-	pAfter = OLMalloc<CSculptMaterialProperties>(Lifetime(), pMaterial);
+	pAfter = OLMalloc<CSculptMaterialProperties>(Lifetime(), mpMaterial);
 	pAfter->mfTexelsPerUnit = mpNodes->GetTexelsPerUnit();
 	pAfter->miLargestImage = mpNodes->GetLargestImage();
-	if ((pAfter->mfTexelsPerUnit == pMaterial->mfTexelsPerUnit) && (pAfter->miLargestImage == pMaterial->miLargestImage))
+	if ((pAfter->mfTexelsPerUnit == mpMaterial->mfTexelsPerUnit) && (pAfter->miLargestImage == mpMaterial->miLargestImage))
 	{
 		return;
 	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), (pAfter->miLargestImage != pMaterial->miLargestImage) ? "Largest Image" : "Texels per Unit", true);
-	pStep->Add(OLMalloc<CSculptMaterialEdit>(Lifetime(), pMaterial, pAfter));
+	pStep = OLMalloc<CSculptStep>(Lifetime(), (pAfter->miLargestImage != mpMaterial->miLargestImage) ? "Largest Image" : "Texels per Unit", true);
+	pStep->Add(OLMalloc<CSculptMaterialEdit>(Lifetime(), mpMaterial, pAfter));
 	Do(pStep);
 	mpHistory->SettingHandled();
 }
@@ -3069,14 +3386,16 @@ void CSculptPage::ImageSized(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // pStep done, and added to the history: its edits made, first to last,
-// through the Apply functions.
+// through the Apply functions, and what they changed asked for together,
+// as an undo's is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Do(Ptr<CSculptStep> pStep)
 {
+	mbApplying = true;
 	pStep->Redo(this);
 	mpHistory->Add(pStep);
-	ShowUnique();
+	Applied(true);
 }
 
 
@@ -3104,7 +3423,7 @@ bool CSculptPage::Redo(bool bStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An undo or a redo is done: what it changed is asked for, all together,
+// A step is done, undone or redone: what it changed is asked for, all together,
 // and the Modify tab shows its stacks as they are.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -3160,7 +3479,7 @@ void CSculptPage::ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> p
 {
 	pMaterial->mpGraph = pGraph->Copy(pMaterial->Lifetime());  //Persistent, as the graph it replaces.
 	mpHistory->SetKept(pMaterial, pGraph);
-	if (pMaterial == GetCurrentMaterial())
+	if (pMaterial == mpMaterial)
 	{
 		mpNodes->ShowGraph(pMaterial->mpGraph);
 	}
@@ -3177,19 +3496,87 @@ void CSculptPage::ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> p
 void CSculptPage::ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pProperties)
 {
 	bool	bSized;
+	bool	bNamed;
 
+	bNamed = !pMaterial->mszName.Equals(pProperties->mszName);
 	bSized = (pMaterial->mfTexelsPerUnit != pProperties->mfTexelsPerUnit) || (pMaterial->miLargestImage != pProperties->miLargestImage);
 	pMaterial->mszName.Set(pProperties->mszName.Text());
 	pMaterial->mfTexelsPerUnit = pProperties->mfTexelsPerUnit;
 	pMaterial->miLargestImage = pProperties->miLargestImage;
-	if (pMaterial == GetCurrentMaterial())
+	if (pMaterial == mpMaterial)
 	{
 		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
+	}
+	if (bNamed)
+	{
+		mpMaterialList->Changed(true);
 	}
 	if (bSized)
 	{
 		RebakeMaterial(pMaterial);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMaterial put in the scene's list at uiIndex.  Not a step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ApplyMaterialAdd(Ptr<CSculptMaterial> pMaterial, size uiIndex)
+{
+	if (uiIndex >= mpScene->NumMaterials())
+	{
+		mpScene->mpMaterials->Add(pMaterial);
+	}
+	else
+	{
+		mpScene->mpMaterials->Insert(uiIndex, pMaterial);
+	}
+	mpMaterialList->Changed(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMaterial taken out of the scene's list; the objects that had it are its
+// step's to take it off first.  If it was shown, the current object's is.
+// Not a step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ApplyMaterialRemove(Ptr<CSculptMaterial> pMaterial)
+{
+	mpScene->mpMaterials->RemoveAt(FindMaterial(pMaterial));
+	mpMaterialList->Changed(true);
+	if (pMaterial == mpMaterial)
+	{
+		ChooseMaterial(Ptr<CSculptMaterial>());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObject has pMaterial, or none for NULL: it's made again, baked with it or
+// in its instances' colours.  Not a step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ApplyAssign(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pMaterial)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+
+	pObject->mpMaterial = pMaterial;
+	mpBuilder->MaterialGiven(pObject);
+	if ((pObject == GetCurrentObject()) && !mbMaterialChosen)
+	{
+		ShowMaterial(pMaterial);
+	}
+	pBuilt = mpBuilder->FindBuilt(pObject);
+	if (pBuilt.IsNotNull())
+	{
+		RebakeBuilt(pBuilt);
+	}
+	ShowStatus(false);
 }
 
 
@@ -3203,7 +3590,7 @@ void CSculptPage::RebakeMaterial(Ptr<CSculptMaterial> pMaterial)
 	Ptr<CSculptBuilt>	pBuilt;
 	size				i;
 
-	if (pMaterial == GetCurrentMaterial())
+	if (pMaterial == mpMaterial)
 	{
 		Rebake(true, SRB_Material);
 		return;
@@ -4177,6 +4564,15 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand = AddViewCommand(pCommands, "View.SceneExplorer", "Scene Explorer", NULL, &CSculptPage::ExplorerCommand);
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsExplorerShown);
 	mpExplorer->AddMenu(pCommands);
+	pCommand = pCommands->AddPosted("Material.Assign", "Assign to Selection", NULL, Ptr<CImageCel>(), this, &CSculptPage::AssignMaterialCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanAssignMaterial);
+	pCommand = pCommands->AddPosted("Material.TakeOff", "Take Off Selection", NULL, Ptr<CImageCel>(), this, &CSculptPage::TakeMaterialOffCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanTakeMaterialOff);
+	pCommand = pCommands->Add("Material.Copy", "Copy Material", NULL, Ptr<CImageCel>(), this, &CSculptPage::CopyMaterialCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasMaterial);
+	pCommand = pCommands->Add("Material.Delete", "Delete Material", NULL, Ptr<CImageCel>(), this, &CSculptPage::DeleteMaterialCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasMaterial);
+	mpMaterialList->AddMenu(pCommands);
 	mwCommands = pCommands;
 }
 

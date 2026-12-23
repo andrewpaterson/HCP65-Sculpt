@@ -625,7 +625,8 @@ void TestSculptFilesOpen(void)
 		AssertTrue(pFiles->ImportMaterial());
 		AssertInt(0, pFiles->miAsked);
 		AssertSize(uiWoodNodes, pPage->GetNodes()->GetGraph()->NumNodes());
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
+		AssertTrue(pPage->GetMaterial()->mpGraph == pPage->GetNodes()->GetGraph());
+		AssertTrue(pPage->GetMaterial() != pPage->GetCurrentMaterial());
 		AssertTrue(pPage->IsChanged());
 		AssertTrue(pPage->Undo());
 		AssertSize(pGraph->NumNodes(), pPage->GetNodes()->GetGraph()->NumNodes());

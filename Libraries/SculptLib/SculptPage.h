@@ -46,6 +46,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
+#include "SculptMaterialList.h"
 #include "SculptPrimitive.h"
 #include "SculptStatusBar.h"
 #include "SculptTool.h"
@@ -58,6 +59,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether the queue has made what it was given.
 #define SCULPT_MATERIAL_SEED	1		//The material it starts with is marble of this seed.
 #define SCULPT_VIEW_SHARE		550		//Of the page's height the view has, out of SPLIT_CONTAINER_WHOLE: the node editor has the rest.
+#define SCULPT_EXPLORER_SHARE	650		//And of the Scene Explorer's column the explorer has: the materials have the rest.
 #define SCULPT_OLD_FILE			"Couldn't open it: another version of Sculpt wrote it."
 
 
@@ -92,6 +94,15 @@ enum ESculptObjectFlag
 {
 	SOF_Hidden,
 	SOF_Frozen,
+};
+
+
+//What's done when only some of an object's instances are given a material (CSculptPage::AskInstances).
+enum ESculptAssign
+{
+	SAS_Copy,  //Those given it are of a copy, which has it.
+	SAS_All,  //All of them have it.
+	SAS_Cancel,
 };
 
 
@@ -171,7 +182,10 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //object can't be selected.  An object deleted, hidden or frozen isn't selected any more, and is again once that's undone.
 //Create's buttons choose the tool that makes a primitive with the mouse (CSculptCreateTool): it's drawn while it's made (DrawMaking) and
 //is the scene's at the end, selected, as one step (KeepMaking).
-//At the left, if it's shown, is the Scene Explorer (CSculptExplorer), a tree of the scene's objects.
+//At the left, if it's shown, is the Scene Explorer (CSculptExplorer), a tree of the scene's objects, over a list of its
+//materials (CSculptMaterialList).  The material in the node editor (GetMaterial) is the current object's, or the one chosen
+//in that list (ChooseMaterial), whichever was last.  A material is made, copied, renamed, deleted, and given to objects or
+//taken off them, by AddMaterial and those after it, each a step.
 //SetCurrent selects one object and is no step.  With none current the Modify tab and the node editor are empty,
 //and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
 //have no object at all.  A sphere dropped gives its
@@ -182,8 +196,8 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes an empty scene, as
 //Sculpt starts, or one of a sphere with a starting material.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
-//with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial gives the current object's material the graph
-//of a material's file, as a step undone, and ExportMaterial writes the material alone, as another program reads it
+//with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial adds a material's file's
+//material to the scene's, as a step undone, and ExportMaterial writes the one shown alone, as another program reads it
 //(ProceduralLib's ReadSolidMaterial).  Opening a file, and New, start the history again: as Max's Reset, they aren't
 //undone.  IsChanged says whether there's unsaved work: the history isn't at the step the scene was saved, opened or
 //made new at, or the panel's settings aren't the scene's.
@@ -198,7 +212,9 @@ protected:
 	Ptr<CSplitContainer>		mpSplit;  //The view over the node editor.
 	Ptr<CNodeEditor>			mpEditor;
 	Ptr<CSculptNodes>			mpNodes;  //The material's graph, in mpEditor.
-	Ptr<CSculptExplorer>		mpExplorer;  //The Scene Explorer, at the left while it's shown,
+	Ptr<CSplitContainer>		mpSceneColumn;  //At the left while it's shown:
+	Ptr<CSculptExplorer>		mpExplorer;  //the Scene Explorer,
+	Ptr<CSculptMaterialList>	mpMaterialList;  //over the materials.
 	Ptr<CSculptCreatePanel>		mpCreate;  //The Create tab,
 	Ptr<CSculptNameRow>			mpNameRow;  //the current object's name and colour, over the stack in the Modify tab,
 	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
@@ -216,6 +232,8 @@ protected:
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptSelection>		mpSelection;  //Never NULL, and never changed: another takes its place (ApplySelection).
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show, the one selected last; NULL for none.
+	Ptr<CSculptMaterial>		mpMaterial;  //The scene's material the node editor shows; NULL for none.
+	bool						mbMaterialChosen;  //In the list, since an object was last selected.
 	Ptr<CSculptInstance>		mpMade;  //What Create made last, while it's current: the Create tab's settings are its.  NULL for none.
 	CArray<CSculptBuilt>		mapModified;  //What the selected objects are of, each once, the current one's first: whose stacks the Modify tab shows.
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
@@ -256,6 +274,7 @@ public:
 	Ptr<CSculptCreatePanel>		GetCreatePanel(void) const;
 	Ptr<CSculptNameRow>			GetNameRow(void) const;
 	Ptr<CSculptExplorer>		GetExplorer(void) const;
+	Ptr<CSculptMaterialList>	GetMaterialList(void) const;
 	void						SetExplorerShown(bool bShown);
 	bool						IsExplorerShown(void);
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
@@ -270,6 +289,7 @@ public:
 	Ptr<CSculptInstance>		GetCurrent(void) const;
 	Ptr<CSculptObject>			GetCurrentObject(void);
 	Ptr<CSculptMaterial>		GetCurrentMaterial(void);
+	Ptr<CSculptMaterial>		GetMaterial(void) const;
 	void						SetCurrent(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptSelection>		GetSelection(void) const;
 	bool						Select(Ptr<CSculptSelection> pSelection);
@@ -341,7 +361,19 @@ public:
 	bool						DropSphere(int32 x, int32 y);
 	void						Clear(void);
 	int32						NumSpheres(void);
-	Ptr<CSculptMaterial>		AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph);
+
+	Ptr<CSculptMaterial>		AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph, const char* szStep = "New Material");
+	Ptr<CSculptMaterial>		NewMaterial(size uiStarting);
+	Ptr<CSculptMaterial>		CopyMaterial(Ptr<CSculptMaterial> pMaterial);
+	void						RenameMaterial(Ptr<CSculptMaterial> pMaterial, const char* szName);
+	bool						DeleteMaterial(Ptr<CSculptMaterial> pMaterial);
+	bool						AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSelection> pObjects);
+	void						ChooseMaterial(Ptr<CSculptMaterial> pMaterial);
+	void						CopyMaterialCommand(void);
+	void						DeleteMaterialCommand(void);
+	void						AssignMaterialCommand(void);
+	void						TakeMaterialOffCommand(void);
+
 	Ptr<CSculptInstance>		AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
 	void						PlaceObject(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
@@ -385,6 +417,9 @@ public:
 	void						ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace);
 	void						ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pProperties);
 	void						ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pProperties);
+	void						ApplyMaterialAdd(Ptr<CSculptMaterial> pMaterial, size uiIndex);
+	void						ApplyMaterialRemove(Ptr<CSculptMaterial> pMaterial);
+	void						ApplyAssign(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pMaterial);
 	void						ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSculptObject>* papObjects);
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
@@ -422,10 +457,16 @@ public:
 	bool						HasHidden(void);
 	bool						HasFrozen(void);
 	bool						CanIsolate(void);
+	bool						HasMaterial(void);
+	bool						CanAssignMaterial(void);
+	bool						CanTakeMaterialOff(void);
 
 protected:
 	virtual bool				AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, bool bName);
+	virtual ESculptAssign		AskInstances(void);
 	void						CountUses(CHashMapSculptUses* pcUses);
+	size						FindMaterial(Ptr<CSculptMaterial> pMaterial);
+	void						ShowMaterial(Ptr<CSculptMaterial> pMaterial);
 	bool						HasFlag(ESculptObjectFlag eFlag);
 	void						ShowUnique(void);
 	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));

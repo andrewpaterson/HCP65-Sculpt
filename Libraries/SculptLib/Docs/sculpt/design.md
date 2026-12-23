@@ -266,13 +266,15 @@ each material ([`CSculptHistory::GetKept`]), and its "after" a copy of the graph
 
 The first "before" is a copy made when the scene is shown, opened or made new. An undo gives the material a copy of
 the graph kept, which the node editor shows ([`CSculptNodes::ShowGraph`]); its boxes are made again, so the nodes
-that were selected aren't after it. Weather and Import Material give the editor another graph as an edit
+that were selected aren't after it. Weather gives the editor another graph as an edit
 ([`CSculptNodes::ChangeGraph`]).
 
 ### Steps
 
 - The node editor's edits: a setting, a link made or taken off, nodes moved, added, deleted or copied, the
-  Displacement, Weather and Import Material.
+  Displacement and Weather.
+- A material made, imported, copied, renamed or deleted, and one given to objects or taken off them
+  ([Materials](#materials)).
 - The current object's base: Drop Sphere, Clear Spheres and the panel's Shape ([`CSculptPage::DropSphere`]).
 - Each change in the Modify tab: a modifier added, removed, moved, turned off or on, or a parameter changed, and the
   base row's meshing.
@@ -333,11 +335,13 @@ so the menus show the user's keys. The commands are:
 - its Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
   Control+I, Space and Alt+Q, as Max's, over the view alone);
 - its Clone (Control+V, as Max's, over the view alone), Make Unique and Unlink Selection;
+- its Assign to Selection, Take Off Selection, Copy Material and Delete Material, which have no keys;
 - the view's (View.* and Walk.*, SceneViewLib's);
 - the page's Shape.Clear, Clear Spheres, which has no keys unless the keymap gives it some
   ([`CSculptPage::AddCommands`]).
 
-New's, Open Recent's and Add's menu items aren't commands. Isolate Selection is in the Tools menu, as Max's is.
+New's, Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection is in the Tools menu, as
+Max's is.
 
 A command of the page's with nothing to act on is greyed, and its keys do nothing: Unlink Selection when nothing
 selected has a parent, Make Unique when nothing selected is an instance, Unhide All when nothing is hidden.
@@ -594,6 +598,34 @@ Each of these is a step of the history. The page says when the scene or the sele
 node that was closed stays closed. The tree of 1,000 objects is made in about a millisecond (Release x64, 2026-12-23),
 and only the rows in view have components.
 
+### Materials
+
+The scene's materials ([`CSculptMaterial`]) are listed under the Scene Explorer, in the order they were made
+([`CSculptMaterialList`]), a sash between the two. An object has one of them or none, and any number of objects may have
+the same one.
+
+The node editor shows one material ([`CSculptPage::GetMaterial`]): the current object's, or the one whose row was
+chosen ([`CSculptPage::ChooseMaterial`]), whichever was last. Its row is the one selected. With nothing selected the one
+chosen stays; with neither the node editor is empty. Choosing isn't a step.
+
+The menu bar's Materials and the right button's menu have:
+
+- New Material, of the six Sculpt has ([`CSculptPage::NewMaterial`]). It's named for its kind (Marble01), and no object
+  has it yet.
+- Copy Material, the one shown with a graph of its own ([`CSculptPage::CopyMaterial`]).
+- Delete Material, or the Delete key ([`CSculptPage::DeleteMaterial`]). What had it is left with none, in its colour, all
+  one step.
+- Assign to Selection, the one shown given to every selected object, and Take Off Selection
+  ([`CSculptPage::AssignMaterial`]). An object given one is unwrapped and baked.
+
+Enter or a double click types a name in place ([`CSculptPage::RenameMaterial`]).
+
+Instances share their material. When only some of an object's instances are selected, assigning or taking off asks first
+([`ESculptAssign`]):
+
+- Make a Copy: those selected are of a copy, instances of each other still, and the rest are as they were.
+- All Instances: every instance has it, selected or not.
+
 ### Primitives
 
 A primitive's mesh is its own, and isn't meshed from a shape: SupportLib's modifier for the kind makes it, as
@@ -787,12 +819,12 @@ chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFil
 - Open reads Sculpt files alone, as Max's does ([`CSculptPage::Open`], [`ESculptOpen`]). It refuses a material's
   file, saying Import Material reads it; a scene file of SupportLib's, saying Sculpt doesn't read those yet; and an old
   file ([`SCULPT_OLD_FILE`]). Nothing changes when it refuses.
-- Import Material gives the current object's material the graph of a material's file, as a step that is undone
-  ([`CSculptPage::ImportMaterial`]), so it asks nothing about unsaved work.
-- Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
+- Import Material adds the material of a material's file to the scene's [materials](#materials), as a step that is
+  undone ([`CSculptPage::ImportMaterial`]), so it asks nothing about unsaved work. It's named for the file, and chosen.
+- Export Material ([`CSculptPage::ExportMaterial`]) writes the material shown alone with ProceduralLib's
   [`WriteSolidMaterial`], which another program reads back with one call, the displacement with it
   ([`ReadSolidMaterial`]'s `pfDisplacement`); nodes not linked through to the output aren't in it.
-- Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is: dirt in the hollows and wear along the
+- Weather ([`CSculptPage::WeatherMaterial`]) weathers the material shown: dirt in the hollows and wear along the
   edges of whatever it's on ([Cavities](#cavities)), and moss on what faces up.
 
 A Sculpt file and a material's are both DRG files, so neither is let to be written over by the other without being
