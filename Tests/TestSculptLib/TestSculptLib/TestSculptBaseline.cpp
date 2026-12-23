@@ -165,10 +165,11 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 //
 // The lines of every case into pszDest: each of the six materials on
 // each of the panel's four shapes, plain and displaced, coarse and
-// whole.  With bOne, only marble on the sphere, plain and coarse.
+// whole.  With bOne, only marble on the sphere, plain and coarse; with
+// iOnly not less than 0, only the material of that index.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
+static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, CChars* pszDest)
 {
 	bool	bDropped;
 
@@ -209,6 +210,10 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
 		uiDisplacements = bOne ? 1 : 2;
 		for (uiMaterial = 0; uiMaterial < uiMaterials; uiMaterial++)
 		{
+			if ((iOnly >= 0) && (uiMaterial != (size)iOnly))
+			{
+				continue;
+			}
 			for (uiShape = 0; uiShape < uiShapes; uiShape++)
 			{
 				for (uiDisplaced = 0; uiDisplaced < uiDisplacements; uiDisplaced++)
@@ -251,6 +256,39 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The baseline's lines for the material of index iOnly, which start with
+// its name; all of them if iOnly is less than 0.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, CChars* pszDest)
+{
+	CChars		szStart;
+	const char*	szEnd;
+
+	if (iOnly < 0)
+	{
+		pszDest->Append(szBaseline);
+		return;
+	}
+	szStart.Init(GetStartingMaterialName((size)iOnly));
+	szStart.Append('/');
+	szStart.Replace(' ', '_');
+	while (*szBaseline != 0)
+	{
+		szEnd = strchr(szBaseline, '\n');
+		szEnd = (szEnd == NULL) ? (szBaseline + strlen(szBaseline)) : (szEnd + 1);
+		if (strncmp(szBaseline, szStart.Text(), szStart.Length()) == 0)
+		{
+			pszDest->Append(szBaseline, (int)(szEnd - szBaseline));
+		}
+		szBaseline = szEnd;
+	}
+	szStart.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Sculpt makes, held to across EditorPlan.txt's Stage 2, whose steps
 // rewrite the page, its file and its bakes but are to make the same
 // meshes and images.  No test can hold bytes across configurations, as a
@@ -262,7 +300,10 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
 // Release x64 before Stage 2's first step and compared after each; a
 // line that differs is explained before the next step is built.  The
 // bakes' rows are shared among a pool of threads, which bakes the same
-// bytes (TestSculptJobRows).  It takes minutes.
+// bytes (TestSculptJobRows).  It takes minutes, so
+// SCULPT_BASELINE_MATERIAL=index makes one material's cases and compares
+// them with the file's lines for it, for several runs side by side; it
+// writes no file.
 //
 // Unset, one case is made, so the code stays working.
 //
@@ -270,8 +311,11 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, CChars* pszDest)
 void TestSculptBaselineCompare(void)
 {
 	const char*			szFile;
+	const char*			szOnly;
 	CWorkerThreadJobs	cJobs;
 	CChars				szLines;
+	CChars				szExpected;
+	int32				iOnly;
 	CTextFile			cFile;
 	CFileUtil			cFileUtil;
 
@@ -279,16 +323,18 @@ void TestSculptBaselineCompare(void)
 	szLines.Init();
 	if (szFile == NULL)
 	{
-		AssertTrue(TestSculptBaselineLines(NULL, true, &szLines));
+		AssertTrue(TestSculptBaselineLines(NULL, true, -1, &szLines));
 		AssertTrue(szLines.StartsWith("Marble/Sphere/plain/coarse "));
 		szLines.Kill();
 		return;
 	}
 
+	szOnly = getenv("SCULPT_BASELINE_MATERIAL");
+	iOnly = (szOnly == NULL) ? -1 : atoi(szOnly);
 	cJobs.Init();
-	AssertTrue(TestSculptBaselineLines(&cJobs, false, &szLines));
+	AssertTrue(TestSculptBaselineLines(&cJobs, false, iOnly, &szLines));
 	cJobs.Kill();
-	if (!cFileUtil.Exists(szFile))
+	if ((iOnly < 0) && !cFileUtil.Exists(szFile))
 	{
 		cFile.Init(szLines.Text());
 		AssertTrue(cFile.Write(szFile));
@@ -299,11 +345,15 @@ void TestSculptBaselineCompare(void)
 	{
 		cFile.Init();
 		AssertTrue(cFile.Read(szFile));
-		if (StringCompare(cFile.Text(), szLines.Text()) != 0)
+		szExpected.Init();
+		TestSculptBaselineExpected(cFile.Text(), iOnly, &szExpected);
+		if (!szExpected.Equals(szLines))
 		{
 			printf("Not as the baseline in %s.  Made now:\n%s", szFile, szLines.Text());
 		}
-		AssertString(cFile.Text(), szLines.Text());
+		AssertFalse(szExpected.Empty());
+		AssertString(szExpected.Text(), szLines.Text());
+		szExpected.Kill();
 		cFile.Kill();
 	}
 	fflush(stdout);

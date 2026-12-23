@@ -27,9 +27,49 @@ void TestSculptInputs(void);
 void TestTransientTools(void);
 
 
-int __cdecl main(void)
+//A test of the suite, by its name.
+struct STestSculpt
 {
-	int iResult;
+	const char*	szName;
+	void		(*fTest)(void);
+};
+
+
+static STestSculpt	gasTests[] =
+{
+	{ "TestSculptGraph", TestSculptGraph },
+	{ "TestSculptNodes", TestSculptNodes },
+	{ "TestSculptJob", TestSculptJob },
+	{ "TestSculptQueue", TestSculptQueue },
+	{ "TestSculptBaseline", TestSculptBaseline },
+	{ "TestSculptPage", TestSculptPage },
+	{ "TestSculptModifiers", TestSculptModifiers },
+	{ "TestSculptDisplacement", TestSculptDisplacement },
+	{ "TestSculptEvolve", TestSculptEvolve },
+	{ "TestSculptScene", TestSculptScene },
+	{ "TestSculptBuilder", TestSculptBuilder },
+	{ "TestSculptReads", TestSculptReads },
+	{ "TestSculptFiles", TestSculptFiles },
+	{ "TestSculptHistory", TestSculptHistory },
+	{ "TestSculptInputs", TestSculptInputs },
+	{ "TestTransientTools", TestTransientTools },
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every test, or only those named (TestSculptLib.exe TestSculptPage
+// TestSculptJob), so that several runs, each in a folder of its own, can
+// share the suite.  A name that's no test's fails.
+//
+//////////////////////////////////////////////////////////////////////////
+int __cdecl main(int argc, char* argv[])
+{
+	int		iResult;
+	int		iRun;
+	int		i;
+	size	uiTest;
+	bool	bRun;
 
 	BreakOnAllocation(0);
 	InitTotalStatistics();
@@ -39,22 +79,20 @@ int __cdecl main(void)
 	MemoryInit();
 	DataIOInit();
 
-	TestSculptGraph();
-	TestSculptNodes();
-	TestSculptJob();
-	TestSculptQueue();
-	TestSculptBaseline();
-	TestSculptPage();
-	TestSculptModifiers();
-	TestSculptDisplacement();
-	TestSculptEvolve();
-	TestSculptScene();
-	TestSculptBuilder();
-	TestSculptReads();
-	TestSculptFiles();
-	TestSculptHistory();
-	TestSculptInputs();
-	TestTransientTools();
+	iRun = 0;
+	for (uiTest = 0; uiTest < sizeof(gasTests) / sizeof(gasTests[0]); uiTest++)
+	{
+		bRun = (argc <= 1);
+		for (i = 1; i < argc; i++)
+		{
+			bRun |= (strcmp(argv[i], gasTests[uiTest].szName) == 0);
+		}
+		if (bRun)
+		{
+			gasTests[uiTest].fTest();
+			iRun++;
+		}
+	}
 
 	DataIOKill();
 	MemoryKill();
@@ -63,6 +101,11 @@ int __cdecl main(void)
 
 	iResult = TestTotalStatistics();
 	LeakDetection();
+	if ((argc > 1) && (iRun != argc - 1))
+	{
+		printf("%d tests were named and %d run.\n", argc - 1, iRun);
+		return 1;
+	}
 	return iResult;
 }
 
