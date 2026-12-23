@@ -39,6 +39,7 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	mapFields.Init();
 	mapValues.Init();
 	mapRamps.Init();
+	mszNote.Init();
 	mszEdit.Init();
 	mbSettingEdit = false;
 	masAddItems.Init();
@@ -74,6 +75,7 @@ void CSculptNodes::Class(void)
 	M_Pointer(mpLargestImage);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
+	U_String(mszNote);
 	U_String(mszEdit);
 	U_Bool(mbSettingEdit);
 	U_Unknown(CArraySculptAddItem, masAddItems);
@@ -82,6 +84,7 @@ void CSculptNodes::Class(void)
 	U_Bool(mbAddAtPointer);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcChanged);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcEdited);
+	U_Unknown(CComponentEvent<CSculptNodes>, mcImageSized);
 }
 
 
@@ -101,6 +104,7 @@ void CSculptNodes::Free(void)
 	mcChanged.Kill();
 	mcEdited.Kill();
 	mcImageSized.Kill();
+	mszNote.Kill();
 	mszEdit.Kill();
 }
 
@@ -179,6 +183,26 @@ void CSculptNodes::DisplacementChanged(CNumberField* pcField)
 {
 	SetDisplacement((float32)pcField->GetValue());
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Under the Output node's Displacement, lines parted by line feeds; empty
+// for none.  Its box is made again only if it's another.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::ShowNote(const char* szNote)
+{
+	if (mszNote.Equals(szNote))
+	{
+		return;
+	}
+	mszNote.Set(szNote);
+	Rebuild();
+}
+
+
+const char* CSculptNodes::GetNote(void) { return mszNote.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -284,6 +308,7 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 {
 	Ptr<CNodeBox>		pBox;
 	Ptr<CSculptValue>	pValue;
+	Ptr<CLabel>			pNote;
 	CChars				szText;
 	ESolidNodeKind		eKind;
 	size				i;
@@ -314,6 +339,12 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 		mpDisplacement->SetRange(0.0, SCULPT_DISPLACEMENT_MAX);
 		mpDisplacement->GetChangeEvent()->Add(this, &CSculptNodes::DisplacementChanged);
 		pBox->AddRow(mpDisplacement);
+		if (!mszNote.Empty())
+		{
+			pNote = OTMalloc<CLabel>(mpEditor->GetWindow(), mpEditor->GetTheme()->GetFont(), mszNote.Text());
+			pNote->SetMultiLine(true);
+			pBox->AddRow(pNote);
+		}
 		mpTexelsPerUnit = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Texels per Unit", (float64)mfTexelsPerUnit);
 		mpTexelsPerUnit->SetRange(SCULPT_DENSITY_LEAST, SCULPT_DENSITY_MOST);
 		mpTexelsPerUnit->GetChangeEvent()->Add(this, &CSculptNodes::ImageSizeChanged);

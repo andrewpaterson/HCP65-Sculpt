@@ -41,6 +41,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
+#define SCULPT_DISPLACED_NOTE	"Displaced by its material, so meshed from\nits shape and not by its segments."
+#define SCULPT_NO_INSIDE_NOTE	"Not this object, which has no inside:\nadd a Displace modifier to move it."
 #define SCULPT_LEAST_PERCENT	0.01f	//The least an object can be scaled to by a number: at 0 it would be flat, with no way back.
 #define SCULPT_CAMERA_DISTANCE	10.0f	//From the origin, where the view starts,
 #define SCULPT_CAMERA_YAW		0.5235988f	//to one side of it and from above, as 3D Studio Max's Perspective does: 30 degrees
@@ -783,8 +785,25 @@ void CSculptPage::ShowMaterial(Ptr<CSculptMaterial> pMaterial)
 	{
 		mpNodes->SetGraph(pGraph);
 	}
+	ShowDisplaced();
 	KeepGraph();
 	mpMaterialList->Changed(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Output node says so if its Displacement doesn't move the current
+// object, whose material is shown, as it has no inside to have a distance
+// shape (a plane).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowDisplaced(void)
+{
+	bool	bNone;
+
+	bNone = mpCurrent.IsNotNull() && mpMaterial.IsNotNull() && (mpMaterial == GetCurrentMaterial()) && !mpCurrent->mpObject->mpBase->HasInside();
+	mpNodes->ShowNote(bNone ? SCULPT_NO_INSIDE_NOTE : "");
 }
 
 
@@ -972,10 +991,7 @@ Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor)
 {
-	Ptr<CMeshShapeEditor>	pShapeEditor;
-
-	pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
-	return CSculptJob::Displace(pShape, pSurface, fDisplacement, pShapeEditor.IsNotNull() ? pShapeEditor->mfSmallest : SCULPT_SMALLEST_CELL);
+	return CSculptJob::Displace(pShape, pSurface, fDisplacement, CSculptJob::GetMeshing(&pEditor)->mfSmallest);
 }
 
 
@@ -1010,6 +1026,7 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMateria
 			(mpPanel->GetShow() == SSH_LitBumps) ? SBN_Bumps : ((mpPanel->GetShow() == SSH_Normals) ? SBN_Colours : SBN_None));
 	pBake->miLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
 	pBake->mfDensityShare = fShare;
+	pBake->mpDisplacing = pSurface;
 	pBake->CopyMeshing(&pEditor);
 	return pBake;
 }
@@ -1144,6 +1161,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	bool				bCurrent;
 	bool				bReader;
 	bool				bReadCoarse;
+	bool				bDisplaced;
 
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == GetCurrentObject());
@@ -1202,9 +1220,18 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		pSurface = pCopy->GetSurface();
 	}
 	pJob = DescribeBake(pShape, pObject->mpMaterial, pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
-	if ((pJob->mpShape == pShape) && CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull())
+	bDisplaced = false;
+	if (CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull())
 	{
-		pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
+		bDisplaced = (pJob->mpShape != pShape);
+		if (!bDisplaced)
+		{
+			pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
+		}
+	}
+	if (CSculptJob::SetDisplaced(&pBuilt->mpEditor, bDisplaced) && pBuilt->mbModified)
+	{
+		ShowStacksApplied();
 	}
 	pJob->Apply(&pBuilt->mpEditor);
 	if (bCurrent)
@@ -1223,7 +1250,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	}
 	if (bReader)
 	{
-		pJob->SetReads(pObject->mpBase, pSurface, fDisplacement);
+		pJob->SetReads(pObject->mpBase, fDisplacement);
 		mpBuilder->GiveReads(pBuilt, pJob);
 		pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
 		pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
@@ -1861,7 +1888,9 @@ void CSculptPage::KeepPrimitives(void)
 // The stack's bottom row is named for the current object's base, or says
 // how many objects are selected if their bases aren't all of its kind,
 // and its distances are shares of the shape's size, half the longest side
-// of its bounds.  No shape (no spheres yet) leaves the size as it was.
+// of its bounds.  No shape (no spheres yet) leaves the size as it was.  A
+// note says why a primitive that its material displaces has the meshing's
+// settings too.
 // There must be a current object.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1889,6 +1918,7 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 		mpModifiers->SetBaseName(szName.Text());
 	}
 	szName.Kill();
+	mpModifiers->SetBaseNote(CSculptJob::IsDisplaced(&GetMeshEditor()) ? SCULPT_DISPLACED_NOTE : "");
 	if (pShape.IsNotNull() && HasSculptEnds(&pShape))
 	{
 		pShape->GetBounds(&sBounds);
@@ -3553,6 +3583,7 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 	}
 	if (pObject == GetCurrentObject())
 	{
+		ShowDisplaced();
 		ShowMade();
 		EndUnusableTool();
 	}

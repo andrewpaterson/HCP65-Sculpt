@@ -516,6 +516,7 @@ protected:
 	Ptr<CSculptGraph>			GetGraph(Ptr<CSculptObject> pObject);
 	void						RebakeMaterial(Ptr<CSculptMaterial> pMaterial);
 	Ptr<CSculptJob>				DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse);
+	void						ShowDisplaced(void);
 	Ptr<CShape>					DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor);
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
 	void						ShowStatus(bool bNothing);

@@ -22,11 +22,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/MeshDisplace.h"
 #include "SupportLib/MeshModifierList.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshShapeEditor.h"
-#include "ProceduralLib/MeshShapeNormals.h"
 #include "ProceduralLib/ShapeDisplaced.h"
+#include "SculptShapeNormals.h"
 #include "SculptJob.h"
 
 
@@ -119,6 +120,23 @@ void CSculptJob::Free(void)
 }
 
 
+static Ptr<CMeshShapeEditor> MakeMeshing(ELifetime eLifetime) { return OLMalloc<CMeshShapeEditor>(eLifetime, Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shape is meshed by pTo as it is by pFrom.
+//
+//////////////////////////////////////////////////////////////////////////
+static void CopyMeshingSettings(CMeshShapeEditor* pcTo, CMeshShapeEditor* pcFrom)
+{
+	pcTo->mfSmallest = pcFrom->mfSmallest;
+	pcTo->mfLargest = pcFrom->mfLargest;
+	pcTo->mfSplitAngle = pcFrom->mfSplitAngle;
+	pcTo->mfCentreTolerance = pcFrom->mfCentreTolerance;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // An editor of an empty mesh whose stack meshes a shape, gives the mesh
@@ -138,8 +156,8 @@ Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime, CSculptBase* pcBase
 	int					i;
 
 	pEditor = OLMalloc<CMeshEditor>(eLifetime, OLMalloc<CMesh>(eLifetime));
-	pEditor->AddModifier<CMeshShapeEditor>(Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
-	pEditor->AddModifier<CMeshShapeNormals>(Ptr<CShape>());
+	pEditor->mcModifiers.InsertModifier(0, MakeMeshing(eLifetime));
+	pEditor->AddModifier<CSculptShapeNormals>(MakeMeshing(eLifetime));
 	pEditor->AddModifier<CMeshUnwrap>(1.0f);
 	pEditor->AddModifier<CMeshBake>(Ptr<CSolidTexture>());
 	iModifiers = pEditor->mcModifiers.NumModifiers();
@@ -157,15 +175,17 @@ Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime, CSculptBase* pcBase
 // The bottom of a stack MakeEditor made is as pcBase has it: its own
 // modifier with its settings, or the one that meshes a shape.  One of the
 // class it's to be is kept and given the settings, so a panel showing it
-// still is.  False if it was so already.
+// still is.  How the shape is meshed stays as it was.  False if it was so
+// already.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
 {
-	Ptr<CMeshModifier>	pSource;
-	Ptr<CMeshModifier>	pOld;
-	bool				bChanged;
-	int32				i;
+	Ptr<CMeshModifier>		pSource;
+	Ptr<CMeshModifier>		pOld;
+	Ptr<CMeshShapeEditor>	pMeshing;
+	bool					bChanged;
+	int32					i;
 
 	pSource = (pcBase == NULL) ? Ptr<CMeshModifier>() : pcBase->MakeSource(pcEditor->Lifetime());
 	pOld = pcEditor->mcModifiers.GetModifier(0);
@@ -175,7 +195,7 @@ bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
 		{
 			return false;
 		}
-		pSource = OLMalloc<CMeshShapeEditor>(pcEditor->Lifetime(), Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
+		pSource = MakeMeshing(pcEditor->Lifetime());
 	}
 	else if (StringCompare(pSource->ClassName(), pOld->ClassName()) == 0)
 	{
@@ -194,8 +214,10 @@ bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
 		}
 		return bChanged;
 	}
+	pMeshing = GetMeshing(pcEditor);
 	pcEditor->mcModifiers.RemoveModifier(0);
 	pcEditor->mcModifiers.InsertModifier(0, pSource);
+	CopyMeshingSettings(&GetMeshing(pcEditor), &pMeshing);
 	return true;
 }
 
@@ -271,43 +293,74 @@ Ptr<CMeshShapeEditor> CSculptJob::GetShapeEditor(CMeshEditor* pcEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The stack's second: the shape's normals.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptShapeNormals> GetShapeNormals(CMeshEditor* pcEditor)
+{
+	return pcEditor->mcModifiers.GetModifier(1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshShapeEditor> CSculptJob::GetMeshing(CMeshEditor* pcEditor)
+{
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+
+	pShapeEditor = GetShapeEditor(pcEditor);
+	return pShapeEditor.IsNotNull() ? pShapeEditor : GetShapeNormals(pcEditor)->mpMeshing;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A base's own mesh isn't what's drawn, as the material displaces it: its
+// shape is meshed, by the settings the base row shows after its own.  True
+// if that's a change, for whoever shows the row.  The stack isn't touched.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptJob::SetDisplaced(CMeshEditor* pcEditor, bool bDisplaced)
+{
+	Ptr<CSculptShapeNormals>	pNormals;
+	bool						bChanged;
+
+	pNormals = GetShapeNormals(pcEditor);
+	bChanged = (pNormals->mbDisplaced != bDisplaced);
+	pNormals->mbDisplaced = bDisplaced;
+	return bChanged;
+}
+
+
+bool CSculptJob::IsDisplaced(CMeshEditor* pcEditor) { return GetShapeNormals(pcEditor)->mbDisplaced; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The shape is meshed as MakeEditor meshes it, as before the meshing
 // could be changed.  The stack isn't touched.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::DefaultMeshing(CMeshEditor* pcEditor)
 {
-	Ptr<CMeshShapeEditor>	pShapeEditor;
-
-	pShapeEditor = GetShapeEditor(pcEditor);
-	if (pShapeEditor.IsNull())
-	{
-		return;
-	}
-	pShapeEditor->mfSmallest = SCULPT_SMALLEST_CELL;
-	pShapeEditor->mfLargest = SCULPT_LARGEST_CELL;
-	pShapeEditor->mfSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
-	pShapeEditor->mfCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
+	CopyMeshingSettings(&GetMeshing(pcEditor), &MakeMeshing(LT_Transient));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcEditor's stack meshes the shape as DefaultMeshing has it, or doesn't
-// mesh a shape.
+// pcEditor's stack meshes the shape as DefaultMeshing has it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
 {
-	Ptr<CMeshShapeEditor>	pShapeEditor;
+	Ptr<CMeshShapeEditor>	pMeshing;
 
-	pShapeEditor = GetShapeEditor(pcEditor);
-	if (pShapeEditor.IsNull())
-	{
-		return true;
-	}
-	return (pShapeEditor->mfSmallest == SCULPT_SMALLEST_CELL) && (pShapeEditor->mfLargest == SCULPT_LARGEST_CELL) &&
-		   (pShapeEditor->mfSplitAngle == MESH_SHAPE_SPLIT_ANGLE) && (pShapeEditor->mfCentreTolerance == SCULPT_SMALLEST_CELL * 0.1f);
+	pMeshing = GetMeshing(pcEditor);
+	return (pMeshing->mfSmallest == SCULPT_SMALLEST_CELL) && (pMeshing->mfLargest == SCULPT_LARGEST_CELL) &&
+		   (pMeshing->mfSplitAngle == MESH_SHAPE_SPLIT_ANGLE) && (pMeshing->mfCentreTolerance == SCULPT_SMALLEST_CELL * 0.1f);
 }
 
 
@@ -318,17 +371,13 @@ bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::CopyMeshing(CMeshEditor* pcEditor)
 {
-	Ptr<CMeshShapeEditor>	pShapeEditor;
+	Ptr<CMeshShapeEditor>	pMeshing;
 
-	pShapeEditor = GetShapeEditor(pcEditor);
-	if (pShapeEditor.IsNull())
-	{
-		return;
-	}
-	mfSmallest = pShapeEditor->mfSmallest;
-	mfLargest = pShapeEditor->mfLargest;
-	mfSplitAngle = pShapeEditor->mfSplitAngle;
-	mfCentreTolerance = pShapeEditor->mfCentreTolerance;
+	pMeshing = GetMeshing(pcEditor);
+	mfSmallest = pMeshing->mfSmallest;
+	mfLargest = pMeshing->mfLargest;
+	mfSplitAngle = pMeshing->mfSplitAngle;
+	mfCentreTolerance = pMeshing->mfCentreTolerance;
 }
 
 
@@ -386,7 +435,6 @@ void CSculptJob::Apply(CMeshEditor* pcEditor)
 void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 {
 	Ptr<CMeshShapeEditor>	pShapeEditor;
-	Ptr<CMeshShapeNormals>	pNormals;
 	Ptr<CMeshBake>			pBake;
 
 	pShapeEditor = GetShapeEditor(pcEditor);
@@ -398,8 +446,7 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 		pShapeEditor->mfSplitAngle = mfSplitAngle;
 		pShapeEditor->mfCentreTolerance = mfCentreTolerance;
 	}
-	pNormals = pcEditor->mcModifiers.GetModifier(1);
-	pNormals->mpShape = pShape;
+	GetShapeNormals(pcEditor)->mpShape = pShape;
 	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
 	GetUnwrap(pcEditor)->SetLargestLayout(miLargestImage, mfDensityShare);
 	pBake = GetBake(pcEditor);
@@ -444,6 +491,8 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 	Ptr<CMeshBake>			pBake;
+	Ptr<CMeshModifier>		pModifier;
+	CMeshDisplace*			pcDisplace;
 	Ptr<CMesh>				pMesh;
 	Ptr<CCookedMesh>		pCooked;
 	Ptr<CScenePickMade>		pPick;
@@ -464,7 +513,13 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	pEditor = MakeEditor(Lifetime(), &mpSource);
 	for (i = 0; i < mapModifiers.NumElements(); i++)
 	{
-		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), CopyListedMeshModifier(Lifetime(), &mapModifiers.Get(i)));
+		pModifier = CopyListedMeshModifier(Lifetime(), &mapModifiers.Get(i));
+		pcDisplace = dynamic_cast<CMeshDisplace*>(&pModifier);
+		if (pcDisplace != NULL)
+		{
+			pcDisplace->SetTexture(mpDisplacing);
+		}
+		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), pModifier);
 	}
 	Apply(&pEditor, pShape);
 	pBake = GetBake(&pEditor);
@@ -544,15 +599,14 @@ Ptr<CShape> CSculptJob::Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface
 //////////////////////////////////////////////////////////////////////////
 //
 // The job is for pBase, which reads what is made of others: its shape is
-// made on the maker's thread, displaced by pDisplacing's height,
+// made on the maker's thread, displaced by mpDisplacing's height,
 // fDisplacement times it.  The jobs it reads are added to mapRead
 // after, one for each SR_Made read.  Before the queue is given it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptJob::SetReads(Ptr<CSculptBase> pBase, Ptr<CSolidTexture> pDisplacing, float32 fDisplacement)
+void CSculptJob::SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement)
 {
 	mpBase = pBase;
-	mpDisplacing = pDisplacing;
 	mfDisplacement = fDisplacement;
 }
 

@@ -638,8 +638,12 @@ Tube, Torus, Capsule, Plane, Disc and Ring.
 - Its normals come from its distance shape, as every mesh's here do.
 - With a material it's unwrapped and baked as it is. With one that displaces it, its shape is meshed in its place, as
   its own mesh has no vertices for the bumps. With the displacement back at 0 it's its own mesh again.
-- A plane, a disc and a ring have no inside ([`CSculptBase::HasInside`]), so they aren't displaced: their shapes only
-  give their normals. A ring is an open wall, round or sloping, and a disc is a full one.
+- While it's displaced, its segments aren't used, so the base row has the meshing's settings under its own and a note
+  that says why. They're kept beside its modifier ([`CSculptShapeNormals`]) and with the stack's values, so they're as
+  they were when it's displaced again.
+- A plane, a disc and a ring have no inside ([`CSculptBase::HasInside`]), so the Output node's Displacement doesn't
+  move them: their shapes only give their normals. A [Displace modifier](#displace-modifier) does. A ring is an open
+  wall, round or sloping, and a disc is a full one.
 
 ### Creating
 
@@ -1066,6 +1070,18 @@ second time it may move by its last bit, or not: floats are compiled fast (`/fp:
 so the squared length comes to 1 or to one bit under it as the compiler orders the sums, which changes with the code
 around them. A light moved by one bit changes 1 texel in 28,800 of a coarse marble sphere's image by one level.
 
+### Displace modifier
+
+A mesh with no distance shape is displaced by SupportLib's Displace modifier ([`CMeshDisplace`]), added by hand, as 3ds
+Max's is. It moves the vertices the mesh has along their normals and adds none, so a Tessellate ([`CMeshTessellate`])
+goes under it to divide the faces first.
+
+- Its one number is an amount. The height is the object's own material's: a job gives its copy of the modifier the
+  surface of its copy of the graph ([`CSculptJob::Make`]), whatever the panel shows of the material.
+- The Output node's Displacement does nothing to such an object, and a note under the field says that the modifier
+  does ([`CSculptNodes::ShowNote`]), while the node editor shows the object's material.
+- On an object with an inside it moves the mesh made, over what the Output node's Displacement has done.
+
 ### Reading other objects
 
 A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::GetRead`]), in one of two ways
@@ -1273,8 +1289,7 @@ the files of the time brought over to both.
 - A half space has no bounds, so a compound cut by one is meshed in the bounds of what it was before the cut.
 - An object whose base reads what is made of others isn't weathered by its own shape but as something flat: the shape
   is made on the maker's thread, where the material's copy can't be given it. Nothing in Sculpt has such a base yet.
-- The Output node doesn't say that a plane, a disc and a ring can't be displaced, and a primitive's settings don't say
-  why its segments aren't used while it is displaced.
+- A displaced primitive's segments aren't greyed in the base row, only said not to be used.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged.
@@ -1282,9 +1297,6 @@ the files of the time brought over to both.
   in ProceduralLib's SolidMaterials.cpp, with the gallery made again.  Tuning is by eye on a
   screen.
 - The node editor doesn't zoom (for now: [Nodes](#nodes)).
-- 3ds Max's Displace as a modifier of the stack, moving a mesh's vertices along their normals by a texture's height
-  for meshes that aren't shapes, is planned in `EditorPlan.txt`, in its third stage (select, see, move, create), and
-  not built.
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and

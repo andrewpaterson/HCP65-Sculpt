@@ -284,72 +284,15 @@ float64 CSculptModifiers::GetBaseParameter(int32 iParameter)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The parameters of the modifiers at the bottom of pcEditor's stack (one
-// MakeEditor made), numbered on from one modifier's to the next, as the
-// Modify tab's base row shows them.  None if the base's own modifier is
-// there, whose settings are the base's (CSculptPrimitiveBase).
+// How pcEditor's stack (one MakeEditor made) meshes the shape, as the
+// Modify tab's base row shows it.  A base's own modifier there has
+// settings that are the base's (CSculptPrimitiveBase), and aren't here:
+// these are kept for when its material displaces it.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor)
-{
-	int32	i;
-	int32	iNumParameters;
-
-	if (CSculptJob::GetShapeEditor(pcEditor).IsNull())
-	{
-		return 0;
-	}
-	iNumParameters = 0;
-	for (i = 0; i < SCULPT_SHAPE_MODIFIERS; i++)
-	{
-		iNumParameters += pcEditor->mcModifiers.GetModifier(i)->NumParameters();
-	}
-	return iNumParameters;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-float64 CSculptModifiers::GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter)
-{
-	Ptr<CMeshModifier>	pModifier;
-	int32				i;
-
-	for (i = 0; i < SCULPT_SHAPE_MODIFIERS; i++)
-	{
-		pModifier = pcEditor->mcModifiers.GetModifier(i);
-		if (iParameter < pModifier->NumParameters())
-		{
-			return pModifier->GetParameterValue(iParameter);
-		}
-		iParameter -= pModifier->NumParameters();
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptModifiers::SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue)
-{
-	Ptr<CMeshModifier>	pModifier;
-	int32				i;
-
-	for (i = 0; i < SCULPT_SHAPE_MODIFIERS; i++)
-	{
-		pModifier = pcEditor->mcModifiers.GetModifier(i);
-		if (iParameter < pModifier->NumParameters())
-		{
-			pModifier->SetParameterValue(iParameter, fValue);
-			return;
-		}
-		iParameter -= pModifier->NumParameters();
-	}
-}
+int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor) { return CSculptJob::GetMeshing(pcEditor)->NumParameters(); }
+float64 CSculptModifiers::GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter) { return CSculptJob::GetMeshing(pcEditor)->GetParameterValue(iParameter); }
+void CSculptModifiers::SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue) { CSculptJob::GetMeshing(pcEditor)->SetParameterValue(iParameter, fValue); }
 
 
 //////////////////////////////////////////////////////////////////////////

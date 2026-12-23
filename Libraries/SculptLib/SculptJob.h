@@ -37,7 +37,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCULPT_SMALLEST_CELL	0.05f	//The isosurface octree's cells, smallest
 #define SCULPT_LARGEST_CELL		0.8f	//and largest.
-#define SCULPT_SHAPE_MODIFIERS	2		//At the bottom of the stack MakeEditor makes: CMeshShapeEditor and CMeshShapeNormals.
+#define SCULPT_SHAPE_MODIFIERS	2		//At the bottom of the stack MakeEditor makes: CMeshShapeEditor and CSculptShapeNormals.
 #define SCULPT_BAKE_MODIFIERS	2		//At its top: CMeshUnwrap and CMeshBake.  The user's modifiers are between them.
 
 
@@ -66,7 +66,7 @@ enum ESculptBakeNormals
 
 
 //What Sculpt's page shows of one CSculptObject, described, for a CSculptQueue to make: a shape meshed as an isosurface
-//(ProceduralLib's CMeshShapeEditor) with the shape's normals (CMeshShapeNormals), the user's modifiers, unwrapped
+//(ProceduralLib's CMeshShapeEditor) with the shape's normals (CSculptShapeNormals), the user's modifiers, unwrapped
 //(CMeshUnwrap) and a texture baked onto it (CMeshBake).  MakeEditor is an editor whose stack of those modifiers makes
 //it, the user's none, and Apply gives such a stack this bake's settings.  Sculpt's own modifiers are found in a stack
 //by where they are, SCULPT_SHAPE_MODIFIERS at the bottom and SCULPT_BAKE_MODIFIERS at the top, not by class: the user
@@ -74,12 +74,14 @@ enum ESculptBakeNormals
 //
 //CopyMeshing copies the shape's meshing (CMeshShapeEditor's cells, split angle and centre tolerance, the Modify tab's
 //base row: SculptPlan.txt M5) from the page's stack, and Apply gives it to the stack the mesh is made with.  It's
-//MakeEditor's (DefaultMeshing) until then.
+//MakeEditor's (DefaultMeshing) until then.  A stack with a base's own modifier in the mesher's place has a meshing too, for
+//when the material displaces it (GetMeshing), which the base row shows only then (SetDisplaced).
 //
 //CopyModifiers copies the user's modifiers from the page's stack into mapModifiers, those that are on and shown, as
 //modifiers of their classes from SupportLib's Modifier list given their parameters (CopyListedMeshModifier), so the
 //page may go on changing its own while this is made; Make copies them again, into the thread's own object system, and
-//puts them in the stack it makes the mesh with.
+//puts them in the stack it makes the mesh with.  A Displace among them (SupportLib's CMeshDisplace) is given mpDisplacing, the
+//object's own material's surface, whatever is shown of the material.
 //
 //mpObject is the CSculptObject it is for, and muiRevision which of the jobs asked for that object it is, counted by
 //whoever asks: the queue keeps one job waiting for each object, and the asker shows the newest made.
@@ -139,8 +141,8 @@ public:
 	float32					mfCentreTolerance;
 	Ptr<CSculptBase>		mpBase;  //Set for a base that reads what is made: the shape is made from mapRead's meshes.
 	CArray<CSculptJob>		mapRead;  //The jobs whose meshes mpBase reads, one for each of its SR_Made reads, in order.
-	Ptr<CSolidTexture>		mpDisplacing;  //The surface whose height displaces mpBase's shape, mfDisplacement times it.
-	float32					mfDisplacement;
+	Ptr<CSolidTexture>		mpDisplacing;  //The material's surface, whose height a Displace modifier moves the mesh by,
+	float32					mfDisplacement;  //and mpBase's shape is moved by this many times.
 	Ptr<CMesh>				mpMesh;
 	Ptr<CCookedMesh>		mpCooked;
 	Ptr<CScenePickMade>		mpPick;
@@ -166,13 +168,16 @@ public:
 	static Ptr<CMeshBake>	GetBake(CMeshEditor* pcEditor);
 	static Ptr<CMeshUnwrap>	GetUnwrap(CMeshEditor* pcEditor);
 	static Ptr<CMeshShapeEditor>	GetShapeEditor(CMeshEditor* pcEditor);  //NULL if a base's own modifier is there.
+	static Ptr<CMeshShapeEditor>	GetMeshing(CMeshEditor* pcEditor);  //How the shape is meshed: GetShapeEditor's, or what's kept beside a base's own.
+	static bool				SetDisplaced(CMeshEditor* pcEditor, bool bDisplaced);
+	static bool				IsDisplaced(CMeshEditor* pcEditor);
 	static void				DefaultMeshing(CMeshEditor* pcEditor);
 	static bool				IsDefaultMeshing(CMeshEditor* pcEditor);
 	void					CopyMeshing(CMeshEditor* pcEditor);
 	void					CopyModifiers(CMeshEditor* pcEditor);
 	void					Apply(CMeshEditor* pcEditor);
 	static Ptr<CShape>		Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, float32 fSmallest);
-	void					SetReads(Ptr<CSculptBase> pBase, Ptr<CSolidTexture> pDisplacing, float32 fDisplacement);
+	void					SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement);
 	Ptr<CMesh>				GetMade(size uiRead);  //The mesh of the base's uiRead'th read, if it's SR_Made: on the maker's thread.
 	bool					IsReady(void);
 	bool					IsReadDropped(void);

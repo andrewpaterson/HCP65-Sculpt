@@ -56,7 +56,8 @@ SupportLib's Modifier list, is undone with the rest and is kept in the Sculpt fi
 shape's meshing, the isosurface's cells.
 
 The material's Output node has a Displacement, how many times the material's height moves the shape before it's
-meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' relief in the mesh itself.
+meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' relief in the mesh itself. A mesh with
+no inside, a plane's say, is moved by a Displace modifier ([`CMeshDisplace`]) in its stack.
 
 The material is ProceduralLib's ([Texture Generators](../libraries/procedurallib/textures.md)): the generators and
 operators are the nodes, with a Value and an RGB node to link one number or colour to several inputs. The

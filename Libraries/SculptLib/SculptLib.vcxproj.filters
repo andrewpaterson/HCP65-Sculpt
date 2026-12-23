@@ -111,6 +111,9 @@
     <ClCompile Include="SculptJob.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
+    <ClCompile Include="SculptShapeNormals.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
     <ClCompile Include="SculptQueue.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
@@ -216,6 +219,9 @@
       <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptJob.h">
+      <Filter>Source\Bake</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptShapeNormals.h">
       <Filter>Source\Bake</Filter>
     </ClInclude>
     <ClInclude Include="SculptQueue.h">

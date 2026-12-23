@@ -278,7 +278,8 @@ void TestSculptPrimitiveChanged(void)
 		pPanel->Select(-1);
 		pPanel->SetParameter(3, 4);
 		AssertInt(1, pPage->GetCurrentObject()->mpModifiers->NumModifiers());
-		AssertInt(0, pPage->GetCurrentObject()->mpModifiers->NumBaseParameters());
+		AssertInt(4, pPage->GetCurrentObject()->mpModifiers->NumBaseParameters());  //How it's meshed if its material displaces it.
+		AssertDouble(SCULPT_SMALLEST_CELL, pPage->GetCurrentObject()->mpModifiers->GetBaseParameter(0), 6);
 		AssertDouble(4, pPage->GetPrimitiveBase()->GetValue(3), 6);
 		AssertTrue(pPage->Undo());
 		AssertTrue(pPage->Undo());

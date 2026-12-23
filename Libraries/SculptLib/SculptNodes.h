@@ -75,7 +75,7 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
 //how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's a field of the output
 //node (CSculptNode), so a graph has it and each step of the history has it with the graph; its box's number field sets
-//it as a setting.
+//it as a setting.  A note stands under it when it doesn't move the object the material is shown for (ShowNote).
 //
 //It has too how large the image baked of the material is, its texels to a unit and the most a side (EditorPlan.txt S5a), which
 //are the material's (CSculptMaterial) and no part of the graph: the editor is told them (ShowImageSize), and calls the image
@@ -98,6 +98,7 @@ protected:
 	Ptr<CNumberField>				mpLargestImage;  //and most a side.
 	float32							mfTexelsPerUnit;
 	int32							miLargestImage;
+	CChars							mszNote;  //Under the Displacement, empty for none.
 	CChars							mszEdit;  //The last edit's name,
 	bool							mbSettingEdit;  //and whether it was a setting's.
 	CArraySculptAddItem				masAddItems;  //Of every Add menu made.
@@ -117,6 +118,8 @@ public:
 	float32							GetDisplacement(void);  //The Output node's.
 	void							SetDisplacement(float32 fDisplacement);  //A change of the graph's to undo, as a setting's.
 	Ptr<CNumberField>				GetDisplacementField(void) const;
+	void							ShowNote(const char* szNote);
+	const char*						GetNote(void);
 	void							ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage);
 	float32							GetTexelsPerUnit(void) const;
 	int32							GetLargestImage(void) const;

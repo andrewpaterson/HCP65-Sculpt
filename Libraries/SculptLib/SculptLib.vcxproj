@@ -47,6 +47,7 @@
     <ClCompile Include="SculptTransform.cpp" />
     <ClCompile Include="SculptTransformTool.cpp" />
     <ClCompile Include="SculptJob.cpp" />
+    <ClCompile Include="SculptShapeNormals.cpp" />
     <ClCompile Include="SculptQueue.cpp" />
     <ClCompile Include="SculptScene.cpp" />
     <ClCompile Include="SculptSelection.cpp" />
@@ -84,6 +85,7 @@
     <ClInclude Include="SculptTransform.h" />
     <ClInclude Include="SculptTransformTool.h" />
     <ClInclude Include="SculptJob.h" />
+    <ClInclude Include="SculptShapeNormals.h" />
     <ClInclude Include="SculptQueue.h" />
     <ClInclude Include="SculptScene.h" />
     <ClInclude Include="SculptSelection.h" />
