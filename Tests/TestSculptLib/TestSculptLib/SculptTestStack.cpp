@@ -127,3 +127,33 @@ void STestSculptStack::MadeIs(Ptr<CSculptInstance> pInstance, CChars* pszExpecte
 //The mesh pInstance's base keeps, NULL if it doesn't.
 Ptr<CMesh> STestSculptStack::Mesh(Ptr<CSculptInstance> pInstance) { return pInstance->mpObject->mpBase->GetMesh(); }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mesh shown of pObject, each corner of each face where it is in the
+// world.
+//
+//////////////////////////////////////////////////////////////////////////
+void STestSculptStack::World(Ptr<CSculptInstance> pObject, CArrayFloat32Vec3* pasDest)
+{
+	Ptr<CMesh>		pMesh;
+	SFloat4x4		sWorld;
+	SFloat32Vec3	sMoved;
+	int				i;
+	int				k;
+
+	pPage->SetCurrent(pObject);
+	pPage->BakeFine();
+	pMesh = pPage->GetMeshEditor()->GetOutput();
+	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	pasDest->Init();
+	for (i = 0; i < pMesh->NumFaces(); i++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			Float32Vec3TransformCoord(&sMoved, pMesh->GetPosition(pMesh->GetFaceCorners(i)[k]), &sWorld);
+			pasDest->Add(&sMoved);
+		}
+	}
+}
+

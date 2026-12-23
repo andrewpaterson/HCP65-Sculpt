@@ -2544,27 +2544,17 @@ void CSculptPage::PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows)
 {
-	Ptr<CSculptProperties>		pAfter;
-	Ptr<CSculptPropertiesEdit>	pEdit;
-	Ptr<CSculptStep>			pStep;
-	Ptr<CSculptSelection>		pObjects;
+	Ptr<CSculptProperties>	pChosen;
+	Ptr<CSculptSelection>	pObjects;
 
-	pAfter = OLMalloc<CSculptProperties>(Lifetime(), pObject);
-	pAfter->mbHidden = bHidden;
-	pAfter->mbFrozen = bFrozen;
-	pAfter->mbCastShadows = bCastShadows;
-	pAfter->mbReceiveShadows = bReceiveShadows;
-	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
-	pEdit->Add(pObject, pAfter);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Object Properties");
-	if (bHidden || bFrozen)
-	{
-		pObjects = OLMalloc<CSculptSelection>(Lifetime());
-		pObjects->AddNew(pObject);
-		AddDeselect(pStep, pObjects);
-	}
-	pStep->Add(pEdit);
-	Do(pStep);
+	pChosen = OLMalloc<CSculptProperties>(Lifetime(), pObject);
+	pChosen->mbHidden = bHidden;
+	pChosen->mbFrozen = bFrozen;
+	pChosen->mbCastShadows = bCastShadows;
+	pChosen->mbReceiveShadows = bReceiveShadows;
+	pObjects = OLMalloc<CSculptSelection>(Lifetime());
+	pObjects->AddNew(pObject);
+	SetProperties(pObjects, OLMalloc<CSculptProperties>(Lifetime(), pObject), pChosen);
 }
 
 
@@ -2932,10 +2922,8 @@ bool CSculptPage::DropClones(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AskForClones(void)
 {
-	SSculptCloneOptions		sOptions;
-	Ptr<CSculptInstance>	pOf;
-	bool					bOne;
-	size					i;
+	SSculptCloneOptions	sOptions;
+	bool				bOne;
 
 	if (mpClones.IsNull())
 	{
@@ -2943,12 +2931,7 @@ void CSculptPage::AskForClones(void)
 	}
 	sOptions.Init();
 	sOptions.bInstance = mbCloneInstances;
-	sOptions.bCanInstance = false;
-	for (i = 0; i < mpClones->GetOf()->NumObjects(); i++)
-	{
-		pOf = mpClones->GetOf()->GetObjectAt(i);
-		sOptions.bCanInstance |= (GetCompoundBase(pOf) == NULL) && CSculptCompoundBase::Of(&pOf).IsNull();
-	}
+	sOptions.bCanInstance = CanInstance(mpClones->GetOf());
 	bOne = (mpClones->GetOf()->NumObjects() == 1);
 	if (bOne)
 	{
@@ -2983,21 +2966,38 @@ bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The clones are added to the scene and selected, as one step.  Each has
-// the next name like its original's, but the first of one object, which has
-// the one it was given.  An operand's clone is another of its compound's
-// operands, and a compound's clone has clones of its operands.
+// One of them at least can be an instance: neither a compound nor an
+// operand is ever one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects)
+{
+	Ptr<CSculptInstance>	pObject;
+	size					i;
+
+	for (i = 0; i < pObjects->NumObjects(); i++)
+	{
+		pObject = pObjects->GetObjectAt(i);
+		if ((GetCompoundBase(pObject) == NULL) && CSculptCompoundBase::Of(&pObject).IsNull())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The clones are added to the scene and selected, as one step.  The first of
+// one object has the name it was given.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepClones(SSculptCloneOptions* psOptions)
 {
 	Ptr<CSculptClones>		pClones;
-	Ptr<CSculptSelection>	pSet;
 	Ptr<CSculptSelection>	pAfter;
-	Ptr<CSculptInstance>	pClone;
 	Ptr<CSculptStep>		pStep;
-	CChars					szName;
-	size					i;
 	int32					iTimes;
 
 	pClones = mpClones;
@@ -3010,33 +3010,58 @@ void CSculptPage::KeepClones(SSculptCloneOptions* psOptions)
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Clone");
 	for (iTimes = 1; iTimes <= psOptions->iCopies; iTimes++)
 	{
-		pSet = pClones->Make(psOptions->bInstance, iTimes);
-		for (i = 0; i < pSet->NumObjects(); i++)
+		AddCloneSet(pStep, pClones->GetOf(), pClones->Make(psOptions->bInstance, iTimes), psOptions->szName.Empty() ? NULL : psOptions->szName.Text(), iTimes, pAfter);
+	}
+	AddedClones(pStep, pAfter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A set of clones of pOf, the iTimes-th, put in the scene, in pStep and in
+// pAfter.  Each has the next name like its original's; or with a szName the
+// first set has that, and those after it the next like it.  An operand's
+// clone is another of its compound's operands, and a compound's clone has
+// clones of its operands.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddCloneSet(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf, Ptr<CSculptSelection> pSet, const char* szName, int32 iTimes, Ptr<CSculptSelection> pAfter)
+{
+	Ptr<CSculptInstance>	pClone;
+	CChars					szNext;
+	size					i;
+
+	for (i = 0; i < pSet->NumObjects(); i++)
+	{
+		pClone = pSet->GetObjectAt(i);
+		if ((iTimes == 1) && (szName != NULL))
 		{
-			pClone = pSet->GetObjectAt(i);
-			if ((iTimes == 1) && !psOptions->szName.Empty())
-			{
-				pClone->mszName.Set(psOptions->szName.Text());
-			}
-			else
-			{
-				mpScene->NewNameLike(psOptions->szName.Empty() ? pClone->mszName.Text() : psOptions->szName.Text(), false, &szName);
-				pClone->mszName.Set(szName.Text());
-				szName.Kill();
-			}
-			pAfter->AddNew(pClone);
-			if (CSculptCompoundBase::Of(&pClones->GetOf()->GetObjectAt(i)).IsNull())
-			{
-				pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pClone, mpScene->NumObjects(), true));
-				mpScene->mpObjects->Add(pClone);
-			}
+			pClone->mszName.Set(szName);
 		}
-		AddOperandClones(pStep, pClones->GetOf(), pSet, iTimes);
-		for (i = 0; i < pSet->NumObjects(); i++)
+		else
 		{
-			NameOperands(pSet->GetObjectAt(i));
+			mpScene->NewNameLike((szName == NULL) ? pClone->mszName.Text() : szName, false, &szNext);
+			pClone->mszName.Set(szNext.Text());
+			szNext.Kill();
+		}
+		pAfter->AddNew(pClone);
+		if (CSculptCompoundBase::Of(&pOf->GetObjectAt(i)).IsNull())
+		{
+			pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pClone, mpScene->NumObjects(), true));
+			mpScene->mpObjects->Add(pClone);
 		}
 	}
+	AddOperandClones(pStep, pOf, pSet, iTimes);
+	for (i = 0; i < pSet->NumObjects(); i++)
+	{
+		NameOperands(pSet->GetObjectAt(i));
+	}
+}
+
+
+//pStep's clones are all in the scene: they're selected, and it's done.
+void CSculptPage::AddedClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pAfter)
+{
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
 	mpExplorer->Changed(true);
 	mpHistory->Add(pStep);
@@ -4598,6 +4623,13 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseTo);
 	pCommand = pCommands->AddPosted("Edit.CollapseAll", "Collapse All", NULL, Ptr<CImageCel>(), this, &CSculptPage::CollapseAllCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseAll);
+	pCommand = pCommands->AddPosted("Edit.Mirror", "Mirror...", NULL, Ptr<CImageCel>(), this, &CSculptPage::MirrorCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
+	pCommand = pCommands->AddPosted("Edit.Array", "Array...", NULL, Ptr<CImageCel>(), this, &CSculptPage::ArrayCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
+	pCommand = AddViewCommand(pCommands, "Edit.Align", "Align", "Alt+A", &CSculptPage::AlignCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsAligning);
 	pCommand = pCommands->AddPosted("Edit.ResetXForm", "Reset XForm", NULL, Ptr<CImageCel>(), this, &CSculptPage::ResetXFormCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanResetXForm);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
@@ -4630,6 +4662,8 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasFrozen);
 	pCommand = AddViewCommand(pCommands, "View.SceneExplorer", "Scene Explorer", NULL, &CSculptPage::ExplorerCommand);
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsExplorerShown);
+	pCommand = pCommands->AddPosted("Edit.ObjectProperties", "Object Properties...", NULL, Ptr<CImageCel>(), this, &CSculptPage::PropertiesCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	mpExplorer->AddMenu(pCommands);
 	pCommand = pCommands->AddPosted("Material.Assign", "Assign to Selection", NULL, Ptr<CImageCel>(), this, &CSculptPage::AssignMaterialCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanAssignMaterial);

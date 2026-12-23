@@ -304,6 +304,13 @@ void CSculptProperties::Free(void)
 }
 
 
+bool CSculptProperties::IsSame(Ptr<CSculptProperties> pOther)
+{
+	return mszName.Equals(pOther->mszName.Text()) && (mpParent == pOther->mpParent) && (muiColour == pOther->muiColour) && (mbHidden == pOther->mbHidden) &&
+		(mbFrozen == pOther->mbFrozen) && (mbCastShadows == pOther->mbCastShadows) && (mbReceiveShadows == pOther->mbReceiveShadows);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //

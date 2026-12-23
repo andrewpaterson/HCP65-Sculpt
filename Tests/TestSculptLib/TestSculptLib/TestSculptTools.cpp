@@ -84,36 +84,6 @@ protected:
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The mesh shown of pObject, each corner of each face where it is in the
-// world.
-//
-//////////////////////////////////////////////////////////////////////////
-static void TestSculptToolsWorld(STestSculptStack* psStack, Ptr<CSculptInstance> pObject, CArrayFloat32Vec3* pasDest)
-{
-	Ptr<CMesh>		pMesh;
-	SFloat4x4		sWorld;
-	SFloat32Vec3	sMoved;
-	int				i;
-	int				k;
-
-	psStack->pPage->SetCurrent(pObject);
-	psStack->pPage->BakeFine();
-	pMesh = psStack->pPage->GetMeshEditor()->GetOutput();
-	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
-	pasDest->Init();
-	for (i = 0; i < pMesh->NumFaces(); i++)
-	{
-		for (k = 0; k < NUM_FACE_CORNERS; k++)
-		{
-			Float32Vec3TransformCoord(&sMoved, pMesh->GetPosition(pMesh->GetFaceCorners(i)[k]), &sWorld);
-			pasDest->Add(&sMoved);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // pObject's corners are where they were, each face's the other way round
 // if bReversed.  psWas is done with.
 //
@@ -126,7 +96,7 @@ static void TestSculptToolsStayed(STestSculptStack* psStack, Ptr<CSculptInstance
 	size				i;
 	size				uiWas;
 
-	TestSculptToolsWorld(psStack, pObject, &asNow);
+	psStack->World(pObject, &asNow);
 	AssertSize(pasWas->NumElements(), asNow.NumElements());
 	fFurthest = 0.0f;
 	for (i = 0; (i < asNow.NumElements()) && (i < pasWas->NumElements()); i++)
@@ -296,7 +266,7 @@ void TestSculptToolsReset(void)
 		CSculptBuilder::WorldMatrix(&pTorus, &sWorld);
 		Float32Vec3TransformCoord(&sPivot, &pTorus->msPivotPosition, &sWorld);
 		s.AddRow("Tessellate");
-		TestSculptToolsWorld(&s, pTorus, &asWas);
+		s.World(pTorus, &asWas);
 
 		uiSteps = s.pPage->GetHistory()->NumDone();
 		AssertTrue(s.CanRun("Edit.ResetXForm"));
@@ -327,7 +297,7 @@ void TestSculptToolsReset(void)
 		AssertInt(2, s.pPanel->NumModifiers());
 		TestSculptToolsPlain(pTorus);
 
-		TestSculptToolsWorld(&s, pTorus, &asWas);
+		s.World(pTorus, &asWas);
 		AssertTrue(s.pPage->Save(szFile));
 		pTorus = NULL;
 		AssertTrue(s.pPage->Open(szFile));
@@ -337,7 +307,7 @@ void TestSculptToolsReset(void)
 		//Mirrored.
 		pTorus->msScale.x = -1.0f;
 		pTorus->msRotation.y = 0.5f;
-		TestSculptToolsWorld(&s, pTorus, &asWas);
+		s.World(pTorus, &asWas);
 		s.Run("Edit.ResetXForm");
 		AssertInt(3, s.pPanel->NumModifiers());
 		TestSculptToolsPlain(pTorus);
@@ -377,8 +347,8 @@ void TestSculptToolsResetUnder(void)
 		pBox->msScale.Init(2.0f, 2.0f, 2.0f);
 		pTorus->msPosition.Init(0.0f, 2.0f, 0.0f);
 
-		TestSculptToolsWorld(&s, pBox, &asBox);
-		TestSculptToolsWorld(&s, pTorus, &asTorus);
+		s.World(pBox, &asBox);
+		s.World(pTorus, &asTorus);
 		s.Select(pBox);
 		s.Run("Edit.ResetXForm");
 		TestSculptToolsPlain(pBox);
@@ -390,8 +360,8 @@ void TestSculptToolsResetUnder(void)
 		AssertFloat(1.0f, pTorus->msScale.x, 6);
 		AssertFloat(2.0f, pTorus->msPosition.y, 6);
 
-		TestSculptToolsWorld(&s, pBox, &asBox);
-		TestSculptToolsWorld(&s, pTorus, &asTorus);
+		s.World(pBox, &asBox);
+		s.World(pTorus, &asTorus);
 		s.Select(pTorus, pBox);
 		s.Run("Edit.ResetXForm");
 		TestSculptToolsPlain(pBox);
@@ -497,13 +467,13 @@ void TestSculptToolsResetCompound(void)
 		s.pPage->SetCurrent(pCompound);
 		pCompound->msScale.Init(1.0f, 4.0f, 1.0f);
 		pCompound->msRotation.z = 0.25f;
-		TestSculptToolsWorld(&s, pCompound, &asWas);
+		s.World(pCompound, &asWas);
 		s.Run("Edit.ResetXForm");
 		TestSculptToolsPlain(pCompound);
 		AssertFloat(0.7f, pBox->msRotation.y, 6);
 		TestSculptToolsStayed(&s, pCompound, &asWas, false);
 
-		TestSculptToolsWorld(&s, pCompound, &asWas);
+		s.World(pCompound, &asWas);
 		s.Run("Edit.CollapseAll");
 		TestSculptToolsStayed(&s, pCompound, &asWas, false);
 		AssertTrue(pCompound->mpObject->mpBase->GetMesh().IsNotNull());

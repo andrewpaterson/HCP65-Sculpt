@@ -1,0 +1,490 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/Numbers.h"
+#include "StandardLib/ClassDefines.h"
+#include "SculptCloneDialog.h"
+#include "SculptNameRow.h"
+#include "SculptToolDialogs.h"
+
+
+//The axes Mirror's list has, in its order, as CSculptTransform::Mirror has them.
+static const int32	gaiSculptMirrorAxes[] = { 1, 2, 4, 1 | 2, 2 | 4, 4 | 1 };
+static const char*	gaszSculptMirrorAxes[] = { "X", "Y", "Z", "XY", "YZ", "ZX" };
+static const char*	gaszSculptMirrorClones[] = { "No Clone", "Copy", "Instance" };
+static const char*	gaszSculptArrayKinds[] = { "Copy", "Instance" };
+static const char*	gaszSculptAlignPoints[] = { "Minimum", "Centre", "Pivot Point", "Maximum" };
+static const char*	gaszSculptAxisNames[] = { "X", "Y", "Z" };
+
+
+#define SCULPT_NUM_MIRROR_AXES	(sizeof(gaiSculptMirrorAxes) / sizeof(gaiSculptMirrorAxes[0]))
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's dialog's own.
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptMirrorOptions::Init(void)
+{
+	iAxes = 1;
+	fOffset = 0.0f;
+	eClone = SMC_None;
+	bCanInstance = true;
+}
+
+
+void SSculptArrayOptions::Init(void)
+{
+	sStep.Init();
+	iCount = 10;
+	iRows = 1;
+	sRowOffset.Init(0.0f, 0.0f, 0.0f);
+	iLayers = 1;
+	sLayerOffset.Init(0.0f, 0.0f, 0.0f);
+	bInstance = true;
+	bCanInstance = true;
+}
+
+
+void SSculptAlignOptions::Init(void)
+{
+	abAxes[0] = true;
+	abAxes[1] = true;
+	abAxes[2] = true;
+	eCurrent = SAP_Centre;
+	eTarget = SAP_Centre;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many sets of clones it makes.  0 for a count below 1, and more than
+// SCULPT_CLONES_MOST for however many more that is.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 SSculptArrayOptions::NumClones(void)
+{
+	int64	iAll;
+
+	if ((iCount < 1) || (iRows < 1) || (iLayers < 1))
+	{
+		return 0;
+	}
+	if ((iCount > SCULPT_CLONES_MOST + 1) || (iRows > SCULPT_CLONES_MOST + 1) || (iLayers > SCULPT_CLONES_MOST + 1))
+	{
+		return SCULPT_CLONES_MOST + 1;
+	}
+	iAll = (int64)iCount * iRows * iLayers - 1;
+	return (iAll > SCULPT_CLONES_MOST) ? SCULPT_CLONES_MOST + 1 : (int32)iAll;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the iClone-th set, from 1, is from the objects: 0 would be them.
+// They go along the row, then the rows, then the layers.
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptArrayOptions::Describe(int32 iClone, SSculptRepeat* psDest)
+{
+	int32	iAlong;
+	int32	i;
+
+	iAlong = iClone % iCount;
+	psDest->bReorient = sStep.bReorient;
+	psDest->sMove = sStep.sMove * (float32)iAlong + sRowOffset * (float32)((iClone / iCount) % iRows) + sLayerOffset * (float32)(iClone / iCount / iRows);
+	psDest->sTurn = sStep.sTurn * (float32)iAlong;
+	psDest->sScale.Init(1.0f, 1.0f, 1.0f);
+	for (i = 0; i < iAlong; i++)
+	{
+		psDest->sScale.x *= sStep.sScale.x;
+		psDest->sScale.y *= sStep.sScale.y;
+		psDest->sScale.z *= sStep.sScale.z;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptToolDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle)
+{
+	PreInit();
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
+	PostInit();
+}
+
+
+void CSculptToolDialog::Class(void)
+{
+	Transient();  //The UI is built by code: never saved.
+	M_Pointer(mpDialog);
+}
+
+
+void CSculptToolDialog::Free(void) {}
+bool CSculptToolDialog::Show(void) { return mpDialog->Show(); }
+Ptr<CDialog> CSculptToolDialog::GetDialog(void) const { return mpDialog; }
+
+
+Ptr<CNumberField> CSculptToolDialog::CreateNumber(const char* szName, float32 fValue)
+{
+	return OTMalloc<CNumberField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szName, fValue);
+}
+
+
+//How many there are of something, from 1.
+Ptr<CNumberField> CSculptToolDialog::AddCount(const char* szLabel, int32 iValue)
+{
+	Ptr<CNumberField>	pNumber;
+
+	pNumber = CreateNumber("", (float32)iValue);
+	pNumber->SetWhole(true);
+	pNumber->SetMinimum(1.0);
+	mpDialog->AddEditor(szLabel, pNumber);
+	return pNumber;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A row of three numbers, along x, y and z, each as wide as the others.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptToolDialog::AddNumbers(const char* szLabel, CArray<CNumberField>* papNumbers, SFloat32Vec3* psValue)
+{
+	Ptr<CGridContainer>	pRow;
+	Ptr<CNumberField>	pNumber;
+	int32				i;
+
+	pRow = OTMalloc<CGridContainer>(mpDialog->GetWindow());
+	pRow->SetAlignment(CSH_Stretch, CSV_Center);
+	for (i = 0; i < 3; i++)
+	{
+		if (i != 0)
+		{
+			pRow->AddGap(i * 2 - 1, 0, mpDialog->GetLook()->pcTheme->GetMetric(TM_DialogRowGap), 1);
+		}
+		pNumber = CreateNumber(gaszSculptAxisNames[i], (&psValue->x)[i]);
+		papNumbers->Add(pNumber);
+		pRow->AddComponent(pNumber, i * 2, 0, 1, 1, 1, 0);
+	}
+	mpDialog->AddEditor(szLabel, pRow);
+}
+
+
+void CSculptToolDialog::GetNumbers(CArray<CNumberField>* papNumbers, SFloat32Vec3* psDest)
+{
+	psDest->Init((float32)papNumbers->Get(0)->GetValue(), (float32)papNumbers->Get(1)->GetValue(), (float32)papNumbers->Get(2)->GetValue());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Mirror: the axes, how far further along them, and what's mirrored.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptMirrorDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptMirrorOptions* psOptions)
+{
+	int32	iSelected;
+	int32	i;
+
+	PreInit();
+	CSculptToolDialog::Init(pOwner, psLook, "Mirror");
+	iSelected = 0;
+	for (i = 0; i < (int32)SCULPT_NUM_MIRROR_AXES; i++)
+	{
+		if (gaiSculptMirrorAxes[i] == psOptions->iAxes)
+		{
+			iSelected = i;
+		}
+	}
+	mpAxes = mpDialog->AddComboBox("Mirror Axis:", gaszSculptMirrorAxes, SCULPT_NUM_MIRROR_AXES, iSelected);
+	mpOffset = CreateNumber("", psOptions->fOffset);
+	mpDialog->AddEditor("Offset:", mpOffset);
+	mpClone = mpDialog->AddComboBox("Clone Selection:", gaszSculptMirrorClones, psOptions->bCanInstance ? 3 : 2, psOptions->eClone);
+	PostInit();
+}
+
+
+void CSculptMirrorDialog::Class(void)
+{
+	CSculptToolDialog::Class();
+	M_Pointer(mpAxes);
+	M_Pointer(mpOffset);
+	M_Pointer(mpClone);
+}
+
+
+void CSculptMirrorDialog::Free(void) { CSculptToolDialog::Free(); }
+
+
+void CSculptMirrorDialog::Get(SSculptMirrorOptions* psOptions)
+{
+	psOptions->iAxes = gaiSculptMirrorAxes[mpAxes->GetSelected()];
+	psOptions->fOffset = (float32)mpOffset->GetValue();
+	psOptions->eClone = (ESculptMirrorClone)mpClone->GetSelected();
+}
+
+
+Ptr<CComboBox> CSculptMirrorDialog::GetAxesBox(void) const { return mpAxes; }
+Ptr<CNumberField> CSculptMirrorDialog::GetOffsetField(void) const { return mpOffset; }
+Ptr<CComboBox> CSculptMirrorDialog::GetCloneBox(void) const { return mpClone; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Array, with its steps' Incremental side alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptArrayDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptArrayOptions* psOptions)
+{
+	SFloat32Vec3	sDegrees;
+	SFloat32Vec3	sPercent;
+
+	PreInit();
+	CSculptToolDialog::Init(pOwner, psLook, "Array");
+	mpDialog->SetApprover(this, &CSculptArrayDialog::Approve);
+	mapMove.Init();
+	mapTurn.Init();
+	mapScale.Init();
+	mapRowOffset.Init();
+	mapLayerOffset.Init();
+	sDegrees = psOptions->sStep.sTurn * (float32)(180.0 / N_PI);
+	sPercent = psOptions->sStep.sScale * 100.0f;
+	mpDialog->AddDivider("Each from the last");
+	AddNumbers("Move:", &mapMove, &psOptions->sStep.sMove);
+	AddNumbers("Rotate:", &mapTurn, &sDegrees);
+	AddNumbers("Scale %:", &mapScale, &sPercent);
+	mpReorient = mpDialog->AddCheckBox("Re-Orient", psOptions->sStep.bReorient);
+	mpDialog->AddDivider("How many");
+	mpCount = AddCount("1D Count:", psOptions->iCount);
+	mpRows = AddCount("2D Count:", psOptions->iRows);
+	AddNumbers("Row Offset:", &mapRowOffset, &psOptions->sRowOffset);
+	mpLayers = AddCount("3D Count:", psOptions->iLayers);
+	AddNumbers("Layer Offset:", &mapLayerOffset, &psOptions->sLayerOffset);
+	if (psOptions->bCanInstance)
+	{
+		mpKind = mpDialog->AddComboBox("Object:", gaszSculptArrayKinds, 2, psOptions->bInstance ? 1 : 0);
+	}
+	PostInit();
+}
+
+
+void CSculptArrayDialog::Class(void)
+{
+	CSculptToolDialog::Class();
+	M_Embedded(mapMove);
+	M_Embedded(mapTurn);
+	M_Embedded(mapScale);
+	M_Pointer(mpReorient);
+	M_Pointer(mpCount);
+	M_Pointer(mpRows);
+	M_Embedded(mapRowOffset);
+	M_Pointer(mpLayers);
+	M_Embedded(mapLayerOffset);
+	M_Pointer(mpKind);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object's memory is freed without its destructor running, so it takes
+// itself off the dialog, if that's still here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptArrayDialog::Free(void)
+{
+	if (mpDialog.IsNotNull())
+	{
+		mpDialog->ClearApprover();
+	}
+	CSculptToolDialog::Free();
+}
+
+
+//OK closes it only with as many as there can be.
+bool CSculptArrayDialog::Approve(void)
+{
+	SSculptArrayOptions	sOptions;
+	int32				iClones;
+
+	sOptions.Init();
+	Get(&sOptions);
+	iClones = sOptions.NumClones();
+	return (iClones >= 1) && (iClones <= SCULPT_CLONES_MOST);
+}
+
+
+void CSculptArrayDialog::Get(SSculptArrayOptions* psOptions)
+{
+	GetNumbers(&mapMove, &psOptions->sStep.sMove);
+	GetNumbers(&mapTurn, &psOptions->sStep.sTurn);
+	psOptions->sStep.sTurn *= (float32)(N_PI / 180.0);
+	GetNumbers(&mapScale, &psOptions->sStep.sScale);
+	psOptions->sStep.sScale *= 0.01f;
+	psOptions->sStep.bReorient = mpReorient->IsTicked();
+	psOptions->iCount = (int32)mpCount->GetValue();
+	psOptions->iRows = (int32)mpRows->GetValue();
+	GetNumbers(&mapRowOffset, &psOptions->sRowOffset);
+	psOptions->iLayers = (int32)mpLayers->GetValue();
+	GetNumbers(&mapLayerOffset, &psOptions->sLayerOffset);
+	if (mpKind.IsNotNull())
+	{
+		psOptions->bInstance = (mpKind->GetSelected() == 1);
+	}
+}
+
+
+CArray<CNumberField>* CSculptArrayDialog::GetMoveFields(void) { return &mapMove; }
+CArray<CNumberField>* CSculptArrayDialog::GetTurnFields(void) { return &mapTurn; }
+CArray<CNumberField>* CSculptArrayDialog::GetScaleFields(void) { return &mapScale; }
+Ptr<CCheckBox> CSculptArrayDialog::GetReorientBox(void) const { return mpReorient; }
+Ptr<CNumberField> CSculptArrayDialog::GetCountField(void) const { return mpCount; }
+Ptr<CNumberField> CSculptArrayDialog::GetRowsField(void) const { return mpRows; }
+CArray<CNumberField>* CSculptArrayDialog::GetRowOffsetFields(void) { return &mapRowOffset; }
+Ptr<CNumberField> CSculptArrayDialog::GetLayersField(void) const { return mpLayers; }
+CArray<CNumberField>* CSculptArrayDialog::GetLayerOffsetFields(void) { return &mapLayerOffset; }
+Ptr<CComboBox> CSculptArrayDialog::GetKindBox(void) const { return mpKind; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Align Selection, for the position.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptAlignDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptAlignOptions* psOptions)
+{
+	static const char*	aszAxes[] = { "X Position", "Y Position", "Z Position" };
+	int32				i;
+
+	PreInit();
+	CSculptToolDialog::Init(pOwner, psLook, "Align");
+	mapAxes.Init();
+	mpDialog->AddDivider("Along the world's axes");
+	for (i = 0; i < 3; i++)
+	{
+		mapAxes.Add(mpDialog->AddCheckBox(aszAxes[i], psOptions->abAxes[i]));
+	}
+	mpDialog->AddDivider("By their");
+	mpCurrent = mpDialog->AddComboBox("Current Object:", gaszSculptAlignPoints, 4, psOptions->eCurrent);
+	mpTarget = mpDialog->AddComboBox("Target Object:", gaszSculptAlignPoints, 4, psOptions->eTarget);
+	PostInit();
+}
+
+
+void CSculptAlignDialog::Class(void)
+{
+	CSculptToolDialog::Class();
+	M_Embedded(mapAxes);
+	M_Pointer(mpCurrent);
+	M_Pointer(mpTarget);
+}
+
+
+void CSculptAlignDialog::Free(void) { CSculptToolDialog::Free(); }
+
+
+void CSculptAlignDialog::Get(SSculptAlignOptions* psOptions)
+{
+	int32	i;
+
+	for (i = 0; i < 3; i++)
+	{
+		psOptions->abAxes[i] = mapAxes.Get(i)->IsTicked();
+	}
+	psOptions->eCurrent = (ESculptAlignPoint)mpCurrent->GetSelected();
+	psOptions->eTarget = (ESculptAlignPoint)mpTarget->GetSelected();
+}
+
+
+Ptr<CCheckBox> CSculptAlignDialog::GetAxisBox(int32 iAxis) { return mapAxes.Get(iAxis); }
+Ptr<CComboBox> CSculptAlignDialog::GetCurrentBox(void) const { return mpCurrent; }
+Ptr<CComboBox> CSculptAlignDialog::GetTargetBox(void) const { return mpTarget; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPropertiesDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CSculptProperties> pProperties, bool bOne)
+{
+	PreInit();
+	CSculptToolDialog::Init(pOwner, psLook, "Object Properties");
+	if (bOne)
+	{
+		mpName = mpDialog->AddTextField("Name:", pProperties->mszName.Text());
+	}
+	mpColour = OTMalloc<CColourField>(mpDialog->GetWindow(), psLook->pcTheme, "", 0.0f, 0.0f, 0.0f);
+	CSculptNameRow::ShowColour(mpColour, pProperties->muiColour);
+	mpDialog->AddEditor("Object Colour:", mpColour);
+	mpDialog->AddDivider("Interactivity");
+	mpHidden = mpDialog->AddCheckBox("Hide", pProperties->mbHidden);
+	mpFrozen = mpDialog->AddCheckBox("Freeze", pProperties->mbFrozen);
+	mpDialog->AddDivider("Rendering");
+	mpReceiveShadows = mpDialog->AddCheckBox("Receive Shadows", pProperties->mbReceiveShadows);
+	mpCastShadows = mpDialog->AddCheckBox("Cast Shadows", pProperties->mbCastShadows);
+	if (!bOne)
+	{
+		mpDialog->GetForm()->AddText("What's changed is changed for all that are selected.", true);
+	}
+	PostInit();
+}
+
+
+void CSculptPropertiesDialog::Class(void)
+{
+	CSculptToolDialog::Class();
+	M_Pointer(mpName);
+	M_Pointer(mpColour);
+	M_Pointer(mpHidden);
+	M_Pointer(mpFrozen);
+	M_Pointer(mpCastShadows);
+	M_Pointer(mpReceiveShadows);
+}
+
+
+void CSculptPropertiesDialog::Free(void) { CSculptToolDialog::Free(); }
+
+
+//A name with nothing typed leaves the one there was.
+void CSculptPropertiesDialog::Get(Ptr<CSculptProperties> pProperties)
+{
+	if (mpName.IsNotNull() && (mpName->GetText()[0] != '\0'))
+	{
+		pProperties->mszName.Set(mpName->GetText());
+	}
+	pProperties->muiColour = CSculptNameRow::ColourOf(mpColour);
+	pProperties->mbHidden = mpHidden->IsTicked();
+	pProperties->mbFrozen = mpFrozen->IsTicked();
+	pProperties->mbCastShadows = mpCastShadows->IsTicked();
+	pProperties->mbReceiveShadows = mpReceiveShadows->IsTicked();
+}
+
+
+Ptr<CTextField> CSculptPropertiesDialog::GetNameField(void) const { return mpName; }
+Ptr<CColourField> CSculptPropertiesDialog::GetColourField(void) const { return mpColour; }
+Ptr<CCheckBox> CSculptPropertiesDialog::GetHiddenBox(void) const { return mpHidden; }
+Ptr<CCheckBox> CSculptPropertiesDialog::GetFrozenBox(void) const { return mpFrozen; }
+Ptr<CCheckBox> CSculptPropertiesDialog::GetCastShadowsBox(void) const { return mpCastShadows; }
+Ptr<CCheckBox> CSculptPropertiesDialog::GetReceiveShadowsBox(void) const { return mpReceiveShadows; }
+

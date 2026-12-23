@@ -28,6 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CSculptPage;
+class CSculptInstance;
 
 
 //What the left button does in the view: the page has one at a time (CSculptPage::SetTool), told of the button's press, movement
@@ -97,6 +98,29 @@ public:
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool			CanBeUsed(CSculptPage* pcPage) override;
 	const char*		GetHelp(void) override;
+};
+
+
+//Picks what the selected objects are aligned with, Max's Align: a click on an object asks how, and then it's back to selecting.  One
+//that would be moved itself isn't picked.
+class CSculptAlignTool : public CSculptTool
+{
+CONSTRUCTABLE(CSculptAlignTool);
+DESTRUCTABLE(CSculptAlignTool);
+protected:
+	CSculptPage*			mpcPage;
+	Ptr<CSculptInstance>	mpTarget;  //While it's to be asked about.
+
+public:
+	void			Init(CSculptPage* pcPage);
+	void			Class(void) override;
+	void			Free(void) override;
+
+	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
+	bool			CanBeUsed(CSculptPage* pcPage) override;
+	bool			Cancel(CSculptPage* pcPage) override;
+	const char*		GetHelp(void) override;
+	void			Ask(void);
 };
 
 

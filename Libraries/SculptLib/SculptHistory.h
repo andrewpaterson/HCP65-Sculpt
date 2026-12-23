@@ -164,6 +164,8 @@ public:
 	void	Init(Ptr<CSculptInstance> pObject);
 	void	Class(void) override;
 	void	Free(void) override;
+
+	bool	IsSame(Ptr<CSculptProperties> pOther);
 };
 
 

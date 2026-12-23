@@ -53,13 +53,13 @@ public:
 	void					Dragged(SSculptTransformAmount* psAmount);
 	void					Drop(void);
 	Ptr<CSculptSelection>	Make(bool bInstances, int32 iTimes);
+	Ptr<CSculptSelection>	MakeSet(bool bInstances);
 	void					Ask(void);
 
 	Ptr<CSculptSelection>	GetOf(void) const;
 	bool					IsDragged(void) const;
 
 protected:
-	Ptr<CSculptSelection>	MakeSet(bool bInstances);
 	Ptr<CSculptInstance>	MakeClone(Ptr<CSculptInstance> pOriginal, bool bInstance);
 };
 

@@ -1318,6 +1318,33 @@ bool CSculptBuilder::GetSelectedBounds(SFloat32Bounds* psWorld)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The box in the world round the box pInstance's shape is in, as it's
+// placed.  False for one with no bounds.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::GetWorldBounds(Ptr<CSculptInstance> pInstance, SFloat32Bounds* psWorld)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	Ptr<CSculptBuilt>	pBuilt;
+	SFloat32Bounds		sOwn;
+	SFloat4x4			sMatrix;
+
+	psWorld->Init();
+	pPlaced = FindPlaced(pInstance);
+	pBuilt = pPlaced.IsNull() ? Ptr<CSculptBuilt>() : pPlaced->mpBuilt;
+	if (pBuilt.IsNull() || (pBuilt->msMinimum.x > pBuilt->msMaximum.x))
+	{
+		return false;
+	}
+	sOwn.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
+	WorldMatrix(&pInstance, &sMatrix);
+	psWorld->AddTransformed(&sOwn, &sMatrix);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every object that isn't selected is hidden, until EndIsolate, its own
 // flag as it was.  False, and nothing done, with nothing selected.  A
 // compound is with its operands: any of them selected, all are shown.

@@ -339,10 +339,18 @@ void CSculptApp::MakeMenus(void)
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectInvert"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectionLock"));
 	pEditMenu->AddSeparator();
+	pEditMenu->AddItem(mpCommands->Find("Edit.ObjectProperties"));
+	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
 	pToolsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Tools", pToolsMenu);
 	pToolsMenu->AddItem(mpCommands->Find("Edit.Isolate"));
+	pToolsMenu->AddSeparator();
+	pToolsMenu->AddItem(mpCommands->Find("Edit.Mirror"));
+	pToolsMenu->AddItem(mpCommands->Find("Edit.Array"));
+	pToolsMenu->AddItem(mpCommands->Find("Edit.Align"));
+	pToolsMenu->AddSeparator();
+	pToolsMenu->AddItem(mpCommands->Find("Edit.ResetXForm"));
 	pMaterialsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Materials", pMaterialsMenu);
 	mpPage->GetMaterialList()->AddItems(pMaterialsMenu, mpCommands);

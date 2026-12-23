@@ -118,7 +118,8 @@ Ptr<CSculptSelection> CSculptClones::Make(bool bInstances, int32 iTimes)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The clones are in their originals' order, and drawn once all are made,
+// A set where the originals are, which is in no scene yet.  The clones are
+// in their originals' order, and drawn once all are made,
 // as one may be under another that comes after it.
 //
 //////////////////////////////////////////////////////////////////////////

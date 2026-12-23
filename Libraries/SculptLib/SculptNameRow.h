@@ -52,6 +52,9 @@ public:
 	CComponentEvent<CSculptNameRow>*	GetNameEvent(void);
 	CComponentEvent<CSculptNameRow>*	GetColourEvent(void);
 
+	static ARGB32						ColourOf(Ptr<CColourField> pField);
+	static void							ShowColour(Ptr<CColourField> pField, ARGB32 uiColour);
+
 	void								NameEdited(void);
 	void								ColourEdited(void);
 };

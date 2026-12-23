@@ -156,7 +156,8 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapScul
 //
 //SetSelected is told of each new selection.  AddBrackets makes the lines at the corners of each selected object's box, its shape's
 //bounds as it's placed, for those in the view; FindInside finds the objects whose box a rectangle of the picture meets, by the
-//rectangle round the box as the eye sees it (GetPictureBounds).  GetSelectedBounds is the box in the world round all of theirs.
+//rectangle round the box as the eye sees it (GetPictureBounds).  GetSelectedBounds is the box in the world round all of theirs,
+//and GetWorldBounds the one round an object with no gap.
 //
 //Isolate hides every object that isn't selected without touching its own hidden flag, until EndIsolate or another scene; an object
 //made meanwhile is shown.
@@ -219,6 +220,7 @@ public:
 	bool					IsHidden(Ptr<CSculptBuilt> pBuilt);
 	void					SetSelected(Ptr<CSculptSelection> pSelection);
 	bool					GetSelectedBounds(SFloat32Bounds* psWorld);
+	bool					GetWorldBounds(Ptr<CSculptInstance> pInstance, SFloat32Bounds* psWorld);
 	bool					Isolate(void);
 	void					EndIsolate(void);
 	bool					IsIsolated(void) const;

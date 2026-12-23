@@ -60,6 +60,9 @@
     <ClCompile Include="TestSculptTools.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="TestSculptArrange.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="TestSculptCompound.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>

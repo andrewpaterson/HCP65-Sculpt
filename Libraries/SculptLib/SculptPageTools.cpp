@@ -23,7 +23,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/MessageDialog.h"
 #include "SculptPage.h"
 
-//CSculptPage's functions for 3ds Max's tools on the selected objects: Reset XForm.
+//CSculptPage's functions for 3ds Max's tools on the selected objects: Mirror, Array, Align, Reset XForm and Object
+//Properties.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -266,5 +267,350 @@ bool CSculptPage::AskResetCopies(void)
 	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, "Reset XForm", "What's selected has instances, which share its modifiers but not its turn and scale.");
 	pMessage->GetDialog()->SetOKCaption("Make a Copy");
 	return pMessage->Show();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a tool that may clone the selected objects starts from.  It's the
+// objects it transforms, never their pivots alone.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptClones> CSculptPage::BeginTool(SSculptTransformBy* psBy, bool* pbCanInstance)
+{
+	Ptr<CSculptClones>	pClones;
+
+	DescribeTransform(psBy);
+	psBy->bPivot = false;
+	pClones = OLMalloc<CSculptClones>(Lifetime(), this, WithoutInner(mpSelection), psBy);
+	*pbCanInstance = CanInstance(pClones->GetOf());
+	return pClones;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Mirror, posted as it shows a dialog.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MirrorCommand(void)
+{
+	SSculptMirrorOptions	sOptions;
+
+	mpTool->Cancel(this);
+	if (!HasSelection())
+	{
+		return;
+	}
+	sOptions.Init();
+	sOptions.bCanInstance = CanInstance(WithoutInner(mpSelection));
+	if (AskMirrorOptions(&sOptions))
+	{
+		Mirror(&sOptions);
+	}
+}
+
+
+bool CSculptPage::AskMirrorOptions(SSculptMirrorOptions* psOptions)
+{
+	Ptr<CSculptMirrorDialog>	pDialog;
+
+	pDialog = OTMalloc<CSculptMirrorDialog>(mpWindow, mpsLook, psOptions);
+	if (!pDialog->Show())
+	{
+		return false;
+	}
+	pDialog->Get(psOptions);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected objects are mirrored, or clones of them are, along the axes
+// and about the centre the transform tools have.  One step.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Mirror(SSculptMirrorOptions* psOptions)
+{
+	Ptr<CSculptClones>		pClones;
+	Ptr<CSculptSelection>	pSet;
+	Ptr<CSculptSelection>	pAfter;
+	Ptr<CSculptTransform>	pTransform;
+	Ptr<CSculptStep>		pStep;
+	SSculptTransformBy		sBy;
+	bool					bCanInstance;
+
+	mpTool->Cancel(this);
+	if (!HasSelection())
+	{
+		return false;
+	}
+	pClones = BeginTool(&sBy, &bCanInstance);
+	if (psOptions->eClone == SMC_None)
+	{
+		pTransform = OLMalloc<CSculptTransform>(Lifetime(), mpSelection, &sBy);
+		pTransform->Mirror(this, psOptions->iAxes, psOptions->fOffset);
+		return KeepTransform(pTransform, "Mirror");
+	}
+	pSet = pClones->MakeSet((psOptions->eClone == SMC_Instance) && bCanInstance);
+	pTransform = OLMalloc<CSculptTransform>(Lifetime(), pSet, &sBy);
+	pTransform->Mirror(this, psOptions->iAxes, psOptions->fOffset);
+	pAfter = OLMalloc<CSculptSelection>(Lifetime());
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Mirror");
+	AddCloneSet(pStep, pClones->GetOf(), pSet, NULL, 1, pAfter);
+	AddedClones(pStep, pAfter);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Array, posted as it shows a dialog.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ArrayCommand(void)
+{
+	SSculptArrayOptions	sOptions;
+
+	mpTool->Cancel(this);
+	if (!HasSelection())
+	{
+		return;
+	}
+	sOptions.Init();
+	sOptions.bCanInstance = CanInstance(WithoutInner(mpSelection));
+	if (AskArrayOptions(&sOptions))
+	{
+		Array(&sOptions);
+	}
+}
+
+
+bool CSculptPage::AskArrayOptions(SSculptArrayOptions* psOptions)
+{
+	Ptr<CSculptArrayDialog>	pDialog;
+
+	pDialog = OTMalloc<CSculptArrayDialog>(mpWindow, mpsLook, psOptions);
+	if (!pDialog->Show())
+	{
+		return false;
+	}
+	pDialog->Get(psOptions);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Clones of the selected objects, in a row, in rows of that and in layers
+// of those, the first of which is the objects themselves.  One step; false
+// if that's all there'd be, or more than are made at once.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Array(SSculptArrayOptions* psOptions)
+{
+	Ptr<CSculptClones>		pClones;
+	Ptr<CSculptSelection>	pSet;
+	Ptr<CSculptSelection>	pAfter;
+	Ptr<CSculptTransform>	pTransform;
+	Ptr<CSculptStep>		pStep;
+	SSculptTransformBy		sBy;
+	SSculptRepeat			sRepeat;
+	bool					bCanInstance;
+	int32					iClones;
+	int32					i;
+
+	mpTool->Cancel(this);
+	iClones = psOptions->NumClones();
+	if (!HasSelection() || (iClones < 1) || (iClones > SCULPT_CLONES_MOST))
+	{
+		return false;
+	}
+	pClones = BeginTool(&sBy, &bCanInstance);
+	pAfter = OLMalloc<CSculptSelection>(Lifetime());
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Array");
+	for (i = 1; i <= iClones; i++)
+	{
+		psOptions->Describe(i, &sRepeat);
+		pSet = pClones->MakeSet(psOptions->bInstance && bCanInstance);
+		pTransform = OLMalloc<CSculptTransform>(Lifetime(), pSet, &sBy);
+		pTransform->Repeat(this, &sRepeat);
+		AddCloneSet(pStep, pClones->GetOf(), pSet, NULL, i, pAfter);
+	}
+	AddedClones(pStep, pAfter);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Align: the next object clicked is what the selected ones are
+// aligned with.  Again while it waits for that, it's back to selecting.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AlignCommand(void)
+{
+	SetTool(IsAligning() ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptAlignTool>(Lifetime(), this)));
+}
+
+
+bool CSculptPage::IsAligning(void) { return dynamic_cast<CSculptAlignTool*>(&mpTool) != NULL; }
+
+
+//One that's selected, or under one that is, would be moved itself.
+bool CSculptPage::CanAlignWith(Ptr<CSculptInstance> pTarget)
+{
+	Ptr<CSculptInstance>	pAbove;
+
+	for (pAbove = pTarget; pAbove.IsNotNull(); pAbove = pAbove->mpParent)
+	{
+		if (mpSelection->Has(pAbove))
+		{
+			return false;
+		}
+	}
+	return HasSelection();
+}
+
+
+void CSculptPage::AskToAlign(Ptr<CSculptInstance> pTarget)
+{
+	SSculptAlignOptions	sOptions;
+
+	SetTool(NULL);
+	sOptions.Init();
+	if (AskAlignOptions(&sOptions))
+	{
+		Align(pTarget, &sOptions);
+	}
+}
+
+
+bool CSculptPage::AskAlignOptions(SSculptAlignOptions* psOptions)
+{
+	Ptr<CSculptAlignDialog>	pDialog;
+
+	pDialog = OTMalloc<CSculptAlignDialog>(mpWindow, mpsLook, psOptions);
+	if (!pDialog->Show())
+	{
+		return false;
+	}
+	pDialog->Get(psOptions);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of the selected objects is moved, or its pivot with Affect Pivot
+// Only, so that its point is where pTarget's is.  One step; false if none
+// moved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Align(Ptr<CSculptInstance> pTarget, SSculptAlignOptions* psOptions)
+{
+	Ptr<CSculptTransform>	pTransform;
+	SFloat32Vec3			sTo;
+
+	mpTool->Cancel(this);
+	if (!CanAlignWith(pTarget))
+	{
+		return false;
+	}
+	CSculptTransform::FindAlignPoint(this, pTarget, psOptions->eTarget, &sTo);
+	pTransform = MakeTransform();
+	pTransform->Align(this, psOptions->abAxes, psOptions->eCurrent, &sTo);
+	return KeepTransform(pTransform, "Align");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Object Properties, posted as it shows a dialog.  Several objects
+// are shown as the last selected is, with no name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::PropertiesCommand(void)
+{
+	Ptr<CSculptProperties>	pChosen;
+
+	mpTool->Cancel(this);
+	if (!HasSelection())
+	{
+		return;
+	}
+	pChosen = OLMalloc<CSculptProperties>(Lifetime(), mpSelection->GetLast());
+	if (AskProperties(pChosen, mpSelection->NumObjects() == 1))
+	{
+		SetProperties(mpSelection, OLMalloc<CSculptProperties>(Lifetime(), mpSelection->GetLast()), pChosen);
+	}
+}
+
+
+bool CSculptPage::AskProperties(Ptr<CSculptProperties> pProperties, bool bOne)
+{
+	Ptr<CSculptPropertiesDialog>	pDialog;
+
+	pDialog = OTMalloc<CSculptPropertiesDialog>(mpWindow, mpsLook, pProperties, bOne);
+	if (!pDialog->Show())
+	{
+		return false;
+	}
+	pDialog->Get(pProperties);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pChosen has that isn't as pShown was is set for each of pObjects,
+// and the rest left as each has it, but its parent, which isn't changed.
+// Those hidden or frozen now aren't selected after.  One step; false if
+// it's as they all were.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::SetProperties(Ptr<CSculptSelection> pObjects, Ptr<CSculptProperties> pShown, Ptr<CSculptProperties> pChosen)
+{
+	Ptr<CSculptProperties>		pBefore;
+	Ptr<CSculptProperties>		pAfter;
+	Ptr<CSculptPropertiesEdit>	pEdit;
+	Ptr<CSculptSelection>		pGone;
+	Ptr<CSculptStep>			pStep;
+	size						i;
+
+	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	pGone = OLMalloc<CSculptSelection>(Lifetime());
+	for (i = 0; i < pObjects->NumObjects(); i++)
+	{
+		pBefore = OLMalloc<CSculptProperties>(Lifetime(), pObjects->GetObjectAt(i));
+		pAfter = OLMalloc<CSculptProperties>(Lifetime(), pObjects->GetObjectAt(i));
+		if (!pChosen->mszName.Equals(pShown->mszName.Text()))
+		{
+			pAfter->mszName.Set(pChosen->mszName.Text());
+		}
+		pAfter->muiColour = (pChosen->muiColour != pShown->muiColour) ? pChosen->muiColour : pAfter->muiColour;
+		pAfter->mbHidden = (pChosen->mbHidden != pShown->mbHidden) ? pChosen->mbHidden : pAfter->mbHidden;
+		pAfter->mbFrozen = (pChosen->mbFrozen != pShown->mbFrozen) ? pChosen->mbFrozen : pAfter->mbFrozen;
+		pAfter->mbCastShadows = (pChosen->mbCastShadows != pShown->mbCastShadows) ? pChosen->mbCastShadows : pAfter->mbCastShadows;
+		pAfter->mbReceiveShadows = (pChosen->mbReceiveShadows != pShown->mbReceiveShadows) ? pChosen->mbReceiveShadows : pAfter->mbReceiveShadows;
+		if (!pAfter->IsSame(pBefore))
+		{
+			pEdit->Add(pObjects->GetObjectAt(i), pAfter);
+		}
+		if (pAfter->mbHidden || pAfter->mbFrozen)
+		{
+			pGone->AddNew(pObjects->GetObjectAt(i));
+		}
+	}
+	if (pEdit->mapObjects.NumElements() == 0)
+	{
+		return false;
+	}
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Object Properties");
+	AddDeselect(pStep, pGone);
+	pStep->Add(pEdit);
+	Do(pStep);
+	return true;
 }
 

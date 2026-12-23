@@ -114,6 +114,9 @@
     <ClCompile Include="SculptTool.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
+    <ClCompile Include="SculptToolDialogs.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
     <ClCompile Include="SculptTransform.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
@@ -228,6 +231,9 @@
       <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptTool.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptToolDialogs.h">
       <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptTransform.h">

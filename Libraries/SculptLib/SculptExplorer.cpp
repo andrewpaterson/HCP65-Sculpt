@@ -361,6 +361,8 @@ void CSculptExplorer::AddMenu(Ptr<CCommandSet> pCommands)
 	pMenu->AddItem(pCommands->Find("Edit.MakeCompound"));
 	pMenu->AddItem(pCommands->Find("Edit.ExtractOperand"));
 	pMenu->AddItem(pCommands->Find("Edit.Delete"));
+	pMenu->AddSeparator();
+	pMenu->AddItem(pCommands->Find("Edit.ObjectProperties"));
 }
 
 

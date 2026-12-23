@@ -86,8 +86,6 @@ void CSculptNameRow::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptNameRow::Show(Ptr<CSculptInstance> pObject)
 {
-	ARGB32	uiColour;
-
 	if (pObject.IsNull())
 	{
 		HideRow(0);
@@ -100,21 +98,30 @@ void CSculptNameRow::Show(Ptr<CSculptInstance> pObject)
 		mpName->SetText(pObject->mszName.Text());
 		mpName->ClearUndo();  //Of another object, or put back by the page's history.
 	}
-	uiColour = pObject->muiColour;
-	if ((uiColour & 0xffffff) != (GetColour() & 0xffffff))
+	if ((pObject->muiColour & 0xffffff) != (GetColour() & 0xffffff))
 	{
-		mpColour->SetColour((uiColour & 0xff) / 255.0f, ((uiColour >> 8) & 0xff) / 255.0f, ((uiColour >> 16) & 0xff) / 255.0f);
+		ShowColour(mpColour, pObject->muiColour);
 	}
 	mbShowing = false;
 }
 
 
-ARGB32 CSculptNameRow::GetColour(void)
+ARGB32 CSculptNameRow::GetColour(void) { return ColourOf(mpColour); }
+
+
+//A colour field's colour as an object's.
+ARGB32 CSculptNameRow::ColourOf(Ptr<CColourField> pField)
 {
 	float32*	pfColour;
 
-	pfColour = mpColour->GetColour();
+	pfColour = pField->GetColour();
 	return Set32BitColour((uint8)(pfColour[0] * 255.0f + 0.5f), (uint8)(pfColour[1] * 255.0f + 0.5f), (uint8)(pfColour[2] * 255.0f + 0.5f));
+}
+
+
+void CSculptNameRow::ShowColour(Ptr<CColourField> pField, ARGB32 uiColour)
+{
+	pField->SetColour((uiColour & 0xff) / 255.0f, ((uiColour >> 8) & 0xff) / 255.0f, ((uiColour >> 16) & 0xff) / 255.0f);
 }
 
 

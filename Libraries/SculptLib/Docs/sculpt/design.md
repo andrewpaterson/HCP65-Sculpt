@@ -278,11 +278,13 @@ that were selected aren't after it. Weather gives the editor another graph as an
   base row's meshing.
 - The editing functions: Create ([`CSculptPage::AddObject`]), Move, Rotate, Scale or Transform
   ([`CSculptPage::PlaceObject`], and [`CSculptPage::PlaceObjects`] for many objects in one step), Object Properties
-  ([`CSculptPage::SetObjectFlags`]), Link and Unlink ([`CSculptPage::Link`]) and Delete
+  ([`CSculptPage::SetProperties`]), Link and Unlink ([`CSculptPage::Link`]) and Delete
   ([`CSculptPage::RemoveObject`]). Delete's step places the children in
   the world and links them to it, then removes the object, so its undo puts all three back.
 - Clone ([`CSculptPage::KeepClones`]), every clone and what is selected after it, and Make Unique
   ([`CSculptPage::MakeUnique`]).
+- Mirror, Array and Align ([Mirror, Array and Align](#mirror-array-and-align)), and Reset XForm
+  ([Reset XForm](#reset-xform)).
 
 A setting dragged is one step. A setting's step takes the last one's place if that was a setting's too, its edits of
 the same kinds and things ([`CSculptStep::Merge`]), and handled less than half a second ago
@@ -333,11 +335,12 @@ so the menus show the user's keys. The commands are:
 - its Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
   Control+I, Space and Alt+Q, as Max's, over the view alone);
 - its Clone (Control+V, as Max's, over the view alone), Make Unique and Unlink Selection;
+- its Mirror, Array, Align (Alt+A, as Max's, over the view alone), Reset XForm and Object Properties;
 - its Assign to Selection, Take Off Selection, Copy Material and Delete Material, which have no keys;
 - the view's (View.* and Walk.*, SceneViewLib's).
 
-Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection is in the Tools menu, as
-Max's is.
+Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection, Mirror, Array, Align and
+Reset XForm are in the Tools menu.
 
 A command of the page's with nothing to act on is greyed, and its keys do nothing: Unlink Selection when nothing
 selected has a parent, Make Unique when nothing selected is an instance, Unhide All when nothing is hidden.
@@ -535,6 +538,37 @@ all of an object's instances are selected, the last keeps the CSculptObject ther
 1,000 copies of an object already made are made, drawn and selected in 0.4 seconds, and undone in 0.3 (Release x64,
 2026-12-23).
 
+### Mirror, Array and Align
+
+The Tools menu has three more of Max's tools. Each asks with a dialog, and is one step. Mirror and Array go along the
+status bar's axes and about its centre, as the tools that drag do.
+
+Mirror ([`CSculptPage::Mirror`]) turns the selected objects the other way round along an axis, or along two, which is
+half a turn, and moves them on by an offset. No Clone does it to the objects themselves; Copy and Instance leave them,
+and mirror clones of them.
+
+- A mirrored object is one whose scale is below nothing on one of its own axes, the nearest to the way it's mirrored,
+  with the least turn that goes with it ([`CSculptTransform::Mirror`]). One in line with the axes isn't turned.
+- Both renderers draw it the right way out.
+
+Array ([`CSculptPage::Array`]) makes clones in a row, in rows of that and in layers of those (1D, 2D and 3D Count). The
+counts have the objects themselves in them, as Max's do, so a count of 4 makes three.
+
+- Each in the row is a move, a turn and a scale further on than the last ([`SSculptArrayOptions::Describe`]). A row
+  and a layer are only moved.
+- With the pivot moved out of the object the turn makes a ring, and a move as well a spiral.
+- Without Re-Orient what's turned about the selection's centre is moved round it and keeps its own turn.
+- At most 1,000 sets of clones are made ([`SCULPT_CLONES_MOST`]); OK does nothing with more, or with none.
+
+Align (Alt+A, as Max's) waits for a click on another object ([`CSculptAlignTool`]), and then asks which of the world's
+axes, and by which point of each: the lowest, the centre or the highest of the box round it, or its pivot
+([`ESculptAlignPoint`]).
+
+- The box is the one round the object's own box as it stands, so for a turned object it's larger than its shape.
+- Each selected object goes there on its own ([`CSculptPage::Align`]).
+- With Affect Pivot Only it's the pivots that go, and the objects stay.
+- An object that's selected, or hangs from one that is, isn't picked, as it would be moved itself.
+
 ### Status bar
 
 The status bar ([`CSculptStatusBar`]) has what the page says, the line of help, three numbers and two lists.
@@ -590,6 +624,14 @@ them in, so they're an XForm ([`CMeshXForm`]) on top of the object's modifiers, 
 It's one step. If something it's to be done to has instances, it asks to make each a copy
 ([`CSculptPage::AskResetCopies`]): instances share their modifiers but not their places.
 
+### Object Properties
+
+Object Properties, last in the Scene Explorer's menu and in Edit's, has the name, the object colour, Hide, Freeze,
+Receive Shadows and Cast Shadows ([`CSculptPropertiesDialog`]). The two for shadows are nowhere else.
+
+With several objects selected it has no name, and shows the rest of the one selected last. Only what's changed from that
+is changed, for all of them ([`CSculptPage::SetProperties`]). It's one step.
+
 ### Scene Explorer
 
 The Scene Explorer ([`CSculptExplorer`]) is a tree of the scene's objects, each under its parent, in the order they were
@@ -604,7 +646,8 @@ made, as Max's is by hierarchy. Views > Scene Explorer shows it and hides it, an
   Several selected go together as one step, and one that hangs from another of them stays with it. A drop that would
   close a ring does nothing.
 - Delete deletes what is selected. The right button's menu has it, Clone, Make Unique, Unlink Selection, Make
-  Compound, Extract Operand, Hide Selection, Unhide All, Freeze Selection and Unfreeze All.
+  Compound, Extract Operand, Hide Selection, Unhide All, Freeze Selection, Unfreeze All and
+  [Object Properties](#object-properties).
 - A compound's operands are under it, before its children, each with what it does in the Operation column. One dragged
   onto another of the same compound takes its place in the order. No drag makes an operand or ends one.
 
@@ -1347,6 +1390,9 @@ the files of the time brought over to both.
 - An XForm that's collapsed leaves the shape of what was under it in its place, so dirt and wear stay, but the pattern
   is of the mesh as it is then: a plain mesh keeps no place for its material. A stretched pattern is no longer
   stretched.
+- Mirror, Array and Align show nothing until OK, where Max's show what they'd do as their numbers change. Array has no
+  Totals side, only each from the last, and Align doesn't turn or scale.
+- That Align puts each of several objects at the point on its own, not all of them as one, isn't yet confirmed.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged.

@@ -74,6 +74,28 @@ struct SSculptTransformAmount
 };
 
 
+//What's done to one of an array's clones, from where its original is: Max's steps, as many times over as it's along.
+struct SSculptRepeat
+{
+	SFloat32Vec3	sMove;
+	SFloat32Vec3	sTurn;  //In radians, about x, then y, then z.
+	SFloat32Vec3	sScale;
+	bool			bReorient;  //What's turned about a centre is turned itself, not only moved round it.
+
+	void	Init(void);
+};
+
+
+//The point of an object that's aligned, or aligned to: of the box round it in the world, or its pivot.
+enum ESculptAlignPoint
+{
+	SAP_Minimum,
+	SAP_Centre,
+	SAP_Pivot,
+	SAP_Maximum,
+};
+
+
 //An object being transformed: its place as it was and as it is, and what of it doesn't change while it is.  Its turns, its parent's and
 //its pivot's, are matrices with no scale in them, the parent's of any size and with no shear, mirrored or not.
 struct SSculptMoved
@@ -128,6 +150,9 @@ public:
 	void					SetPosition(CSculptPage* pcPage, int32 iAxis, float32 fPosition);
 	void					SetRotation(CSculptPage* pcPage, int32 iAxis, float32 fRadians);
 	void					SetScale(CSculptPage* pcPage, int32 iAxis, float32 fScale);
+	void					Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset);
+	void					Repeat(CSculptPage* pcPage, SSculptRepeat* psRepeat);
+	void					Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoint ePoint, SFloat32Vec3* psTo);
 	void					Restore(CSculptPage* pcPage);
 	Ptr<CSculptPlaceEdit>	MakeEdit(void);
 
@@ -137,6 +162,7 @@ public:
 	bool					GetScale(SFloat32Vec3* psScale);
 
 	static Ptr<CSculptInstance>	FindLastMoved(Ptr<CSculptSelection> pSelection);
+	static void				FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptInstance> pObject, ESculptAlignPoint ePoint, SFloat32Vec3* psDest);
 
 protected:
 	static bool				IsMoved(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pSelection);
@@ -145,6 +171,9 @@ protected:
 	void					SetAxes(SSculptMoved* psMoved, SFloat4x4* psAxes);
 	void					SetTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation);
 	void					KeepPivot(SSculptMoved* psMoved);
+	SFloat4x4				GetWays(SSculptMoved* psMoved);
+	void					Lengthen(SSculptMoved* psMoved, SFloat4x4* psWays, SFloat32Vec3* psFactors);
+	void					FromCentre(SSculptMoved* psMoved, SFloat32Vec3* psDest);
 	void					GetAxesTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation);
 	void					Show(CSculptPage* pcPage);
 	SSculptMoved*			GetLast(void);

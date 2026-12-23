@@ -35,9 +35,17 @@ class CTestSculptAnswersPage : public CSculptPage
 CONSTRUCTABLE(CTestSculptAnswersPage);
 DESTRUCTABLE(CTestSculptAnswersPage);
 public:
-	ESculptAssign	meAnswer;
-	bool			mbResetCopies;
-	int32			miAsked;
+	ESculptAssign			meAnswer;
+	bool					mbResetCopies;
+	int32					miAsked;
+	bool					mbOK;  //What Mirror, Array and Align are answered, with these:
+	SSculptMirrorOptions	msMirror;
+	SSculptArrayOptions		msArray;
+	SSculptAlignOptions		msAlign;
+	bool					mbCanInstance;  //As the last of the first two was asked.
+	Ptr<CSculptProperties>	mpProperties;  //What Object Properties is answered; NULL cancels it.
+	Ptr<CSculptProperties>	mpShown;  //What it was shown.
+	bool					mbOneShown;
 
 	void Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours)
 	{
@@ -45,6 +53,12 @@ public:
 		meAnswer = SAS_Cancel;
 		mbResetCopies = false;
 		miAsked = 0;
+		mbOK = true;
+		msMirror.Init();
+		msArray.Init();
+		msAlign.Init();
+		mbCanInstance = false;
+		mbOneShown = false;
 		CSculptPage::Init(pWindow, psLook, pFontColours, false);
 		PostInit();
 	}
@@ -55,6 +69,14 @@ public:
 		U_Enum(meAnswer);
 		U_Bool(mbResetCopies);
 		U_Int32(miAsked);
+		U_Bool(mbOK);
+		U_Unknown(SSculptMirrorOptions, msMirror);
+		U_Unknown(SSculptArrayOptions, msArray);
+		U_Unknown(SSculptAlignOptions, msAlign);
+		U_Bool(mbCanInstance);
+		M_Pointer(mpProperties);
+		M_Pointer(mpShown);
+		U_Bool(mbOneShown);
 	}
 
 	void Free(void) override { CSculptPage::Free(); }
@@ -71,6 +93,48 @@ protected:
 	{
 		miAsked++;
 		return mbResetCopies;
+	}
+
+	bool AskMirrorOptions(SSculptMirrorOptions* psOptions) override
+	{
+		miAsked++;
+		mbCanInstance = psOptions->bCanInstance;
+		*psOptions = msMirror;
+		return mbOK;
+	}
+
+	bool AskArrayOptions(SSculptArrayOptions* psOptions) override
+	{
+		miAsked++;
+		mbCanInstance = psOptions->bCanInstance;
+		*psOptions = msArray;
+		return mbOK;
+	}
+
+	bool AskAlignOptions(SSculptAlignOptions* psOptions) override
+	{
+		miAsked++;
+		*psOptions = msAlign;
+		return mbOK;
+	}
+
+	bool AskProperties(Ptr<CSculptProperties> pProperties, bool bOne) override
+	{
+		miAsked++;
+		mbOneShown = bOne;
+		mpShown = OTMalloc<CSculptProperties>(mpSelection->GetLast());
+		AssertTrue(pProperties->IsSame(mpShown));
+		if (mpProperties.IsNull())
+		{
+			return false;
+		}
+		pProperties->mszName.Set(mpProperties->mszName.Text());
+		pProperties->muiColour = mpProperties->muiColour;
+		pProperties->mbHidden = mpProperties->mbHidden;
+		pProperties->mbFrozen = mpProperties->mbFrozen;
+		pProperties->mbCastShadows = mpProperties->mbCastShadows;
+		pProperties->mbReceiveShadows = mpProperties->mbReceiveShadows;
+		return true;
 	}
 };
 
@@ -97,6 +161,7 @@ struct STestSculptStack
 	void					Made(Ptr<CSculptInstance> pInstance, CChars* pszDest);
 	void					MadeIs(Ptr<CSculptInstance> pInstance, CChars* pszExpected);
 	Ptr<CMesh>				Mesh(Ptr<CSculptInstance> pInstance);
+	void					World(Ptr<CSculptInstance> pObject, CArrayFloat32Vec3* pasDest);
 };
 
 

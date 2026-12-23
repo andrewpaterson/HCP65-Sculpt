@@ -48,6 +48,7 @@
     <ClCompile Include="SculptCreateTool.cpp" />
     <ClCompile Include="SculptStartingMaterials.cpp" />
     <ClCompile Include="SculptTool.cpp" />
+    <ClCompile Include="SculptToolDialogs.cpp" />
     <ClCompile Include="SculptTransform.cpp" />
     <ClCompile Include="SculptTransformTool.cpp" />
     <ClCompile Include="SculptJob.cpp" />
@@ -88,6 +89,7 @@
     <ClInclude Include="SculptCreateTool.h" />
     <ClInclude Include="SculptStartingMaterials.h" />
     <ClInclude Include="SculptTool.h" />
+    <ClInclude Include="SculptToolDialogs.h" />
     <ClInclude Include="SculptTransform.h" />
     <ClInclude Include="SculptTransformTool.h" />
     <ClInclude Include="SculptJob.h" />

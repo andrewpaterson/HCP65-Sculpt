@@ -52,6 +52,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPrimitive.h"
 #include "SculptStatusBar.h"
 #include "SculptTool.h"
+#include "SculptToolDialogs.h"
 #include "SculptTransform.h"
 #include "SculptTransformTool.h"
 
@@ -329,6 +330,15 @@ public:
 	void						ResetPivot(void);
 	bool						ResetXForm(void);
 	void						ResetXFormCommand(void);
+	bool						Mirror(SSculptMirrorOptions* psOptions);  //These three are false if nothing came of it.
+	void						MirrorCommand(void);
+	bool						Array(SSculptArrayOptions* psOptions);
+	void						ArrayCommand(void);
+	bool						Align(Ptr<CSculptInstance> pTarget, SSculptAlignOptions* psOptions);
+	void						AlignCommand(void);
+	bool						CanAlignWith(Ptr<CSculptInstance> pTarget);
+	void						AskToAlign(Ptr<CSculptInstance> pTarget);
+	bool						IsAligning(void);
 	bool						GetGizmo(ETransformGizmo eKind, STransformGizmo* psGizmo);
 	Ptr<CSculptTransform>		MakeTransform(void);
 	bool						KeepTransform(Ptr<CSculptTransform> pTransform, const char* szName, bool bSetting = false);
@@ -379,6 +389,8 @@ public:
 	Ptr<CSculptInstance>		AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
 	void						PlaceObject(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
+	bool						SetProperties(Ptr<CSculptSelection> pObjects, Ptr<CSculptProperties> pShown, Ptr<CSculptProperties> pChosen);
+	void						PropertiesCommand(void);
 	void						Rename(Ptr<CSculptInstance> pObject, const char* szName);
 	void						SetSelectedColour(ARGB32 uiColour);
 	bool						SetObjectsFlag(Ptr<CSculptSelection> pObjects, ESculptObjectFlag eFlag, bool bSet);
@@ -487,6 +499,14 @@ protected:
 	virtual ESculptAssign		AskInstances(const char* szTitle, const char* szMessage);
 	bool						ChooseInstances(Ptr<CSculptSelection> pObjects, CArray<CSculptObject>* papObjects, CArray<CSculptObject>* papGiven, Ptr<CSculptObjectsEdit> pCopies, const char* szTitle, const char* szMessage);
 	virtual bool				AskResetCopies(void);
+	virtual bool				AskMirrorOptions(SSculptMirrorOptions* psOptions);
+	virtual bool				AskArrayOptions(SSculptArrayOptions* psOptions);
+	virtual bool				AskAlignOptions(SSculptAlignOptions* psOptions);
+	virtual bool				AskProperties(Ptr<CSculptProperties> pProperties, bool bOne);
+	Ptr<CSculptClones>			BeginTool(SSculptTransformBy* psBy, bool* pbCanInstance);
+	static bool					CanInstance(Ptr<CSculptSelection> pObjects);
+	void						AddCloneSet(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf, Ptr<CSculptSelection> pSet, const char* szName, int32 iTimes, Ptr<CSculptSelection> pAfter);
+	void						AddedClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pAfter);
 	bool						CanResetXForm(void);
 	void						FindXForms(CArray<CSculptInstance>* papObjects, CArray<CMeshModifier>* papXForms, Ptr<CSculptPlaceEdit> pEdit);
 	void						ResetPlace(Ptr<CSculptInstance> pObject, CMeshXForm* pcXForm);
