@@ -602,6 +602,51 @@ Ptr<CSculptInstance> CSculptBuilder::FindObject(Ptr<CInstanceMesh> pMesh)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The way out of the face a pick met, in the world, a unit long.  False if
+// it isn't an object's or the face has no area.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal)
+{
+	Ptr<CSculptInstance>	pObject;
+	Ptr<CSculptBuilt>		pBuilt;
+	CMesh*					pcMesh;
+	int*					piCorners;
+	SFloat4x4				sWorld;
+	SFloat32Vec3			asCorners[3];
+	SFloat32Vec3			sAlong;
+	SFloat32Vec3			sAcross;
+	float32					fSize;
+	int						i;
+
+	pObject = FindObject(Ptr<CInstanceMesh>(psHit->pcInstanceMesh));
+	pBuilt = pObject.IsNull() ? Ptr<CSculptBuilt>() : FindBuilt(pObject->mpObject);
+	if (pBuilt.IsNull() || pBuilt->mpMade.IsNull() || pBuilt->mpMade->mpMesh.IsNull() || (psHit->iFace >= pBuilt->mpMade->mpMesh->NumFaces()))
+	{
+		return false;
+	}
+	pcMesh = &pBuilt->mpMade->mpMesh;
+	piCorners = pcMesh->GetFaceCorners(psHit->iFace);
+	WorldMatrix(&pObject, &sWorld);
+	for (i = 0; i < 3; i++)
+	{
+		Float32Vec3TransformCoord(&asCorners[i], pcMesh->GetPosition(piCorners[i]), &sWorld);
+	}
+	sAlong = asCorners[1] - asCorners[0];
+	sAcross = asCorners[2] - asCorners[0];
+	Float32Vec3Cross(psNormal, &sAlong, &sAcross);
+	fSize = (float32)psNormal->Magnitude();
+	if (fSize == 0.0f)
+	{
+		return false;
+	}
+	*psNormal /= (sWorld.Determinant() < 0.0f) ? -fSize : fSize;  //A mirrored object's faces are still drawn from outside.
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pBuilt's editor's stack has its CSculptObject's modifiers and meshing,
 // before a job is described from it, as the current object's has already
 // after a change in the Modify tab.  The mesh drawn is kept until the queue makes the next, as

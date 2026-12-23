@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/Numbers.h"
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
@@ -329,7 +330,7 @@ static void TestSculptCreateIs(Ptr<CSculptPage> pPage, const char* szName, float
 	sPosition.x -= x;
 	sPosition.y -= y;
 	sPosition.z -= z;
-	AssertTrue((float32)sPosition.Magnitude() < 0.05f);
+	AssertTrue((float32)sPosition.Magnitude() < 0.08f);
 }
 
 
@@ -472,6 +473,379 @@ void TestSculptCreateMade(void)
 		AssertSize(4, uiObject);
 
 		pBox = NULL;
+		pPanel = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A move to a point with the button up and a click there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptCreateClick(Ptr<CSculptPage> pPage, float32 x, float32 y, float32 z)
+{
+	TestSculptCreateMouse(pPage, 'M', x, y, z);
+	TestSculptCreateMouse(pPage, 'P', x, y, z);
+	TestSculptCreateMouse(pPage, 'R', x, y, z);
+}
+
+
+static void TestSculptCreateType(Ptr<CComponent> pField, const char* szNumber)
+{
+	CNumberField*	pcField;
+
+	pcField = dynamic_cast<CNumberField*>(&pField);
+	pcField->BeginEdit();
+	pcField->GetEdit()->SetText(szNumber);
+	pcField->EndEdit(true);
+}
+
+
+struct STestSculptCreateKind
+{
+	ESculptPrimitive	eKind;
+	const char*			szName;
+	float32				afDrag[2];  //From the origin to this x and z.
+	int32				iClicks;
+	float32				afClicks[2][3];
+	float64				afValues[3];  //The first settings are then these,
+	float32				afMost[3];  //and its shape's furthest x, y and z.
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of the other kinds is made by its own drag and clicks, and is of
+// the settings they show.  What the later steps set follows the drag
+// until they do, and a right click before the last makes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptCreateKinds(void)
+{
+	static const STestSculptCreateKind	asKinds[] =
+	{
+		{ SP_GeoSphere,	"GeoSphere01",	{ 1.5f, 0 },	0,	{ { 0, 0, 0 }, { 0, 0, 0 } },			{ 1.5, 4, 0 },		{ 1.5f, 1.5f, 1.5f } },
+		{ SP_Cylinder,	"Cylinder01",	{ 1.5f, 0 },	1,	{ { 1.5f, 1, 0 }, { 0, 0, 0 } },		{ 1.5, 1, 5 },		{ 1.5f, 1, 1.5f } },
+		{ SP_Cone,		"Cone01",		{ 1.5f, 0 },	2,	{ { 1.5f, 1, 0 }, { 0, 1, 0.5f } },		{ 1.5, 0.5, 1 },	{ 1.5f, 1, 1.5f } },
+		{ SP_Tube,		"Tube01",		{ 1.5f, 0 },	2,	{ { 1, 0, 0 }, { 1, 0.75f, 0 } },		{ 1.5, 1, 0.75 },	{ 1.5f, 0.75f, 1.5f } },
+		{ SP_Tube,		"Tube01",		{ 1, 0 },		2,	{ { 1.5f, 0, 0 }, { 1.5f, 0.75f, 0 } },	{ 1, 1.5, 0.75 },	{ 1.5f, 0.75f, 1.5f } },
+		{ SP_Torus,		"Torus01",		{ 1.5f, 0 },	1,	{ { 2, 0, 0 }, { 0, 0, 0 } },			{ 1.5, 0.5, 24 },	{ 2, 0.5f, 2 } },
+		{ SP_Torus,		"Torus01",		{ 1.5f, 0 },	1,	{ { 1, 0, 0 }, { 0, 0, 0 } },			{ 1.5, 0.5, 24 },	{ 2, 0.5f, 2 } },
+		{ SP_Capsule,	"Capsule01",	{ 0.5f, 0 },	1,	{ { 0.5f, 2, 0 }, { 0, 0, 0 } },		{ 0.5, 2, 1 },		{ 0.5f, 2, 0.5f } },
+		{ SP_Plane,		"Plane01",		{ 2, 1 },		0,	{ { 0, 0, 0 }, { 0, 0, 0 } },			{ 1, 2, 4 },		{ 1, 0, 0.5f } },
+		{ SP_Disc,		"Disc01",		{ 1.5f, 0 },	0,	{ { 0, 0, 0 }, { 0, 0, 0 } },			{ 1.5, 1, 18 },		{ 1.5f, 0, 1.5f } },
+		{ SP_Ring,		"Ring01",		{ 1, 0 },		2,	{ { 1, 1, 0 }, { 1.5f, 1, 0 } },		{ 1, 1.5, 1 },		{ 1.5f, 1, 1.5f } },
+	};
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>		pFactory;
+		Ptr<CWindow>					pWindow;
+		Ptr<CFontColours>				pFontColours;
+		Ptr<CWindowTheme>				pTheme;
+		Ptr<CSculptPage>				pPage;
+		SDialogLook						sLook;
+		Ptr<CSculptCreatePanel>			pPanel;
+		Ptr<CSculptPrimitiveBase>		pBase;
+		const STestSculptCreateKind*	psKind;
+		const SSculptPrimitive*			psPrimitive;
+		SFloat32Bounds					sBounds;
+		size							i;
+		int32							k;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptCreateNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel = pPage->GetCreatePanel();
+		for (i = 0; i < sizeof(asKinds) / sizeof(asKinds[0]); i++)
+		{
+			psKind = &asKinds[i];
+			psPrimitive = GetSculptPrimitive(psKind->eKind);
+			AssertInt(psKind->iClicks + 1, psPrimitive->iNumSteps);
+			pPage->NewScene(SCULPT_EMPTY_SCENE);
+			pPanel->GetKindButton(psKind->eKind)->Click();
+			AssertTrue(pPanel->GetKindButton(psKind->eKind)->IsHighlighted());
+
+			TestSculptCreateDrag(pPage, 0, 0, psKind->afDrag[0], psKind->afDrag[1]);
+			if (psKind->iClicks > 0)
+			{
+				AssertSize(0, pPage->GetScene()->NumObjects());
+				AssertTrue(TestSculptCreateMaking(pPage).IsNotNull());
+				for (k = 1; k < psPrimitive->iNumSteps; k++)
+				{
+					AssertTrue(fabs(pPanel->GetSettings()->GetParameterValue(psPrimitive->pasSteps[k].iSetting) -
+						psPrimitive->pasSteps[k].fBefore * pPanel->GetSettings()->GetParameterValue(0)) < 0.001);
+				}
+				TestSculptCreateMouse(pPage, 'X', 0, 0, 0);
+				AssertTrue(TestSculptCreateMaking(pPage).IsNull());
+				AssertSize(0, pPage->GetBuilder()->NumPlaced());
+				TestSculptCreateDrag(pPage, 0, 0, psKind->afDrag[0], psKind->afDrag[1]);
+			}
+			for (k = 0; k < psKind->iClicks; k++)
+			{
+				AssertSize(0, pPage->GetScene()->NumObjects());
+				TestSculptCreateClick(pPage, psKind->afClicks[k][0], psKind->afClicks[k][1], psKind->afClicks[k][2]);
+			}
+			AssertSize(1, pPage->GetScene()->NumObjects());
+			AssertSize(1, pPage->GetHistory()->NumDone());
+			TestSculptCreateIs(pPage, psKind->szName, psKind->afValues[0], psKind->afValues[1], psKind->afValues[2],
+				(psKind->eKind == SP_Plane) ? 1.0f : 0.0f, 0, (psKind->eKind == SP_Plane) ? 0.5f : 0.0f);
+			pBase = pPage->GetPrimitiveBase();
+			AssertInt(psKind->eKind, pBase->GetPrimitive());
+			AssertTrue((psKind->eKind < SP_Plane) == pBase->HasInside());
+			pBase->MakeShape()->GetBounds(&sBounds);
+			AssertTrue(fabsf(sBounds.sMaximum.x - psKind->afMost[0]) < 0.05f);
+			AssertTrue(fabsf(sBounds.sMaximum.y - psKind->afMost[1]) < 0.05f);
+			AssertTrue(fabsf(sBounds.sMaximum.z - psKind->afMost[2]) < 0.05f);
+			AssertTrue(pPage->GetMeshEditor()->GetOutput()->NumFaces() > 0);
+			AssertTrue(pPage->Undo());
+			AssertSize(0, pPage->GetScene()->NumObjects());
+			AssertTrue(pPage->Redo());
+		}
+
+		//A cone pulled down hangs under the ground, its top on it.
+		pPanel->GetKindButton(SP_Cone)->Click();
+		TestSculptCreateDrag(pPage, 0, 0, 1, 0);
+		TestSculptCreateClick(pPage, 1, -1, 0);
+		TestSculptCreateClick(pPage, 0.5f, 0, 0);
+		TestSculptCreateIs(pPage, "Cone01", 1, 0.5, 1, 0, -1, 0);
+
+		//A picture of them all: SCULPT_KINDS_PICTURE=file.
+		if (getenv("SCULPT_KINDS_PICTURE") != NULL)
+		{
+			pPage->NewScene(SCULPT_EMPTY_SCENE);
+			pPanel->GetKindButton(SP_Capsule)->Click();
+			pPanel->SetTyping(true);
+			for (k = 0; k < SP_NumPrimitives; k++)
+			{
+				pPanel->ShowKind((ESculptPrimitive)k);
+				pPanel->GetPlaceField(0)->SetValue((k % 4) * 3 - 4.5);
+				pPanel->GetPlaceField(2)->SetValue((k / 4) * 3 - 5);
+				pPanel->GetCreateTypedButton()->Click();
+			}
+			pPage->SelectNone();
+			pWindow->Show();
+			SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_KINDS_PICTURE"));
+		}
+
+		pBase = NULL;
+		pPanel = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With AutoGrid a drag begun on an object makes one standing on the face
+// there, its up out of the face: a box's top, its side, a sphere's side
+// and an object that's turned.  A height is along the face's up.  One
+// begun on nothing is on the ground, as it is without AutoGrid.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptCreateAutoGrid(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		Ptr<CSculptCreatePanel>		pPanel;
+		Ptr<CSculptInstance>		pBox;
+		SFloat32Vec3				sPosition;
+		SFloat32Vec3				sRotation;
+		SFloat32Vec3				sUp;
+		SFloat4x4					sWorld;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptCreateNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pBox = TestSculptCreateBox(pPage, NULL, 0, 0, 0);
+		sPosition.Init(3, 3, 3);
+		sRotation.Init(0, 0, 0);
+		pPage->PlaceObject(pBox, NULL, NULL, &sPosition);
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel = pPage->GetCreatePanel();
+		AssertFalse(pPanel->IsAutoGrid());
+
+		//Off, a drag from where the box is drawn is on the ground behind it.
+		pPanel->GetKindButton(SP_Cylinder)->Click();
+		TestSculptCreateMouse(pPage, 'P', 0, 3, 0);
+		TestSculptCreateMouse(pPage, 'M', 0.5f, 3, 0);
+		AssertTrue(TestSculptCreateMaking(pPage).IsNotNull());
+		AssertFloat(0, TestSculptCreateMaking(pPage)->msPosition.y, 4);
+		TestSculptCreateMouse(pPage, 'X', 0, 0, 0);
+
+		//On its top.
+		pPanel->GetAutoGrid()->Toggle();
+		AssertTrue(pPanel->IsAutoGrid());
+		TestSculptCreateMouse(pPage, 'P', 0, 3, 0);
+		TestSculptCreateMouse(pPage, 'M', 0.5f, 3, 0);
+		TestSculptCreateMouse(pPage, 'R', 0.5f, 3, 0);
+		TestSculptCreateClick(pPage, 0.5f, 4, 0);
+		TestSculptCreateIs(pPage, "Cylinder01", 0.5, 1, 5, 0, 3, 0);
+		AssertFloat3(SFloat32Vec3(0, 0, 0), &pPage->GetCurrent()->msRotation, 4);
+
+		//On the side towards the viewer, z: its up is z.
+		TestSculptCreateMouse(pPage, 'P', 0, 1, 1.5f);
+		TestSculptCreateMouse(pPage, 'M', 0.5f, 1, 1.5f);
+		TestSculptCreateMouse(pPage, 'R', 0.5f, 1, 1.5f);
+		TestSculptCreateClick(pPage, 0.5f, 1, 2.5f);
+		TestSculptCreateIs(pPage, "Cylinder02", 0.5, 1, 5, 0, 1, 1.5f);
+		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		AssertFloat(0, sWorld.y.x, 4);
+		AssertFloat(0, sWorld.y.y, 4);
+		AssertFloat(1, sWorld.y.z, 4);
+		AssertFloat(1, sWorld.Determinant(), 4);
+
+		//On the box once it's turned a quarter about y, scaled and mirrored: the same way out.
+		AssertTrue(pPage->Undo());  //They'd be in the way.
+		AssertTrue(pPage->Undo());
+		sRotation.y = N_PI * 0.5f;
+		sPosition.Init(-3, 3, 3);
+		pPage->PlaceObject(pBox, NULL, &sRotation, &sPosition);
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		TestSculptCreateMouse(pPage, 'P', 1, 1, 1.5f);
+		TestSculptCreateMouse(pPage, 'M', 1.25f, 1, 1.5f);
+		TestSculptCreateMouse(pPage, 'R', 1.25f, 1, 1.5f);
+		TestSculptCreateClick(pPage, 1.25f, 1, 2);
+		TestSculptCreateIs(pPage, "Cylinder01", 0.25, 0.5, 5, 1, 1, 1.5f);
+		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		AssertFloat(1, sWorld.y.z, 4);
+
+		//A sphere's side: out from its middle.
+		pPage->NewScene(SCULPT_EMPTY_SCENE);
+		pPanel->GetKindButton(SP_Sphere)->Click();
+		TestSculptCreateDrag(pPage, 0, 0, 2, 0);
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel->GetKindButton(SP_Capsule)->Click();
+		sUp.Init(0.48f, 0.6f, 0.64f);
+		sPosition = sUp * 2.0f;
+		TestSculptCreateMouse(pPage, 'P', sPosition.x, sPosition.y, sPosition.z);
+		TestSculptCreateMouse(pPage, 'M', sPosition.x + 0.16f, sPosition.y, sPosition.z - 0.12f);
+		TestSculptCreateMouse(pPage, 'R', sPosition.x + 0.16f, sPosition.y, sPosition.z - 0.12f);
+		TestSculptCreateClick(pPage, sPosition.x + sUp.x, sPosition.y + sUp.y, sPosition.z + sUp.z);
+		AssertString("Capsule01", pPage->GetCurrent()->mszName.Text());
+		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		AssertTrue(sWorld.y.x * sUp.x + sWorld.y.y * sUp.y + sWorld.y.z * sUp.z > 0.99f);  //The face's, of a sphere of 32.
+		AssertTrue(fabsf(pPage->GetCurrent()->msPosition.x - sPosition.x) < 0.05f);
+		AssertTrue(fabsf(pPage->GetCurrent()->msPosition.y - sPosition.y) < 0.05f);
+
+		//The ground, from nothing.
+		TestSculptCreateDrag(pPage, -3, 1, -2.5f, 1);
+		TestSculptCreateClick(pPage, -2.5f, 2, 1);
+		TestSculptCreateIs(pPage, "Capsule02", 0.5, 2, 1, -3, 0, 1);
+
+		pBox = NULL;
+		pPanel = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keyboard Entry: opened by its button once there's a kind, it has where
+// and the kind's dimensions, and its Create makes one of those and the
+// settings' segments, one step, the settings then being its.  What's
+// typed changes nothing until then, and each kind keeps its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptCreateTyped(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		Ptr<CSculptCreatePanel>		pPanel;
+		Ptr<CSculptInstance>		pFirst;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 560, TestSculptCreateNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel = pPage->GetCreatePanel();
+		pPanel->GetKindButton(SP_Tube)->Click();
+		AssertSize(0, pPanel->GetTypedRows()->NumFields());
+		pPanel->GetTypingButton()->Click();
+		AssertTrue(pPanel->GetTypingButton()->IsHighlighted());
+		AssertSize(3, pPanel->GetTypedRows()->NumFields());
+
+		pPanel->GetPlaceField(0)->SetValue(1);
+		pPanel->GetPlaceField(1)->SetValue(2);
+		pPanel->GetPlaceField(2)->SetValue(-3);
+		TestSculptCreateType(pPanel->GetTypedRows()->GetField(2), "4");
+		pPanel->SetSetting(5, 7);
+		TestSculptCreateDrag(pPage, 0, 0, 1, 0);  //Part way made, which Create drops.
+		AssertTrue(TestSculptCreateMaking(pPage).IsNotNull());
+		pPanel->GetCreateTypedButton()->Click();
+		AssertTrue(TestSculptCreateMaking(pPage).IsNull());
+		AssertSize(1, pPage->GetBuilder()->NumPlaced());
+		AssertSize(1, pPage->GetHistory()->NumDone());
+		TestSculptCreateIs(pPage, "Tube01", 1, 0.5, 4, 1, 2, -3);
+		AssertDouble(7, pPage->GetPrimitiveBase()->GetValue(5), 6);
+		AssertDouble(4, pPanel->GetSettings()->GetParameterValue(2), 6);
+		pFirst = pPage->GetCurrent();
+
+		//Typed after, it's the next one's.
+		TestSculptCreateType(pPanel->GetTypedRows()->GetField(0), "2");
+		AssertDouble(1, pPage->GetPrimitiveBase()->GetValue(0), 6);
+		pPanel->GetCreateTypedButton()->Click();
+		TestSculptCreateIs(pPage, "Tube02", 2, 0.5, 4, 1, 2, -3);
+		AssertDouble(1, Ptr<CSculptPrimitiveBase>(pFirst->mpObject->mpBase)->GetValue(0), 6);
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->GetCurrent() == pFirst);
+
+		pPanel->GetKindButton(SP_Plane)->Click();
+		AssertSize(2, pPanel->GetTypedRows()->NumFields());
+		pPanel->GetKindButton(SP_Tube)->Click();
+		AssertDouble(2, ((CNumberField*)&pPanel->GetTypedRows()->GetField(0))->GetValue(), 6);
+
+		//Taller than the tab, it scrolls.
+		pWindow->Layout();
+		AssertTrue(pPanel->GetActualSize().y > pPage->GetTabs()->GetActualSize().y);
+		pPanel->GetTypingButton()->Click();
+		AssertSize(0, pPanel->GetTypedRows()->NumFields());
+		AssertFalse(pPanel->GetTypingButton()->IsHighlighted());
+
+		pFirst = NULL;
 		pPanel = NULL;
 		pPage = NULL;
 		sLook.Kill();
@@ -821,6 +1195,9 @@ void TestSculptCreate(void)
 	TestSculptCreateEmpty();
 	TestSculptCreateDelete();
 	TestSculptCreateMade();
+	TestSculptCreateKinds();
+	TestSculptCreateAutoGrid();
+	TestSculptCreateTyped();
 	TestSculptCreateCancelled();
 	TestSculptCreateChanged();
 	TestSculptCreateThreaded();

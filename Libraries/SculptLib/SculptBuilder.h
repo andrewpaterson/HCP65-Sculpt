@@ -194,6 +194,7 @@ public:
 	Ptr<CSculptPlaced>		GetPlaced(size uiIndex);
 	Ptr<CSculptPlaced>		FindPlaced(Ptr<CSculptInstance> pInstance);
 	Ptr<CSculptInstance>	FindObject(Ptr<CInstanceMesh> pMesh);  //The object a picked mesh is of; NULL for none.
+	bool					FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal);
 
 	void					Sync(Ptr<CSculptBuilt> pBuilt);
 	void					Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);

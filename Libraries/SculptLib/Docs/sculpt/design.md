@@ -535,9 +535,10 @@ and only the rows in view have components.
 
 ### Primitives
 
-A primitive's mesh is its own, and isn't meshed from a shape: SupportLib's modifier for the kind makes it, a Box
-[`CMeshBoxEditor`] and a Sphere [`CMeshSphereEditor`], with the segments they're given. Each kind is a row of a table
-([`GetSculptPrimitive`]): its name, that modifier with its defaults, and its distance shape.
+A primitive's mesh is its own, and isn't meshed from a shape: SupportLib's modifier for the kind makes it, as
+[`CMeshBoxEditor`] does a Box, with the segments it's given. Each kind is a row of a table ([`GetSculptPrimitive`]):
+its name, that modifier with its defaults, and its distance shape. They are Box, Sphere, GeoSphere, Cylinder, Cone,
+Tube, Torus, Capsule, Plane, Disc and Ring.
 
 - The base holds the kind and the modifier's parameters as numbers. A setting changed is another base, as any base's
   change is, and the changes of one drag are one step ([`CSculptBaseEdit::Merge`]).
@@ -548,6 +549,8 @@ A primitive's mesh is its own, and isn't meshed from a shape: SupportLib's modif
 - Its normals come from its distance shape, as every mesh's here do.
 - With a material it's unwrapped and baked as it is. With one that displaces it, its shape is meshed in its place, as
   its own mesh has no vertices for the bumps. With the displacement back at 0 it's its own mesh again.
+- A plane, a disc and a ring have no inside ([`CSculptBase::HasInside`]), so they aren't displaced: their shapes only
+  give their normals. A ring is an open wall, round or sloping, and a disc is a full one.
 
 ### Creating
 
@@ -561,6 +564,7 @@ A primitive is made with the mouse, as Max's Create makes one. Its button in the
 - Each step after it follows the pointer with the button up, and a click ends it: a box's height. The height is where
   the upright line through the pointer's place on the ground passes nearest the line of sight. Looked at from above,
   that line is a point, and the height is how far the pointer has gone up the picture.
+- What a later step sets is a share of the first's size until that step, so there's something to see.
 - A right click part way drops what's being made and leaves the tool. So does letting go of the first drag before it
   has any size.
 
@@ -570,6 +574,13 @@ click it's added to the scene and selected, as one step, Create ([`CSculptPage::
 The Create tab has the kind's settings throughout. They follow the mouse, and what the mouse doesn't set, the
 segments, is what the next one is made with. While the one made last is current they're its own: a change to one is a
 step of that object, and undoing it changes the tab back.
+
+With AutoGrid ticked, a drag begun on an object is on the face there instead of the ground
+([`CSculptPage::FindSurface`]): what's made stands on that face, its y out of it. One begun on nothing is on the ground.
+
+Keyboard Entry, a button of the tab, opens fields for a place and the kind's dimensions. Its Create makes one there, of
+those and the settings' segments, as one step ([`CSculptPage::CreateTyped`]). The tab scrolls when it's taller than its
+space.
 
 A box pulled below the ground is moved down and its height kept above nothing. Max makes its height negative, and leaves
 its pivot on the ground.
@@ -1098,6 +1109,9 @@ the files of the time brought over to both.
 
 ## Not done
 
+- The Output node doesn't say that a plane, a disc and a ring can't be displaced, and a primitive's settings don't say
+  why its segments aren't used while it is displaced.
+- AutoGrid shows nothing on the face under the pointer until the drag begins.
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged.
 - The materials aren't tuned: they are to be tried in Sculpt, and what comes of that becomes the starting materials

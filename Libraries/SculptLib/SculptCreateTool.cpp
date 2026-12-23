@@ -19,7 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
-#include "BaseLib/Float32Ray.h"
+#include "SculptBuilder.h"
 #include "SculptPage.h"
 #include "SculptCreatePanel.h"
 #include "SculptCreateTool.h"
@@ -40,7 +40,9 @@ void CSculptCreateTool::Init(ESculptPrimitive eKind)
 	msFoot.Init(0, 0, 0);
 	msFrom.Init(0, 0);
 	mbDown = false;
-	mfBottom = 0.0f;
+	msPlane.Identity();
+	msFromWorld.Identity();
+	msAt.Init(0, 0, 0);
 	PostInit();
 }
 
@@ -56,7 +58,9 @@ void CSculptCreateTool::Class(void)
 	U_3Float32(msFoot);
 	U_2Int32(msFrom);
 	U_Bool(mbDown);
-	U_Float32(mfBottom);
+	U_Unknown(SFloat4x4, msPlane);
+	U_Unknown(SFloat4x4, msFromWorld);
+	U_3Float32(msAt);
 }
 
 
@@ -91,7 +95,8 @@ void CSculptCreateTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 	}
 	else if (psLeft->ePhase == SVL_Pressed)
 	{
-		mbPressed = FindGround(pcPage, psLeft->sPressed.x, psLeft->sPressed.y, &msStart);
+		FindPlane(pcPage, psLeft->sPressed.x, psLeft->sPressed.y);
+		mbPressed = FindOnPlane(pcPage, psLeft->sPressed.x, psLeft->sPressed.y, 0.0f, &msStart);
 	}
 	else if (mbPressed)
 	{
@@ -141,7 +146,7 @@ bool CSculptCreateTool::Cancel(CSculptPage* pcPage)
 //////////////////////////////////////////////////////////////////////////
 //
 // The step's settings are set from where the pointer is, or left as they
-// were if that's nowhere on the ground.
+// were if that's nowhere on the plane.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptCreateTool::Set(CSculptPage* pcPage, SInt32Vec2* psPointer, bool bControl)
@@ -149,34 +154,38 @@ void CSculptCreateTool::Set(CSculptPage* pcPage, SInt32Vec2* psPointer, bool bCo
 	const SSculptCreateStep*	psStep;
 	Ptr<CSculptCreatePanel>		pPanel;
 	SFloat32Vec3				sPoint;
+	float64						fOther;
 	float32						fLength;
 	float32						fWidth;
 	float32						fHeight;
 
 	psStep = &GetSculptPrimitive(meKind)->pasSteps[miStep];
 	pPanel = pcPage->GetCreatePanel();
+	fOther = (psStep->iOther == -1) ? 0.0 : pPanel->GetSettings()->GetParameterValue(psStep->iOther);
 	if (psStep->eAlong == SCA_Height)
 	{
 		if (FindHeight(pcPage, psPointer, &fHeight))
 		{
 			pPanel->SetSetting(psStep->iSetting, fabsf(fHeight));
-			sPoint = mpMaking->msPosition;
-			sPoint.y = mfBottom + ((fHeight < 0.0f) ? fHeight : 0.0f);
+			sPoint = msAt;
+			sPoint.y = (fHeight < 0.0f) ? fHeight : 0.0f;
 			Show(pcPage, &sPoint);
 		}
 		return;
 	}
 
-	if (!FindGround(pcPage, psPointer->x, psPointer->y, &sPoint))
+	if (!FindOnPlane(pcPage, psPointer->x, psPointer->y, (psStep->eAlong == SCA_TopRadius) ? msAt.y + (float32)fOther : 0.0f, &sPoint))
 	{
 		return;
 	}
 	fLength = sPoint.z - msStart.z;
 	fWidth = sPoint.x - msStart.x;
-	if (psStep->eAlong == SCA_Radius)
+	if (psStep->eAlong != SCA_Rectangle)
 	{
-		pPanel->SetSetting(psStep->iSetting, sqrtf(fLength * fLength + fWidth * fWidth));
-		Show(pcPage, &msStart);
+		fLength = sqrtf(fLength * fLength + fWidth * fWidth);
+		pPanel->SetSetting(psStep->iSetting, (psStep->eAlong == SCA_Thickness) ? fabs(fLength - fOther) : fLength);
+		sPoint = (miStep == 0) ? msStart : msAt;
+		Show(pcPage, &sPoint);
 		return;
 	}
 	if (bControl)
@@ -188,7 +197,7 @@ void CSculptCreateTool::Set(CSculptPage* pcPage, SInt32Vec2* psPointer, bool bCo
 	}
 	pPanel->SetSetting(psStep->iSetting, fabsf(fLength));
 	pPanel->SetSetting(psStep->iOther, fabsf(fWidth));
-	sPoint.Init(msStart.x + fWidth * 0.5f, msStart.y, msStart.z + fLength * 0.5f);
+	sPoint.Init(msStart.x + fWidth * 0.5f, 0.0f, msStart.z + fLength * 0.5f);
 	Show(pcPage, &sPoint);
 }
 
@@ -209,8 +218,8 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 	{
 		msFrom = *psPointer;
 		msFoot = msStart;
-		FindGround(pcPage, psPointer->x, psPointer->y, &msFoot);
-		mbDown = pcPage->GetView()->GetDraw()->ScreenRay(psPointer->x, psPointer->y, &sRay) &&
+		FindOnPlane(pcPage, psPointer->x, psPointer->y, 0.0f, &msFoot);
+		mbDown = FindRay(pcPage, psPointer->x, psPointer->y, &sRay) &&
 			(fabsf(sRay.sDirection.y) > SCULPT_CREATE_DOWN * (float32)sRay.sDirection.Magnitude());
 		pcPage->GetView()->SetHoverTold(true);
 		return;
@@ -224,9 +233,8 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's being made is of the settings there are now, at psPosition.  The
-// first time it's made, and what the later steps set is nothing until
-// they do.
+// What's being made is of the settings there are now, at psPosition.  What
+// the later steps set follows what the first does until they do.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
@@ -235,29 +243,30 @@ void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
 	Ptr<CSculptCreatePanel>		pPanel;
 	Ptr<CSculptPrimitiveBase>	pBase;
 	Ptr<CMeshModifier>			pSettings;
-	int32						i;
 	SSculptPlace				sPlace;
+	SFloat32Vec3				sPosition;
+	SFloat32Vec3				sRotation;
+	int32						i;
 
 	psKind = GetSculptPrimitive(meKind);
 	pPanel = pcPage->GetCreatePanel();
-	if (mpMaking.IsNull())
-	{
-		for (i = miStep + 1; i < psKind->iNumSteps; i++)
-		{
-			pPanel->SetSetting(psKind->pasSteps[i].iSetting, 0.0);
-		}
-	}
 	pSettings = pPanel->GetSettings();
+	for (i = miStep + 1; i < psKind->iNumSteps; i++)
+	{
+		pPanel->SetSetting(psKind->pasSteps[i].iSetting, psKind->pasSteps[i].fBefore * pSettings->GetParameterValue(psKind->pasSteps[0].iSetting));
+	}
 	pBase = OPMalloc<CSculptPrimitiveBase>(meKind, &pSettings);
+	msAt = *psPosition;
+	Float32Vec3TransformCoord(&sPosition, &msAt, &msPlane);
 	if (mpMaking.IsNull())
 	{
-		mfBottom = psPosition->y;
-		mpMaking = pcPage->DrawMaking(pBase, psPosition);
+		CSculptBuilder::TurnFromMatrix(&msPlane, &sRotation);
+		mpMaking = pcPage->DrawMaking(pBase, &sPosition, &sRotation);
 	}
 	else
 	{
 		sPlace.Get(&mpMaking);
-		sPlace.sPosition = *psPosition;
+		sPlace.sPosition = sPosition;
 		pcPage->ApplyPlace(mpMaking, &sPlace);
 		pcPage->ApplyBase(mpMaking->mpObject, pBase);
 	}
@@ -283,36 +292,94 @@ bool CSculptCreateTool::HasSize(CSculptPage* pcPage)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The ground's point at the view's x, y, false if there's none there: it
-// looks along the ground or up from it, or it's by the horizon.
+// What a drag begun at the view's x, y is made on: the ground, or with
+// AutoGrid the face there, if there's one.  Its up is out of the face, and
+// the ground's axes are turned the least that takes them to it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptCreateTool::FindGround(CSculptPage* pcPage, int32 x, int32 y, SFloat32Vec3* psDest)
+void CSculptCreateTool::FindPlane(CSculptPage* pcPage, int32 x, int32 y)
+{
+	SFloat32Vec3	sPoint;
+	SFloat32Vec3	sUp;
+	SFloat32Vec3	sAcross;
+	SFloat32Vec3	sAlong;
+	float32			fShare;
+
+	msPlane.Identity();
+	msFromWorld.Identity();
+	if (!pcPage->GetCreatePanel()->IsAutoGrid() || !pcPage->FindSurface(x, y, &sPoint, &sUp))
+	{
+		return;
+	}
+	if (sUp.y < -0.9999f)
+	{
+		sAcross.Init(1.0f, 0.0f, 0.0f);
+		sAlong.Init(0.0f, 0.0f, -1.0f);
+	}
+	else
+	{
+		fShare = 1.0f / (1.0f + sUp.y);
+		sAcross.Init(sUp.y + sUp.z * sUp.z * fShare, -sUp.x, -sUp.x * sUp.z * fShare);
+		sAlong.Init(-sUp.x * sUp.z * fShare, -sUp.z, sUp.y + sUp.x * sUp.x * fShare);
+	}
+	msPlane.Init(&sAcross, &sUp, &sAlong, &sPoint);
+	msPlane.Inverse(&msFromWorld, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of sight through the view's x, y, in the plane's space.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptCreateTool::FindRay(CSculptPage* pcPage, int32 x, int32 y, SFloat32Ray* psDest)
+{
+	SFloat32Vec3	sOrigin;
+	SFloat32Vec3	sDirection;
+
+	if (!pcPage->GetView()->GetDraw()->ScreenRay(x, y, psDest))
+	{
+		return false;
+	}
+	Float32Vec3TransformCoord(&sOrigin, &psDest->sOrigin, &msFromWorld);
+	Float32Vec3TransformNormal(&sDirection, &psDest->sDirection, &msFromWorld);
+	return psDest->Init(&sOrigin, &sDirection);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The point at the view's x, y that's fHeight over the plane, false if
+// there's none: it looks along the plane or away from it, or it's by the
+// horizon.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptCreateTool::FindOnPlane(CSculptPage* pcPage, int32 x, int32 y, float32 fHeight, SFloat32Vec3* psDest)
 {
 	SFloat32Ray	sRay;
 	float32		fAlong;
 
-	if (!pcPage->GetView()->GetDraw()->ScreenRay(x, y, &sRay) || (sRay.sDirection.y == 0.0f))
+	if (!FindRay(pcPage, x, y, &sRay) || (sRay.sDirection.y == 0.0f))
 	{
 		return false;
 	}
-	fAlong = -sRay.sOrigin.y / sRay.sDirection.y;
+	fAlong = (fHeight - sRay.sOrigin.y) / sRay.sDirection.y;
 	if ((fAlong <= 0.0f) || (fAlong * (float32)sRay.sDirection.Magnitude() > SCULPT_CREATE_FURTHEST))
 	{
 		return false;
 	}
 	sRay.GetPoint(psDest, fAlong);
-	psDest->y = 0.0f;
+	psDest->y = fHeight;
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How far up from the ground the pointer is: at the point of the upright
+// How far up from the plane the pointer is: at the point of the upright
 // line through the height's foot nearest the line of sight.  Looked at
 // from above that line is a point, and it's how far up the picture the
-// pointer has gone, on the ground, from where the height began.
+// pointer has gone, on the plane, from where the height began.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptCreateTool::FindHeight(CSculptPage* pcPage, SInt32Vec2* psPointer, float32* pfHeight)
@@ -325,7 +392,7 @@ bool CSculptCreateTool::FindHeight(CSculptPage* pcPage, SInt32Vec2* psPointer, f
 
 	if (mbDown)
 	{
-		if (!FindGround(pcPage, msFrom.x, psPointer->y, &sPoint))
+		if (!FindOnPlane(pcPage, msFrom.x, psPointer->y, 0.0f, &sPoint))
 		{
 			return false;
 		}
@@ -334,7 +401,7 @@ bool CSculptCreateTool::FindHeight(CSculptPage* pcPage, SInt32Vec2* psPointer, f
 		return true;
 	}
 
-	if (!pcPage->GetView()->GetDraw()->ScreenRay(psPointer->x, psPointer->y, &sRay))
+	if (!FindRay(pcPage, psPointer->x, psPointer->y, &sRay))
 	{
 		return false;
 	}

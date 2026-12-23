@@ -157,7 +157,7 @@ void TestSculptPrimitiveMade(void)
 
 		for (i = 0; i < SP_NumPrimitives; i++)
 		{
-			pObject = TestSculptPrimitiveObject((ESculptPrimitive)i, 3, 5);
+			pObject = TestSculptPrimitiveObject((ESculptPrimitive)i, 3, ((i == SP_Torus) || (i == SP_Tube)) ? 2 : 5);
 			AssertString(GetSculptPrimitive((int32)i)->szName, pObject->mpBase->GetKindName());
 			pInstance = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
 			AssertFalse(pPage->GetBuilder()->FindBuilt(pObject)->mbCoarseAsked);  //Whole at once.

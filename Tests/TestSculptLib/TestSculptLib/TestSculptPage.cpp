@@ -1421,7 +1421,7 @@ void TestSculptPageModify(void)
 		AssertString("Hierarchy", pTabs->GetTab(2)->GetText());
 		AssertString("Settings", pTabs->GetTab(3)->GetText());
 		AssertTrue(pTabs->GetSelected() == pTabs->GetTab(0));
-		AssertTrue(pTabs->GetPage(0) == pPage->GetCreatePanel());
+		AssertTrue(pTabs->GetPage(0) == pPage->GetCreatePanel()->GetParent());
 		AssertTrue(pTabs->GetPage(1) == pModifiers->GetParent());
 		AssertTrue(pTabs->GetPage(1) == pPage->GetNameRow()->GetParent());
 		AssertTrue(pTabs->GetPage(3) == pPage->GetPanel());

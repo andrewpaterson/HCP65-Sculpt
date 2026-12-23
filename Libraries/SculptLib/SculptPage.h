@@ -29,6 +29,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Dialog.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
+#include "WindowLib/ScrollPane.h"
 #include "WindowLib/SplitContainer.h"
 #include "WindowLib/TabbedContainer.h"
 #include "SceneViewLib/ModifierStackPanel.h"
@@ -197,6 +198,7 @@ protected:
 	Ptr<CSculptNameRow>			mpNameRow;  //the current object's name and colour, over the stack in the Modify tab,
 	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
 	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab's stack,
+	Ptr<CScrollPane>			mpCreatePane;  //the Create tab, mpCreate in it,
 	Ptr<CGridContainer>			mpHierarchy;  //the Hierarchy tab,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CSculptBuilder>			mpBuilder;  //SupportLib's scene, what the view draws, kept in step with mpScene.
@@ -339,6 +341,7 @@ public:
 	bool						RemoveObjects(Ptr<CSculptSelection> pObjects);
 	void						DeleteCommand(void);
 	Ptr<CSculptInstance>		PickObject(int32 x, int32 y, bool bSelectable = false);
+	bool						FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32Vec3* psNormal);
 	void						PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName);
 	void						NodesEdited(void);
 	Ptr<CSculptHistory>			GetHistory(void) const;
@@ -358,7 +361,7 @@ public:
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
 
-	Ptr<CSculptInstance>		DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition);
+	Ptr<CSculptInstance>		DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation);
 	void						DropMaking(Ptr<CSculptInstance> pObject);
 	void						KeepMaking(Ptr<CSculptInstance> pObject);
 
@@ -374,6 +377,7 @@ public:
 	void						DropSpheresClicked(void);
 	void						CreateClicked(CSculptCreatePanel* pcPanel);
 	void						CreateSettingChanged(CSculptCreatePanel* pcPanel);
+	void						CreateTyped(CSculptCreatePanel* pcPanel);
 	void						NameEdited(CSculptNameRow* pcRow);
 	void						ColourEdited(CSculptNameRow* pcRow);
 	void						TabChosen(void);

@@ -37,11 +37,16 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	Ptr<CButton>		pButton;
 	int32				iGap;
 	int32				i;
+	static const char*	aszAxes[3] = { "X", "Y", "Z" };
 
 	PreInit();
 	CGridContainer::Init(pWindow);
+	SetSizedByContent(true);  //What it scrolls over.
 	mapKinds.Init();
 	mapSettings.Init();
+	mapTyped.Init();
+	mbTyping = false;
+	mcTypedClicked.Init();
 	miKind = -1;
 	miClicked = -1;
 	mcKindClicked.Init();
@@ -63,12 +68,27 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 		}
 		mapKinds.Add(pButton);
 		mapSettings.Add(GetSculptPrimitive(i)->fMakeSource(LT_Transient));
+		mapTyped.Add(GetSculptPrimitive(i)->fMakeSource(LT_Transient));
 	}
 
 	pKinds = OTMalloc<CForm>(pWindow, psLook);
 	pKinds->AddDivider("Geometry");
+	mpAutoGrid = pKinds->AddCheckBox("AutoGrid", false);
 	pKinds->AddRow(NULL, pButtons);
 	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
+	mpTyped = OTMalloc<CForm>(pWindow, psLook);
+	mpTypedRows = OTMalloc<CModifierParameterRows>(mpTyped, psLook->pcTheme);
+	mpTyping = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Keyboard Entry");
+	mpTyping->SetAlignment(CSH_Stretch, CSV_Center);
+	mpTyping->GetClickEvent()->Add(this, &CSculptCreatePanel::TypingClicked);
+	mpCreateTyped = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Create");
+	mpCreateTyped->SetAlignment(CSH_Stretch, CSV_Center);
+	mpCreateTyped->GetClickEvent()->Add(this, &CSculptCreatePanel::TypedClicked);
+	for (i = 0; i < 3; i++)
+	{
+		mapPlace[i] = OTMalloc<CNumberField>(pWindow, psLook->pcTheme, aszAxes[i], 0.0);
+		mapPlace[i]->SetAlignment(CSH_Stretch, CSV_Center);
+	}
 	mpRollout = OTMalloc<CForm>(pWindow, psLook);
 	mpRows = OTMalloc<CModifierParameterRows>(mpRollout, psLook->pcTheme);
 	mpRows->GetChangeEvent()->Add(this, &CSculptCreatePanel::SettingChanged);
@@ -77,10 +97,11 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	AddGap(0, 1, 1, iGap);
 	AddComponent(mpNameRow, 0, 2, 1, 1, 1, 0);
 	AddGap(0, 3, 1, iGap);
-	AddComponent(mpRollout, 0, 4, 1, 1, 1, 0);
-	AddComponent(OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), ""), 0, 5, 1, 1, 1, 1);  //What room is left is under the rows.
+	AddComponent(mpTyped, 0, 4, 1, 1, 1, 0);
+	AddGap(0, 5, 1, iGap);
+	AddComponent(mpRollout, 0, 6, 1, 1, 1, 0);
+	AddComponent(OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), ""), 0, 7, 1, 1, 1, 1);  //What room is left is under the rows.
 	SetInsets(4, 6, 4, 6);
-	SetDesiredSize(SCULPT_PANEL_WIDTH, -1);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	PostInit();
 }
@@ -100,8 +121,19 @@ void CSculptCreatePanel::Class(void)
 	M_Pointer(mpNameRow);
 	M_Pointer(mpRollout);
 	M_Pointer(mpRows);
+	M_Pointer(mpAutoGrid);
+	M_Pointer(mpTyped);
+	M_Pointer(mpTyping);
+	M_Pointer(mapPlace[0]);
+	M_Pointer(mapPlace[1]);
+	M_Pointer(mapPlace[2]);
+	M_Pointer(mpTypedRows);
+	M_Pointer(mpCreateTyped);
+	M_Embedded(mapTyped);
+	U_Bool(mbTyping);
 	U_Unknown(CComponentEvent<CSculptCreatePanel>, mcKindClicked);
 	U_Unknown(CComponentEvent<CSculptCreatePanel>, mcSettingChanged);
+	U_Unknown(CComponentEvent<CSculptCreatePanel>, mcTypedClicked);
 }
 
 
@@ -117,6 +149,15 @@ void CSculptCreatePanel::Free(void)
 	{
 		mpRows->GetChangeEvent()->Remove(this);
 	}
+	if (mpTyping.IsNotNull())
+	{
+		mpTyping->GetClickEvent()->Remove(this);
+	}
+	if (mpCreateTyped.IsNotNull())
+	{
+		mpCreateTyped->GetClickEvent()->Remove(this);
+	}
+	mcTypedClicked.Kill();
 	mcSettingChanged.Kill();
 	mcKindClicked.Kill();
 	CGridContainer::Free();
@@ -140,6 +181,70 @@ void CSculptCreatePanel::ShowKind(ESculptPrimitive eKind)
 	mpRollout->AddDivider(GetSculptPrimitive(eKind)->szName);
 	mpRows->Add(mapSettings.Get(eKind));
 	mpRollout->InvalidateLayout();
+	ShowTyped();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keyboard Entry's rows: its button once there's a primitive to make, and
+// while it's open where it's to be, its dimensions and Create.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptCreatePanel::ShowTyped(void)
+{
+	Ptr<CMeshModifier>	pTyped;
+	int32				i;
+
+	mpTyped->RemoveAllRows();
+	mpTypedRows->Forget();
+	mpTyping->SetHighlighted(mbTyping);
+	if (miKind != -1)
+	{
+		mpTyped->AddRow(NULL, mpTyping);
+		if (mbTyping)
+		{
+			for (i = 0; i < 3; i++)
+			{
+				mpTyped->AddRow(NULL, mapPlace[i]);
+			}
+			pTyped = mapTyped.Get(miKind);
+			for (i = 0; i < pTyped->NumParameters(); i++)
+			{
+				if (pTyped->GetParameter(i)->eUnits == MMPU_Length)
+				{
+					mpTypedRows->AddParameter(pTyped, i);
+				}
+			}
+			mpTyped->AddRow(NULL, mpCreateTyped);
+		}
+	}
+	mpTyped->InvalidateLayout();
+}
+
+
+void CSculptCreatePanel::SetTyping(bool bTyping)
+{
+	mbTyping = bTyping;
+	ShowTyped();
+}
+
+
+Ptr<CMeshModifier> CSculptCreatePanel::GetTyped(SFloat32Vec3* psPosition)
+{
+	Ptr<CMeshModifier>	pTyped;
+	int32				i;
+
+	pTyped = mapTyped.Get(miKind);
+	for (i = 0; i < pTyped->NumParameters(); i++)
+	{
+		if (pTyped->GetParameter(i)->eUnits != MMPU_Length)
+		{
+			pTyped->SetParameterValue(i, GetSettings()->GetParameterValue(i));
+		}
+	}
+	psPosition->Init((float32)mapPlace[0]->GetValue(), (float32)mapPlace[1]->GetValue(), (float32)mapPlace[2]->GetValue());
+	return pTyped;
 }
 
 
@@ -186,7 +291,16 @@ Ptr<CSculptNameRow> CSculptCreatePanel::GetNameRow(void) const { return mpNameRo
 Ptr<CModifierParameterRows> CSculptCreatePanel::GetRows(void) const { return mpRows; }
 CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetKindEvent(void) { return &mcKindClicked; }
 CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetSettingEvent(void) { return &mcSettingChanged; }
+CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetTypedEvent(void) { return &mcTypedClicked; }
+bool CSculptCreatePanel::IsAutoGrid(void) { return mpAutoGrid->IsTicked(); }
+Ptr<CCheckBox> CSculptCreatePanel::GetAutoGrid(void) const { return mpAutoGrid; }
+Ptr<CButton> CSculptCreatePanel::GetTypingButton(void) const { return mpTyping; }
+Ptr<CButton> CSculptCreatePanel::GetCreateTypedButton(void) const { return mpCreateTyped; }
+Ptr<CNumberField> CSculptCreatePanel::GetPlaceField(int32 iAxis) const { return mapPlace[iAxis]; }
+Ptr<CModifierParameterRows> CSculptCreatePanel::GetTypedRows(void) const { return mpTypedRows; }
 void CSculptCreatePanel::SettingChanged(void) { mcSettingChanged.Call(this); }
+void CSculptCreatePanel::TypedClicked(void) { mcTypedClicked.Call(this); }
+void CSculptCreatePanel::TypingClicked(void) { SetTyping(!mbTyping); }
 
 
 void CSculptCreatePanel::KindClicked(CButton* pcButton)

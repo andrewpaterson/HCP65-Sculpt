@@ -80,6 +80,7 @@ public:
 
 	virtual bool			MakesMesh(void);
 	virtual Ptr<CShape>		MakeShape(void);
+	virtual bool			HasInside(void);  //False if its shape is only its normals': it can't be displaced.
 	virtual Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime);  //NULL for one meshed from its shape.
 	virtual const char*		GetKindName(void);
 	virtual size					NumReads(void);

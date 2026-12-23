@@ -22,8 +22,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SCULPT_CREATE_PANEL_H__
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Button.h"
+#include "WindowLib/CheckBox.h"
 #include "WindowLib/ComponentEvent.h"
 #include "WindowLib/Form.h"
+#include "WindowLib/NumberField.h"
 #include "SceneViewLib/ModifierParameterRows.h"
 #include "SculptNameRow.h"
 #include "SculptPrimitive.h"
@@ -31,6 +33,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //The command panel's Create tab, as 3ds Max's: a button for each primitive (Geometry), which its page starts making with the
 //mouse (CSculptCreateTool); the current object's name and colour; and the chosen primitive's settings.
+//
+//AutoGrid has the next stand on the face its drag begins on.  Keyboard Entry, opened by its button, has where the next is to be and its
+//dimensions as numbers of their own, and a button that makes it of them and of the settings' segments.
 //
 //The settings are what the next is made with, those the mouse doesn't set, and the page has them be the last one made's while it's
 //current, so a change of one changes it.  Each primitive keeps its own from one time it's chosen to the next.
@@ -46,8 +51,17 @@ protected:
 	Ptr<CSculptNameRow>						mpNameRow;
 	Ptr<CForm>								mpRollout;
 	Ptr<CModifierParameterRows>				mpRows;  //mpRollout's.
+	Ptr<CCheckBox>							mpAutoGrid;
+	Ptr<CForm>								mpTyped;  //Keyboard Entry: its button, and under it while it's open
+	Ptr<CButton>							mpTyping;
+	Ptr<CNumberField>						mapPlace[3];  //where, x, y and z,
+	Ptr<CModifierParameterRows>				mpTypedRows;  //the dimensions,
+	Ptr<CButton>							mpCreateTyped;  //and the button that makes it.
+	CArray<CMeshModifier>					mapTyped;  //Each primitive's typed dimensions, in a source of it.
+	bool									mbTyping;  //It's open.
 	CComponentEvent<CSculptCreatePanel>		mcKindClicked;
 	CComponentEvent<CSculptCreatePanel>		mcSettingChanged;
+	CComponentEvent<CSculptCreatePanel>		mcTypedClicked;
 
 public:
 	void									Init(Ptr<CWindow> pWindow, SDialogLook* psLook);
@@ -63,11 +77,25 @@ public:
 	Ptr<CSculptNameRow>						GetNameRow(void) const;
 	Ptr<CModifierParameterRows>				GetRows(void) const;
 	int32									GetClicked(void) const;
+	bool									IsAutoGrid(void);
+	Ptr<CCheckBox>							GetAutoGrid(void) const;
+	void									SetTyping(bool bTyping);  //Keyboard Entry is open.
+	Ptr<CButton>							GetTypingButton(void) const;
+	Ptr<CButton>							GetCreateTypedButton(void) const;
+	Ptr<CNumberField>						GetPlaceField(int32 iAxis) const;
+	Ptr<CModifierParameterRows>				GetTypedRows(void) const;
+	Ptr<CMeshModifier>						GetTyped(SFloat32Vec3* psPosition);  //What's typed, with the settings' segments.
 	CComponentEvent<CSculptCreatePanel>*	GetKindEvent(void);  //A kind's button was clicked: GetClicked.
 	CComponentEvent<CSculptCreatePanel>*	GetSettingEvent(void);  //A setting was changed in the rollout.
+	CComponentEvent<CSculptCreatePanel>*	GetTypedEvent(void);  //Keyboard Entry's Create was clicked.
 
 	void									KindClicked(CButton* pcButton);
 	void									SettingChanged(void);
+	void									TypingClicked(void);
+	void									TypedClicked(void);
+
+protected:
+	void									ShowTyped(void);
 };
 
 

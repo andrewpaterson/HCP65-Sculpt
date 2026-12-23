@@ -21,10 +21,30 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Box.h"
+#include "SupportLib/Capsule.h"
+#include "SupportLib/Cone.h"
+#include "SupportLib/Cylinder.h"
 #include "SupportLib/MeshBoxEditor.h"
+#include "SupportLib/MeshCapsuleEditor.h"
+#include "SupportLib/MeshConeEditor.h"
+#include "SupportLib/MeshCylinderEditor.h"
+#include "SupportLib/MeshDiscEditor.h"
+#include "SupportLib/MeshGeosphereEditor.h"
+#include "SupportLib/MeshPlaneEditor.h"
+#include "SupportLib/MeshRingEditor.h"
 #include "SupportLib/MeshSphereEditor.h"
+#include "SupportLib/MeshTorusEditor.h"
+#include "SupportLib/MeshTubeEditor.h"
 #include "SupportLib/Sphere.h"
+#include "SupportLib/Torus.h"
+#include "SupportLib/Tube.h"
 #include "SculptPrimitive.h"
+
+
+#define SCULPT_PRIMITIVE_THICKNESS	0.0001f	//Of the shapes an open, flat mesh's normals are from.
+
+
+static float32 SculptLength(float64 fValue) { return (float32)((fValue < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : fValue); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -48,7 +68,8 @@ static Ptr<CMeshModifier> MakeBoxSource(ELifetime eLifetime)
 }
 
 
-static Ptr<CShape> MakeBoxShape(const float64* pafValues)
+//A box of the length, width and height in pafValues, on y = fBottom.
+static Ptr<CShape> MakeBoxOn(const float64* pafValues, float32 fBottom)
 {
 	SFloat32Box		sBox;
 	SFloat32Vec3	sCentre;
@@ -58,15 +79,18 @@ static Ptr<CShape> MakeBoxShape(const float64* pafValues)
 
 	for (i = 0; i < 3; i++)
 	{
-		afHalves[i] = (float32)(((pafValues[i] < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : pafValues[i]) * 0.5);
+		afHalves[i] = SculptLength(pafValues[i]) * 0.5f;
 	}
-	sCentre.Init(0.0f, afHalves[2], 0.0f);
+	sCentre.Init(0.0f, fBottom + afHalves[2], 0.0f);
 	asAxes[0].Init(0, 0, 1);
 	asAxes[1].Init(1, 0, 0);
 	asAxes[2].Init(0, 1, 0);
 	sBox.Init(&sCentre, &asAxes[0], afHalves[0], &asAxes[1], afHalves[1], &asAxes[2], afHalves[2]);
 	return OPMalloc<CBox>(&sBox);
 }
+
+
+static Ptr<CShape> MakeBoxShape(const float64* pafValues) { return MakeBoxOn(pafValues, 0.0f); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -93,36 +117,156 @@ static Ptr<CShape> MakeSphereShape(const float64* pafValues)
 	SFloat32Vec3	sCentre;
 
 	sCentre.Init(0.0f, 0.0f, 0.0f);
-	return OPMalloc<CSphere>(&sCentre, (float32)((pafValues[0] < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : pafValues[0]));
+	return OPMalloc<CSphere>(&sCentre, SculptLength(pafValues[0]));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rest stand on their pivots, y up, but for the geosphere, the torus
+// and the plane, which are about them.  Each source starts as anything
+// it can be, and is given its class's defaults.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMeshModifier> WithDefaults(Ptr<CMeshModifier> pSource)
+{
+	pSource->SetParameterDefaults(1.0);
+	return pSource;
+}
+
+
+static SFloat32Vec3 gsSculptUp(0.0f, 1.0f, 0.0f);
+static SFloat32Vec3 gsSculptOrigin(0.0f, 0.0f, 0.0f);
+
+
+static Ptr<CMeshModifier> MakeGeoSphereSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshGeosphereEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 1)); }
+static Ptr<CMeshModifier> MakeCylinderSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshCylinderEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 1.0f, 3, 1, 2)); }
+static Ptr<CMeshModifier> MakeConeSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshConeEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 1.0f, 1.0f, 3, 1, 1, 2)); }
+static Ptr<CMeshModifier> MakeTubeSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshTubeEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 0.5f, 1.0f, 1.0f, 3, 1, 2)); }
+static Ptr<CMeshModifier> MakeTorusSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshTorusEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 0.5f, 3, 3)); }
+static Ptr<CMeshModifier> MakeCapsuleSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshCapsuleEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 0.5f, 2.0f, 3, 1)); }
+static Ptr<CMeshModifier> MakeDiscSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshDiscEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 0.0f, 1.0f, 3, 1)); }
+static Ptr<CMeshModifier> MakeRingSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshRingEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 1.0f, 1.0f, 3, 2)); }
+
+
+static Ptr<CMeshModifier> MakePlaneSource(ELifetime eLifetime)
+{
+	SFloat32Vec3	sWidth;
+	SFloat32Vec3	sLength;
+	SFloat32Vec3	sStart;
+
+	sWidth.Init(1.0f, 0.0f, 0.0f);
+	sLength.Init(0.0f, 0.0f, -1.0f);
+	sStart.Init(-0.5f, 0.0f, 0.5f);
+	return WithDefaults(OLMalloc<CMeshPlaneEditor>(eLifetime, &sWidth, &sLength, &sStart, 1, 1));
+}
+
+
+static Ptr<CShape> MakeCylinderShape(const float64* pafValues) { return OPMalloc<CCylinder>(&gsSculptUp, &gsSculptOrigin, SculptLength(pafValues[0]), SculptLength(pafValues[1])); }
+static Ptr<CShape> MakeConeShape(const float64* pafValues) { return OPMalloc<CCone>(&gsSculptUp, &gsSculptOrigin, SculptLength(pafValues[1]), SculptLength(pafValues[0]), SculptLength(pafValues[2])); }
+static Ptr<CShape> MakeTorusShape(const float64* pafValues) { return OPMalloc<CTorus>(&gsSculptUp, &gsSculptOrigin, SculptLength(pafValues[0]), SculptLength(pafValues[1])); }
+
+
+static Ptr<CShape> MakeTubeShape(const float64* pafValues)
+{
+	float32	fFirst;
+	float32	fSecond;
+
+	fFirst = SculptLength(pafValues[0]);
+	fSecond = SculptLength(pafValues[1]);
+	return OPMalloc<CTube>(&gsSculptUp, &gsSculptOrigin, (fFirst < fSecond) ? fFirst : fSecond, (fFirst < fSecond) ? fSecond : fFirst, SculptLength(pafValues[2]));
+}
+
+
+static Ptr<CShape> MakeCapsuleShape(const float64* pafValues)
+{
+	SFloat32Vec3	sFrom;
+	float32			fRadius;
+	float32			fHeight;
+
+	fRadius = SculptLength(pafValues[0]);
+	fHeight = SculptLength(pafValues[1]);
+	sFrom.Init(0.0f, fRadius, 0.0f);
+	if (fHeight <= 2.0f * fRadius)
+	{
+		return OPMalloc<CSphere>(&sFrom, fRadius);  //As CMeshCapsuleEditor's mesh is.
+	}
+	return OPMalloc<CCapsule>(&gsSculptUp, &sFrom, fRadius, fHeight - 2.0f * fRadius);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The open ones' normals: a plane's and a disc's are the top of something
+// very thin, and a ring's the wall of a cone.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CShape> MakePlaneShape(const float64* pafValues)
+{
+	float64	afValues[3];
+
+	afValues[0] = pafValues[0];
+	afValues[1] = pafValues[1];
+	afValues[2] = SCULPT_PRIMITIVE_THICKNESS;
+	return MakeBoxOn(afValues, -SculptLength(SCULPT_PRIMITIVE_THICKNESS));
+}
+
+
+static Ptr<CShape> MakeDiscShape(const float64* pafValues)
+{
+	SFloat32Vec3	sUnder;
+
+	sUnder.Init(0.0f, -SCULPT_PRIMITIVE_THICKNESS, 0.0f);
+	return OPMalloc<CCylinder>(&gsSculptUp, &sUnder, SculptLength(pafValues[0]), SCULPT_PRIMITIVE_THICKNESS);
 }
 
 
 //Each number is of the primitive's modifier's settings.
 static const SSculptCreateStep gasSculptBoxSteps[] =
 {
-	{ SCA_Rectangle,	0,	1 },
-	{ SCA_Height,		2,	-1 },
+	{ SCA_Rectangle,	0,	1,	1.0 },
+	{ SCA_Height,		2,	-1,	0.0 },
 };
-
-
-static const SSculptCreateStep gasSculptSphereSteps[] =
+static const SSculptCreateStep gasSculptRadiusSteps[] =  //A cylinder's and a capsule's, and the first alone a sphere's and a disc's.
 {
-	{ SCA_Radius,		0,	-1 },
+	{ SCA_Radius,		0,	-1,	1.0 },
+	{ SCA_Height,		1,	-1,	0.0 },
+};
+static const SSculptCreateStep gasSculptConeSteps[] =  //And a ring's: upright until its top is set.
+{
+	{ SCA_Radius,		0,	-1,	1.0 },
+	{ SCA_Height,		2,	-1,	0.0 },
+	{ SCA_TopRadius,	1,	2,	1.0 },
+};
+static const SSculptCreateStep gasSculptTubeSteps[] =
+{
+	{ SCA_Radius,		0,	-1,	1.0 },
+	{ SCA_Radius,		1,	-1,	0.5 },
+	{ SCA_Height,		2,	-1,	0.0 },
+};
+static const SSculptCreateStep gasSculptTorusSteps[] =
+{
+	{ SCA_Radius,		0,	-1,	1.0 },
+	{ SCA_Thickness,	1,	0,	0.25 },
 };
 
 
 static const SSculptPrimitive gasSculptPrimitives[SP_NumPrimitives] =
 {
-	{ "Box",	MakeBoxSource,		MakeBoxShape,		gasSculptBoxSteps,		2,	"Drag a box's base, with Control a square, then move to its height and click; right click ends." },
-	{ "Sphere",	MakeSphereSource,	MakeSphereShape,	gasSculptSphereSteps,	1,	"Drag a sphere from its middle; right click ends." },
+	{ "Box",		MakeBoxSource,			MakeBoxShape,		true,	gasSculptBoxSteps,		2,	"Drag a box's base, with Control a square, then move to its height and click; right click ends." },
+	{ "Sphere",		MakeSphereSource,		MakeSphereShape,	true,	gasSculptRadiusSteps,	1,	"Drag a sphere from its middle; right click ends." },
+	{ "GeoSphere",	MakeGeoSphereSource,	MakeSphereShape,	true,	gasSculptRadiusSteps,	1,	"Drag a geosphere from its middle; right click ends." },
+	{ "Cylinder",	MakeCylinderSource,		MakeCylinderShape,	true,	gasSculptRadiusSteps,	2,	"Drag a cylinder's base from its middle, then move to its height and click; right click ends." },
+	{ "Cone",		MakeConeSource,			MakeConeShape,		true,	gasSculptConeSteps,		3,	"Drag a cone's base from its middle, move to its height and click, then to its top's radius and click; right click ends." },
+	{ "Tube",		MakeTubeSource,			MakeTubeShape,		true,	gasSculptTubeSteps,		3,	"Drag a tube from its middle, move to its other radius and click, then to its height and click; right click ends." },
+	{ "Torus",		MakeTorusSource,		MakeTorusShape,		true,	gasSculptTorusSteps,	2,	"Drag a torus from its middle, then move to its thickness and click; right click ends." },
+	{ "Capsule",	MakeCapsuleSource,		MakeCapsuleShape,	true,	gasSculptRadiusSteps,	2,	"Drag a capsule's radius from its middle, then move to its height and click; right click ends." },
+	{ "Plane",		MakePlaneSource,		MakePlaneShape,		false,	gasSculptBoxSteps,		1,	"Drag a plane from corner to corner, with Control a square; right click ends." },
+	{ "Disc",		MakeDiscSource,			MakeDiscShape,		false,	gasSculptRadiusSteps,	1,	"Drag a disc from its middle; right click ends." },
+	{ "Ring",		MakeRingSource,			MakeConeShape,		false,	gasSculptConeSteps,		3,	"Drag a ring from its middle, move to its height and click, then to its top's radius and click; right click ends." },
 };
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// One a file says that Sculpt doesn't have is a box.
-//
-//////////////////////////////////////////////////////////////////////////
 const SSculptPrimitive* GetSculptPrimitive(int32 iPrimitive)
 {
 	if ((iPrimitive < 0) || (iPrimitive >= SP_NumPrimitives))
@@ -179,6 +323,7 @@ void CSculptPrimitiveBase::Class(void)
 void CSculptPrimitiveBase::Free(void) {}
 bool CSculptPrimitiveBase::MakesMesh(void) { return true; }
 Ptr<CShape> CSculptPrimitiveBase::MakeShape(void) { return GetSculptPrimitive(miPrimitive)->fMakeShape(mafValues); }
+bool CSculptPrimitiveBase::HasInside(void) { return GetSculptPrimitive(miPrimitive)->bInside; }
 const char* CSculptPrimitiveBase::GetKindName(void) { return GetSculptPrimitive(miPrimitive)->szName; }
 float64 CSculptPrimitiveBase::GetValue(int32 iValue) { return mafValues[iValue]; }
 

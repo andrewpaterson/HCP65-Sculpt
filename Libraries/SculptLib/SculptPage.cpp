@@ -143,6 +143,12 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpCreate = OTMalloc<CSculptCreatePanel>(pWindow, psLook);
 	mpCreate->GetKindEvent()->Add(this, &CSculptPage::CreateClicked);
 	mpCreate->GetSettingEvent()->Add(this, &CSculptPage::CreateSettingChanged);
+	mpCreate->GetTypedEvent()->Add(this, &CSculptPage::CreateTyped);
+	mpCreatePane = OTMalloc<CScrollPane>(pWindow, psLook->pcTheme);
+	mpCreatePane->SetContent(mpCreate);
+	mpCreatePane->SetPolicy(SBO_Horizontal, SPP_Never);
+	mpCreatePane->SetBesideBar(true);
+	mpCreatePane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpCreate->GetNameRow()->GetNameEvent()->Add(this, &CSculptPage::NameEdited);
 	mpCreate->GetNameRow()->GetColourEvent()->Add(this, &CSculptPage::ColourEdited);
 	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
@@ -170,7 +176,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpHierarchy->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTabs = OTMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
 	mpTabs->GetSelectionEvent()->Add(this, &CSculptPage::TabChosen);
-	mpTabs->AddTab("Create", mpCreate);
+	mpTabs->AddTab("Create", mpCreatePane);
 	mpTabs->AddTab("Modify", pModify);
 	mpTabs->AddTab("Hierarchy", mpHierarchy);
 	mpTabs->AddTab("Settings", mpPanel);
@@ -206,6 +212,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpNodes);
 	M_Pointer(mpExplorer);
 	M_Pointer(mpCreate);
+	M_Pointer(mpCreatePane);
 	M_Pointer(mpNameRow);
 	M_Pointer(mpPanel);
 	M_Pointer(mpModifiers);
@@ -296,6 +303,7 @@ void CSculptPage::Free(void)
 	{
 		mpCreate->GetKindEvent()->Remove(this);
 		mpCreate->GetSettingEvent()->Remove(this);
+		mpCreate->GetTypedEvent()->Remove(this);
 		mpCreate->GetNameRow()->GetNameEvent()->Remove(this);
 		mpCreate->GetNameRow()->GetColourEvent()->Remove(this);
 	}
@@ -1188,7 +1196,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	if (pGraph.IsNotNull())
 	{
 		pSurface = pGraph->GetSurface();
-		fDisplacement = pGraph->GetOutput()->mfDisplacement;
+		fDisplacement = pObject->mpBase->HasInside() ? pGraph->GetOutput()->mfDisplacement : 0.0f;
 	}
 	if (pGraph.IsNotNull() && mpQueue->IsStarted() && (pShape.IsNotNull() || bReader))
 	{
@@ -2592,6 +2600,25 @@ Ptr<CSculptInstance> CSculptPage::PickObject(int32 x, int32 y, bool bSelectable)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The point of an object drawn at the view's x, y, and the way out of its
+// face there.  Any object that's drawn, selectable or not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32Vec3* psNormal)
+{
+	SScenePickHit	sHit;
+
+	if (mpView->GetDraw()->PickAt(x, y, &sHit).IsNull() || !mpBuilder->FindFacing(&sHit, psNormal))
+	{
+		return false;
+	}
+	*psPoint = sHit.sPoint;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The node editor edited the current object's material's graph: a step
 // named as the edit, a setting's if it was one, of the graph as the
 // history had it before and a copy of it now, which is the next edit's
@@ -2869,7 +2896,7 @@ void CSculptPage::DrawObject(Ptr<CSculptInstance> pObject)
 // done meanwhile meets it.  Its name and colour are the next.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptInstance> CSculptPage::DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition)
+Ptr<CSculptInstance> CSculptPage::DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation)
 {
 	Ptr<CSculptInstance>	pMaking;
 	CChars					szName;
@@ -2879,6 +2906,7 @@ Ptr<CSculptInstance> CSculptPage::DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec
 	szName.Kill();
 	pMaking->muiColour = SculptObjectColour(mpScene->NumObjects());
 	pMaking->msPosition = *psPosition;
+	pMaking->msRotation = *psRotation;
 	DrawObject(pMaking);
 	return pMaking;
 }
@@ -3472,6 +3500,26 @@ void CSculptPage::CreateSettingChanged(CSculptCreatePanel* pcPanel)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keyboard Entry's Create: the primitive typed is made, as one the mouse
+// makes is.  Something part way made with the mouse is dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::CreateTyped(CSculptCreatePanel* pcPanel)
+{
+	Ptr<CMeshModifier>	pTyped;
+	SFloat32Vec3		sPosition;
+	SFloat32Vec3		sRotation;
+
+	mpTool->Cancel(this);
+	pTyped = pcPanel->GetTyped(&sPosition);
+	sRotation.Init(0, 0, 0);
+	KeepMaking(DrawMaking(OPMalloc<CSculptPrimitiveBase>((ESculptPrimitive)pcPanel->GetKind(), &pTyped), &sPosition, &sRotation));
+	ShowMade();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The Create tab's settings are as what it made last has them, if they
 // were changed elsewhere: undone, or in the Modify tab.
 //
@@ -3532,7 +3580,7 @@ void CSculptPage::TabChosen(void)
 	{
 		SetPivotOnly(false);  //As Max: it's seen only there.
 	}
-	if ((dynamic_cast<CSculptCreateTool*>(&mpTool) != NULL) && (mpTabs->IndexOf(mpTabs->GetSelected()) != mpTabs->IndexOfPage(mpCreate)))
+	if ((dynamic_cast<CSculptCreateTool*>(&mpTool) != NULL) && (mpTabs->IndexOf(mpTabs->GetSelected()) != mpTabs->IndexOfPage(mpCreatePane)))
 	{
 		SetTool(NULL);
 	}

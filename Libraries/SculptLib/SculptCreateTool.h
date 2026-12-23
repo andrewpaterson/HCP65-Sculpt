@@ -20,7 +20,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_CREATE_TOOL_H__
 #define __SCULPT_CREATE_TOOL_H__
+#include "BaseLib/Float32Ray.h"
 #include "BaseLib/Float32Vec3.h"
+#include "BaseLib/Float4x4.h"
 #include "SculptPrimitive.h"
 #include "SculptScene.h"
 #include "SculptTool.h"
@@ -32,8 +34,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Makes a primitive with the mouse, as 3ds Max's Create does: the kind's steps (SSculptPrimitive), a table, each setting one or two of its
-//settings from where the pointer is.  The first is a drag on the ground, the home grid's plane; each after it follows the pointer
-//with the button up and ends with a click.  The rest of the settings are the Create tab's, which shows them all as they change.
+//settings from where the pointer is.  The first is a drag on a plane: the ground, the home grid's, or with the Create tab's AutoGrid the
+//plane of the face the drag begins on, which the object then stands on.  Each after it follows the pointer
+//with the button up and ends with a click.  The tool's places are all of the plane's space, where it's y = 0 and up is y.  The rest of the settings are the Create tab's, which shows them all as they change.
 //
 //The object is drawn while it's made and is the scene's only at the end, as one step (CSculptPage::KeepMaking), selected.  A
 //right click part way drops it and leaves the tool, and another ends the tool.
@@ -45,12 +48,14 @@ protected:
 	ESculptPrimitive		meKind;
 	int32					miStep;  //The step of the kind's being done, 0 before the first drag too.
 	bool					mbPressed;  //The first step's drag has begun, on the ground.
-	SFloat32Vec3			msStart;  //Where on the ground it did.
+	SFloat4x4				msPlane;  //The plane's space in the world,
+	SFloat4x4				msFromWorld;  //and back.
+	SFloat32Vec3			msStart;  //Where on the plane it did.
+	SFloat32Vec3			msAt;  //Where what's being made is.
 	Ptr<CSculptInstance>	mpMaking;  //NULL until it has moved.
-	SFloat32Vec3			msFoot;  //A height's: the ground's point under the pointer when it began,
+	SFloat32Vec3			msFoot;  //A height's: the plane's point under the pointer when it began,
 	SInt32Vec2				msFrom;  //where the pointer was,
 	bool					mbDown;  //and whether the eye looked down on it steeply.
-	float32					mfBottom;  //The ground, y of what's made.
 
 public:
 	void					Init(ESculptPrimitive eKind);
@@ -69,7 +74,9 @@ protected:
 	void					Next(CSculptPage* pcPage, SInt32Vec2* psPointer);
 	void					Show(CSculptPage* pcPage, SFloat32Vec3* psPosition);
 	bool					HasSize(CSculptPage* pcPage);
-	bool					FindGround(CSculptPage* pcPage, int32 x, int32 y, SFloat32Vec3* psDest);
+	void					FindPlane(CSculptPage* pcPage, int32 x, int32 y);
+	bool					FindRay(CSculptPage* pcPage, int32 x, int32 y, SFloat32Ray* psDest);
+	bool					FindOnPlane(CSculptPage* pcPage, int32 x, int32 y, float32 fHeight, SFloat32Vec3* psDest);
 	bool					FindHeight(CSculptPage* pcPage, SInt32Vec2* psPointer, float32* pfHeight);
 };
 

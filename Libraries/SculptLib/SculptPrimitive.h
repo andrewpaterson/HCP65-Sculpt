@@ -31,17 +31,29 @@ enum ESculptPrimitive
 {
 	SP_Box,
 	SP_Sphere,
+	SP_GeoSphere,
+	SP_Cylinder,
+	SP_Cone,
+	SP_Tube,
+	SP_Torus,
+	SP_Capsule,
+	SP_Plane,
+	SP_Disc,
+	SP_Ring,
 
 	SP_NumPrimitives,
 };
 
 
-//What a step of making a primitive with the mouse sets, from where the pointer is.
+//What a step of making a primitive with the mouse sets, from where the pointer is.  The first is a drag and the rest are movement with
+//the button up, each ended by a click.  The plane is the one it's made on, the ground or with AutoGrid a face's.
 enum ESculptCreateAlong
 {
-	SCA_Rectangle,	//A drag on the ground from corner to corner: iSetting is its length, along z, and iOther its width, along x.  With Control a square.
-	SCA_Radius,		//A drag on the ground from the middle: how far.
-	SCA_Height,		//Movement with the button up, ended by a click: how far up, or down, which moves the object down.
+	SCA_Rectangle,	//From corner to corner on the plane: iSetting is its length, along z, and iOther its width, along x.  With Control a square.
+	SCA_Radius,		//How far from the middle on the plane.
+	SCA_Height,		//How far up, or down, which moves the object down.
+	SCA_TopRadius,	//How far from the axis on the plane of its top, iOther its height.
+	SCA_Thickness,	//How far on the plane from the circle iOther is the radius of.
 };
 
 
@@ -49,18 +61,20 @@ struct SSculptCreateStep
 {
 	ESculptCreateAlong	eAlong;
 	int32				iSetting;  //Which of the primitive's settings,
-	int32				iOther;  //and the second it sets, -1 for none.
+	int32				iOther;  //and another, as eAlong says, -1 for none.
+	float64				fBefore;  //What iSetting is until this step, a share of what the first step sets.
 };
 
 
 //What there is to know of each: its name, a modifier of its class that makes its mesh, y up, its settings its parameters (CMeshModifier::
-//GetParameter) at their defaults; its shape of such settings, NULL for one that has none; and the
-//steps that make it with the mouse, the first a drag (CSculptCreateTool), and how the page's help says them.
+//GetParameter) at their defaults; its shape of such settings; whether that has an inside, or is only for the normals of a mesh
+//that's open; and the steps that make it with the mouse (CSculptCreateTool), and how the page's help says them.
 struct SSculptPrimitive
 {
 	const char*			szName;
 	Ptr<CMeshModifier>	(*fMakeSource)(ELifetime eLifetime);
 	Ptr<CShape>			(*fMakeShape)(const float64* pafValues);
+	bool				bInside;
 	const SSculptCreateStep*	pasSteps;
 	int32				iNumSteps;
 	const char*			szHelp;
@@ -71,8 +85,8 @@ const SSculptPrimitive*	GetSculptPrimitive(int32 iPrimitive);
 
 
 //A primitive: which, and its settings, its dimensions and segments.  Its mesh is exactly the one SupportLib's modifier makes of them
-//(MakeSource), where the pivot is as 3ds Max has it (a box's in the middle of its base, a sphere's its centre), and its shape
-//gives it its normals.  With a material that displaces it, it's meshed from its shape instead (CSculptJob).
+//(MakeSource), where the pivot is as 3ds Max has it (in the middle of its base, or a sphere's, a torus's and a plane's centre), and its
+//shape gives it its normals.  With a material that displaces it, it's meshed from its shape instead (CSculptJob).
 class CSculptPrimitiveBase : public CSculptBase
 {
 CONSTRUCTABLE(CSculptPrimitiveBase);
@@ -89,6 +103,7 @@ public:
 
 	bool				MakesMesh(void) override;
 	Ptr<CShape>			MakeShape(void) override;
+	bool				HasInside(void) override;
 	Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime) override;
 	const char*			GetKindName(void) override;
 	ESculptPrimitive	GetPrimitive(void);

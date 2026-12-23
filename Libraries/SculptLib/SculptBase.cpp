@@ -44,6 +44,7 @@ void CSculptBase::Init(void)
 void CSculptBase::Class(void) {}
 void CSculptBase::Free(void) {}
 bool CSculptBase::MakesMesh(void) { return false; }
+bool CSculptBase::HasInside(void) { return true; }
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
 Ptr<CMeshModifier> CSculptBase::MakeSource(ELifetime eLifetime) { return NULL; }
 const char* CSculptBase::GetKindName(void) { return "Object"; }
