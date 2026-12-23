@@ -294,12 +294,14 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 
 - [`CSculptInstance`] is an object of the scene, what Max calls a node: a name, which two may share, its
   CSculptObject, its parent (none for the world), its position, rotation (three angles, Max's Euler XYZ) and scale,
-  kept as typed rather than as a matrix, and its flags: hidden, frozen, Cast Shadows and Receive Shadows.
+  kept as typed rather than as a matrix, its flags (hidden, frozen, Cast Shadows and Receive Shadows), its colour and
+  its pivot. A new object's colour is the next of twelve ([`SculptObjectColour`]), where Max picks one at random, so a
+  scene made the same way twice is the same.
 - [`CSculptObject`] is what objects share, Max's object to its node: a base, the user's modifiers stacked on it and a
   material. Two objects of one CSculptObject are Max's instances.
 - [`CSculptBase`] is what the stack starts from. The one kind so far, [`CSculptShapeBase`], is one of the panel's four
   shapes, with the spheres dropped. The base class makes no mesh, for the lights, cameras and dummies to come.
-- [`CSculptMaterial`] is a name and a graph.
+- [`CSculptMaterial`] is a name, a graph, and how large the image baked of it is: a density and a largest size.
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
   light and the view, until they have homes of their own.
 
@@ -387,9 +389,9 @@ lists are objects it points to, not embedded in it, so a scene the evolver makes
 any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
 read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 3.0
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 4.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
-2.0 until the scene's classes. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save
+2.0 until the scene's classes, and 3.0 until objects had colours and pivots. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save
 and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
@@ -419,7 +421,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v2`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v3`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -430,13 +432,15 @@ exported materials alike, and evolves each from the major version before Sculpt'
 - An exported material holds none of Sculpt's own classes, so the evolver brings it over with no rule run, its
   version raised.
 
-The rows from 2 to 3: CSculptDocument is renamed CSculptScene, and the scene's rule makes its one object from the old
-fields. The object is named for the shape (Sphere01, Box01, Sphere and Box01, Sculpted01), of a CSculptObject of a
-base of the shape and spheres, the old modifiers, and a material named Material01 with the old graph. The object is
-at the origin, unturned, at scale 1, shown, not frozen, casting and receiving shadows. The settings and the view keep
-their names, so the evolver copies them as they were, and what the rule makes is written with the scene, which reaches
-it. (The rows from 1 to 2, which moved the Displacement onto the Output node, are in HCP65-Sculpt's history at
-2265cd7.)
+The rows from 3 to 4 give the classes' new fields their values:
+
+- An object's pivot is at its origin, and its colour is the palette's for its place in the scene's list
+  ([`SculptObjectColour`]), as if the scene's objects had been made in that order now. Only the scene knows the
+  place, so its own rule sets the colours once every object is evolved.
+- A material's image is 128 texels a unit, as every image was, and at most 2,048 a side.
+
+(The rows from 2 to 3, which made the scene of a CSculptDocument, are in HCP65-Sculpt's history at 7af94a0, and those
+from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,

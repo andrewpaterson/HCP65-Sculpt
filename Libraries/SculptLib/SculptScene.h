@@ -23,6 +23,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
+#include "SupportLib/ColourARGB32.h"
 #include "SceneViewLib/Turntable.h"
 #include "SculptBase.h"
 #include "SculptGraph.h"
@@ -30,6 +31,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_SCENE_NAME		"Sculpt"	//What the object a Sculpt file holds, the scene, is called.
+#define SCULPT_TEXELS_PER_UNIT	128.0f		//How dense a baked image is, a new material's too.
+#define SCULPT_LARGEST_IMAGE	2048		//A new material's largest image, texels a side.
+#define SCULPT_OBJECT_COLOURS	12			//How many colours new objects are given in turn (SculptObjectColour).
 
 //The schema Sculpt's files, and the materials' files it exports, are of (StandardLib's objects.md, "Files hold their
 //schema"; SetSculptSchemaIdentity).  The major version is the classes': raise it with any change to a class a file may
@@ -37,11 +41,13 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
 //it when Sculpt does something else with the same classes; a file of another minor version still opens.
 #define SCULPT_SCHEMA_NAME		"Sculpt"
-#define SCULPT_SCHEMA_MAJOR		3	//2 from EditorPlan.txt F9: the Displacement moved onto the Output node.  3 from F2a: the scene's classes.
+#define SCULPT_SCHEMA_MAJOR		4	//2 from EditorPlan.txt F9: the Displacement moved onto the Output node.  3 from F2a: the scene's classes.  4 from S0: colours, pivots and images' sizes.
 #define SCULPT_SCHEMA_MINOR		0
 
 
-//A material: a name and its graph (its nodes where they were, its Displacement on its Output node).
+//A material: a name, its graph (its nodes where they were, its Displacement on its Output node), and how large the
+//image baked of it for an object is: so many texels a unit, but no more than so many a side.  Nothing reads the two yet:
+//EditorPlan.txt S5a bakes by them, and until then every image is at the page's density.
 class CSculptMaterial : public CObject
 {
 CONSTRUCTABLE(CSculptMaterial);
@@ -49,6 +55,8 @@ DESTRUCTABLE(CSculptMaterial);
 public:
 	CChars				mszName;
 	Ptr<CSculptGraph>	mpGraph;
+	float32				mfTexelsPerUnit;
+	int32				miLargestImage;
 
 	void	Init(void);
 	void	Init(const char* szName, Ptr<CSculptGraph> pGraph);
@@ -77,8 +85,9 @@ public:
 
 //An object of the scene, what Max calls a node and the interface calls an object (EditorPlan.txt E47): a name, which
 //two may share, its CSculptObject, its parent (NULL for the world), where it is (a position, a rotation as three
-//angles in radians, Max's Euler XYZ, and a scale, kept as typed rather than as a matrix, as Max keeps them), and its
-//flags.
+//angles in radians, Max's Euler XYZ, and a scale, kept as typed rather than as a matrix, as Max keeps them), its
+//flags, the colour it's drawn in with no material, and its pivot, a position and a rotation in the object's own space.
+//Nothing reads the colour or the pivot yet: EditorPlan.txt S9 draws the one and S8 turns the object about the other.
 class CSculptInstance : public CObject
 {
 CONSTRUCTABLE(CSculptInstance);
@@ -94,6 +103,9 @@ public:
 	bool					mbFrozen;
 	bool					mbCastShadows;
 	bool					mbReceiveShadows;
+	ARGB32					muiColour;
+	SFloat32Vec3			msPivotPosition;
+	SFloat32Vec3			msPivotRotation;
 
 	void	Init(void);
 	void	Init(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
@@ -134,6 +146,7 @@ public:
 };
 
 
+ARGB32	SculptObjectColour(size uiIndex);  //The colour of the object made when a scene has uiIndex of them, the palette's in turn.
 void	AddSculptConstructors(void);  //For every class a Sculpt file may hold.
 void	SetSculptSchemaIdentity(void);  //Before a Sculpt file or one of its materials' is read or written: a page's Init calls it.
 void	SculptExportFilename(const char* szSculptFile, CChars* pszDest);

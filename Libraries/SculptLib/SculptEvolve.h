@@ -31,14 +31,15 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //Sculpt exports are both of Sculpt's schema, so both are evolved by them; a material's file holds none of the classes a
 //row is of, and is brought over with its version raised.
 //
-//2 to 3 (EditorPlan.txt F2a): the file's CSculptDocument is renamed CSculptScene, and its graph, shape, spheres and
-//modifiers become the scene's one object, of a CSculptObject, a CSculptShapeBase and a CSculptMaterial.  (1 to 2, F9's,
-//moved the material's Displacement onto its graph's Output node: SculptEvolve.cpp at HCP65-Sculpt 2265cd7.)
+//3 to 4 (EditorPlan.txt S0): a CSculptInstance gains its colour, the palette's by its place in the scene's list, and its
+//pivot, none; a CSculptMaterial its image's density and largest size.  (2 to 3, F2a's, made the scene of a
+//CSculptDocument: SculptEvolve.cpp at HCP65-Sculpt 7af94a0.  1 to 2, F9's, moved the material's Displacement onto its
+//graph's Output node: at 2265cd7.)
 void	AddSculptEvolverRows(CEvolver* pcEvolver);
 
 //Evolves the file szFilename, a Sculpt file or a material Sculpt exported, from the major version before
 //SCULPT_SCHEMA_MAJOR to it, in place.  Before anything is written the file is copied beside it as it was, its name and
-//".v" and the major version it was (Mine.DRG.v2), so a rule found wrong later loses nothing; a copy of that name there
+//".v" and the major version it was (Mine.DRG.v3), so a rule found wrong later loses nothing; a copy of that name there
 //already is left alone and the file isn't evolved.  pszMessage, initialised, says what was done or why nothing was.
 //It makes an object system of its own over the file, so it's called with none made (SculptEvolver's main does, and the
 //tests between theirs).  True if the file was evolved.

@@ -1444,7 +1444,8 @@ Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGra
 // share, hung from pParent (NULL for the world), named szName (NULL for
 // its base's kind and the next two digits, as Max names a new object).
 // At the origin, unturned, at scale 1, shown, not frozen, casting and
-// receiving shadows.  Drawn once made: the queue is asked for its
+// receiving shadows, its colour the palette's for its place in the
+// scene's list.  Drawn once made: the queue is asked for its
 // CSculptObject if no other object has it yet.  A step, Create.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1464,6 +1465,7 @@ Ptr<CSculptInstance> CSculptPage::AddObject(const char* szName, Ptr<CSculptObjec
 	{
 		pInstance = OPMalloc<CSculptInstance>(szName, pObject, pParent);
 	}
+	pInstance->muiColour = SculptObjectColour(mpScene->NumObjects());
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create");
 	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pInstance, mpScene->NumObjects(), true));
 	Do(pStep);

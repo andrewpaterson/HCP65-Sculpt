@@ -144,6 +144,9 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 		psz->Append(pInstance->mbFrozen ? " frozen" : " free");
 		psz->Append(pInstance->mbCastShadows ? " casts" : " casts not");
 		psz->Append(pInstance->mbReceiveShadows ? " receives" : " receives not");
+		psz->Append(" coloured "); psz->AppendHex(pInstance->muiColour, 8);
+		psz->Append(" pivot "); TestSculptSceneAppend(psz, pInstance->msPivotPosition.x); psz->Append(','); TestSculptSceneAppend(psz, pInstance->msPivotPosition.y); psz->Append(','); TestSculptSceneAppend(psz, pInstance->msPivotPosition.z);
+		psz->Append(" turned "); TestSculptSceneAppend(psz, pInstance->msPivotRotation.x); psz->Append(','); TestSculptSceneAppend(psz, pInstance->msPivotRotation.y); psz->Append(','); TestSculptSceneAppend(psz, pInstance->msPivotRotation.z);
 		if (pObject.IsNotNull())
 		{
 			psz->Append(" base "); psz->Append(TestSculptSceneIndexOf(&apBases, pObject->mpBase.Object()));
@@ -163,6 +166,8 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 	{
 		pMaterial = Ptr<CSculptMaterial>((CSculptMaterial*)apMaterials.GetPtr(i));
 		psz->Append(pMaterial->mszName.Text());
+		psz->Append(" texels "); TestSculptSceneAppend(psz, pMaterial->mfTexelsPerUnit);
+		psz->Append(" at most "); psz->Append(pMaterial->miLargestImage);
 		if (pMaterial->mpGraph.IsNotNull())
 		{
 			psz->Append(" nodes "); psz->Append((int32)pMaterial->mpGraph->NumNodes());
@@ -262,6 +267,7 @@ void TestSculptSceneSaveOpen(void)
 			CChars						szAfter;
 			CChars						szMade;
 			CChars						szMadeAgain;
+			size						i;
 
 			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSceneNoTick, NULL);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
@@ -273,6 +279,16 @@ void TestSculptSceneSaveOpen(void)
 			{
 				TestSculptSceneFill(pPage, 100);
 				AssertSize(101, pPage->GetScene()->NumObjects());
+				for (i = 0; i < 101; i++)
+				{
+					AssertInt((int32)SculptObjectColour(i % SCULPT_OBJECT_COLOURS), (int32)pPage->GetScene()->GetObjectAt(i)->muiColour);  //The palette's in turn.
+				}
+				AssertTrue(SculptObjectColour(0) != SculptObjectColour(1));
+				pPage->GetScene()->GetObjectAt(5)->muiColour = 0xFF123456;
+				pPage->GetScene()->GetObjectAt(5)->msPivotPosition.Init(1, -2, 3);
+				pPage->GetScene()->GetObjectAt(5)->msPivotRotation.Init(0.1f, -0.2f, 0.3f);
+				pPage->GetScene()->GetMaterialAt(1)->mfTexelsPerUnit = 32.0f;
+				pPage->GetScene()->GetMaterialAt(1)->miLargestImage = 512;
 				AssertSize(3, pPage->GetScene()->NumMaterials());
 				AssertString("Material01", pPage->GetScene()->GetMaterialAt(1)->mszName.Text());  //The first is Marble01, as New names it.
 				AssertString("Sphere02", pPage->GetScene()->GetObjectAt(2)->mszName.Text());

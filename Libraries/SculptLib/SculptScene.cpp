@@ -40,6 +40,8 @@ void CSculptMaterial::Init(const char* szName, Ptr<CSculptGraph> pGraph)
 	PreInit();
 	mszName.Init(szName);
 	mpGraph = pGraph;
+	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
+	miLargestImage = SCULPT_LARGEST_IMAGE;
 	PostInit();
 }
 
@@ -48,6 +50,8 @@ void CSculptMaterial::Class(void)
 {
 	U_String(mszName);
 	M_Pointer(mpGraph);
+	U_Float32(mfTexelsPerUnit);
+	U_Int32(miLargestImage);
 }
 
 
@@ -91,7 +95,8 @@ void CSculptObject::Free(void) {}
 //////////////////////////////////////////////////////////////////////////
 //
 // At the origin, unturned, at scale 1, shown, not frozen, casting and
-// receiving shadows: Max's new object.
+// receiving shadows: Max's new object.  Of the palette's first colour,
+// which whoever adds it to a scene sets, and its pivot at its origin.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptInstance::Init(void)
@@ -113,6 +118,9 @@ void CSculptInstance::Init(const char* szName, Ptr<CSculptObject> pObject, Ptr<C
 	mbFrozen = false;
 	mbCastShadows = true;
 	mbReceiveShadows = true;
+	muiColour = SculptObjectColour(0);
+	msPivotPosition.Init(0, 0, 0);
+	msPivotRotation.Init(0, 0, 0);
 	PostInit();
 }
 
@@ -129,6 +137,9 @@ void CSculptInstance::Class(void)
 	U_Bool(mbFrozen);
 	U_Bool(mbCastShadows);
 	U_Bool(mbReceiveShadows);
+	U_UInt32(muiColour);
+	U_3Float32(msPivotPosition);
+	U_3Float32(msPivotRotation);
 }
 
 
@@ -252,6 +263,28 @@ void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
 		pszDest->Append('0');
 	}
 	pszDest->Append(iMost + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Twelve colours apart from each other and from the view's grey, none so
+// dark or so light that its shading is lost.  Max picks a new object's
+// at random; in turn, a scene made the same way twice is drawn the same.
+//
+//////////////////////////////////////////////////////////////////////////
+ARGB32 SculptObjectColour(size uiIndex)
+{
+	static const uint8	aauiColours[SCULPT_OBJECT_COLOURS][3] =
+	{
+		{ 88, 144, 200 }, { 208, 120, 72 }, { 112, 168, 88 }, { 176, 104, 176 },
+		{ 208, 176, 72 }, { 72, 168, 168 }, { 200, 88, 104 }, { 120, 120, 200 },
+		{ 160, 136, 96 }, { 88, 176, 128 }, { 216, 136, 168 }, { 152, 184, 72 }
+	};
+	const uint8*		puiColour;
+
+	puiColour = aauiColours[uiIndex % SCULPT_OBJECT_COLOURS];
+	return Set32BitColour(puiColour[0], puiColour[1], puiColour[2]);
 }
 
 

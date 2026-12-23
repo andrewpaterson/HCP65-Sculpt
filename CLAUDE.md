@@ -55,7 +55,7 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
   another) fails the whole read, and nothing in Sculpt converts one.  Bringing files to a new version is the job of a
   separate database evolver, CommonLibraries' `CEvolver` (StandardLib's `Docs/libraries/standardlib/evolver.md`; built
   from `SchemaPlan.txt`, deleted 2026-12-22 by CommonLibraries 33310cf00, its last text in 5b9474fdb).
-- Sculpt's schema is "Sculpt", at version 3.0 since `EditorPlan.txt`'s F2a (`SculptScene.h`'s `SCULPT_SCHEMA_MAJOR`
+- Sculpt's schema is "Sculpt", at version 4.0 since `EditorPlan.txt`'s S0 (`SculptScene.h`'s `SCULPT_SCHEMA_MAJOR`
   and `SCULPT_SCHEMA_MINOR`; the user, 2026-12-22, `EditorPlan.txt`'s question E38).  Its evolver program is
   `HCP65Sculpt/SculptEvolver`; the rows are SculptLib's `AddSculptEvolverRows`, replaced at each raise.  A change to a
   class a file may hold (a field gained, lost, moved or changed, a Save's version, or what a field means) raises the

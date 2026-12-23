@@ -28,65 +28,72 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 2 to 3: CSculptDocument, renamed CSculptScene, keeps the settings and the
-// view, which the evolver copies as they were, and its other fields
-// become its one object: a material named Material01 with its graph, a
-// base of its shape and spheres, the CSculptObject of those and its
-// modifiers, and an object named for the shape (Sphere01, Box01, Sphere
-// and Box01, Sculpted01) at the origin, unturned, at scale 1, shown, not
-// frozen, casting and receiving shadows.  The objects made are written
-// with the scene, which reaches them.
+// 3 to 4: an object has a pivot, at its origin, and a colour, which
+// SculptEvolveColours gives it once every object is evolved, as only the
+// scene knows its place.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveScene(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+static bool SculptEvolveInstance(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
 {
-	CSculptScene*			pcScene;
-	Ptr<CSculptGraph>		pGraph;
-	Ptr<CShape>				pSculpted;
-	Ptr<CSculptModifiers>	pModifiers;
-	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSculptShapeBase>	pBase;
-	Ptr<CSculptInstance>	pInstance;
-	int32					iShape;
-	int32					iSpheres;
-	CChars					szName;
+	CSculptInstance*	pcInstance;
 
-	pcScene = (CSculptScene*)pcObject;
-	if (!pcOld->GetInt32("miShape", &iShape) || !pcOld->GetInt32("miSpheres", &iSpheres))
-	{
-		return false;
-	}
-	pGraph = pcOld->GetPointer("mpGraph");
-	pSculpted = pcOld->GetPointer("mpSculpted");
-	pModifiers = pcOld->GetPointer("mpModifiers");
-	if (pModifiers.IsNull())
-	{
-		pModifiers = OPMalloc<CSculptModifiers>();
-	}
-
-	pcScene->mpObjects = OPMalloc<CArray<CSculptInstance>>();
-	pcScene->mpMaterials = OPMalloc<CArray<CSculptMaterial>>();
-	pMaterial = OPMalloc<CSculptMaterial>("Material01", pGraph);
-	pcScene->mpMaterials->Add(pMaterial);
-	pBase = OPMalloc<CSculptShapeBase>((ESculptShape)iShape, pSculpted, iSpheres);
-	szName.Init(pBase->GetKindName());
-	szName.Append("01");
-	pInstance = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, pModifiers, pMaterial), Ptr<CSculptInstance>());
-	szName.Kill();
-	pcScene->mpObjects->Add(pInstance);
+	pcInstance = (CSculptInstance*)pcObject;
+	pcInstance->muiColour = SculptObjectColour(0);
+	pcInstance->msPivotPosition.Init(0, 0, 0);
+	pcInstance->msPivotRotation.Init(0, 0, 0);
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The rename first: the rows name classes as they are now.
+// 3 to 4: a material says how large the image baked of it is, as every
+// one was before but for the largest.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SculptEvolveMaterial(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CSculptMaterial*	pcMaterial;
+
+	pcMaterial = (CSculptMaterial*)pcObject;
+	pcMaterial->mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
+	pcMaterial->miLargestImage = SCULPT_LARGEST_IMAGE;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 3 to 4: each of the scene's objects has the palette's colour for its
+// place in the list, as if they had been made in that order now.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SculptEvolveColours(CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CSculptScene*			pcScene;
+	Ptr<CSculptInstance>	pInstance;
+	size					i;
+
+	pcScene = (CSculptScene*)pcObject;
+	for (i = 0; i < pcScene->NumObjects(); i++)
+	{
+		pInstance = pcScene->GetObjectAt(i);
+		pInstance->muiColour = SculptObjectColour(i);
+		pInstance->SetDirty(true);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void AddSculptEvolverRows(CEvolver* pcEvolver)
 {
-	pcEvolver->AddRename("CSculptDocument", "CSculptScene");
-	pcEvolver->AddFieldChange("CSculptScene", SculptEvolveScene);
+	pcEvolver->AddFieldChange("CSculptInstance", SculptEvolveInstance);
+	pcEvolver->AddFieldChange("CSculptMaterial", SculptEvolveMaterial);
+	pcEvolver->AddInstanceChange("CSculptScene", SculptEvolveColours);
 }
 
 

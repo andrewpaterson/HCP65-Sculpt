@@ -57,115 +57,184 @@ size ClassSize(void) override\
 }
 
 
-//CSculptDocument at major version 2, which 3 renamed CSculptScene (EditorPlan.txt F2a): the graph, the shape and the
-//spheres, the panel's settings, the view and the modifiers, the one object's things its own.
-class CSculptDocumentTwo : public CObject
+//CSculptMaterial and CSculptInstance at major version 3, before 4 gave them an image's size, and a colour and a pivot
+//(EditorPlan.txt S0).
+class CSculptMaterialThree : public CObject
 {
-TEST_SCULPT_OLD_CLASS(CSculptDocumentTwo, "CSculptDocument")
-DESTRUCTABLE(CSculptDocumentTwo)
+TEST_SCULPT_OLD_CLASS(CSculptMaterialThree, "CSculptMaterial")
+DESTRUCTABLE(CSculptMaterialThree)
 public:
-	Ptr<CSculptGraph>		mpGraph;
-	Ptr<CShape>				mpSculpted;
-	int32					miSpheres;
-	int32					miShape;
-	int32					miShow;
-	int32					miSamples;
-	float32					mfRelief;
-	SFloat32Vec3			msLight;
-	STurntable				msView;
-	Ptr<CSculptModifiers>	mpModifiers;
+	CChars				mszName;
+	Ptr<CSculptGraph>	mpGraph;
 
 	void Init(void)
 	{
 		PreInit();
-		miSpheres = 0;
-		miShape = 0;
-		miShow = 0;
-		miSamples = 1;
-		mfRelief = 0.0f;
-		msLight.Init(0, 0, 1);
-		msView.Init();
+		mszName.Init("Material01");
 		PostInit();
 	}
 	void Class(void) override
 	{
+		U_String(mszName);
 		M_Pointer(mpGraph);
-		M_Pointer(mpSculpted);
-		U_Int32(miSpheres);
-		U_Int32(miShape);
-		U_Int32(miShow);
-		U_Int32(miSamples);
-		U_Float32(mfRelief);
-		U_3Float32(msLight);
-		U_Data(STurntable, msView);
-		M_Pointer(mpModifiers);
 	}
-	void Free(void) override {}
+	void Free(void) override { mszName.Kill(); }
+};
+
+
+class CSculptInstanceThree : public CObject
+{
+TEST_SCULPT_OLD_CLASS(CSculptInstanceThree, "CSculptInstance")
+DESTRUCTABLE(CSculptInstanceThree)
+public:
+	CChars						mszName;
+	Ptr<CSculptObject>			mpObject;
+	Ptr<CSculptInstanceThree>	mpParent;
+	SFloat32Vec3				msPosition;
+	SFloat32Vec3				msRotation;
+	SFloat32Vec3				msScale;
+	bool						mbHidden;
+	bool						mbFrozen;
+	bool						mbCastShadows;
+	bool						mbReceiveShadows;
+
+	void Init(void)
+	{
+		PreInit();
+		mszName.Init();
+		msPosition.Init(0, 0, 0);
+		msRotation.Init(0, 0, 0);
+		msScale.Init(1, 1, 1);
+		mbHidden = false;
+		mbFrozen = false;
+		mbCastShadows = true;
+		mbReceiveShadows = true;
+		PostInit();
+	}
+	void Class(void) override
+	{
+		U_String(mszName);
+		M_Pointer(mpObject);
+		M_Pointer(mpParent);
+		U_3Float32(msPosition);
+		U_3Float32(msRotation);
+		U_3Float32(msScale);
+		U_Bool(mbHidden);
+		U_Bool(mbFrozen);
+		U_Bool(mbCastShadows);
+		U_Bool(mbReceiveShadows);
+	}
+	void Free(void) override { mszName.Kill(); }
 };
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file as major version 2 wrote it, with its own object system:
-// a checker's graph, its output and node placed and its Displacement
-// 12.5, a sphere dropped with the Shape eShape, the panel's settings, a
-// view turned, and an edge collapse in the modifiers if bModifiers, none
-// at all if not.
+// A class's constructor is kept by its name past the object system it was
+// added to, and one there already isn't replaced.  An old class here has
+// the name of one Sculpt has now, which no program has both of, so each
+// is forgotten before the other is added.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptEvolveWriteTwo(const char* szFilename, ESculptShape eShape, bool bModifiers)
+static void TestSculptEvolveForgetConstructors(void)
+{
+	gcConstructors.Kill();
+	gcConstructors.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Sculpt file as major version 3 wrote it, with its own object system:
+// a material of a checker's graph, its output and node placed and its
+// Displacement 12.5; a CSculptObject of it, of a box with a sphere
+// dropped and an edge collapse; iObjects objects of that, Box01 at 1, 2,
+// 3, turned and scaled, hidden and not casting, and the rest linked to
+// it, one along from each other; the panel's settings, and a view turned.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptEvolveWriteThree(const char* szFilename, int32 iObjects)
 {
 	bool	bWritten;
 
+	TestSculptEvolveForgetConstructors();
 	ObjectsInit();
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 2, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 3, 0);
 	AddSolidTextureConstructors();
-	gcObjects.AddConstructor<CSculptDocumentTwo>();
+	gcObjects.AddConstructor<CSculptScene>();
+	gcObjects.AddConstructor<CSculptInstanceThree>();
+	gcObjects.AddConstructor<CSculptMaterialThree>();
+	gcObjects.AddConstructor<CSculptObject>();
+	gcObjects.AddConstructor<CSculptShapeBase>();
 	gcObjects.AddConstructor<CSculptGraph>();
 	gcObjects.AddConstructor<CSculptNode>();
 	gcObjects.AddConstructor<CSculptModifiers>();
 	{
+		Ptr<CSculptScene>			pScene;
+		Ptr<CSculptMaterialThree>	pMaterial;
+		Ptr<CSculptInstanceThree>	pFirst;
+		Ptr<CSculptInstanceThree>	pInstance;
+		Ptr<CSculptObject>			pObject;
 		Ptr<CSolidChecker>			pChecker;
-		Ptr<CSculptGraph>			pGraph;
-		Ptr<CSculptDocumentTwo>		pDocument;
 		Ptr<CMeshEditor>			pEditor;
 		SFloat32Vec3				sCentre;
 		ARGB32						uiRed;
 		ARGB32						uiBlue;
+		int32						i;
 
 		uiRed = Set32BitColour((uint32)255, (uint32)0, (uint32)0, (uint32)255);
 		uiBlue = Set32BitColour((uint32)0, (uint32)0, (uint32)255, (uint32)255);
 		pChecker = OPMalloc<CSolidChecker>(0.5f, uiRed, uiBlue);
-		pGraph = OPMalloc<CSculptGraph>(pChecker);
-		pGraph->GetOutput()->Place(300, 40);
-		pGraph->GetNode(1)->Place(10, 20);
-		pGraph->GetOutput()->mfDisplacement = 12.5f;
+		pMaterial = OPMalloc<CSculptMaterialThree>();
+		pMaterial->mpGraph = OPMalloc<CSculptGraph>(pChecker);
+		pMaterial->mpGraph->GetOutput()->Place(300, 40);
+		pMaterial->mpGraph->GetNode(1)->Place(10, 20);
+		pMaterial->mpGraph->GetOutput()->mfDisplacement = 12.5f;
 
-		pDocument = OPNMalloc<CSculptDocumentTwo>(SCULPT_SCENE_NAME);
-		pDocument->mpGraph = pGraph;
+		pEditor = CSculptJob::MakeEditor();
+		pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
 		sCentre.Init(0.25f, 0, 0);
-		pDocument->mpSculpted = OPMalloc<CSphere>(&sCentre, 1.0f);
-		pDocument->miSpheres = 1;
-		pDocument->miShape = eShape;
-		pDocument->miShow = SSH_Height;
-		pDocument->miSamples = 2;
-		pDocument->mfRelief = 0.25f;
-		pDocument->msLight.Init(1, 0, 0);
-		pDocument->msView.fYaw = 0.7f;
-		if (bModifiers)
-		{
-			pEditor = CSculptJob::MakeEditor();
-			pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
-			pDocument->mpModifiers = OPMalloc<CSculptModifiers>(&pEditor);
-			pEditor = NULL;
-		}
-		ORoot()->Add(pDocument);
+		pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, OPMalloc<CSphere>(&sCentre, 1.0f), 1), OPMalloc<CSculptModifiers>(&pEditor), Ptr<CSculptMaterial>());
+		pObject->mpMaterial = CPointer(pMaterial);
+		pEditor = NULL;
 
-		bWritten = WriteNamedObjectFile(&pDocument, szFilename);
+		pScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
+		pScene->miShow = SSH_Height;
+		pScene->miSamples = 2;
+		pScene->mfRelief = 0.25f;
+		pScene->msLight.Init(1, 0, 0);
+		pScene->msView.fYaw = 0.7f;
+		((CArrayObject*)&pScene->mpMaterials)->Add(pMaterial);
+		for (i = 0; i < iObjects; i++)
+		{
+			pInstance = OPMalloc<CSculptInstanceThree>();
+			pInstance->mszName.Append((i < 9) ? "Box0" : "Box");
+			pInstance->mszName.Append(i + 1);
+			pInstance->mpObject = pObject;
+			if (i == 0)
+			{
+				pFirst = pInstance;
+				pInstance->msPosition.Init(1, 2, 3);
+				pInstance->msRotation.Init(0.1f, 0.2f, 0.3f);
+				pInstance->msScale.Init(2, 2, 2);
+				pInstance->mbHidden = true;
+				pInstance->mbCastShadows = false;
+			}
+			else
+			{
+				pInstance->mpParent = pFirst;
+				pInstance->msPosition.Init((float32)i, 0, 0);
+			}
+			((CArrayObject*)&pScene->mpObjects)->Add(pInstance);
+		}
+		ORoot()->Add(pScene);
+
+		bWritten = WriteNamedObjectFile(&pScene, szFilename);
 	}
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();
 	ObjectsKill();
+	TestSculptEvolveForgetConstructors();
 	return bWritten;
 }
 
@@ -196,12 +265,12 @@ static bool TestSculptEvolveNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvDa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file of major version 2 doesn't open.  Evolved, it does: the
-// scene, renamed from the document, has one object, Box01, of a
-// CSculptObject of its shape, spheres and modifiers, and a material,
-// Material01, of its graph; everything else is as it was.  The file as it
-// was is kept beside it, and refused as it was.  The evolved file, given
-// again with the copy moved away, is refused and left as it is.
+// A Sculpt file of major version 3 doesn't open.  Evolved, it does: its
+// object has the palette's first colour and a pivot at its origin, its
+// material an image of 128 texels a unit and at most 2,048 a side, and
+// everything else is as it was.  The file as it was is kept beside it,
+// and refused as it was.  The evolved file, given again with the copy
+// moved away, is refused and left as it is.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptEvolveFile(void)
@@ -215,12 +284,12 @@ void TestSculptEvolveFile(void)
 
 	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-	AssertTrue(TestSculptEvolveWriteTwo(szFile, SS_Box, true));
+	AssertTrue(TestSculptEvolveWriteThree(szFile, 1));
 	SculptEvolvedCopyName(szFile, &szCopy);
-	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v2", szCopy.Text());
+	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v3", szCopy.Text());
 
 	AssertTrue(EvolveSculptFile(szFile, &szMessage));
-	AssertString("Evolved to version 3; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v2.", szMessage.Text());
+	AssertString("Evolved to version 4; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v3.", szMessage.Text());
 	szMessage.Kill();
 	AssertTrue(cFileUtil.Exists(szCopy.Text()));
 
@@ -247,7 +316,7 @@ void TestSculptEvolveFile(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
-		//The copy is the file as major version 2 wrote it: put back as a DRG file, it doesn't open.
+		//The copy is the file as major version 3 wrote it: put back as a DRG file, it doesn't open.
 		AssertTrue(cFileUtil.Copy(szCopy.Text(), szRestored));
 		eOpen = SOP_Opened;
 		sLogConfig = gcLogger.SetSilent();
@@ -294,17 +363,22 @@ void TestSculptEvolveFile(void)
 		AssertTrue(pPage->GetCurrent() == pInstance);
 		AssertString("Box01", pInstance->mszName.Text());
 		AssertTrue(pInstance->mpParent.IsNull());
-		AssertFloat3(SFloat32Vec3(0, 0, 0), &pInstance->msPosition, 6);
-		AssertFloat3(SFloat32Vec3(0, 0, 0), &pInstance->msRotation, 6);
-		AssertFloat3(SFloat32Vec3(1, 1, 1), &pInstance->msScale, 6);
-		AssertFalse(pInstance->mbHidden);
+		AssertFloat3(SFloat32Vec3(1, 2, 3), &pInstance->msPosition, 6);
+		AssertFloat3(SFloat32Vec3(0.1f, 0.2f, 0.3f), &pInstance->msRotation, 6);
+		AssertFloat3(SFloat32Vec3(2, 2, 2), &pInstance->msScale, 6);
+		AssertTrue(pInstance->mbHidden);
 		AssertFalse(pInstance->mbFrozen);
-		AssertTrue(pInstance->mbCastShadows);
+		AssertFalse(pInstance->mbCastShadows);
 		AssertTrue(pInstance->mbReceiveShadows);
+		AssertInt((int32)SculptObjectColour(0), (int32)pInstance->muiColour);
+		AssertFloat3(SFloat32Vec3(0, 0, 0), &pInstance->msPivotPosition, 6);
+		AssertFloat3(SFloat32Vec3(0, 0, 0), &pInstance->msPivotRotation, 6);
 		pObject = pInstance->mpObject;
 		AssertTrue(pObject->mpMaterial == pScene->GetMaterialAt(0));
 		AssertString("Material01", pObject->mpMaterial->mszName.Text());
 		AssertTrue(pObject->mpMaterial->mpGraph == pGraph);
+		AssertFloat(128.0f, pObject->mpMaterial->mfTexelsPerUnit, 6);
+		AssertInt(2048, pObject->mpMaterial->miLargestImage);
 		AssertInt(SS_Box, pPage->GetShapeBase()->GetShape());
 		AssertInt(1, pObject->mpModifiers->NumModifiers());
 
@@ -330,7 +404,7 @@ void TestSculptEvolveFile(void)
 	ObjectsFlush();
 	ObjectsKill();
 
-	//The file, of version 3 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
+	//The file, of version 4 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
 	//was and no copy is made.
 	AssertTrue(cFileUtil.Copy(szFile, szSaved));
 	AssertFalse(EvolveSculptFile(szFile, &szMessage));
@@ -351,64 +425,59 @@ void TestSculptEvolveFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The object the rule makes is named for the shape, and a file without
-// modifiers has an object with none.
+// Each object of a scene of many has the palette's colour for its place
+// in the list, the palette again past its end; they share their
+// CSculptObject and are linked as they were.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptEvolveShapes(void)
+void TestSculptEvolveObjects(void)
 {
-	char			szFile[] = TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Shape.DRG";
-	const char*		aszNames[SS_NumShapes] = { "Sphere01", "Box01", "Sphere and Box01", "Sculpted01" };
-	CFileUtil		cFileUtil;
-	CChars			szMessage;
-	CChars			szCopy;
-	size			i;
+	char		szFile[] = TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Many.DRG";
+	int32		iObjects = SCULPT_OBJECT_COLOURS + 3;
+	CFileUtil	cFileUtil;
+	CChars		szMessage;
 
-	SculptEvolvedCopyName(szFile, &szCopy);
-	for (i = 0; i < SS_NumShapes; i++)
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
+	AssertTrue(TestSculptEvolveWriteThree(szFile, iObjects));
+	AssertTrue(EvolveSculptFile(szFile, &szMessage));
+	szMessage.Kill();
+
+	ObjectsInit();
+	SetSculptSchemaIdentity();
+	AddSculptConstructors();
 	{
-		AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-		AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-		AssertTrue(TestSculptEvolveWriteTwo(szFile, (ESculptShape)i, false));
-		AssertTrue(EvolveSculptFile(szFile, &szMessage));
-		szMessage.Kill();
+		Ptr<CSculptScene>		pScene;
+		Ptr<CSculptInstance>	pInstance;
+		int32					i;
 
-		ObjectsInit();
-		SetSculptSchemaIdentity();
-		AddSculptConstructors();
+		pScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(ReadNamedObjectFile(szFile, SCULPT_SCENE_NAME)));
+		AssertTrue(pScene.IsNotNull());
+		AssertSize((size)iObjects, pScene->NumObjects());
+		AssertSize(1, pScene->NumMaterials());
+		for (i = 0; i < iObjects; i++)
 		{
-			Ptr<CSculptScene>		pScene;
-			Ptr<CSculptObject>		pObject;
-			Ptr<CSculptShapeBase>	pBase;
-
-			pScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(ReadNamedObjectFile(szFile, SCULPT_SCENE_NAME)));
-			AssertTrue(pScene.IsNotNull());
-			AssertSize(1, pScene->NumObjects());
-			AssertString(aszNames[i], pScene->GetObjectAt(0)->mszName.Text());
-			pObject = pScene->GetObjectAt(0)->mpObject;
-			pBase = Ptr<CSculptShapeBase>(dynamic_cast<CSculptShapeBase*>(&pObject->mpBase));
-			AssertTrue(pBase.IsNotNull());
-			AssertInt((int32)i, pBase->GetShape());
-			AssertInt(1, pBase->miSpheres);
-			AssertTrue(pBase->mpSculpted.IsNotNull());
-			AssertTrue(pObject->mpModifiers.IsNotNull());
-			AssertInt(0, pObject->mpModifiers->NumModifiers());
-			AssertFloat(12.5f, pObject->mpMaterial->mpGraph->GetOutput()->mfDisplacement, 6);
+			pInstance = pScene->GetObjectAt(i);
+			AssertInt((int32)SculptObjectColour(i % SCULPT_OBJECT_COLOURS), (int32)pInstance->muiColour);
+			AssertTrue(pInstance->mpObject == pScene->GetObjectAt(0)->mpObject);
+			AssertTrue(pInstance->mpParent == ((i == 0) ? Ptr<CSculptInstance>() : pScene->GetObjectAt(0)));
+			AssertFloat((i == 0) ? 1.0f : (float32)i, pInstance->msPosition.x, 6);
 		}
-		AssertTrue(ORoot()->RemoveAll());
-		ObjectsFlush();
-		ObjectsKill();
+		AssertString("Box15", pInstance->mszName.Text());
+		AssertTrue(pInstance->mpObject->mpMaterial == pScene->GetMaterialAt(0));
 	}
-	szCopy.Kill();
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
 	cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A material's file Sculpt exported at major version 2 is refused; it
+// A material's file Sculpt exported at major version 3 is refused; it
 // holds none of the classes that changed, and evolved, with its version
-// raised, it reads with its Displacement.  One of major version 1 is two
+// raised, it reads with its Displacement.  One of major version 2 is two
 // behind, and isn't evolved.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -426,10 +495,10 @@ void TestSculptEvolveMaterial(void)
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 
 	ObjectsInit();
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 2, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 3, 0);
 	AddSculptConstructors();
 	AssertTrue(WriteSolidMaterial(MakeSolidRust(LT_Persistent, 4), szFile, 3.0f));
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 1, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 2, 0);
 	AssertTrue(WriteSolidMaterial(MakeSolidRust(LT_Persistent, 4), szFirst, 3.0f));
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();
@@ -521,7 +590,7 @@ void TestSculptEvolve(void)
 	BeginTests();
 
 	TestSculptEvolveFile();
-	TestSculptEvolveShapes();
+	TestSculptEvolveObjects();
 	TestSculptEvolveMaterial();
 	TestSculptEvolveNotObjects();
 
