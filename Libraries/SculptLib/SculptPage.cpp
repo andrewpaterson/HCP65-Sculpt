@@ -1661,12 +1661,13 @@ static bool IsSculptSupportSceneFile(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 {
-	Ptr<CSculptScene>	pScene;
-	Ptr<CSculptObject>	pObject;
-	ESculptOpen			eResult;
-	ENamedObjectFile	eKind;
-	bool				bMismatched;
-	size				i;
+	Ptr<CSculptScene>		pScene;
+	Ptr<CSculptObject>		pObject;
+	CArray<CSculptInstance>	apAll;
+	ESculptOpen				eResult;
+	ENamedObjectFile		eKind;
+	bool					bMismatched;
+	size					i;
 
 	eKind = NamedObjectFileKind(szFilename);
 	eResult = SOP_None;
@@ -1705,9 +1706,11 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 
 	mpQueue->DropAll();  //The jobs are of the scene that was.
 	mpScene = pScene;  //It is already: what was read took the place of the page's scene.
-	for (i = 0; i < mpScene->NumObjects(); i++)
+	apAll.Init();
+	mpScene->GetAll(&apAll);
+	for (i = 0; i < apAll.NumElements(); i++)
 	{
-		pObject = mpScene->GetObjectAt(i)->mpObject;
+		pObject = apAll.Get(i)->mpObject;
 		if (pObject.IsNotNull() && pObject->mpBase.IsNull())
 		{
 			pObject->mpBase = OPMalloc<CSculptShapeBase>();
@@ -1717,6 +1720,7 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 			pObject->mpModifiers = OPMalloc<CSculptModifiers>();
 		}
 	}
+	apAll.Kill();
 	ShowScene(true);
 	return true;
 }
@@ -3012,7 +3016,7 @@ bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, 
 // The clones are added to the scene and selected, as one step.  Each has
 // the next name like its original's, but the first of one object, which has
 // the one it was given.  An operand's clone is another of its compound's
-// operands.
+// operands, and a compound's clone has clones of its operands.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepClones(SSculptCloneOptions* psOptions)
@@ -3058,6 +3062,10 @@ void CSculptPage::KeepClones(SSculptCloneOptions* psOptions)
 			}
 		}
 		AddOperandClones(pStep, pClones->GetOf(), pSet, iTimes);
+		for (i = 0; i < pSet->NumObjects(); i++)
+		{
+			NameOperands(pSet->GetObjectAt(i));
+		}
 	}
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
 	mpExplorer->Changed(true);

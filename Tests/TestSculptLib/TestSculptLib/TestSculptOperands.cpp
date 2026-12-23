@@ -1,0 +1,895 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <math.h>
+#include <string.h>
+#include "BaseLib/FileUtil.h"
+#include "StandardLib/Objects.h"
+#include "WindowLib/Canvas.h"
+#include "SculptLib/SculptCloneDialog.h"
+#include "SculptLib/SculptCompound.h"
+#include "SculptLib/SculptPage.h"
+#include "SculptTestWindow.h"
+#include "TestLib/Assert.h"
+
+
+struct STestSculptOperands
+{
+	Ptr<CWinRefWindowFactory>	pFactory;
+	Ptr<CWindow>				pWindow;
+	Ptr<CFontColours>			pFontColours;
+	Ptr<CWindowTheme>			pTheme;
+	SDialogLook					sLook;
+	Ptr<CSculptPage>			pPage;
+
+	void	Init(void);
+	void	Kill(void);
+};
+
+
+static bool TestSculptOperandsNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
+{
+	return false;
+}
+
+
+void STestSculptOperands::Init(void)
+{
+	pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptOperandsNoTick, NULL);
+	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+	pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+	pWindow->SetContainer(pPage);
+	pWindow->Layout();
+	SculptTestViewFront(pPage);
+	pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+}
+
+
+void STestSculptOperands::Kill(void)
+{
+	pPage = NULL;
+	sLook.Kill();
+	pTheme = NULL;
+	pFontColours = NULL;
+	SculptTestWindowDone(pWindow, pFactory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sphere of a radius, at a point, of the scene.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptInstance> TestSculptOperandsSphere(Ptr<CSculptPage> pPage, float64 fRadius, float32 x, float32 y = 0.0f)
+{
+	Ptr<CMeshModifier>		pSettings;
+	Ptr<CSculptInstance>	pSphere;
+	SFloat32Vec3			sPosition;
+
+	pSettings = GetSculptPrimitive(SP_Sphere)->fMakeSource(LT_Transient);
+	pSettings->SetParameterValue(0, fRadius);
+	pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere, &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), NULL);
+	sPosition.Init(x, y, 0);
+	pPage->PlaceObject(pSphere, &sPosition, NULL, NULL);
+	return pSphere;
+}
+
+
+static void TestSculptOperandsSelect(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pFirst, Ptr<CSculptInstance> pSecond = Ptr<CSculptInstance>())
+{
+	Ptr<CSculptSelection>	pSelection;
+
+	pSelection = OTMalloc<CSculptSelection>();
+	pSelection->AddNew(pFirst);
+	if (pSecond.IsNotNull())
+	{
+		pSelection->AddNew(pSecond);
+	}
+	pPage->Select(pSelection);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A compound of spheres of radius 1 at -0.5 and 0.5, and of 0.5 at 0, 1.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptInstance> TestSculptOperandsThree(Ptr<CSculptPage> pPage)
+{
+	Ptr<CSculptSelection>	pSelection;
+
+	pSelection = OTMalloc<CSculptSelection>();
+	pSelection->AddNew(TestSculptOperandsSphere(pPage, 1.0, 0.5f));
+	pSelection->AddNew(TestSculptOperandsSphere(pPage, 0.5, 0.0f, 1.0f));
+	pSelection->AddNew(TestSculptOperandsSphere(pPage, 1.0, -0.5f));
+	pPage->Select(pSelection);
+	AssertTrue(pPage->MakeCompound() == NULL);
+	return pPage->GetCurrent();
+}
+
+
+static CSculptCompoundBase* TestSculptOperandsBase(Ptr<CSculptInstance> pCompound)
+{
+	return dynamic_cast<CSculptCompoundBase*>(&pCompound->mpObject->mpBase);
+}
+
+
+//The compound's operands' names, in order, with a space between.
+static void TestSculptOperandsNames(Ptr<CSculptInstance> pCompound, const char* szExpected)
+{
+	CSculptCompoundBase*	pcBase;
+	CChars					szNames;
+	size					i;
+
+	pcBase = TestSculptOperandsBase(pCompound);
+	szNames.Init();
+	for (i = 0; i < pcBase->NumOperands(); i++)
+	{
+		if (i > 0)
+		{
+			szNames.Append(' ');
+		}
+		szNames.Append(pcBase->GetOperand(i)->mpInstance->mszName.Text());
+		AssertPointer(&pCompound, &pcBase->GetOperand(i)->mpInstance->mpParent);
+	}
+	AssertString(szExpected, szNames.Text());
+	szNames.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shape last made of pObject, in its own space, goes from the one
+// corner to the other, across and up.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptOperandsIs(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pObject, float32 fLeft, float32 fBottom, float32 fRight, float32 fTop)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+
+	pBuilt = pPage->GetBuilder()->FindBuilt(pObject->mpObject);
+	AssertTrue(pBuilt.IsNotNull());
+	AssertFloat(fLeft, pBuilt->msMinimum.x, 4);
+	AssertFloat(fBottom, pBuilt->msMinimum.y, 4);
+	AssertFloat(fRight, pBuilt->msMaximum.x, 4);
+	AssertFloat(fTop, pBuilt->msMaximum.y, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How high the mesh made of pObject goes.  A half space doesn't cut a
+// shape's bounds, only the shape.
+//
+//////////////////////////////////////////////////////////////////////////
+static float32 TestSculptOperandsTop(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pObject)
+{
+	Ptr<CMesh>	pMesh;
+	float32		fTop;
+	int			i;
+
+	pMesh = pPage->GetBuilder()->FindBuilt(pObject->mpObject)->mpEditor->GetOutput();
+	AssertTrue(pMesh->NumCorners() > 0);
+	fTop = -1000.0f;
+	for (i = 0; i < pMesh->NumCorners(); i++)
+	{
+		if (pMesh->GetPosition(i)->y > fTop)
+		{
+			fTop = pMesh->GetPosition(i)->y;
+		}
+	}
+	return fTop;
+}
+
+
+static void TestSculptOperandsAt(Ptr<CSculptInstance> pObject, float32 x, float32 y)
+{
+	SFloat4x4	sWorld;
+
+	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	AssertFloat(x, sWorld.pos.x, 4);
+	AssertFloat(y, sWorld.pos.y, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's selected is made a compound, where the current object is and with
+// its material, and each stays where it was: one step.  A child of an
+// operand hangs from the compound.  What can't be an operand changes
+// nothing, and says why.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsMake(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pFirst;
+		Ptr<CSculptInstance>		pSecond;
+		Ptr<CSculptInstance>		pChild;
+		Ptr<CSculptInstance>		pPlane;
+		Ptr<CSculptInstance>		pCompound;
+		Ptr<CSculptMaterial>		pMaterial;
+		SFloat32Vec3				sPosition;
+		size						uiSteps;
+
+		s.Init();
+		AssertTrue(s.pPage->MakeCompound() != NULL);  //Of nothing.
+
+		pFirst = TestSculptOperandsSphere(s.pPage, 1.0, -0.5f);
+		pSecond = TestSculptOperandsSphere(s.pPage, 0.5, 1.0f, 1.0f);
+		pChild = TestSculptOperandsSphere(s.pPage, 0.25, 3.0f);
+		AssertTrue(s.pPage->Link(pChild, pSecond));
+		pMaterial = s.pPage->NewMaterial(0);
+		TestSculptOperandsSelect(s.pPage, pFirst, pSecond);
+		s.pPage->AssignMaterial(pMaterial, s.pPage->GetSelection());
+		uiSteps = s.pPage->GetHistory()->NumDone();
+
+		AssertTrue(s.pPage->MakeCompound() == NULL);
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		AssertString("Create Compound", s.pPage->GetHistory()->GetUndoName());
+		pCompound = s.pPage->GetCurrent();
+		AssertString("Compound01", pCompound->mszName.Text());
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
+		AssertPointer(&pChild, &s.pPage->GetScene()->GetObjectAt(0));
+		AssertPointer(&pCompound, &s.pPage->GetScene()->GetObjectAt(1));
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");  //The current one, chosen last, first.
+		AssertPointer(&pMaterial, &pCompound->mpObject->mpMaterial);
+		AssertTrue(pFirst->mpObject->mpMaterial.IsNull());
+		AssertPointer(&pCompound, &pChild->mpParent);
+		TestSculptOperandsAt(pCompound, 1.0f, 1.0f);
+		TestSculptOperandsAt(pFirst, -0.5f, 0.0f);
+		TestSculptOperandsAt(pSecond, 1.0f, 1.0f);
+		TestSculptOperandsAt(pChild, 3.0f, 0.0f);
+		TestSculptOperandsIs(s.pPage, pCompound, -2.5f, -2.0f, 0.5f, 0.5f);
+		AssertSize(4, s.pPage->GetBuilder()->NumPlaced());
+		AssertTrue(s.pPage->GetBuilder()->FindPlaced(pCompound)->mbInScene);
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pFirst)->mbInScene);  //Only the compound is drawn.
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pSecond)->mbInScene);
+
+		AssertTrue(s.pPage->Undo());
+		AssertSize(3, s.pPage->GetScene()->NumObjects());
+		AssertPointer(&pFirst, &s.pPage->GetScene()->GetObjectAt(0));
+		AssertPointer(&pSecond, &s.pPage->GetScene()->GetObjectAt(1));
+		AssertPointer(&pSecond, &pChild->mpParent);
+		AssertPointer(&pMaterial, &pFirst->mpObject->mpMaterial);
+		AssertTrue(pFirst->mpParent.IsNull());
+		AssertSize(2, s.pPage->GetSelection()->NumObjects());
+		TestSculptOperandsAt(pFirst, -0.5f, 0.0f);
+		AssertSize(3, s.pPage->GetBuilder()->NumPlaced());
+		AssertTrue(s.pPage->GetBuilder()->FindPlaced(pFirst)->mbInScene);
+		AssertTrue(s.pPage->Redo());
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");
+		TestSculptOperandsIs(s.pPage, pCompound, -2.5f, -2.0f, 0.5f, 0.5f);
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pFirst)->mbInScene);
+
+		//Another added to it, which its child would be: that hangs from the world, as the compound can't hang from itself.
+		AssertTrue(s.pPage->AddOperand(pCompound, pChild) == NULL);
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01 Sphere03");
+		TestSculptOperandsAt(pChild, 3.0f, 0.0f);
+		TestSculptOperandsIs(s.pPage, pCompound, -2.5f, -2.0f, 2.25f, 0.5f);
+		AssertTrue(s.pPage->AddOperand(pCompound, pChild) != NULL);  //It's one already.
+		AssertTrue(s.pPage->Undo());
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
+
+		//What can't be one.
+		uiSteps = s.pPage->GetHistory()->NumSteps();
+		AssertTrue(s.pPage->AddOperand(pCompound, pCompound) != NULL);
+		pPlane = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Plane), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), NULL);
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		AssertTrue(s.pPage->AddOperand(pCompound, pPlane) != NULL);
+		TestSculptOperandsSelect(s.pPage, pPlane);
+		AssertTrue(s.pPage->MakeCompound() != NULL);
+		TestSculptOperandsSelect(s.pPage, pChild);
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		AssertTrue(s.pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		AssertTrue(s.pPage->AddOperand(pCompound, pChild) != NULL);
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->AddOperand(pCompound, pChild) == NULL);
+		AssertTrue(s.pPage->Undo());
+
+		//The compound moved takes them with it, and isn't made again.
+		uiSteps = s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->muiAsked;
+		sPosition.Init(4, 0, 0);
+		s.pPage->PlaceObject(pCompound, &sPosition, NULL, NULL);
+		TestSculptOperandsAt(pFirst, 2.5f, -1.0f);
+		AssertSize(uiSteps, s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->muiAsked);
+
+		pMaterial = NULL;
+		pCompound = NULL;
+		pPlane = NULL;
+		pChild = NULL;
+		pSecond = NULL;
+		pFirst = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An operand moved, given other settings, another operation, another blend
+// or another place in the order makes its compound again, each a step
+// that's undone.  Two moved together make it once.  An operand is given no
+// material and no modifier.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsChange(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pCompound;
+		Ptr<CSculptInstance>		pFirst;
+		Ptr<CSculptInstance>		pSmall;
+		Ptr<CSculptInstance>		pThird;
+		Ptr<CSculptBuilt>			pBuilt;
+		Ptr<CSculptPlaceEdit>		pEdit;
+		Ptr<CSculptMaterial>		pMaterial;
+		CNumberField*				pcField;
+		SFloat32Vec3				sPosition;
+		size						uiAsked;
+		size						uiOne;
+		size						uiSteps;
+
+		s.Init();
+		pCompound = TestSculptOperandsThree(s.pPage);
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01 Sphere02");
+		pFirst = TestSculptOperandsBase(pCompound)->GetOperand(0)->mpInstance;
+		pThird = TestSculptOperandsBase(pCompound)->GetOperand(1)->mpInstance;
+		pSmall = TestSculptOperandsBase(pCompound)->GetOperand(2)->mpInstance;
+		pBuilt = s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject);
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+
+		//Moved.
+		uiAsked = pBuilt->muiAsked;
+		sPosition.Init(0.5f, 2.0f, 0);
+		s.pPage->PlaceObject(pSmall, &sPosition, NULL, NULL);
+		uiOne = pBuilt->muiAsked - uiAsked;
+		AssertTrue(uiOne > 0);
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 2.5f);
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+		AssertTrue(s.pPage->Redo());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 2.5f);
+
+		//Two together.
+		pEdit = OTMalloc<CSculptPlaceEdit>();
+		sPosition.Init(0.5f, 3.0f, 0);
+		pEdit->Add(pSmall, &sPosition, NULL, NULL);
+		sPosition.Init(3.0f, 0, 0);
+		pEdit->Add(pThird, &sPosition, NULL, NULL);
+		uiAsked = pBuilt->muiAsked;
+		s.pPage->PlaceObjects(pEdit, "Move");
+		pEdit = NULL;
+		AssertSize(uiOne, pBuilt->muiAsked - uiAsked);
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 4.0f, 3.5f);
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+
+		//Its radius typed in the Modify tab, which has its settings while it's selected.
+		TestSculptOperandsSelect(s.pPage, pSmall);
+		AssertPointer(&pSmall, &s.pPage->GetCurrent());
+		pcField = dynamic_cast<CNumberField*>(&s.pPage->GetModifierPanel()->GetParameterField(0));
+		AssertTrue(pcField != NULL);
+		pcField->BeginEdit();
+		pcField->GetEdit()->SetText("0.75");
+		pcField->EndEdit(true);
+		TestSculptOperandsIs(s.pPage, pSmall, -0.75f, -0.75f, 0.75f, 0.75f);
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.75f);
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+
+		//What it does.
+		AssertTrue(s.pPage->SetOperation(pSmall, SOO_Subtraction, SCULPT_OPERAND_BLEND));
+		AssertString("Operation", s.pPage->GetHistory()->GetUndoName());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.0f);
+		AssertFalse(s.pPage->SetOperation(pSmall, SOO_Subtraction, SCULPT_OPERAND_BLEND));
+		AssertFalse(s.pPage->SetOperation(pCompound, SOO_Subtraction, SCULPT_OPERAND_BLEND));
+		AssertTrue(s.pPage->SetOperation(pThird, SOO_Intersection, SCULPT_OPERAND_BLEND));
+		TestSculptOperandsIs(s.pPage, pCompound, 0.0f, -1.0f, 1.0f, 1.0f);
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+
+		//A blend dragged is one step.
+		AssertTrue(s.pPage->SetOperation(pSmall, SOO_SmoothUnion, 0.25f));
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		AssertTrue(s.pPage->SetOperation(pSmall, SOO_SmoothUnion, 0.375f));
+		AssertTrue(s.pPage->SetOperation(pSmall, SOO_SmoothUnion, 0.5f));
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		AssertString("Blend Radius", s.pPage->GetHistory()->GetUndoName());
+		AssertFloat(0.5f, TestSculptOperandsBase(pCompound)->GetOperand(2)->mfBlend, 4);
+		AssertTrue(s.pPage->Undo());
+		AssertFloat(0.25f, TestSculptOperandsBase(pCompound)->GetOperand(2)->mfBlend, 4);
+		AssertTrue(s.pPage->Undo());
+
+		//Their order.
+		AssertTrue(s.pPage->SetOperation(pSmall, SOO_Subtraction, SCULPT_OPERAND_BLEND));
+		AssertTrue(s.pPage->MoveOperand(pSmall, 0));  //The first, so what the others are joined to.
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere03 Sphere01");
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+		AssertFalse(s.pPage->MoveOperand(pSmall, 0));
+		AssertFalse(s.pPage->MoveOperand(pCompound, 0));
+		AssertTrue(s.pPage->MoveOperand(pSmall, 77));
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01 Sphere02");
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere03 Sphere01");
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+
+		//No material, and no modifiers.
+		pMaterial = s.pPage->NewMaterial(0);
+		TestSculptOperandsSelect(s.pPage, pSmall);
+		s.pPage->ChooseMaterial(pMaterial);
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		AssertFalse(s.pPage->CanAssignMaterial());
+		s.pPage->AssignMaterialCommand();
+		AssertTrue(pSmall->mpObject->mpMaterial.IsNull());
+		s.pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse"));
+		AssertInt(0, pSmall->mpObject->mpModifiers->NumModifiers());
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
+		TestSculptOperandsSelect(s.pPage, pSmall, pCompound);
+		s.pPage->ChooseMaterial(pMaterial);
+		AssertTrue(s.pPage->CanAssignMaterial());
+		s.pPage->AssignMaterialCommand();
+		AssertTrue(pSmall->mpObject->mpMaterial.IsNull());
+		AssertTrue(pCompound->mpObject->mpMaterial.IsNotNull());
+
+		//Hidden, it still cuts and joins; shown with the rest.
+		TestSculptOperandsSelect(s.pPage, pSmall);
+		uiAsked = pBuilt->muiAsked;
+		s.pPage->HideCommand();
+		AssertTrue(pSmall->mbHidden);
+		AssertTrue(s.pPage->HasHidden());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+		s.pPage->UnhideAllCommand();
+		AssertFalse(pSmall->mbHidden);
+		AssertFalse(s.pPage->HasHidden());
+
+		//Isolated by one of its operands, the compound is shown.
+		TestSculptOperandsSphere(s.pPage, 1.0, 5.0f);
+		TestSculptOperandsSelect(s.pPage, pSmall);
+		s.pPage->IsolateCommand();
+		AssertTrue(s.pPage->IsIsolated());
+		AssertTrue(s.pPage->GetBuilder()->FindPlaced(pCompound)->IsShown());
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(s.pPage->GetScene()->GetObjectAt(1))->IsShown());
+
+		pMaterial = NULL;
+		pBuilt = NULL;
+		pThird = NULL;
+		pSmall = NULL;
+		pFirst = NULL;
+		pCompound = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An operand extracted is the scene's again, where it was; deleted, it's
+// out of its compound; a compound deleted takes its operands.  A half
+// space cuts, can't be extracted, and alone makes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsExtract(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pCompound;
+		Ptr<CSculptInstance>		pSmall;
+		Ptr<CSculptInstance>		pHalf;
+		Ptr<CSculptSelection>		pAll;
+		SFloat32Vec3				sPosition;
+		SFloat32Vec3				sRotation;
+		size						uiSteps;
+		size						i;
+
+		s.Init();
+		pCompound = TestSculptOperandsThree(s.pPage);
+		pSmall = TestSculptOperandsBase(pCompound)->GetOperand(2)->mpInstance;
+		sPosition.Init(2.0f, 3.0f, 0.0f);
+		sRotation.Init(0.0f, 0.0f, 1.57079633f);
+		s.pPage->PlaceObject(pCompound, &sPosition, &sRotation, NULL);
+		TestSculptOperandsAt(pSmall, 1.0f, 3.5f);  //0.5, 1 from it, turned a quarter.
+		TestSculptOperandsSelect(s.pPage, pCompound);
+		AssertFalse(s.pPage->HasOperand());
+		AssertFalse(s.pPage->ExtractOperands(s.pPage->GetSelection()));
+		TestSculptOperandsSelect(s.pPage, pSmall);
+		AssertTrue(s.pPage->HasOperand());
+		s.pPage->ExtractCommand();
+		AssertString("Extract Operand", s.pPage->GetHistory()->GetUndoName());
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01");
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
+		AssertPointer(&pSmall, &s.pPage->GetScene()->GetObjectAt(1));
+		AssertTrue(pSmall->mpParent.IsNull());
+		AssertPointer(&pSmall, &s.pPage->GetCurrent());
+		TestSculptOperandsAt(pSmall, 1.0f, 3.5f);
+		AssertTrue(s.pPage->GetBuilder()->FindPlaced(pSmall)->mbInScene);
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.0f);
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01 Sphere02");
+		AssertPointer(&pSmall, &s.pPage->GetCurrent());
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pSmall)->mbInScene);
+		TestSculptOperandsAt(pSmall, 1.0f, 3.5f);
+
+		//Deleted.
+		s.pPage->DeleteCommand();
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01");
+		AssertSize(1, s.pPage->GetScene()->NumObjects());
+		AssertSize(0, s.pPage->GetSelection()->NumObjects());
+		AssertSize(3, s.pPage->GetBuilder()->NumPlaced());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.0f);
+		AssertTrue(s.pPage->Undo());
+		AssertSize(4, s.pPage->GetBuilder()->NumPlaced());
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+
+		//With its compound, which goes with all its operands.
+		TestSculptOperandsSelect(s.pPage, pSmall, pCompound);
+		s.pPage->DeleteCommand();
+		AssertSize(0, s.pPage->GetScene()->NumObjects());
+		AssertSize(0, s.pPage->GetBuilder()->NumPlaced());
+		AssertSize(0, s.pPage->GetBuilder()->NumBuilt());
+		AssertTrue(s.pPage->Undo());
+		AssertSize(4, s.pPage->GetBuilder()->NumPlaced());
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01 Sphere02");
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 1.5f);
+
+		//A half space: what's above it is cut off.
+		pHalf = s.pPage->AddHalfSpace(pCompound);
+		AssertPointer(&pHalf, &s.pPage->GetCurrent());
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01 Sphere02 Half Space01");
+		AssertTrue(fabsf(TestSculptOperandsTop(s.pPage, pCompound)) < 0.01f);
+		AssertFalse(s.pPage->HasOperand());
+		AssertFalse(s.pPage->ExtractOperands(s.pPage->GetSelection()));
+		sPosition.Init(0.0f, 0.5f, 0.0f);
+		s.pPage->PlaceObject(pHalf, &sPosition, NULL, NULL);
+		AssertTrue(fabsf(TestSculptOperandsTop(s.pPage, pCompound) - 0.5f) < 0.01f);
+
+		//Alone it has no ends, and nothing is made of the compound; nor of one of nothing.
+		pAll = OTMalloc<CSculptSelection>();
+		for (i = 0; i < 3; i++)
+		{
+			pAll->AddNew(TestSculptOperandsBase(pCompound)->GetOperand(i)->mpInstance);
+		}
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		AssertTrue(s.pPage->RemoveObjects(pAll));
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		TestSculptOperandsNames(pCompound, "Half Space01");
+		AssertFalse(s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->mbMeshShown);
+		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
+		TestSculptOperandsSelect(s.pPage, pHalf);
+		s.pPage->DeleteCommand();
+		TestSculptOperandsNames(pCompound, "");
+		AssertFalse(s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->mbMeshShown);
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->mbMeshShown);
+		AssertTrue(fabsf(TestSculptOperandsTop(s.pPage, pCompound) - 0.5f) < 0.01f);
+
+		pAll = NULL;
+		pHalf = NULL;
+		pSmall = NULL;
+		pCompound = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+static void TestSculptOperandsClones(Ptr<CSculptPage> pPage, bool bInstance, int32 iCopies)
+{
+	SSculptCloneOptions	sOptions;
+
+	pPage->BeginClones();
+	sOptions.Init();
+	sOptions.bInstance = bInstance;
+	sOptions.iCopies = iCopies;
+	pPage->KeepClones(&sOptions);
+	sOptions.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A compound cloned, asked for as a copy or an instance, has clones of its
+// operands, with names of their own, and what's done to either's changes
+// the other in nothing.  An operand cloned is another operand, after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsClone(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pCompound;
+		Ptr<CSculptInstance>		pClone;
+		Ptr<CSculptInstance>		pSmall;
+		SFloat32Vec3				sPosition;
+
+		s.Init();
+		pCompound = TestSculptOperandsThree(s.pPage);
+		pSmall = TestSculptOperandsBase(pCompound)->GetOperand(2)->mpInstance;
+		TestSculptOperandsSelect(s.pPage, pSmall, pCompound);  //The operand goes with it.
+		TestSculptOperandsClones(s.pPage, true, 1);
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
+		pClone = s.pPage->GetCurrent();
+		AssertPointer(&pClone, &s.pPage->GetScene()->GetObjectAt(1));
+		AssertString("Compound02", pClone->mszName.Text());
+		TestSculptOperandsNames(pClone, "Sphere04 Sphere05 Sphere06");
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01 Sphere02");
+		AssertTrue(pClone->mpObject != pCompound->mpObject);
+		AssertSize(8, s.pPage->GetBuilder()->NumPlaced());
+		TestSculptOperandsIs(s.pPage, pClone, -1.0f, -1.0f, 2.0f, 1.5f);
+
+		sPosition.Init(0.5f, 2.0f, 0);
+		s.pPage->PlaceObject(pSmall, &sPosition, NULL, NULL);
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 2.5f);
+		TestSculptOperandsIs(s.pPage, pClone, -1.0f, -1.0f, 2.0f, 1.5f);
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+		AssertSize(1, s.pPage->GetScene()->NumObjects());
+		AssertSize(4, s.pPage->GetBuilder()->NumPlaced());
+		pClone = NULL;
+
+		//An operand, twice.
+		AssertTrue(s.pPage->MoveOperand(pSmall, 1));
+		AssertTrue(s.pPage->SetOperation(pSmall, SOO_Subtraction, 0.125f));
+		TestSculptOperandsSelect(s.pPage, pSmall);
+		TestSculptOperandsClones(s.pPage, true, 2);
+		AssertSize(1, s.pPage->GetScene()->NumObjects());
+		AssertSize(5, TestSculptOperandsBase(pCompound)->NumOperands());
+		AssertPointer(&pSmall, &TestSculptOperandsBase(pCompound)->GetOperand(1)->mpInstance);
+		pClone = TestSculptOperandsBase(pCompound)->GetOperand(2)->mpInstance;
+		AssertPointer(&s.pPage->GetSelection()->GetObjectAt(0), &pClone);
+		AssertPointer(&s.pPage->GetSelection()->GetObjectAt(1), &TestSculptOperandsBase(pCompound)->GetOperand(3)->mpInstance);
+		AssertInt(SOO_Subtraction, TestSculptOperandsBase(pCompound)->GetOperand(2)->GetOperation());
+		AssertFloat(0.125f, TestSculptOperandsBase(pCompound)->GetOperand(2)->mfBlend, 4);
+		AssertTrue(pClone->mpObject != pSmall->mpObject);  //Copies, though instances were asked for.
+		AssertSize(6, s.pPage->GetBuilder()->NumPlaced());
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pClone)->mbInScene);
+		AssertTrue(s.pPage->SetOperation(pClone, SOO_Union, 0.125f));
+		sPosition.Init(0.5f, 3.0f, 0);
+		s.pPage->PlaceObject(pClone, &sPosition, NULL, NULL);
+		TestSculptOperandsIs(s.pPage, pCompound, -1.0f, -1.0f, 2.0f, 3.5f);
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere02 Sphere01");
+		AssertSize(4, s.pPage->GetBuilder()->NumPlaced());
+		AssertTrue(s.pPage->Redo());
+		AssertSize(5, TestSculptOperandsBase(pCompound)->NumOperands());
+		AssertSize(6, s.pPage->GetBuilder()->NumPlaced());
+
+		pClone = NULL;
+		pSmall = NULL;
+		pCompound = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A compound in a compound: an operand of the inner one moved makes both
+// again.  A compound can't go in one that's in it.  Saved and opened, all
+// of it is as it was, and clones have clones of everything.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsDeep(void)
+{
+	CFileUtil	cFileUtil;
+	char		szDirectory[] = "Output" _FS_ "SculptOperands";
+	char		szFile[] = "Output" _FS_ "SculptOperands" _FS_ "Deep.DRG";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pInner;
+		Ptr<CSculptInstance>		pOuter;
+		Ptr<CSculptInstance>		pSmall;
+		SFloat32Vec3				sPosition;
+
+		s.Init();
+		pInner = TestSculptOperandsThree(s.pPage);
+		pSmall = TestSculptOperandsBase(pInner)->GetOperand(2)->mpInstance;
+		TestSculptOperandsSelect(s.pPage, pInner, TestSculptOperandsSphere(s.pPage, 1.0, -0.5f, 4.0f));
+		AssertTrue(s.pPage->MakeCompound() == NULL);
+		pOuter = s.pPage->GetCurrent();
+		TestSculptOperandsNames(pOuter, "Sphere04 Compound01");
+		TestSculptOperandsNames(pInner, "Sphere03 Sphere01 Sphere02");
+		AssertSize(1, s.pPage->GetScene()->NumObjects());
+		AssertSize(6, s.pPage->GetBuilder()->NumPlaced());
+		TestSculptOperandsIs(s.pPage, pOuter, -1.0f, -5.0f, 2.0f, 1.0f);
+
+		sPosition.Init(0.5f, -2.0f, 0);
+		s.pPage->PlaceObject(pSmall, &sPosition, NULL, NULL);
+		TestSculptOperandsIs(s.pPage, pInner, -1.0f, -2.5f, 2.0f, 1.0f);
+		TestSculptOperandsIs(s.pPage, pOuter, -1.0f, -6.5f, 2.0f, 1.0f);
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pInner)->mbInScene);
+
+		AssertTrue(s.pPage->AddOperand(pInner, pOuter) != NULL);
+		TestSculptOperandsNames(pInner, "Sphere03 Sphere01 Sphere02");
+
+		TestSculptOperandsSelect(s.pPage, pOuter);
+		TestSculptOperandsClones(s.pPage, false, 1);
+		TestSculptOperandsNames(s.pPage->GetCurrent(), "Sphere05 Compound04");
+		TestSculptOperandsIs(s.pPage, s.pPage->GetCurrent(), -1.0f, -6.5f, 2.0f, 1.0f);
+		AssertTrue(s.pPage->Undo());
+
+		AssertTrue(s.pPage->Save(szFile));
+		pSmall = NULL;
+		pInner = NULL;
+		pOuter = NULL;
+		s.pPage->NewScene();
+		AssertSize(0, s.pPage->GetBuilder()->NumPlaced());
+		AssertTrue(s.pPage->Open(szFile));
+		AssertSize(1, s.pPage->GetScene()->NumObjects());
+		pOuter = s.pPage->GetScene()->GetObjectAt(0);
+		TestSculptOperandsNames(pOuter, "Sphere04 Compound01");
+		pInner = TestSculptOperandsBase(pOuter)->GetOperand(1)->mpInstance;
+		TestSculptOperandsNames(pInner, "Sphere03 Sphere01 Sphere02");
+		AssertSize(6, s.pPage->GetBuilder()->NumPlaced());
+		TestSculptOperandsIs(s.pPage, pOuter, -1.0f, -6.5f, 2.0f, 1.0f);
+		pSmall = TestSculptOperandsBase(pInner)->GetOperand(2)->mpInstance;
+		sPosition.Init(0.5f, 0.0f, 0);
+		s.pPage->PlaceObject(pSmall, &sPosition, NULL, NULL);
+		TestSculptOperandsIs(s.pPage, pOuter, -1.0f, -5.0f, 2.0f, 1.0f);
+
+		//The inner one extracted is a compound of the scene, with its operands.
+		TestSculptOperandsSelect(s.pPage, pInner);
+		s.pPage->ExtractCommand();
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
+		TestSculptOperandsNames(pInner, "Sphere03 Sphere01 Sphere02");
+		AssertTrue(s.pPage->GetBuilder()->FindPlaced(pInner)->mbInScene);
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pSmall)->mbInScene);
+		TestSculptOperandsAt(pInner, -0.5f, 0.0f);
+		TestSculptOperandsIs(s.pPage, pOuter, -1.0f, -1.0f, 1.0f, 1.0f);
+
+		pSmall = NULL;
+		pInner = NULL;
+		pOuter = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//The left button pressed at a point of the scene, moved across fAcross of it and let go.
+static void TestSculptOperandsDrag(Ptr<CSculptPage> pPage, float32 x, float32 y, float32 z, float32 fAcross)
+{
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sTo;
+
+	pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+	sFrom.Init(x, y, z);
+	sTo.Init(x + fAcross, y, z);
+	SculptTestDrag(pPage, SculptTestWhere(pPage, &sFrom), SculptTestWhere(pPage, &sTo), false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With AutoGrid, what's made on the selected compound, or on the one an
+// operand selected is in, is its operand, a union, where it was made.  On
+// it unselected, or with AutoGrid off, it's an object of the scene.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsAutoGrid(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pCompound;
+		Ptr<CSculptInstance>		pMade;
+		size						uiSteps;
+
+		s.Init();
+		pCompound = TestSculptOperandsThree(s.pPage);
+		s.pPage->GetCreatePanel()->GetAutoGrid()->Toggle();
+
+		s.pPage->SelectNone();
+		s.pPage->GetCreatePanel()->GetKindButton(SP_Sphere)->Click();
+		TestSculptOperandsDrag(s.pPage, -0.5f, 0.0f, 1.0f, 0.5f);
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
+		AssertSize(3, TestSculptOperandsBase(pCompound)->NumOperands());
+		AssertTrue(s.pPage->Undo());
+
+		TestSculptOperandsSelect(s.pPage, pCompound);
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		TestSculptOperandsDrag(s.pPage, -0.5f, 0.0f, 1.0f, 0.5f);
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		AssertSize(1, s.pPage->GetScene()->NumObjects());
+		AssertSize(4, TestSculptOperandsBase(pCompound)->NumOperands());
+		pMade = s.pPage->GetCurrent();
+		AssertPointer(&pMade, &TestSculptOperandsBase(pCompound)->GetOperand(3)->mpInstance);
+		AssertInt(SOO_Union, TestSculptOperandsBase(pCompound)->GetOperand(3)->GetOperation());
+		AssertPointer(&pCompound, &pMade->mpParent);
+		AssertTrue(fabsf(pMade->msPosition.x) < 0.1f);  //In the compound's space, whose middle is at -0.5.
+		AssertTrue(fabsf(pMade->msPosition.y) < 0.1f);
+		AssertTrue(fabsf(pMade->msPosition.z - 1.0f) < 0.1f);
+		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pMade)->mbInScene);
+		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->msMaximum.z > 1.3f);
+
+		//Another, with that one selected.
+		TestSculptOperandsDrag(s.pPage, 0.75f, 0.0f, 1.0f, 0.25f);
+		AssertSize(1, s.pPage->GetScene()->NumObjects());
+		AssertSize(5, TestSculptOperandsBase(pCompound)->NumOperands());
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(s.pPage->Undo());
+		AssertSize(3, TestSculptOperandsBase(pCompound)->NumOperands());
+		AssertSize(4, s.pPage->GetBuilder()->NumPlaced());
+
+		//A disc can't be one.
+		TestSculptOperandsSelect(s.pPage, pCompound);
+		s.pPage->GetCreatePanel()->GetKindButton(SP_Disc)->Click();
+		TestSculptOperandsDrag(s.pPage, -0.5f, 0.0f, 1.0f, 0.5f);
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
+		AssertSize(3, TestSculptOperandsBase(pCompound)->NumOperands());
+
+		pMade = NULL;
+		pCompound = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperands(void)
+{
+	BeginTests();
+
+	TestSculptOperandsMake();
+	TestSculptOperandsChange();
+	TestSculptOperandsExtract();
+	TestSculptOperandsClone();
+	TestSculptOperandsDeep();
+	TestSculptOperandsAutoGrid();
+
+	TestStatistics();
+}

@@ -38,7 +38,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //plane of the face the drag begins on, which the object then stands on.  Each after it follows the pointer
 //with the button up and ends with a click.  The tool's places are all of the plane's space, where it's y = 0 and up is y.  The rest of the settings are the Create tab's, which shows them all as they change.
 //
-//The object is drawn while it's made and is the scene's only at the end, as one step (CSculptPage::KeepMaking), selected.  A
+//The object is drawn while it's made and is the scene's only at the end, as one step (CSculptPage::KeepMaking), selected.
+//With AutoGrid, one begun on the selected compound is the compound's operand instead, a union, if its kind can be one.  A
 //right click part way drops it and leaves the tool, and another ends the tool.
 class CSculptCreateTool : public CSculptTool
 {
@@ -53,6 +54,7 @@ protected:
 	SFloat32Vec3			msStart;  //Where on the plane it did.
 	SFloat32Vec3			msAt;  //Where what's being made is.
 	Ptr<CSculptInstance>	mpMaking;  //NULL until it has moved.
+	Ptr<CSculptInstance>	mpCompound;  //What it's to be an operand of: the drag began on it, with AutoGrid, while it was selected.  NULL for none.
 	SFloat32Vec3			msFoot;  //A height's: the plane's point under the pointer when it began,
 	SInt32Vec2				msFrom;  //where the pointer was,
 	bool					mbDown;  //and whether the eye looked down on it steeply.

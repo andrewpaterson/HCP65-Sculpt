@@ -55,6 +55,7 @@ void CSculptCreateTool::Class(void)
 	U_Bool(mbPressed);
 	U_3Float32(msStart);
 	M_Pointer(mpMaking);
+	M_Pointer(mpCompound);
 	U_3Float32(msFoot);
 	U_2Int32(msFrom);
 	U_Bool(mbDown);
@@ -131,6 +132,7 @@ bool CSculptCreateTool::Cancel(CSculptPage* pcPage)
 
 	pMaking = mpMaking;
 	mpMaking = NULL;
+	mpCompound = NULL;
 	miStep = 0;
 	mbPressed = false;
 	pcPage->GetView()->SetHoverTold(false);
@@ -211,6 +213,7 @@ void CSculptCreateTool::Set(CSculptPage* pcPage, SInt32Vec2* psPointer, bool bCo
 void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 {
 	Ptr<CSculptInstance>	pMade;
+	Ptr<CSculptInstance>	pCompound;
 	SFloat32Ray				sRay;
 
 	miStep++;
@@ -225,9 +228,10 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 		return;
 	}
 	pMade = mpMaking;
+	pCompound = pMade->mpObject->mpBase->CanBeOperand() ? mpCompound : Ptr<CSculptInstance>();
 	mpMaking = NULL;
 	Cancel(pcPage);
-	pcPage->KeepMaking(pMade);
+	pcPage->KeepMaking(pMade, pCompound);
 }
 
 
@@ -294,22 +298,31 @@ bool CSculptCreateTool::HasSize(CSculptPage* pcPage)
 //
 // What a drag begun at the view's x, y is made on: the ground, or with
 // AutoGrid the face there, if there's one.  Its up is out of the face, and
-// the ground's axes are turned the least that takes them to it.
+// the ground's axes are turned the least that takes them to it.  If the
+// face is the selected compound's, or that of the one an operand selected
+// is in, what's made is an operand of it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptCreateTool::FindPlane(CSculptPage* pcPage, int32 x, int32 y)
 {
-	SFloat32Vec3	sPoint;
-	SFloat32Vec3	sUp;
-	SFloat32Vec3	sAcross;
-	SFloat32Vec3	sAlong;
-	float32			fShare;
+	Ptr<CSculptInstance>	pCompound;
+	SFloat32Vec3			sPoint;
+	SFloat32Vec3			sUp;
+	SFloat32Vec3			sAcross;
+	SFloat32Vec3			sAlong;
+	float32					fShare;
 
 	msPlane.Identity();
 	msFromWorld.Identity();
+	mpCompound = NULL;
 	if (!pcPage->GetCreatePanel()->IsAutoGrid() || !pcPage->FindSurface(x, y, &sPoint, &sUp))
 	{
 		return;
+	}
+	pCompound = pcPage->FindCompound(pcPage->GetCurrent());
+	if (pCompound.IsNotNull() && (CSculptCompoundBase::TopOf(pCompound) == pcPage->PickObject(x, y)))
+	{
+		mpCompound = pCompound;
 	}
 	if (sUp.y < -0.9999f)
 	{

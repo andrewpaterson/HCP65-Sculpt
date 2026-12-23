@@ -159,7 +159,7 @@ Ptr<CSculptSelection> CSculptClones::MakeSet(bool bInstances)
 // A copy's base and stack values are its original's, as neither is ever
 // changed once made: a change to either's is another in its place.  But a
 // compound's operands are its own, so a clone of one is always a copy, with
-// copies of them.
+// copies of them, and so is a clone of an operand.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bool bInstance)
@@ -170,7 +170,7 @@ Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bo
 
 	pcCompound = dynamic_cast<CSculptCompoundBase*>(&pOriginal->mpObject->mpBase);
 	pObject = pOriginal->mpObject;
-	if (!bInstance || (pcCompound != NULL))
+	if (!bInstance || (pcCompound != NULL) || CSculptCompoundBase::Of(&pOriginal).IsNotNull())
 	{
 		pObject = pObject->Copy();
 	}

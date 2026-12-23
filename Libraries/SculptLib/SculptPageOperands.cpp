@@ -540,3 +540,28 @@ void CSculptPage::AddOperandClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection>
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pCompound's operands, a clone's, have the next names like their
+// originals', which they have until now, and theirs in turn.  Nothing if
+// it's no compound.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::NameOperands(Ptr<CSculptInstance> pCompound)
+{
+	CSculptCompoundBase*	pcBase;
+	Ptr<CSculptInstance>	pOperand;
+	CChars					szName;
+	size					i;
+
+	pcBase = GetCompoundBase(pCompound);
+	for (i = 0; (pcBase != NULL) && (i < pcBase->NumOperands()); i++)
+	{
+		pOperand = pcBase->GetOperand(i)->mpInstance;
+		mpScene->NewNameLike(pOperand->mszName.Text(), false, &szName);
+		pOperand->mszName.Set(szName.Text());
+		szName.Kill();
+		NameOperands(pOperand);
+	}
+}

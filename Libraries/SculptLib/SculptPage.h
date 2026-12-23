@@ -503,6 +503,7 @@ protected:
 	void						KeepOperand(Ptr<CSculptInstance> pCompound, Ptr<CSculptInstance> pOperand, ESculptOperation eOperation);
 	Ptr<CSculptSelection>		WithoutInner(Ptr<CSculptSelection> pObjects);
 	void						AddOperandClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf, Ptr<CSculptSelection> pClones, int32 iTimes);
+	void						NameOperands(Ptr<CSculptInstance> pCompound);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
