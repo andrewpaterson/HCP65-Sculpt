@@ -21,7 +21,8 @@ The page is laid out as Blender's Shading workspace: the view above and the node
 - Settings: the panel [`CSculptPanel`].
 
 The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab shown isn't kept in the
-file. A line over the view says what is drawn, and a line of help.
+file. At the left, 240 pixels wide, is the [Scene Explorer](#the-scene-explorer). A line over the view says what is
+drawn, and a line of help.
 
 The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor`]):
 
@@ -419,10 +420,32 @@ material. Of them these can be given yet, and the rest are called by the tests:
   ([`CSculptPage::DeleteCommand`]).
 - The name and the colour, in the Create and the Modify tab, as in Max. A name typed is the current object's, and one
   with no letters isn't taken. A colour is every selected object's. Typing a name, or dragging a colour, is one step.
+- Hiding, freezing and linking, in the [Scene Explorer](#the-scene-explorer).
 
 [`CSculptPage::Link`] hangs an object from another, as Max's Select and Link, or from the world, as its Unlink. The
 object stays where it is in the world: its position, rotation and scale become its world matrix from its new parent's.
 A link that would close a ring, to the object itself or to one below it, is refused.
+
+### The Scene Explorer
+
+The Scene Explorer ([`CSculptExplorer`]) is a tree of the scene's objects, each under its parent, in the order they were
+made, as Max's is by hierarchy. Views > Scene Explorer shows it and hides it, and Sculpt keeps which.
+
+- The rows selected are the page's selection, and selecting in either is the same step. A hidden or a frozen object
+  can't be selected here either.
+- Enter or a double click on a name types another in its place.
+- A tick under Hide or Freeze is the object's, or every selected object's if it's one of those
+  ([`CSculptPage::SetObjectsFlag`]).
+- A row dragged onto another is linked to it, and under the last row to the world, staying where it is in the world.
+  Several selected go together as one step, and one that hangs from another of them stays with it. A drop that would
+  close a ring does nothing.
+- Delete deletes what is selected. The right button's menu has it, Hide Selection, Unhide All, Freeze Selection and
+  Unfreeze All.
+
+Each of these is a step of the history. The page says when the scene or the selection has changed
+([`CSculptExplorer::Changed`]), and the tree is made again once before the next frame, however many objects changed. A
+node that was closed stays closed. The tree of 1,000 objects is made in about a millisecond (Release x64, 2026-12-23),
+and only the rows in view have components.
 
 ### Primitives
 
@@ -1007,8 +1030,8 @@ the files of the time brought over to both.
 - Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.
 - The steps' names are Max's where Max has a name for the same edit (Move, Rotate, Scale, Create, Delete, Object
   Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
-  Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere, Clear Spheres, Rename
-  and Object Colour.
+  Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere, Clear Spheres, Rename,
+  Object Colour, Hide, Unhide, Freeze and Unfreeze.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
 - What becomes of a reader when what it reads is deleted is left to the first base that reads (S9a or G5): it keeps

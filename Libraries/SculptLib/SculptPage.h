@@ -42,6 +42,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPanel.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
+#include "SculptExplorer.h"
 #include "SculptPrimitive.h"
 #include "SculptTool.h"
 
@@ -77,6 +78,14 @@ enum ESculptOpen
 
 
 #define SCULPT_EMPTY_SCENE	((size)-1)	//In place of a starting material: CSculptPage::NewScene makes a scene of nothing.
+
+
+//One of an object's flags, set for several at once (CSculptPage::SetObjectsFlag).
+enum ESculptObjectFlag
+{
+	SOF_Hidden,
+	SOF_Frozen,
+};
 
 
 //Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in a view above (SceneViewLib's CSceneView,
@@ -151,6 +160,7 @@ enum ESculptOpen
 //object can't be selected.  An object deleted, hidden or frozen isn't selected any more, and is again once that's undone.
 //Create's buttons choose the tool that makes a primitive with the mouse (CSculptCreateTool): it's drawn while it's made (DrawMaking) and
 //is the scene's at the end, selected, as one step (KeepMaking).
+//At the left, if it's shown, is the Scene Explorer (CSculptExplorer), a tree of the scene's objects.
 //SetCurrent selects one object and is no step.  With none current the Modify tab and the node editor are empty,
 //and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
 //have no object at all.  A sphere dropped gives its
@@ -178,6 +188,7 @@ protected:
 	Ptr<CSplitContainer>		mpSplit;  //The view over the node editor.
 	Ptr<CNodeEditor>			mpEditor;
 	Ptr<CSculptNodes>			mpNodes;  //The material's graph, in mpEditor.
+	Ptr<CSculptExplorer>		mpExplorer;  //The Scene Explorer, at the left while it's shown,
 	Ptr<CSculptCreatePanel>		mpCreate;  //The Create tab,
 	Ptr<CSculptNameRow>			mpNameRow;  //the current object's name and colour, over the stack in the Modify tab,
 	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
@@ -216,6 +227,9 @@ public:
 	Ptr<CSculptPanel>			GetPanel(void) const;
 	Ptr<CSculptCreatePanel>		GetCreatePanel(void) const;
 	Ptr<CSculptNameRow>			GetNameRow(void) const;
+	Ptr<CSculptExplorer>		GetExplorer(void) const;
+	void						SetExplorerShown(bool bShown);
+	bool						IsExplorerShown(void);
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
 	Ptr<CMeshEditor>			GetMeshEditor(void);  //The current object's, the builder's; NULL for none.
@@ -278,6 +292,8 @@ public:
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
 	void						Rename(Ptr<CSculptInstance> pObject, const char* szName);
 	void						SetSelectedColour(ARGB32 uiColour);
+	bool						SetObjectsFlag(Ptr<CSculptSelection> pObjects, ESculptObjectFlag eFlag, bool bSet);
+	bool						Link(Ptr<CSculptSelection> pChildren, Ptr<CSculptInstance> pParent);
 	bool						Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
 	bool						RemoveObjects(Ptr<CSculptSelection> pObjects);
@@ -310,6 +326,11 @@ public:
 	void						EndTool(void);
 	void						MakeLines(CSceneCanvasDraw* pcDraw);
 	void						GiveMeshes(void);
+	void						HideCommand(void);
+	void						UnhideAllCommand(void);
+	void						FreezeCommand(void);
+	void						UnfreezeAllCommand(void);
+	void						ExplorerCommand(void);
 	void						DropSpheresClicked(void);
 	void						CreateClicked(CSculptCreatePanel* pcPanel);
 	void						CreateSettingChanged(CSculptCreatePanel* pcPanel);
@@ -328,6 +349,7 @@ protected:
 	void						ShowSphereButtons(void);
 	void						ShowNames(void);
 	void						ShowMade(void);
+	void						ClearFlag(ESculptObjectFlag eFlag);
 	void						DrawObject(Ptr<CSculptInstance> pObject);
 	void						ShowSelection(void);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);

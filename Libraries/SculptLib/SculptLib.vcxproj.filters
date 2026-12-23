@@ -66,6 +66,9 @@
     <ClCompile Include="SculptPrimitive.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptExplorer.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptNameRow.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -144,6 +147,9 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptPrimitive.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptExplorer.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptNameRow.h">

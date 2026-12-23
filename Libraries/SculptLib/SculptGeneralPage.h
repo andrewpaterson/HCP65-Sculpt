@@ -28,6 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SETTINGS_TAG			"SculptSettings"
 #define SCULPT_SETTINGS_UNDO_LEVELS	"UndoLevels"
 #define SCULPT_SETTINGS_HOME_GRID	"HomeGrid"
+#define SCULPT_SETTINGS_EXPLORER	"SceneExplorer"
 #define SCULPT_UNDO_LEVELS_MOST		10000	//The most steps Undo Levels may keep.
 
 
@@ -37,6 +38,7 @@ struct SSculptSettings
 {
 	size	uiUndoLevels;  //1 to SCULPT_UNDO_LEVELS_MOST.
 	bool	bHomeGrid;  //The view shows the home grid.
+	bool	bExplorer;  //The Scene Explorer is shown.
 
 	void	Init(void);
 };

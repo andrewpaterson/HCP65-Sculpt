@@ -22,7 +22,7 @@ answer, Max's is taken.
 |---|---|---|
 | The app | `HCP65Sculpt/HCP65Sculpt` | [`CSculptApp`]: the window, its menu bar (File, Edit, Add) over the page, the thread pool and the queue; Windows', X11's and the reference screen's mains |
 | SculptEvolver | `HCP65Sculpt/SculptEvolver` | Sculpt's evolver program: brings Sculpt files and exported materials of the version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)) |
-| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the Create tab ([`CSculptCreatePanel`]), the view's tools ([`CSculptTool`]), the bake ([`CSculptJob`], [`CSculptQueue`], [`CSculptMaker`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
+| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the Create tab ([`CSculptCreatePanel`]), the Scene Explorer ([`CSculptExplorer`]), the view's tools ([`CSculptTool`]), the bake ([`CSculptJob`], [`CSculptQueue`], [`CSculptMaker`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
 | TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake and the page, in windows drawn into memory with no screen |
 
 The page is SculptLib's rather than the app's so that it is tested without the app: SculptTestWindow
@@ -91,7 +91,7 @@ found. A Sculpt file given as the first argument is opened. Without one it opens
 | `HCP65_SCULPT_MAKERS=n` | makes the jobs on n threads, from 1 to 64, in place of 4 |
 | `HCP65_SCULPT_KEYMAP=file` | reads and writes the keys there rather than in the user's keymap file |
 | `HCP65_SCULPT_RECENT=file` | reads and writes Open Recent's files there rather than in the user's Recent.xml |
-| `HCP65_SCULPT_SETTINGS=file` | reads and writes the settings (the undo levels and whether the home grid is shown) there rather than in the user's Settings.xml |
+| `HCP65_SCULPT_SETTINGS=file` | reads and writes the settings (the undo levels and whether the home grid and the Scene Explorer are shown) there rather than in the user's Settings.xml |
 
 A Sculpt file or a material's file whose classes have changed since it was saved isn't opened, and Sculpt says why.
 SculptEvolver brings one of the major version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)). A file
@@ -108,6 +108,8 @@ TestSculptLib builds with CMake as CommonLibraries' tests do. What its tests rea
 |---|---|
 | `SCULPT_PAGE_PICTURE=file` | saves the page test's window as a PNG |
 | `SCULPT_CREATE_PICTURE=file` | saves the creation test's window, with a box and a sphere made, as a PNG |
+| `SCULPT_EXPLORER_PICTURE=file` | saves the Scene Explorer's test's window as a PNG |
+| `SCULPT_EXPLORER_REPORT` | prints how long the tree of 1,000 objects takes to be made, laid out and all selected |
 | `SCULPT_PAGE_FILE=file` | saves the file test's page as a Sculpt file |
 | `SCULPT_MATERIAL_FILES=folder` | saves a Sculpt file of each starting material on the sphere and on the box, to open in Sculpt |
 | `SCULPT_BUILDER_REPORT` | prints, for 1, 100 and 1,000 objects of one CSculptObject and of one each, with each renderer, the time to make them, the view's frame and the bytes of their images and corners |

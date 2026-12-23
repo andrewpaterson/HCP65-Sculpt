@@ -121,6 +121,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
 		mpPage->GetHistory()->SetLimit(msSettings.uiUndoLevels);
 		mpPage->GetView()->GetDraw()->SetGridShown(msSettings.bHomeGrid);
+		mpPage->SetExplorerShown(msSettings.bExplorer);
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
@@ -343,6 +344,7 @@ void CSculptApp::MakeMenus(void)
 	pViewsMenu->AddItem(mpCommands->Find("View.Redo"));
 	pViewsMenu->AddSeparator();
 	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
+	pViewsMenu->AddItem(mpCommands->Find("View.SceneExplorer"));
 	pViewsMenu->AddSeparator();
 	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtents"));
 	pViewsMenu->AddItem(mpCommands->Find("View.Home"));
@@ -567,7 +569,8 @@ bool CSculptApp::KeepSettings(void)
 
 	sNow.uiUndoLevels = mpPage->GetHistory()->GetLimit();
 	sNow.bHomeGrid = mpPage->GetView()->GetDraw()->IsGridShown();
-	if ((sNow.uiUndoLevels == msSettings.uiUndoLevels) && (sNow.bHomeGrid == msSettings.bHomeGrid))
+	sNow.bExplorer = mpPage->IsExplorerShown();
+	if ((sNow.uiUndoLevels == msSettings.uiUndoLevels) && (sNow.bHomeGrid == msSettings.bHomeGrid) && (sNow.bExplorer == msSettings.bExplorer))
 	{
 		return true;
 	}

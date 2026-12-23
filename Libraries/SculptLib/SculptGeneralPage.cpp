@@ -105,12 +105,13 @@ void SSculptSettings::Init(void)
 {
 	uiUndoLevels = SCULPT_UNDO_LEVELS;
 	bHomeGrid = true;
+	bExplorer = true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What szFile keeps (<SculptSettings UndoLevels="100" HomeGrid="true"/>).
+// What szFile keeps (<SculptSettings UndoLevels="100" HomeGrid="true" SceneExplorer="true"/>).
 // Each is what Sculpt starts with if the file isn't there, can't be read,
 // or doesn't keep a value the setting can have.
 //
@@ -123,7 +124,7 @@ void ReadSculptSettings(const char* szFile, SSculptSettings* psDest)
 	CChars			szDirectory;
 	CMarkupTag*		pcRoot;
 	int32			iLevels;
-	bool			bGrid;
+	bool			bShown;
 
 	psDest->Init();
 	if ((szFile == NULL) || (szFile[0] == '\0') || !cFileUtil.Exists(szFile))
@@ -147,9 +148,13 @@ void ReadSculptSettings(const char* szFile, SSculptSettings* psDest)
 			{
 				psDest->uiUndoLevels = (size)iLevels;
 			}
-			if (pcRoot->GetBoolAttribute(SCULPT_SETTINGS_HOME_GRID, &bGrid))
+			if (pcRoot->GetBoolAttribute(SCULPT_SETTINGS_HOME_GRID, &bShown))
 			{
-				psDest->bHomeGrid = bGrid;
+				psDest->bHomeGrid = bShown;
+			}
+			if (pcRoot->GetBoolAttribute(SCULPT_SETTINGS_EXPLORER, &bShown))
+			{
+				psDest->bExplorer = bShown;
 			}
 		}
 	}
@@ -176,6 +181,7 @@ bool WriteSculptSettings(const char* szFile, SSculptSettings* psSettings)
 	cWriter.Begin(SCULPT_SETTINGS_TAG);
 	cWriter.Attribute(SCULPT_SETTINGS_UNDO_LEVELS, (int32)psSettings->uiUndoLevels);
 	cWriter.Attribute(SCULPT_SETTINGS_HOME_GRID, psSettings->bHomeGrid);
+	cWriter.Attribute(SCULPT_SETTINGS_EXPLORER, psSettings->bExplorer);
 	cWriter.End();
 	bResult = cWriter.Write(szFile);
 	cWriter.Kill();

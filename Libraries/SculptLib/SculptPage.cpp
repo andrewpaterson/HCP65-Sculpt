@@ -153,10 +153,11 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpTabs->SetDesiredSize(MODIFIER_STACK_PANEL_WIDTH, -1);
 	mpTabs->SetAlignment(CSH_Right, CSV_Stretch);
 
-	AddComponent(mpStatus, 0, 0, 2, 1, 1, 0);
-	AddComponent(mpHelp, 0, 1, 2, 1, 1, 0);
-	AddComponent(mpSplit, 0, 2, 1, 1, 1, 1);
-	AddComponent(mpTabs, 1, 2, 1, 1, 0, 1);
+	mpExplorer = OTMalloc<CSculptExplorer>(pWindow, psLook, this);  //Where there is room for it, column 0, once it's shown.
+	AddComponent(mpStatus, 0, 0, 3, 1, 1, 0);
+	AddComponent(mpHelp, 0, 1, 3, 1, 1, 0);
+	AddComponent(mpSplit, 1, 2, 1, 1, 1, 1);
+	AddComponent(mpTabs, 2, 2, 1, 1, 0, 1);
 
 	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 	mpHistory = OTMalloc<CSculptHistory>(SCULPT_UNDO_LEVELS);
@@ -181,6 +182,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpSplit);
 	M_Pointer(mpEditor);
 	M_Pointer(mpNodes);
+	M_Pointer(mpExplorer);
 	M_Pointer(mpCreate);
 	M_Pointer(mpNameRow);
 	M_Pointer(mpPanel);
@@ -359,6 +361,7 @@ void CSculptPage::ShowScene(bool bView, bool bSelect)
 	mpCurrent = NULL;
 	mpMade = NULL;
 	mpBuilder->Reset(mpScene);
+	mpExplorer->Changed(true);
 	mpNodes->SetGraph(NULL);  //So that a graph of the scene's own is framed.
 	SetCurrent(bSelect ? mpScene->GetObjectAt(0) : Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
 	mpPanel->SetShow((ESculptShow)mpScene->miShow);
@@ -492,6 +495,7 @@ void CSculptPage::ShowSelection(void)
 {
 	mpBuilder->SetSelected(mpSelection);
 	mpView->GetDraw()->LinesChanged();
+	mpExplorer->Changed(false);
 	if (mpSelection->NumObjects() == 0)
 	{
 		mbLocked = false;
@@ -1808,6 +1812,9 @@ Ptr<CMeshBake> CSculptPage::GetBake(void)
 Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
 Ptr<CSculptCreatePanel> CSculptPage::GetCreatePanel(void) const { return mpCreate; }
 Ptr<CSculptNameRow> CSculptPage::GetNameRow(void) const { return mpNameRow; }
+Ptr<CSculptExplorer> CSculptPage::GetExplorer(void) const { return mpExplorer; }
+bool CSculptPage::IsExplorerShown(void) { return mpExplorer->GetParent().IsNotNull(); }
+void CSculptPage::ExplorerCommand(void) { SetExplorerShown(!IsExplorerShown()); }
 Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
@@ -2188,19 +2195,41 @@ void CSculptPage::AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pPar
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent)
 {
+	Ptr<CSculptSelection>	pChildren;
+
+	if (pChild.IsNull())
+	{
+		return false;
+	}
+	pChildren = OTMalloc<CSculptSelection>();
+	pChildren->AddNew(pChild);
+	return Link(pChildren, pParent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Several as one step.  One that hangs from another of them, however far
+// below, stays with it, as it does when they're moved.  If any would
+// close a ring none are linked.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Link(Ptr<CSculptSelection> pChildren, Ptr<CSculptInstance> pParent)
+{
+	Ptr<CSculptInstance>		pChild;
 	Ptr<CSculptInstance>		pAbove;
 	Ptr<CSculptPlaceEdit>		pPlace;
 	Ptr<CSculptPropertiesEdit>	pLinks;
 	Ptr<CSculptStep>			pStep;
+	size						i;
 
-	if (pChild.IsNull() || (FindObject(pChild) == ARRAY_ELEMENT_NOT_FOUND) || (pChild->mpParent == pParent) ||
-		(pParent.IsNotNull() && (FindObject(pParent) == ARRAY_ELEMENT_NOT_FOUND)))
+	if (pParent.IsNotNull() && (FindObject(pParent) == ARRAY_ELEMENT_NOT_FOUND))
 	{
 		return false;
 	}
 	for (pAbove = pParent; pAbove.IsNotNull(); pAbove = pAbove->mpParent)
 	{
-		if (pAbove == pChild)
+		if (pChildren->Has(pAbove))
 		{
 			return false;
 		}
@@ -2208,12 +2237,124 @@ bool CSculptPage::Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent
 
 	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
 	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
-	AddLink(pChild, pParent, pPlace, pLinks);
+	for (i = 0; i < pChildren->NumObjects(); i++)
+	{
+		pChild = pChildren->GetObjectAt(i);
+		for (pAbove = pChild->mpParent; pAbove.IsNotNull() && !pChildren->Has(pAbove); pAbove = pAbove->mpParent)
+		{
+		}
+		if (pAbove.IsNull() && (pChild->mpParent != pParent) && (FindObject(pChild) != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			AddLink(pChild, pParent, pPlace, pLinks);
+		}
+	}
+	if (pLinks->mapObjects.NumElements() == 0)
+	{
+		return false;
+	}
 	pStep = OLMalloc<CSculptStep>(Lifetime(), pParent.IsNull() ? "Unlink" : "Link");
 	pStep->Add(pPlace);
 	pStep->Add(pLinks);
 	Do(pStep);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The objects hidden or frozen, or no longer: a step.  Those that become
+// either aren't selected after it.  False if none of them change.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::SetObjectsFlag(Ptr<CSculptSelection> pObjects, ESculptObjectFlag eFlag, bool bSet)
+{
+	Ptr<CSculptInstance>		pObject;
+	Ptr<CSculptProperties>		pAfter;
+	Ptr<CSculptPropertiesEdit>	pEdit;
+	Ptr<CSculptStep>			pStep;
+	const char*					szName;
+	size						i;
+
+	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	for (i = 0; i < pObjects->NumObjects(); i++)
+	{
+		pObject = pObjects->GetObjectAt(i);
+		if (((eFlag == SOF_Hidden) ? pObject->mbHidden : pObject->mbFrozen) == bSet)
+		{
+			continue;
+		}
+		pAfter = OLMalloc<CSculptProperties>(Lifetime(), pObject);
+		if (eFlag == SOF_Hidden)
+		{
+			pAfter->mbHidden = bSet;
+		}
+		else
+		{
+			pAfter->mbFrozen = bSet;
+		}
+		pEdit->Add(pObject, pAfter);
+	}
+	if (pEdit->mapObjects.NumElements() == 0)
+	{
+		return false;
+	}
+	szName = (eFlag == SOF_Hidden) ? (bSet ? "Hide" : "Unhide") : (bSet ? "Freeze" : "Unfreeze");
+	pStep = OLMalloc<CSculptStep>(Lifetime(), szName);
+	if (bSet)
+	{
+		AddDeselect(pStep, pObjects);
+	}
+	pStep->Add(pEdit);
+	Do(pStep);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ClearFlag(ESculptObjectFlag eFlag)
+{
+	Ptr<CSculptSelection>	pAll;
+	size					i;
+
+	pAll = OTMalloc<CSculptSelection>();
+	for (i = 0; i < mpScene->NumObjects(); i++)
+	{
+		pAll->AddNew(mpScene->GetObjectAt(i));
+	}
+	SetObjectsFlag(pAll, eFlag, false);
+}
+
+
+void CSculptPage::HideCommand(void) { SetObjectsFlag(mpSelection, SOF_Hidden, true); }
+void CSculptPage::UnhideAllCommand(void) { ClearFlag(SOF_Hidden); }
+void CSculptPage::FreezeCommand(void) { SetObjectsFlag(mpSelection, SOF_Frozen, true); }
+void CSculptPage::UnfreezeAllCommand(void) { ClearFlag(SOF_Frozen); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Scene Explorer at the page's left, or the view that much wider.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetExplorerShown(bool bShown)
+{
+	if (bShown == IsExplorerShown())
+	{
+		return;
+	}
+	if (bShown)
+	{
+		AddComponent(mpExplorer, 0, 2, 1, 1, 0, 1);
+		mpExplorer->Changed(true);
+	}
+	else
+	{
+		RemoveComponent(mpExplorer);
+	}
+	LayoutChanged();
 }
 
 
@@ -2517,6 +2658,7 @@ void CSculptPage::ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptPrope
 	{
 		ShowNames();
 	}
+	mpExplorer->Changed(true);
 	mpView->GetDraw()->SceneChanged(NULL);
 }
 
@@ -2538,6 +2680,7 @@ void CSculptPage::ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex)
 	{
 		mpScene->mpObjects->Insert(uiIndex, pObject);
 	}
+	mpExplorer->Changed(true);
 	DrawObject(pObject);
 }
 
@@ -2609,6 +2752,7 @@ void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject)
 	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pObject, mpScene->NumObjects(), true));
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
 	mpScene->mpObjects->Add(pObject);
+	mpExplorer->Changed(true);
 	mpHistory->Add(pStep);
 	mpMade = pObject;
 	ApplySelection(pAfter);
@@ -2633,6 +2777,7 @@ void CSculptPage::ApplyRemove(Ptr<CSculptInstance> pObject)
 		return;
 	}
 	mpScene->mpObjects->RemoveAt(uiIndex);
+	mpExplorer->Changed(true);
 	mpBuilder->Removed(pObject);
 	ShowStatus(false);
 }
@@ -2984,6 +3129,13 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsSelectionLocked);
 	pCommand = AddViewCommand(pCommands, "Edit.Isolate", "Isolate Selection", "Alt+Q", &CSculptPage::IsolateCommand);
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsIsolated);
+	AddViewCommand(pCommands, "Edit.Hide", "Hide Selection", NULL, &CSculptPage::HideCommand);
+	AddViewCommand(pCommands, "Edit.UnhideAll", "Unhide All", NULL, &CSculptPage::UnhideAllCommand);
+	AddViewCommand(pCommands, "Edit.Freeze", "Freeze Selection", NULL, &CSculptPage::FreezeCommand);
+	AddViewCommand(pCommands, "Edit.UnfreezeAll", "Unfreeze All", NULL, &CSculptPage::UnfreezeAllCommand);
+	pCommand = AddViewCommand(pCommands, "View.SceneExplorer", "Scene Explorer", NULL, &CSculptPage::ExplorerCommand);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsExplorerShown);
+	mpExplorer->AddMenu(pCommands);
 	mwCommands = pCommands;
 }
 

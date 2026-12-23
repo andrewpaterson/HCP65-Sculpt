@@ -399,7 +399,9 @@ void TestSculptHistoryLimit(void)
 	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
 	AssertTrue(sSettings.bHomeGrid);
 	sSettings.uiUndoLevels = 250;
+	AssertTrue(sSettings.bExplorer);
 	sSettings.bHomeGrid = false;
+	sSettings.bExplorer = false;
 	AssertTrue(WriteSculptSettings(szFile.Text(), &sSettings));
 	ReadSculptSettings("", &sSettings);
 	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
@@ -407,6 +409,7 @@ void TestSculptHistoryLimit(void)
 	ReadSculptSettings(szFile.Text(), &sSettings);
 	AssertSize(250, sSettings.uiUndoLevels);
 	AssertFalse(sSettings.bHomeGrid);
+	AssertFalse(sSettings.bExplorer);
 	pFile = fopen(szFile.Text(), "wb");
 	fputs("<SculptSettings UndoLevels=\"0\"/>", pFile);  //As an older Sculpt's, which kept no grid.
 	fclose(pFile);

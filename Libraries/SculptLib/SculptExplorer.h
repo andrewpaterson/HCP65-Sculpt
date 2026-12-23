@@ -1,0 +1,98 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __SCULPT_EXPLORER_H__
+#define __SCULPT_EXPLORER_H__
+#include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "StandardLib/Array.h"
+#include "StandardLib/Pointer.h"
+#include "WindowLib/CommandSet.h"
+#include "WindowLib/FillContainer.h"
+#include "WindowLib/Form.h"
+#include "WindowLib/TreeTable.h"
+#include "SculptScene.h"
+#include "SculptSelection.h"
+
+
+#define SCULPT_EXPLORER_WIDTH			240
+#define SCULPT_EXPLORER_NAME_WIDTH		132
+#define SCULPT_EXPLORER_HIDE_WIDTH		48
+
+#define SCULPT_EXPLORER_HIDE_COLUMN		0	//Of the tree's columns, after the name.
+#define SCULPT_EXPLORER_FREEZE_COLUMN	1
+
+
+class CSculptPage;
+typedef CHashMapPrimitiveTemplate<CSculptInstance*, int32>	CHashMapSculptNodes;
+
+
+//3ds Max's Scene Explorer: a tree of the scene's objects by their parents, in the order they were made, with ticks for the hidden and
+//the frozen.  What it does it asks its page to, which makes a step of it:
+//
+//- The rows selected are the page's selection, either changing the other.  An object that can't be selected isn't.
+//- Enter or a double click types a name in place.
+//- A tick hides or freezes the object, or all those selected if it's one of them.
+//- Rows dragged onto another are linked to it, and under the last to the world (CSculptPage::Link).
+//- Delete deletes what's selected, and the right button's menu has Hide, Freeze and the like.
+//
+//The page says when the scene or the selection has changed (Changed), and the tree is made again once, before the next frame,
+//however much of the scene did.  A node closed stays closed.
+class CSculptExplorer : public CFillContainer
+{
+CONSTRUCTABLE(CSculptExplorer);
+DESTRUCTABLE(CSculptExplorer);
+protected:
+	CSculptPage*				mpcPage;  //Which has it.
+	Ptr<CWindowTheme>			mpTheme;
+	Ptr<CTreeTable>				mpTable;
+	Ptr<CTreeContainer>			mpTree;  //mpTable's.
+	CArray<CSculptInstance>		mapObjects;  //Each node's object.
+	CHashMapSculptNodes			mcNodes;  //Each object's node.
+	bool						mbSceneChanged;  //Since the tree was made.
+
+public:
+	void						Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage);
+	void						Class(void) override;
+	void						Free(void) override;
+
+	void						Changed(bool bScene);
+	void						Refresh(void);
+	void						AddMenu(Ptr<CCommandSet> pCommands);
+
+	Ptr<CTreeTable>				GetTable(void) const;
+	Ptr<CTreeContainer>			GetTree(void) const;
+	int32						FindNode(Ptr<CSculptInstance> pObject);
+	Ptr<CSculptInstance>		GetObjectAt(int32 iNode);
+
+	void						RowsSelected(void);
+	void						NameTyped(void);
+	void						CellTicked(CTreeContainer* pcTree, int32 iNode);
+	void						RowsDropped(CTreeContainer* pcTree, int32 iNode);
+	void						DeletePressed(void);
+
+protected:
+	void						MakeNodes(void);
+	void						ShowSelection(void);
+	bool						IsSelectionShown(void);
+};
+
+
+#endif // __SCULPT_EXPLORER_H__
+
