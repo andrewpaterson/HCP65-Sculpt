@@ -418,7 +418,7 @@ base of the shape and spheres, the old modifiers, and a material named Material0
 at the origin, unturned, at scale 1, shown, not frozen, casting and receiving shadows. The settings and the view keep
 their names, so the evolver copies them as they were, and what the rule makes is written with the scene, which reaches
 it. (The rows from 1 to 2, which moved the Displacement onto the Output node, are in HCP65-Sculpt's history at
-98769d0.)
+2265cd7.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,
@@ -746,12 +746,12 @@ CSculptObjects.
 
 A frame is the window's tick. A thousand objects of one CSculptObject each now draw in 31 ms with Vulkan and 77 ms
 with the rasteriser, against 156 ms and 200 ms in the first record, 2026-12-22. That was before the renderers'
-CRenderScene found each editor's mesh by a hash map (CommonLibraries efe00d7bd): it walked every mesh for each editor,
+CRenderScene found each editor's mesh by a hash map (CommonLibraries cfdd56733): it walked every mesh for each editor,
 twice a frame.
 
 Making is about 16 ms a CSculptObject at this density, a sphere being a mesh of its own: 16.5 s for a thousand, against
 15.5 s in the first record. F6c's first FindReads linked every object again at each one added, which made a thousand
-take seconds longer; it links only what changed now (HCP65-Sculpt 249c2e1). At Sculpt's 128 texels a unit each image
+take seconds longer; it links only what changed now (HCP65-Sculpt e30f2c9). At Sculpt's 128 texels a unit each image
 is 1,024 times larger: 43 MB a sphere, so 1,000 of them don't fit, which S5a's largest image size and G3's virtual
 texture are to mend.
 

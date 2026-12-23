@@ -33,7 +33,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //2 to 3 (EditorPlan.txt F2a): the file's CSculptDocument is renamed CSculptScene, and its graph, shape, spheres and
 //modifiers become the scene's one object, of a CSculptObject, a CSculptShapeBase and a CSculptMaterial.  (1 to 2, F9's,
-//moved the material's Displacement onto its graph's Output node: SculptEvolve.cpp at HCP65-Sculpt 98769d0.)
+//moved the material's Displacement onto its graph's Output node: SculptEvolve.cpp at HCP65-Sculpt 2265cd7.)
 void	AddSculptEvolverRows(CEvolver* pcEvolver);
 
 //Evolves the file szFilename, a Sculpt file or a material Sculpt exported, from the major version before
