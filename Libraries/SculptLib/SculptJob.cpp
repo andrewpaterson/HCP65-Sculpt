@@ -19,6 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Atomic.h"
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshModifierList.h"
@@ -37,6 +38,7 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 {
 	PreInit();
 	mpShape = pShape;
+	mpSource = NULL;
 	mpTexture = pTexture;
 	mfTexelsPerUnit = fTexelsPerUnit;
 	miSamples = iSamples;
@@ -74,6 +76,7 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 void CSculptJob::Class(void)
 {
 	M_Pointer(mpShape);
+	M_Pointer(mpSource);
 	M_Pointer(mpTexture);
 	U_Float32(mfTexelsPerUnit);
 	U_SInt(miSamples);
@@ -120,10 +123,11 @@ void CSculptJob::Free(void)
 // modifiers go between the normals and the unwrap.  The unwrap and bake
 // are always shown, as the Modify tab has them, so that being given the
 // editor doesn't change it.  Of eLifetime, with its mesh: a
-// CSculptBuilder's are transient, as nothing saves them.
+// CSculptBuilder's are transient, as nothing saves them.  pcBase's own
+// modifier is at the bottom if it has one (GiveBase).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime)
+Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime, CSculptBase* pcBase)
 {
 	Ptr<CMeshEditor>	pEditor;
 	int					iModifiers;
@@ -139,7 +143,71 @@ Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime)
 	{
 		pEditor->mcModifiers.SetAlwaysShown(i, true);
 	}
+	GiveBase(&pEditor, pcBase);
 	return pEditor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bottom of a stack MakeEditor made is as pcBase has it: its own
+// modifier with its settings, or the one that meshes a shape.  One of the
+// class it's to be is kept and given the settings, so a panel showing it
+// still is.  False if it was so already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
+{
+	Ptr<CMeshModifier>	pSource;
+	Ptr<CMeshModifier>	pOld;
+	bool				bChanged;
+	int32				i;
+
+	pSource = (pcBase == NULL) ? Ptr<CMeshModifier>() : pcBase->MakeSource(pcEditor->Lifetime());
+	pOld = pcEditor->mcModifiers.GetModifier(0);
+	if (pSource.IsNull())
+	{
+		if (GetShapeEditor(pcEditor).IsNotNull())
+		{
+			return false;
+		}
+		pSource = OLMalloc<CMeshShapeEditor>(pcEditor->Lifetime(), Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
+	}
+	else if (StringCompare(pSource->ClassName(), pOld->ClassName()) == 0)
+	{
+		bChanged = false;
+		for (i = 0; i < pSource->NumParameters(); i++)
+		{
+			if (pOld->GetParameterValue(i) != pSource->GetParameterValue(i))
+			{
+				pOld->SetParameterValue(i, pSource->GetParameterValue(i));
+				bChanged = true;
+			}
+		}
+		if (bChanged)
+		{
+			pcEditor->mcModifiers.Touch();
+		}
+		return bChanged;
+	}
+	pcEditor->mcModifiers.RemoveModifier(0);
+	pcEditor->mcModifiers.InsertModifier(0, pSource);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A material of one colour, lit by the view's light.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMaterial> CSculptJob::MakePlainMaterial(ELifetime eLifetime, ARGB32 uiColour)
+{
+	Ptr<CMaterial>	pMaterial;
+
+	pMaterial = OLMalloc<CMaterial>(eLifetime);
+	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, (uiColour & 0xff) / 255.0f, ((uiColour >> 8) & 0xff) / 255.0f, ((uiColour >> 16) & 0xff) / 255.0f);
+	return pMaterial;
 }
 
 
@@ -187,12 +255,13 @@ Ptr<CMeshUnwrap> CSculptJob::GetUnwrap(CMeshEditor* pcEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A stack MakeEditor made: the shape editor is first.
+// A stack MakeEditor made: the shape editor is first, unless the base's
+// own modifier is.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMeshShapeEditor> CSculptJob::GetShapeEditor(CMeshEditor* pcEditor)
 {
-	return pcEditor->mcModifiers.GetModifier(0);
+	return Ptr<CMeshShapeEditor>(dynamic_cast<CMeshShapeEditor*>(&pcEditor->mcModifiers.GetModifier(0)));
 }
 
 
@@ -207,6 +276,10 @@ void CSculptJob::DefaultMeshing(CMeshEditor* pcEditor)
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 
 	pShapeEditor = GetShapeEditor(pcEditor);
+	if (pShapeEditor.IsNull())
+	{
+		return;
+	}
 	pShapeEditor->mfSmallest = SCULPT_SMALLEST_CELL;
 	pShapeEditor->mfLargest = SCULPT_LARGEST_CELL;
 	pShapeEditor->mfSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
@@ -216,7 +289,8 @@ void CSculptJob::DefaultMeshing(CMeshEditor* pcEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcEditor's stack meshes the shape as DefaultMeshing has it.
+// pcEditor's stack meshes the shape as DefaultMeshing has it, or doesn't
+// mesh a shape.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
@@ -224,6 +298,10 @@ bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 
 	pShapeEditor = GetShapeEditor(pcEditor);
+	if (pShapeEditor.IsNull())
+	{
+		return true;
+	}
 	return (pShapeEditor->mfSmallest == SCULPT_SMALLEST_CELL) && (pShapeEditor->mfLargest == SCULPT_LARGEST_CELL) &&
 		   (pShapeEditor->mfSplitAngle == MESH_SHAPE_SPLIT_ANGLE) && (pShapeEditor->mfCentreTolerance == SCULPT_SMALLEST_CELL * 0.1f);
 }
@@ -239,6 +317,10 @@ void CSculptJob::CopyMeshing(CMeshEditor* pcEditor)
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 
 	pShapeEditor = GetShapeEditor(pcEditor);
+	if (pShapeEditor.IsNull())
+	{
+		return;
+	}
 	mfSmallest = pShapeEditor->mfSmallest;
 	mfLargest = pShapeEditor->mfLargest;
 	mfSplitAngle = pShapeEditor->mfSplitAngle;
@@ -304,11 +386,14 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 	Ptr<CMeshBake>			pBake;
 
 	pShapeEditor = GetShapeEditor(pcEditor);
-	pShapeEditor->mpShape = pShape;
-	pShapeEditor->mfSmallest = mfSmallest;
-	pShapeEditor->mfLargest = mfLargest;
-	pShapeEditor->mfSplitAngle = mfSplitAngle;
-	pShapeEditor->mfCentreTolerance = mfCentreTolerance;
+	if (pShapeEditor.IsNotNull())
+	{
+		pShapeEditor->mpShape = pShape;
+		pShapeEditor->mfSmallest = mfSmallest;
+		pShapeEditor->mfLargest = mfLargest;
+		pShapeEditor->mfSplitAngle = mfSplitAngle;
+		pShapeEditor->mfCentreTolerance = mfCentreTolerance;
+	}
 	pNormals = pcEditor->mcModifiers.GetModifier(1);
 	pNormals->mpShape = pShape;
 	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
@@ -319,6 +404,22 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 	pBake->msLight = msLight;
 	pBake->mbNormals = (meNormals == SBN_Bumps);
 	pBake->mbNormalColours = (meNormals == SBN_Colours);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every face of a mesh nothing was baked onto has the one plain material,
+// in the first slot, where an instance's own takes its place.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GivePlainMaterial(CMesh* pcMesh)
+{
+	pcMesh->mcMaterials.mbInUse = true;
+	pcMesh->mcMaterials.mapMaterials.RemoveAll();
+	pcMesh->mcMaterials.mapMaterials.Add(CSculptJob::MakePlainMaterial(LT_Transient, SculptObjectColour(0)));
+	pcMesh->mcMaterials.mcFaces.Resize((lsize)pcMesh->NumFaces());
+	pcMesh->mcMaterials.mcFaces.SetArrayValues(0);
 }
 
 
@@ -335,13 +436,15 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptJob::Make(CJobs* pcJobs)
 {
-	Ptr<CMeshEditor>	pEditor;
-	Ptr<CMeshBake>		pBake;
-	Ptr<CMesh>			pMesh;
-	Ptr<CCookedMesh>	pCooked;
-	Ptr<CScenePickMade>	pPick;
-	Ptr<CShape>			pShape;
-	size				i;
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+	Ptr<CMeshBake>			pBake;
+	Ptr<CMesh>				pMesh;
+	Ptr<CCookedMesh>		pCooked;
+	Ptr<CScenePickMade>		pPick;
+	Ptr<CShape>				pShape;
+	size					i;
+	int32					iTop;
 
 	pShape = mpShape;
 	if (mpBase.IsNotNull())
@@ -353,7 +456,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 		pShape = Displace(mpBase->MakeShapeFrom(this), mpDisplacing, mfDisplacement, mfSmallest);
 	}
 
-	pEditor = MakeEditor();
+	pEditor = MakeEditor(Lifetime(), &mpSource);
 	for (i = 0; i < mapModifiers.NumElements(); i++)
 	{
 		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), CopyListedMeshModifier(Lifetime(), &mapModifiers.Get(i)));
@@ -362,9 +465,27 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	pBake = GetBake(&pEditor);
 	pBake->SetJobs(pcJobs);
 	pBake->SetStop(&miStop);
-	GetShapeEditor(&pEditor)->SetStop(&miStop);
+	pShapeEditor = GetShapeEditor(&pEditor);
+	if (pShapeEditor.IsNotNull())
+	{
+		pShapeEditor->SetStop(&miStop);
+	}
+	if (mpTexture.IsNull())
+	{
+		for (iTop = 1; iTop <= SCULPT_BAKE_MODIFIERS; iTop++)
+		{
+			pEditor->mcModifiers.SetEnabled(pEditor->mcModifiers.NumModifiers() - iTop, false);
+		}
+	}
 	pMesh = pEditor->GetOutput();
-	GetShapeEditor(&pEditor)->SetStop(NULL);  //The stack is let go of here, but miStop isn't its.
+	if (mpTexture.IsNull())
+	{
+		GivePlainMaterial(&pMesh);
+	}
+	if (pShapeEditor.IsNotNull())
+	{
+		pShapeEditor->SetStop(NULL);  //The stack is let go of here, but miStop isn't its.
+	}
 	pBake->SetStop(NULL);
 	if (IsStopped())
 	{

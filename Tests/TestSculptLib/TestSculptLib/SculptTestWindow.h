@@ -58,6 +58,10 @@ void			SculptTestViewFront(Ptr<CSculptPage> pPage);
 void			SculptTestSelectFirst(Ptr<CSculptPage> pPage);
 void			SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pFactory);
 
+//Where a point of the scene is in the view, and the left button pressed at one place in it, moved to another and let go.
+SInt32Vec2		SculptTestWhere(Ptr<CSculptPage> pPage, SFloat32Vec3* psPosition);
+void			SculptTestDrag(Ptr<CSculptPage> pPage, SInt32Vec2 sFrom, SInt32Vec2 sTo, bool bControl, bool bAlt);
+
 //The B, G and R of pImage's pixel, for an image a view drew.
 uint32			SculptTestViewPixel(Ptr<CImage> pImage, int32 x, int32 y);
 

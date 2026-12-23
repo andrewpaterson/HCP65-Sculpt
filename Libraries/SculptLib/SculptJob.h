@@ -25,6 +25,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "SupportLib/MeshBake.h"
 #include "SupportLib/MeshEditor.h"
+#include "SupportLib/Material.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "SupportLib/ScenePick.h"
 #include "SupportLib/Shape.h"
@@ -103,6 +104,10 @@ enum ESculptBakeNormals
 //(IsReadDropped).  It holds them, and so their meshes, until its asker lets go of them (LetGoOfReads) once it's made or
 //dropped: one replaced meanwhile goes then.
 //
+//A base whose mesh is its own (mpSource: CSculptBase::MakeSource) has it made by its own modifier in place of the shape's mesher, and
+//mpShape still gives it its normals.  With no texture nothing is unwrapped or baked: the mesh has one plain material, which an
+//object with no material puts its colour's in place of (MakePlainMaterial, CSculptBuilder).
+//
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
 //given it, and mpMesh by the queue's thread before it says SJS_Baked.  Its priority changes while it waits only through
 //the queue (CSculptQueue::SetPriority), which reads it under its mutex.
@@ -112,7 +117,8 @@ CONSTRUCTABLE(CSculptJob);
 DESTRUCTABLE(CSculptJob);
 public:
 	Ptr<CShape>				mpShape;
-	Ptr<CSolidTexture>		mpTexture;
+	Ptr<CSculptBase>		mpSource;  //Whose own mesh it is, not meshed from mpShape; NULL if it is.
+	Ptr<CSolidTexture>		mpTexture;  //NULL for an object with no material.
 	float32					mfTexelsPerUnit;
 	int						miSamples;  //CMeshBake's: the most each way in a texel.
 	float32					mfRelief;
@@ -150,12 +156,14 @@ protected:
 	void	Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape);
 
 public:
-	static Ptr<CMeshEditor>	MakeEditor(ELifetime eLifetime = LT_Persistent);
+	static Ptr<CMeshEditor>	MakeEditor(ELifetime eLifetime = LT_Persistent, CSculptBase* pcBase = NULL);
+	static bool				GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase);
+	static Ptr<CMaterial>	MakePlainMaterial(ELifetime eLifetime, ARGB32 uiColour);
 	static int32			NumUserModifiers(CMeshEditor* pcEditor);
 	static int32			UserModifierIndex(int32 iModifier);  //The stack's index of the user's iModifier'th.
 	static Ptr<CMeshBake>	GetBake(CMeshEditor* pcEditor);
 	static Ptr<CMeshUnwrap>	GetUnwrap(CMeshEditor* pcEditor);
-	static Ptr<CMeshShapeEditor>	GetShapeEditor(CMeshEditor* pcEditor);
+	static Ptr<CMeshShapeEditor>	GetShapeEditor(CMeshEditor* pcEditor);  //NULL if a base's own modifier is there.
 	static void				DefaultMeshing(CMeshEditor* pcEditor);
 	static bool				IsDefaultMeshing(CMeshEditor* pcEditor);
 	void					CopyMeshing(CMeshEditor* pcEditor);

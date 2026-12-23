@@ -183,6 +183,52 @@ void SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pFac
 //
 //
 //////////////////////////////////////////////////////////////////////////
+SInt32Vec2 SculptTestWhere(Ptr<CSculptPage> pPage, SFloat32Vec3* psPosition)
+{
+	SRenderLinesView	sView;
+	SFloat32Vec3		sPoint;
+	SInt32Vec2			sWhere;
+	float32				fX;
+	float32				fY;
+
+	AssertTrue(pPage->GetView()->GetDraw()->GetLinesView(&sView));
+	sView.ToView(&sPoint, psPosition);
+	sView.Screen(&fX, &fY, &sPoint);
+	sWhere.Init((int32)fX, (int32)fY);
+	return sWhere;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The left button pressed at sFrom, moved to sTo and let go, with Control
+// or Alt held.
+//
+//////////////////////////////////////////////////////////////////////////
+void SculptTestDrag(Ptr<CSculptPage> pPage, SInt32Vec2 sFrom, SInt32Vec2 sTo, bool bControl, bool bAlt)
+{
+	SComponentInputEvent	sEvent;
+
+	memset(&sEvent, 0, sizeof(sEvent));
+	sEvent.x = sFrom.x;
+	sEvent.y = sFrom.y;
+	sEvent.bControl = bControl;
+	sEvent.bAlt = bAlt;
+	pPage->GetView()->PressAction(&sEvent);
+	if ((sFrom.x != sTo.x) || (sFrom.y != sTo.y))
+	{
+		sEvent.x = sTo.x;
+		sEvent.y = sTo.y;
+		pPage->GetView()->MovementAction(&sEvent);
+	}
+	pPage->GetView()->ReleaseAction(&sEvent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 uint32 SculptTestViewPixel(Ptr<CImage> pImage, int32 x, int32 y)
 {
 	uint32	uiPixel;

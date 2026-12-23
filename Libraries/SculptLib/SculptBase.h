@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SCULPT_BASE_H__
 #define __SCULPT_BASE_H__
 #include "StandardLib/Object.h"
+#include "SupportLib/MeshModifier.h"
 #include "SupportLib/Shape.h"
 
 
@@ -65,6 +66,9 @@ class CSculptJob;
 //of another (ReadsMade) makes its shape on a maker's thread, once those are made, from their meshes (MakeShapeFrom,
 //CSculptJob::GetMade): what it reads is never changed, only replaced, so the maker reads it without a lock.  It
 //mustn't change the meshes, nor keep them past MakeShapeFrom.
+//
+//One whose mesh is its own and isn't meshed from its shape (a primitive's, CSculptPrimitiveBase) gives the modifier that makes it
+//(MakeSource), which is at the bottom of its stacks in place of the one that meshes a shape.  A maker's thread calls it too.
 class CSculptBase : public CObject
 {
 CONSTRUCTABLE(CSculptBase);
@@ -76,6 +80,7 @@ public:
 
 	virtual bool			MakesMesh(void);
 	virtual Ptr<CShape>		MakeShape(void);
+	virtual Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime);  //NULL for one meshed from its shape.
 	virtual const char*		GetKindName(void);
 	virtual size					NumReads(void);
 	virtual Ptr<CSculptObject>		GetRead(size uiRead);

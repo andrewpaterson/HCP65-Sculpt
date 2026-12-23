@@ -45,6 +45,7 @@ void CSculptBase::Class(void) {}
 void CSculptBase::Free(void) {}
 bool CSculptBase::MakesMesh(void) { return false; }
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
+Ptr<CMeshModifier> CSculptBase::MakeSource(ELifetime eLifetime) { return NULL; }
 const char* CSculptBase::GetKindName(void) { return "Object"; }
 size CSculptBase::NumReads(void) { return 0; }
 Ptr<CSculptObject> CSculptBase::GetRead(size uiRead) { return NULL; }

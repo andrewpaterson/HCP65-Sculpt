@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "ProceduralLib/SolidMaterialFile.h"
+#include "SculptPrimitive.h"
 #include "SculptScene.h"
 
 
@@ -301,6 +302,7 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptObject>();
 	gcObjects.AddConstructor<CSculptBase>();
 	gcObjects.AddConstructor<CSculptShapeBase>();
+	gcObjects.AddConstructor<CSculptPrimitiveBase>();
 	gcObjects.AddConstructor<CSculptMaterial>();
 	gcObjects.AddConstructor<CSculptGraph>();
 	gcObjects.AddConstructor<CSculptNode>();

@@ -343,8 +343,10 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
   scene made the same way twice is the same.
 - [`CSculptObject`] is what objects share, Max's object to its node: a base, the user's modifiers stacked on it and a
   material. Two objects of one CSculptObject are Max's instances.
-- [`CSculptBase`] is what the stack starts from. The one kind so far, [`CSculptShapeBase`], is one of the panel's four
-  shapes, with the spheres dropped. The base class makes no mesh, for the lights, cameras and dummies to come.
+- [`CSculptBase`] is what the stack starts from. The base class makes no mesh, for the lights, cameras and dummies to
+  come. There are two kinds that do:
+  - [`CSculptShapeBase`] is one of the panel's four shapes, with the spheres dropped.
+  - [`CSculptPrimitiveBase`] is one of 3ds Max's Standard Primitives ([Primitives](#primitives)).
 - [`CSculptMaterial`] is a name, a graph, and how large the image baked of it is: a density and a largest size.
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
   light and the view, until they have homes of their own.
@@ -396,7 +398,8 @@ The page works on one object, the current one ([`CSculptPage::GetCurrent`]), whi
 With nothing selected there is no current object: the Modify tab and the node editor are empty, and what would change
 the object does nothing.
 
-An object may have no material. It's made with none, and the node editor is empty while it's current.
+An object may have no material ([Objects with no material](#objects-with-no-material)). The node editor is empty while
+it's current.
 
 A page starts with one object, Sphere01, of a material,
 Marble01, as File's New makes it with its first material; a new object is named for its kind with two digits, one more
@@ -409,6 +412,32 @@ the tests call them so far. Their changes are steps of the history, all but addi
 [`CSculptPage::Link`] hangs an object from another, as Max's Select and Link, or from the world, as its Unlink. The
 object stays where it is in the world: its position, rotation and scale become its world matrix from its new parent's.
 A link that would close a ring, to the object itself or to one below it, is refused.
+
+### Primitives
+
+A primitive's mesh is its own, and isn't meshed from a shape: SupportLib's modifier for the kind makes it, a Box
+[`CMeshBoxEditor`] and a Sphere [`CMeshSphereEditor`], with the segments they're given. Each kind is a row of a table
+([`GetSculptPrimitive`]): its name, that modifier with its defaults, and its distance shape.
+
+- The base holds the kind and the modifier's parameters as numbers. A setting changed is another base, as any base's
+  change is, and the changes of one drag are one step ([`CSculptBaseEdit::Merge`]).
+- Its pivot is where Max puts it: the middle of a box's base, and a sphere's centre. A box's length is along z, its
+  width along x and its height along y, which is up here.
+- The modifier is at the bottom of the object's stack, where the one that meshes a shape is otherwise
+  ([`CSculptJob::GiveBase`]). So the Modify tab's base row shows its settings, as it shows any modifier's.
+- Its normals come from its distance shape, as every mesh's here do.
+- With a material it's unwrapped and baked as it is. With one that displaces it, its shape is meshed in its place, as
+  its own mesh has no vertices for the bumps. With the displacement back at 0 it's its own mesh again.
+
+### Objects with no material
+
+An object with no material is neither unwrapped nor baked, so there's no coarse bake of it either. It's drawn in its
+own colour ([`CSculptInstance`]), as Max draws one:
+
+- The mesh made has one plain material ([`CSculptJob::MakePlainMaterial`]).
+- Each object in the drawn scene has a plain material of its own colour in that one's place
+  ([`CSculptBuilder::ColourChanged`]), so two instances of a CSculptObject can be of two colours.
+- A colour changed is a properties edit, and makes no mesh.
 
 ### The drawn scene
 
@@ -435,7 +464,9 @@ turn about y is found with `atan2`, as `asin` near a quarter turn is out by a th
 
 A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through
 [`CSceneCanvasDraw::PickAt`]), or the nearest there that may be selected, for a click. A pick, Zoom Extents and walking never ask a drawn object's
-stack for its mesh, which the window's thread would have to make again, bake and all. The maker makes each mesh's tree
+stack for its mesh, which the window's thread would have to make again, bake and all. Nor does the renderer: the view
+lets a mesh go once it's drawn, so the builder gives it the maker's again when an object's colour changes and when the
+renderer is switched ([`CSculptBuilder::GiveMeshes`]). The maker makes each mesh's tree
 of faces and its bounds with the mesh ([`CScenePickMade`], [`CSculptJob`]'s mpPick), and the builder gives them to the
 view when it gives it the mesh ([`CSceneCanvasDraw::SetMade`]). So what is picked is what is drawn, a mesh about to be
 replaced included.
@@ -935,7 +966,6 @@ the files of the time brought over to both.
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and
   any sculpting beyond dropping spheres.
-- An object with no material isn't drawn until S5a gives it a look of its own.
 - What the title marks as unsaved, an asterisk before the file's name, is taken from Windows programs such as
   Notepad; neither Max's nor Blender's help that was read says how theirs marks it.
 - Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.

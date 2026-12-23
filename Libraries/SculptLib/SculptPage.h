@@ -40,6 +40,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
+#include "SculptPrimitive.h"
 #include "SculptTool.h"
 
 
@@ -241,6 +242,7 @@ public:
 	void						MakeStatus(CChars* pszName, bool bNothing);
 	Ptr<CShape>					GetShape(void);
 	Ptr<CSculptShapeBase>		GetShapeBase(void);
+	Ptr<CSculptPrimitiveBase>	GetPrimitiveBase(void);
 	void						PanelChanged(void);
 	void						ViewChanged(void);
 	void						ModifiersChanged(void);
@@ -287,6 +289,7 @@ public:
 	void						LeftButton(CSceneView* pcView);
 	void						EndTool(void);
 	void						MakeLines(CSceneCanvasDraw* pcDraw);
+	void						GiveMeshes(void);
 	void						DropSpheresClicked(void);
 	void						AddCommands(Ptr<CCommandSet> pCommands);
 	void						KeysChanged(void);
@@ -303,6 +306,7 @@ protected:
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
 	void						RebakeObject(Ptr<CSculptObject> pObject);
+	void						KeepPrimitive(CMeshEditor* pcEditor);
 	size						FindObject(Ptr<CSculptInstance> pObject);
 	void						ShowBaseInPanel(void);
 	void						KeepGraph(void);

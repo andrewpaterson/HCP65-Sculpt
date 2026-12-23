@@ -81,49 +81,13 @@ static void TestSculptSelectGrid(Ptr<CSculptPage> pPage, int32 iSide)
 //////////////////////////////////////////////////////////////////////////
 static SInt32Vec2 TestSculptSelectWhere(Ptr<CSculptPage> pPage, size uiObject)
 {
-	SRenderLinesView	sView;
-	SFloat32Vec3		sMiddle;
-	SInt32Vec2			sWhere;
-	float32				fX;
-	float32				fY;
-
-	AssertTrue(pPage->GetView()->GetDraw()->GetLinesView(&sView));
-	sView.ToView(&sMiddle, &pPage->GetScene()->GetObjectAt(uiObject)->msPosition);
-	sView.Screen(&fX, &fY, &sMiddle);
-	sWhere.Init((int32)fX, (int32)fY);
-	return sWhere;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The left button pressed at sFrom, moved to sTo and let go, with Control
-// or Alt held.
-//
-//////////////////////////////////////////////////////////////////////////
-static void TestSculptSelectDrag(Ptr<CSculptPage> pPage, SInt32Vec2 sFrom, SInt32Vec2 sTo, bool bControl, bool bAlt)
-{
-	SComponentInputEvent	sEvent;
-
-	memset(&sEvent, 0, sizeof(sEvent));
-	sEvent.x = sFrom.x;
-	sEvent.y = sFrom.y;
-	sEvent.bControl = bControl;
-	sEvent.bAlt = bAlt;
-	pPage->GetView()->PressAction(&sEvent);
-	if ((sFrom.x != sTo.x) || (sFrom.y != sTo.y))
-	{
-		sEvent.x = sTo.x;
-		sEvent.y = sTo.y;
-		pPage->GetView()->MovementAction(&sEvent);
-	}
-	pPage->GetView()->ReleaseAction(&sEvent);
+	return SculptTestWhere(pPage, &pPage->GetScene()->GetObjectAt(uiObject)->msPosition);
 }
 
 
 static void TestSculptSelectClick(Ptr<CSculptPage> pPage, SInt32Vec2 sWhere, bool bControl, bool bAlt)
 {
-	TestSculptSelectDrag(pPage, sWhere, sWhere, bControl, bAlt);
+	SculptTestDrag(pPage, sWhere, sWhere, bControl, bAlt);
 }
 
 
@@ -265,18 +229,18 @@ void TestSculptSelectInView(void)
 		AssertSize(uiSteps + 1, pPage->GetHistory()->NumDone());
 
 		//A rectangle, whichever way it's dragged, selects what it meets, those half in it too.
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 22), TestSculptSelectWhere(pPage, 34), false, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 22), TestSculptSelectWhere(pPage, 34), false, false);
 		TestSculptSelectIs(pPage, "22 23 24 32 33 34 ");
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 34), TestSculptSelectWhere(pPage, 23), false, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 34), TestSculptSelectWhere(pPage, 23), false, false);
 		TestSculptSelectIs(pPage, "23 24 33 34 ");
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 34), TestSculptSelectWhere(pPage, 36), true, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 34), TestSculptSelectWhere(pPage, 36), true, false);
 		TestSculptSelectIs(pPage, "23 24 33 34 35 36 ");
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 24), TestSculptSelectWhere(pPage, 35), false, true);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 24), TestSculptSelectWhere(pPage, 35), false, true);
 		TestSculptSelectIs(pPage, "23 33 36 ");
 		sFrom = TestSculptSelectWhere(pPage, 0);
 		sTo = TestSculptSelectWhere(pPage, 11);
 		sFrom.Init((sFrom.x * 3 + sTo.x) / 4 + 2, (sFrom.y * 3 + sTo.y) / 4);
-		TestSculptSelectDrag(pPage, sFrom, TestSculptSelectWhere(pPage, 1), false, false);
+		SculptTestDrag(pPage, sFrom, TestSculptSelectWhere(pPage, 1), false, false);
 		AssertTrue(pPage->GetSelection()->Has(pPage->GetScene()->GetObjectAt(1)));
 
 		//Drawn while it's dragged; the right button lets go of it, and selects nothing.
@@ -314,7 +278,7 @@ void TestSculptSelectInView(void)
 		AssertTrue(pPage->PickObject(TestSculptSelectWhere(pPage, 55).x, TestSculptSelectWhere(pPage, 55).y) == pFront);
 		pPage->SetObjectFlags(pFront, true, false, true, true);
 		pPage->SetObjectFlags(pPage->GetScene()->GetObjectAt(56), false, true, true, true);
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 54), TestSculptSelectWhere(pPage, 57), false, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 54), TestSculptSelectWhere(pPage, 57), false, false);
 		TestSculptSelectIs(pPage, "54 55 57 ");
 		pPage->SelectAll();
 		AssertSize(99, pPage->GetSelection()->NumObjects());
@@ -342,7 +306,7 @@ void TestSculptSelectInView(void)
 		pPage->SelectNone();
 		sFrom.Init(3, 3);
 		sTo.Init(9, 9);
-		TestSculptSelectDrag(pPage, sFrom, sTo, false, false);
+		SculptTestDrag(pPage, sFrom, sTo, false, false);
 		TestSculptSelectIs(pPage, "44 ");
 
 		//Turned, the brackets and what a rectangle meets follow the view.
@@ -357,7 +321,7 @@ void TestSculptSelectInView(void)
 		AssertTrue(TestSculptSelectWhere(pPage, 0).x > TestSculptSelectWhere(pPage, 9).x);
 		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 20), false, false);
 		TestSculptSelectIs(pPage, "20 ");
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 20), TestSculptSelectWhere(pPage, 31), false, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 20), TestSculptSelectWhere(pPage, 31), false, false);
 		TestSculptSelectIs(pPage, "20 21 30 31 ");
 
 		pFront = NULL;
@@ -433,7 +397,7 @@ void TestSculptSelectWorkedOn(void)
 		AssertTrue(pCommands->Find("Edit.SelectionLock")->IsChecked());
 		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 50), false, false);
 		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 50), true, false);
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 0), TestSculptSelectWhere(pPage, 55), false, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 0), TestSculptSelectWhere(pPage, 55), false, false);
 		TestSculptSelectIs(pPage, "20 ");
 		pPage->SelectAll();
 		AssertSize(100, pPage->GetSelection()->NumObjects());
@@ -445,7 +409,7 @@ void TestSculptSelectWorkedOn(void)
 
 		//Isolated, only the two selected are drawn, picked and selected by any means, and it's no step.
 		pPage->SetObjectFlags(pScene->GetObjectAt(3), true, false, true, true);
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 44), TestSculptSelectWhere(pPage, 45), false, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 44), TestSculptSelectWhere(pPage, 45), false, false);
 		uiSteps = pPage->GetHistory()->NumDone();
 		AssertTrue(pCommands->Run("Edit.Isolate"));
 		AssertTrue(pPage->IsIsolated());
@@ -467,7 +431,7 @@ void TestSculptSelectWorkedOn(void)
 		pPage->SelectAll();
 		TestSculptSelectIs(pPage, "44 45 ");
 		pPage->SelectNone();
-		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 0), TestSculptSelectWhere(pPage, 99), false, false);
+		SculptTestDrag(pPage, TestSculptSelectWhere(pPage, 0), TestSculptSelectWhere(pPage, 99), false, false);
 		TestSculptSelectIs(pPage, "44 45 ");
 
 		//Changing a flag of one set aside doesn't show it; an object made is shown.  Ended, all are but the hidden one.

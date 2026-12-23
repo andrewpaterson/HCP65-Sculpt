@@ -162,6 +162,25 @@ void CSculptBaseEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyBase(mpObject, mp
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Later changes of a dragged setting, as a primitive's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBaseEdit::Merge(CSculptEdit* pcLater)
+{
+	CSculptBaseEdit*	pcBase;
+
+	pcBase = dynamic_cast<CSculptBaseEdit*>(pcLater);
+	if ((pcBase == NULL) || (pcBase->mpObject != mpObject))
+	{
+		return false;
+	}
+	mpAfter = pcBase->mpAfter;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPlaceEdit::Init(void)
@@ -268,6 +287,7 @@ void CSculptProperties::Init(Ptr<CSculptInstance> pObject)
 	mbFrozen = pObject->mbFrozen;
 	mbCastShadows = pObject->mbCastShadows;
 	mbReceiveShadows = pObject->mbReceiveShadows;
+	muiColour = pObject->muiColour;
 	PostInit();
 }
 
@@ -281,6 +301,7 @@ void CSculptProperties::Class(void)
 	U_Bool(mbFrozen);
 	U_Bool(mbCastShadows);
 	U_Bool(mbReceiveShadows);
+	U_UInt32(muiColour);
 }
 
 
@@ -348,6 +369,37 @@ void CSculptPropertiesEdit::Redo(CSculptPage* pcPage)
 	{
 		pcPage->ApplyProperties(mapObjects.Get(i), mapAfter.Get(i));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Later changes to the same objects, in the same order: a colour dragged
+// in a picker.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPropertiesEdit::Merge(CSculptEdit* pcLater)
+{
+	CSculptPropertiesEdit*	pcProperties;
+	size					i;
+
+	pcProperties = dynamic_cast<CSculptPropertiesEdit*>(pcLater);
+	if ((pcProperties == NULL) || (pcProperties->mapObjects.NumElements() != mapObjects.NumElements()))
+	{
+		return false;
+	}
+	for (i = 0; i < mapObjects.NumElements(); i++)
+	{
+		if (mapObjects.Get(i) != pcProperties->mapObjects.Get(i))
+		{
+			return false;
+		}
+	}
+	for (i = 0; i < mapObjects.NumElements(); i++)
+	{
+		mapAfter.Set(i, pcProperties->mapAfter.Get(i));
+	}
+	return true;
 }
 
 

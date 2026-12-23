@@ -98,6 +98,7 @@ public:
 
 	Ptr<CConnection>	GetConnection(void);
 	bool				IsShown(void);
+	void				Dress(void);  //Its colour's plain material is its own, if its object has no material.
 };
 
 
@@ -172,8 +173,12 @@ public:
 	void					Reset(Ptr<CSculptScene> pScene);
 	Ptr<CSculptBuilt>		Added(Ptr<CSculptInstance> pInstance);  //Its CSculptBuilt if it's new, and so has nothing asked for yet.
 	void					Removed(Ptr<CSculptInstance> pInstance);
+	bool					GiveBase(Ptr<CSculptObject> pObject);  //Its base changed: true if its editor did.
 	void					Placed(Ptr<CSculptInstance> pInstance);
 	void					FlagsChanged(Ptr<CSculptInstance> pInstance);
+	void					GiveMeshes(void);
+	void					ColourChanged(Ptr<CSculptInstance> pInstance);
+	void					MaterialGiven(Ptr<CSculptObject> pObject);  //Or taken away.
 
 	size					NumBuilt(void);
 	Ptr<CSculptBuilt>		GetBuilt(size uiIndex);
@@ -223,6 +228,8 @@ protected:
 	static void				ShowOrHide(Ptr<CSculptPlaced> pPlaced);
 	void					Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
 	void					PutInScene(Ptr<CSculptPlaced> pPlaced);
+	void					Dress(Ptr<CSculptPlaced> pPlaced);
+	void					GiveCooked(Ptr<CSculptBuilt> pBuilt);
 	void					TakeOutOfScene(Ptr<CSculptPlaced> pPlaced);
 	bool					IsUsed(Ptr<CSculptBuilt> pBuilt);
 	bool					Unlink(Ptr<CSculptBuilt> pBuilt);

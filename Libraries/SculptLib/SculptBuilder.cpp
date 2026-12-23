@@ -126,6 +126,29 @@ void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuil
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Another material and not another colour in the one there was, as a
+// renderer tells one from another by its object.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPlaced::Dress(void)
+{
+	Ptr<CInstanceMesh>	pMesh;
+
+	if (mpBuilt.IsNull())
+	{
+		return;
+	}
+	pMesh = mpDrawn->mapMeshes.Get(0);
+	pMesh->mapMaterials.RemoveAll();
+	if (mpInstance->mpObject->mpMaterial.IsNull())
+	{
+		pMesh->mapMaterials.Add(CSculptJob::MakePlainMaterial(LT_Transient, mpInstance->muiColour));
+	}
+}
+
+
 void CSculptPlaced::Class(void)
 {
 	Transient();
@@ -277,7 +300,7 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 		pBuilt = FindBuilt(pObject);
 		if (pBuilt.IsNull())
 		{
-			pEditor = CSculptJob::MakeEditor(LT_Transient);
+			pEditor = CSculptJob::MakeEditor(LT_Transient, &pObject->mpBase);
 			if (pObject->mpModifiers.IsNotNull())
 			{
 				pObject->mpModifiers->Give(&pEditor);
@@ -289,6 +312,7 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 	}
 	pPlaced = OTMalloc<CSculptPlaced>(pInstance, pBuilt);
 	mapPlaced.Add(pPlaced);
+	Dress(pPlaced);
 	return pPlaced;
 }
 
@@ -372,6 +396,108 @@ void CSculptBuilder::Placed(Ptr<CSculptInstance> pInstance)
 	{
 		Hang(pPlaced);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pPlaced's plain material is its colour's.  The view has another look of
+// the mesh to make then, and lets a mesh go once it's drawn: it's given
+// the one the job made again, not left to make it of the editor's stack.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::Dress(Ptr<CSculptPlaced> pPlaced)
+{
+	pPlaced->Dress();
+	if (pPlaced->mpBuilt.IsNotNull())
+	{
+		GiveCooked(pPlaced->mpBuilt);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::GiveCooked(Ptr<CSculptBuilt> pBuilt)
+{
+	if (pBuilt->mbMeshShown && pBuilt->mpMade.IsNotNull() && pBuilt->mpMade->mpCooked.IsNotNull())
+	{
+		mpDraw->SetCooked(pBuilt->mpEditor, pBuilt->mpMade->mpCooked);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every mesh shown is given to the view again, for a renderer that hasn't
+// drawn them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::GiveMeshes(void)
+{
+	size	i;
+
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		GiveCooked(mapBuilt.Get(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::ColourChanged(Ptr<CSculptInstance> pInstance)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+
+	pPlaced = FindPlaced(pInstance);
+	if (pPlaced.IsNotNull())
+	{
+		Dress(pPlaced);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of pObject's is in its own colour with no material, and not with
+// one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::MaterialGiven(Ptr<CSculptObject> pObject)
+{
+	size	i;
+
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		if (mapPlaced.Get(i)->mpInstance->mpObject == pObject)
+		{
+			Dress(mapPlaced.Get(i));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObject was given another base.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::GiveBase(Ptr<CSculptObject> pObject)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+
+	pBuilt = FindBuilt(pObject);
+	if (pBuilt.IsNull() || !CSculptJob::GiveBase(&pBuilt->mpEditor, &pObject->mpBase))
+	{
+		return false;
+	}
+	mpDraw->KeepMesh(pBuilt->mpEditor);
+	return true;
 }
 
 

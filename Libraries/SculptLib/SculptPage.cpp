@@ -88,6 +88,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
 	mpView->GetRightEvent()->Add(this, &CSculptPage::EndTool);
 	mpView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
+	mpView->GetDraw()->GetMeshesWantedEvent()->Add(this, &CSculptPage::GiveMeshes);
 	mpBrackets = OTMalloc<CRenderLines>(false);
 	mpToolLines = OTMalloc<CRenderLines>(true);
 	mpView->GetDraw()->AddLines(mpBrackets);
@@ -208,6 +209,7 @@ void CSculptPage::Free(void)
 		mpView->GetLeftEvent()->Remove(this);
 		mpView->GetRightEvent()->Remove(this);
 		mpView->GetDraw()->GetDrawingEvent()->Remove(this);
+		mpView->GetDraw()->GetMeshesWantedEvent()->Remove(this);
 		mpView->GetDraw()->SetFocus(NULL, NULL);
 	}
 	if (mpDropSpheres.IsNotNull())
@@ -771,6 +773,24 @@ Ptr<CSculptShapeBase> CSculptPage::GetShapeBase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The current object's base if it's a primitive.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptPrimitiveBase> CSculptPage::GetPrimitiveBase(void)
+{
+	Ptr<CSculptObject>	pObject;
+
+	pObject = GetCurrentObject();
+	if (pObject.IsNull())
+	{
+		return NULL;
+	}
+	return Ptr<CSculptPrimitiveBase>(dynamic_cast<CSculptPrimitiveBase*>(&pObject->mpBase));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The current object's CSculptObject has pBase as its base, as a step
 // named szName, and is made again.  There must be one.
 //
@@ -815,6 +835,10 @@ void CSculptPage::ShowBaseInPanel(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 {
+	if (pSurface.IsNull())
+	{
+		return NULL;
+	}
 	switch (mpPanel->GetShow())
 	{
 	case SSH_Height:	return OTMalloc<CSolidChannel>(SCH_Height, pSurface);
@@ -835,7 +859,10 @@ Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor)
 {
-	return CSculptJob::Displace(pShape, pSurface, fDisplacement, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest);
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+
+	pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
+	return CSculptJob::Displace(pShape, pSurface, fDisplacement, pShapeEditor.IsNotNull() ? pShapeEditor->mfSmallest : SCULPT_SMALLEST_CELL);
 }
 
 
@@ -988,6 +1015,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptJob>		pJob;
 	SFloat32Bounds		sBounds;
+	float32				fDisplacement;
 	bool				bCurrent;
 	bool				bReader;
 	bool				bReadCoarse;
@@ -998,10 +1026,14 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	bReader = pObject->mpBase->ReadsMade();
 	bReadCoarse = false;
 	pGraph = GetGraph(pObject);
-	if (pGraph.IsNull() || pBuilt->mbRing || (bReader && !mpBuilder->HasReads(pBuilt, &bReadCoarse)))
+	if (pBuilt->mbRing || (bReader && !mpBuilder->HasReads(pBuilt, &bReadCoarse)))
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		return;
+	}
+	if (pGraph.IsNull())
+	{
+		bCoarse = false;  //Nothing is baked, so it's whole at once.
 	}
 	if (bReadCoarse && !bCoarse)
 	{
@@ -1009,8 +1041,13 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		mbCoarse = true;
 	}
 	pShape = bReader ? Ptr<CShape>() : pObject->mpBase->MakeShape();
-	pSurface = pGraph->GetSurface();
-	if (mpQueue->IsStarted() && (pShape.IsNotNull() || bReader))
+	fDisplacement = 0.0f;
+	if (pGraph.IsNotNull())
+	{
+		pSurface = pGraph->GetSurface();
+		fDisplacement = pGraph->GetOutput()->mfDisplacement;
+	}
+	if (pGraph.IsNotNull() && mpQueue->IsStarted() && (pShape.IsNotNull() || bReader))
 	{
 		if (pCopied != pGraph)
 		{
@@ -1019,7 +1056,11 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		}
 		pSurface = pCopy->GetSurface();
 	}
-	pJob = DescribeBake(pShape, pSurface, pGraph->GetOutput()->mfDisplacement, pBuilt->mpEditor, bCoarse);
+	pJob = DescribeBake(pShape, pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
+	if ((pJob->mpShape == pShape) && CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull())
+	{
+		pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
+	}
 	pJob->Apply(&pBuilt->mpEditor);
 	if (bCurrent)
 	{
@@ -1037,7 +1078,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	}
 	if (bReader)
 	{
-		pJob->SetReads(pObject->mpBase, pSurface, pGraph->GetOutput()->mfDisplacement);
+		pJob->SetReads(pObject->mpBase, pSurface, fDisplacement);
 		mpBuilder->GiveReads(pBuilt, pJob);
 		pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
 		pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
@@ -1203,6 +1244,10 @@ void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
 		pszName->Append(mpScene->NumObjects());
 		pszName->Append((mpScene->NumObjects() == 1) ? " object" : " objects");
 	}
+	else if (GetCurrentMaterial().IsNull())
+	{
+		pszName->Append(mpCurrent->mszName.Text());
+	}
 	else if (GetShapeBase().IsNull() || (GetShapeBase()->GetShape() != SS_Sculpted))
 	{
 		pszName->Append("a material");
@@ -1276,6 +1321,7 @@ void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement
 	if (pObject->mpMaterial.IsNull())
 	{
 		pObject->mpMaterial = AddMaterial(NULL, pGraph);
+		mpBuilder->MaterialGiven(pObject);
 	}
 	pMaterial = pObject->mpMaterial;
 	pMaterial->mpGraph = pGraph;
@@ -1581,9 +1627,40 @@ void CSculptPage::ModifiersChanged(void)
 		mpHistory->Add(pStep);
 	}
 
+	KeepPrimitive(&pEditor);
+
 	mpView->GetDraw()->KeepMesh(pEditor);
 	Rebake(true, SRB_Current);
 	mpHistory->SettingHandled();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object's primitive has the settings the bottom of pcEditor's
+// stack does, if the panel changed them there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::KeepPrimitive(CMeshEditor* pcEditor)
+{
+	Ptr<CSculptObject>			pObject;
+	Ptr<CSculptPrimitiveBase>	pBase;
+	Ptr<CSculptPrimitiveBase>	pAfter;
+	Ptr<CMeshModifier>			pSettings;
+	Ptr<CSculptStep>			pStep;
+
+	pObject = GetCurrentObject();
+	pBase = GetPrimitiveBase();
+	pSettings = pcEditor->mcModifiers.GetModifier(0);
+	if (pBase.IsNull() || pBase->IsSame(&pSettings))
+	{
+		return;
+	}
+	pAfter = OPMalloc<CSculptPrimitiveBase>(pBase->GetPrimitive(), &pSettings);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Parameter Change", true);
+	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pBase, pAfter));
+	pObject->mpBase = pAfter;
+	mpHistory->Add(pStep);
 }
 
 
@@ -2204,9 +2281,16 @@ void CSculptPage::ApplyModifiers(Ptr<CSculptObject> pObject, Ptr<CSculptModifier
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 {
+	bool	bEditor;
+
 	pObject->mpBase = pBase;
+	bEditor = mpBuilder->GiveBase(pObject);
 	if (pObject == GetCurrentObject())
 	{
+		if (bEditor)
+		{
+			mpModifiers->StacksChanged();
+		}
 		ShowBaseInPanel();
 	}
 	RebakeObject(pObject);
@@ -2254,6 +2338,11 @@ void CSculptPage::ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptPrope
 	pObject->mbFrozen = pProperties->mbFrozen;
 	pObject->mbCastShadows = pProperties->mbCastShadows;
 	pObject->mbReceiveShadows = pProperties->mbReceiveShadows;
+	if (pObject->muiColour != pProperties->muiColour)
+	{
+		pObject->muiColour = pProperties->muiColour;
+		mpBuilder->ColourChanged(pObject);
+	}
 	mpBuilder->Placed(pObject);
 	mpBuilder->FlagsChanged(pObject);
 	mpView->GetDraw()->SceneChanged(NULL);
@@ -2442,6 +2531,20 @@ void CSculptPage::MakeLines(CSceneCanvasDraw* pcDraw)
 	{
 		mpBuilder->AddBrackets(&mpBrackets, &sView);
 		mpTool->AddLines(&mpToolLines, &sView);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view is about to draw with a renderer that has none of the meshes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::GiveMeshes(void)
+{
+	if (mpBuilder.IsNotNull())
+	{
+		mpBuilder->GiveMeshes();
 	}
 }
 

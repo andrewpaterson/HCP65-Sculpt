@@ -112,6 +112,7 @@ public:
 
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
+	bool	Merge(CSculptEdit* pcLater) override;
 };
 
 
@@ -152,6 +153,7 @@ public:
 	bool					mbFrozen;
 	bool					mbCastShadows;
 	bool					mbReceiveShadows;
+	ARGB32					muiColour;
 
 	void	Init(Ptr<CSculptInstance> pObject);
 	void	Class(void) override;
@@ -176,6 +178,7 @@ public:
 	void	Add(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pAfter);
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
+	bool	Merge(CSculptEdit* pcLater) override;
 };
 
 

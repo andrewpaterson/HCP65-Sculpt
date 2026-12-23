@@ -286,7 +286,8 @@ float64 CSculptModifiers::GetBaseParameter(int32 iParameter)
 //
 // The parameters of the modifiers at the bottom of pcEditor's stack (one
 // MakeEditor made), numbered on from one modifier's to the next, as the
-// Modify tab's base row shows them.
+// Modify tab's base row shows them.  None if the base's own modifier is
+// there, whose settings are the base's (CSculptPrimitiveBase).
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor)
@@ -294,6 +295,10 @@ int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor)
 	int32	i;
 	int32	iNumParameters;
 
+	if (CSculptJob::GetShapeEditor(pcEditor).IsNull())
+	{
+		return 0;
+	}
 	iNumParameters = 0;
 	for (i = 0; i < SCULPT_SHAPE_MODIFIERS; i++)
 	{
