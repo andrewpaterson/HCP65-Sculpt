@@ -623,6 +623,7 @@ void TestSculptBuilderPick(void)
 		pNear = pPage->AddObject("Near", OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->mpMaterial), Ptr<CSculptInstance>());
 		sPosition.Init(0.0f, 0.0f, 3.0f);
 		pPage->PlaceObject(pNear, &sPosition, NULL, NULL);
+		SculptTestViewFront(pPage);
 		sTest.pcPage = &pPage;
 		sTest.pcNear = &pNear;
 		pWindow->SetContainer(pPage);

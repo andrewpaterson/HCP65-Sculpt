@@ -27,13 +27,25 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCULPT_SETTINGS_TAG			"SculptSettings"
 #define SCULPT_SETTINGS_UNDO_LEVELS	"UndoLevels"
+#define SCULPT_SETTINGS_HOME_GRID	"HomeGrid"
 #define SCULPT_UNDO_LEVELS_MOST		10000	//The most steps Undo Levels may keep.
+
+
+//What the user's settings file (GetSculptSettingsFile) keeps between runs, whatever the scene.  Init is what Sculpt starts with
+//when there's no file, or it doesn't say.
+struct SSculptSettings
+{
+	size	uiUndoLevels;  //1 to SCULPT_UNDO_LEVELS_MOST.
+	bool	bHomeGrid;  //The view shows the home grid.
+
+	void	Init(void);
+};
 
 
 //Preferences' General page, as Max's: Scene Undo's Levels, how many steps of the history are kept (CSculptHistory,
 //EditorPlan.txt F5).  OK keeps a number from 1 to SCULPT_UNDO_LEVELS_MOST; anything else keeps what there was.  The
 //program sets the history's limit from it and writes it to the user's settings file (WriteSculptSettings), which it
-//reads at the start (ReadSculptUndoLevels).
+//reads at the start (ReadSculptSettings).
 class CSculptGeneralPage : public CSettingsPage
 {
 CONSTRUCTABLE(CSculptGeneralPage);
@@ -57,8 +69,8 @@ public:
 };
 
 
-size	ReadSculptUndoLevels(const char* szFile);
-bool	WriteSculptSettings(const char* szFile, size uiUndoLevels);
+void	ReadSculptSettings(const char* szFile, SSculptSettings* psDest);
+bool	WriteSculptSettings(const char* szFile, SSculptSettings* psSettings);
 
 
 #endif // __SCULPT_GENERAL_PAGE_H__

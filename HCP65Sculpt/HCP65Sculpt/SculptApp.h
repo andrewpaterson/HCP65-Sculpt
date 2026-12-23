@@ -75,7 +75,8 @@ protected:
 	Ptr<CMenuBar>				mpMenuBar;
 	Ptr<CCommandSet>			mpCommands;  //The window's.
 	CChars						mszKeymapFile;  //Where the user's keys are kept, empty for nowhere.
-	CChars						mszSettingsFile;  //Where Preferences' General page's settings are kept, empty for nowhere.
+	CChars						mszSettingsFile;  //Where msSettings are kept, empty for nowhere.
+	SSculptSettings				msSettings;  //As they were last read or written.
 	Ptr<CImageCel>				mpFolderIcon;  //The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
 	Ptr<CSculptFiles>			mpFiles;  //File's commands.
@@ -128,6 +129,7 @@ protected:
 	void	MakeCommands(void);
 	void	BindKeys(void);
 	void	MakeMenus(void);
+	bool	KeepSettings(void);
 	void	ShowRecentMenu(void);
 	void	ShowTitle(void);
 	void	ShowUndoNames(void);

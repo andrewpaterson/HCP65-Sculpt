@@ -309,7 +309,7 @@ void TestSculptPageSpheres(void)
 		pCommands = OTMalloc<CCommandSet>();
 		pPage->AddCommands(pCommands);
 		pPage->KeysChanged();
-		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, Up walks, R switches the renderer.  Sculpted: click drops a sphere, Delete or X clears.", pPage->GetHelp());
+		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks, R switches the renderer.  Sculpted: click drops a sphere, Delete or X clears.", pPage->GetHelp());
 		AssertTrue(pCommands->Find("Walk.Forward").IsNotNull());
 		AssertString("Shape.Clear", pCommands->FindKeys("X", SCENE_VIEW_CONTEXT)->GetName());
 		AssertString("Shape.Clear", pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT)->GetName());
@@ -1108,6 +1108,7 @@ void TestSculptPageNormals(bool bVulkan)
 		AssertTrue(pPage->GetBake()->mbNormalColours);
 		AssertFalse(pPage->GetBake()->mbNormals);
 		AssertFloat(0.0f, pPage->GetBake()->mfRelief, 6);
+		SculptTestViewFront(pPage);
 		sTest.pcPage = &pPage;
 		sTest.iTick = 0;
 		for (i = 0; i < 3; i++)

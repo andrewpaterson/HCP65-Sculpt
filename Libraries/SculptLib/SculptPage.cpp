@@ -39,7 +39,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPage.h"
 
 
-#define SCULPT_CAMERA_DISTANCE	10.0f	//From the plane z = 0, where the view starts.
+#define SCULPT_CAMERA_DISTANCE	10.0f	//From the origin, where the view starts,
+#define SCULPT_CAMERA_YAW		0.5235988f	//to one side of it and from above, as 3D Studio Max's Perspective does: 30 degrees
+#define SCULPT_CAMERA_PITCH		0.4363323f	//and 25.
 #define SCULPT_CAMERA_FOV		(3.14159265f / 3.0f)
 
 
@@ -70,6 +72,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	mpView = OTMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
 	mpView->GetDraw()->UseVulkan(bVulkan);
+	mpView->GetDraw()->SetTripodShown(true);
 	mpView->GetClickEvent()->Add(this, &CSculptPage::Clicked);
 	KeysChanged();
 
@@ -341,8 +344,8 @@ void CSculptPage::KeepGraph(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The builder's drawn scene, with a camera ten from the origin along z,
-// looking back along -z, so the plane of the screen starts as z = 0.
+// The builder's drawn scene, with a camera ten from the origin, looking
+// at it from above and to one side, so the home grid is seen as the ground.
 // Each object's instance goes in with its first mesh: until then there's
 // nothing to draw.
 //
@@ -350,13 +353,18 @@ void CSculptPage::KeepGraph(void)
 void CSculptPage::MakeDrawnScene(void)
 {
 	Ptr<CCamera>	pCamera;
+	STurntable		sStart;
 
 	mpBuilder = OTMalloc<CSculptBuilder>(mpView->GetDraw());
 
 	pCamera = OTMalloc<CCamera>();
 	pCamera->mfFOV = SCULPT_CAMERA_FOV;
 	pCamera->mpConnection = OTMalloc<CConnection>();
-	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, SCULPT_CAMERA_DISTANCE);
+	sStart.Init();
+	sStart.fDistance = SCULPT_CAMERA_DISTANCE;
+	sStart.fYaw = SCULPT_CAMERA_YAW;
+	sStart.fPitch = SCULPT_CAMERA_PITCH;
+	sStart.World(&pCamera->mpConnection->msWorldMatrix);
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	mpBuilder->GetDrawn()->mapCameras.Add(pCamera);
 

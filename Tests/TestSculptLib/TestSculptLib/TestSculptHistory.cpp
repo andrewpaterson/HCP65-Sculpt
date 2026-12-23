@@ -379,11 +379,12 @@ void TestSculptHistoryKinds(void)
 //////////////////////////////////////////////////////////////////////////
 void TestSculptHistoryLimit(void)
 {
-	CFileUtil	cFileUtil;
-	const char*	szDirectory;
-	CChars		szFile;
-	CChars		szScene;
-	FILE*		pFile;
+	CFileUtil		cFileUtil;
+	const char*		szDirectory;
+	CChars			szFile;
+	CChars			szScene;
+	FILE*			pFile;
+	SSculptSettings	sSettings;
 
 	szDirectory = "Output" _FS_ "TestSculptHistory";
 	cFileUtil.RemoveDir(szDirectory);
@@ -394,18 +395,29 @@ void TestSculptHistoryLimit(void)
 	szScene.Append(_FS_ "Scene.DRG");
 
 	//The settings file.
-	AssertSize(SCULPT_UNDO_LEVELS, ReadSculptUndoLevels(szFile.Text()));
-	AssertSize(SCULPT_UNDO_LEVELS, ReadSculptUndoLevels(""));
-	AssertTrue(WriteSculptSettings(szFile.Text(), 250));
-	AssertSize(250, ReadSculptUndoLevels(szFile.Text()));
+	ReadSculptSettings(szFile.Text(), &sSettings);
+	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
+	AssertTrue(sSettings.bHomeGrid);
+	sSettings.uiUndoLevels = 250;
+	sSettings.bHomeGrid = false;
+	AssertTrue(WriteSculptSettings(szFile.Text(), &sSettings));
+	ReadSculptSettings("", &sSettings);
+	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
+	AssertTrue(sSettings.bHomeGrid);
+	ReadSculptSettings(szFile.Text(), &sSettings);
+	AssertSize(250, sSettings.uiUndoLevels);
+	AssertFalse(sSettings.bHomeGrid);
 	pFile = fopen(szFile.Text(), "wb");
-	fputs("<SculptSettings UndoLevels=\"0\"/>", pFile);
+	fputs("<SculptSettings UndoLevels=\"0\"/>", pFile);  //As an older Sculpt's, which kept no grid.
 	fclose(pFile);
-	AssertSize(SCULPT_UNDO_LEVELS, ReadSculptUndoLevels(szFile.Text()));
+	ReadSculptSettings(szFile.Text(), &sSettings);
+	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
+	AssertTrue(sSettings.bHomeGrid);
 	pFile = fopen(szFile.Text(), "wb");
 	fputs("not XML at all", pFile);
 	fclose(pFile);
-	AssertSize(SCULPT_UNDO_LEVELS, ReadSculptUndoLevels(szFile.Text()));
+	ReadSculptSettings(szFile.Text(), &sSettings);
+	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
 
 	ObjectsInit();
 	{

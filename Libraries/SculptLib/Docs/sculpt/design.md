@@ -247,9 +247,17 @@ history ([`CSculptPage::UndoCommand`]). The Edit menu's items are greyed with no
 
 How many steps are kept is Preferences' General page, Scene Undo's Levels, as Max's: 100 to start with
 ([`SCULPT_UNDO_LEVELS`]), from 1 to [`SCULPT_UNDO_LEVELS_MOST`] ([`CSculptGeneralPage`]). Past them the oldest steps
-go, and a number made smaller forgets the oldest at once ([`CSculptHistory::SetLimit`]). OK writes it to Sculpt's
-settings file beside the keymap, Settings.xml ([`WriteSculptSettings`]); HCP65_SCULPT_SETTINGS names another. It is
-read as Sculpt starts ([`ReadSculptUndoLevels`]); a file missing, or keeping anything else, is 100.
+go, and a number made smaller forgets the oldest at once ([`CSculptHistory::SetLimit`]). OK writes it to the settings
+file.
+
+## Settings
+
+What is the user's rather than a scene's is kept in Sculpt's settings file beside the keymap, Settings.xml
+([`SSculptSettings`], [`WriteSculptSettings`]); HCP65_SCULPT_SETTINGS names another. It is read as Sculpt starts
+([`ReadSculptSettings`]), and anything it doesn't say, or says wrongly, is what Sculpt starts with:
+
+- the undo levels, 100, written when Preferences' OK changes them;
+- whether the view shows the home grid, which it does, written as the window closes.
 
 ## Keys
 
@@ -286,6 +294,18 @@ it (the `input` group).
 With a graph kept for every edit of one there are too many objects to validate them all at each change, so the tests'
 window turns the objects' validation off while it is there and validates once at the end. The app does the same
 while it runs (its own reason is the text's glyphs).
+
+## The view
+
+The view is SceneViewLib's, with 3ds Max's mouse and keys ([Viewing a
+scene](../libraries/supportlib/scenes.md#viewing-a-scene)). A new page's looks at the origin from ten units away, 25
+degrees above and 30 to one side ([`CSculptPage::MakeDrawnScene`]), as Max's Perspective does; an opened scene's is
+the one it was saved with.
+
+The home grid is the ground, a line each unit for 20 units each way from the origin, every tenth heavier. G shows it
+and hides it, as does Views > Show Home Grid. The axis tripod is always shown, in the view's bottom left corner. Both
+are the view's own lines, no part of the scene. The Views menu has the view's commands that aren't walking's
+([`CSculptApp::MakeMenus`]).
 
 ## The scene
 

@@ -72,6 +72,7 @@ void CSculptApp::Init(void)
 	PreInit();
 
 	memset(&msDialogLook, 0, sizeof(SDialogLook));
+	msSettings.Init();
 	mbValid = false;
 	mbInputs = false;
 	mbExit = false;
@@ -117,7 +118,9 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		msDialogLook.Init(&mpTheme, &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
 
 		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours);
-		mpPage->GetHistory()->SetLimit(ReadSculptUndoLevels(mszSettingsFile.Text()));
+		ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
+		mpPage->GetHistory()->SetLimit(msSettings.uiUndoLevels);
+		mpPage->GetView()->GetDraw()->SetGridShown(msSettings.bHomeGrid);
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
@@ -274,7 +277,8 @@ void CSculptApp::BindKeys(void)
 // and Export Material (the material alone, as another program reads
 // it), Weather (the material there is, weathered on the shape shown) and
 // Exit, in Max's order; Edit has Undo and Redo, each saying the step's
-// name (ShowUndoNames), and Preferences; and Add the nodes that can be added to it (the page's
+// name (ShowUndoNames), and Preferences; Views, as Max's, has the view's
+// commands that aren't walking's; and Add the nodes that can be added to it (the page's
 // nodes make it and take its clicks).  Its items are the commands'
 // (MakeCommands), but New's, Open Recent's and Add's.  New's items each
 // call NewMenuItemClicked, and Open Recent's RecentItemClicked: a sub
@@ -285,6 +289,7 @@ void CSculptApp::MakeMenus(void)
 {
 	Ptr<CMenuContainer>	pFileMenu;
 	Ptr<CMenuContainer>	pEditMenu;
+	Ptr<CMenuContainer>	pViewsMenu;
 	size				i;
 
 	mpMenuBar = OTMalloc<CMenuBar>(mpWindow, mpTheme);
@@ -315,6 +320,16 @@ void CSculptApp::MakeMenus(void)
 	mpRedoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
+	pViewsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
+	mpMenuBar->AddMenu("Views", pViewsMenu);
+	pViewsMenu->AddItem(mpCommands->Find("View.Undo"));
+	pViewsMenu->AddItem(mpCommands->Find("View.Redo"));
+	pViewsMenu->AddSeparator();
+	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
+	pViewsMenu->AddSeparator();
+	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtents"));
+	pViewsMenu->AddItem(mpCommands->Find("View.Home"));
+	pViewsMenu->AddItem(mpCommands->Find("View.SwitchRenderer"));
 	mpMenuBar->AddMenu("Add", mpPage->GetNodes()->MakeAddMenu());
 }
 
@@ -334,6 +349,7 @@ void CSculptApp::Class(void)
 	M_Pointer(mpCommands);
 	U_String(mszKeymapFile);
 	U_String(mszSettingsFile);
+	U_Data(SSculptSettings, msSettings);
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpFiles);
@@ -378,7 +394,8 @@ void CSculptApp::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Runs the window until it is closed (if Setup worked), then stops the
+// Runs the window until it is closed (if Setup worked), then keeps the
+// settings, stops the
 // queue's thread (here, where no Free is running: CSculptQueue says why)
 // and takes the menus' listeners, the close approver and the component
 // input out of the window.
@@ -391,6 +408,10 @@ bool CSculptApp::Run(void)
 	if (mbValid)
 	{
 		mpWindow->Show();
+		if (!KeepSettings())
+		{
+			gcLogger.Warning2(__METHOD__, " Settings [", mszSettingsFile.Text(), "] couldn't be written.", NULL);
+		}
 	}
 
 	if (mpQueue.IsNotNull())
@@ -511,6 +532,29 @@ bool CSculptApp::CanRedo(void) { return mpPage->GetHistory()->CanRedo(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes the settings as they are now to the user's file, if they aren't
+// as it has them: the undo levels when they're changed, and the rest when
+// the window closes, so the grid's G writes nothing.  False if they
+// couldn't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptApp::KeepSettings(void)
+{
+	SSculptSettings	sNow;
+
+	sNow.uiUndoLevels = mpPage->GetHistory()->GetLimit();
+	sNow.bHomeGrid = mpPage->GetView()->GetDraw()->IsGridShown();
+	if ((sNow.uiUndoLevels == msSettings.uiUndoLevels) && (sNow.bHomeGrid == msSettings.bHomeGrid))
+	{
+		return true;
+	}
+	msSettings = sNow;
+	return mszSettingsFile.Empty() || WriteSculptSettings(mszSettingsFile.Text(), &msSettings);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Edit's Preferences (posted): General, as Max's, with Scene Undo's
 // Levels, and the Keymap, as the HCP65 IDE's Settings has it.  Levels
 // changed are the history's at once, and written to the user's settings
@@ -545,7 +589,7 @@ void CSculptApp::PreferencesCommand(void)
 		if (uiLevels != mpPage->GetHistory()->GetLimit())
 		{
 			mpPage->GetHistory()->SetLimit(uiLevels);
-			if (!mszSettingsFile.Empty() && !WriteSculptSettings(mszSettingsFile.Text(), uiLevels))
+			if (!KeepSettings())
 			{
 				Report("The undo levels are changed, but couldn't be kept for next time.", mszSettingsFile.Text());
 			}

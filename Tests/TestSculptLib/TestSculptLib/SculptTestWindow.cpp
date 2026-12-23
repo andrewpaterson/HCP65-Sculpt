@@ -109,6 +109,26 @@ Ptr<CWindow> SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The page's view level and along -z, ten units from the origin exactly:
+// a new page's looks from above and to one side, and its numbers, found
+// from a turned camera's matrix, are out in their last bits.
+//
+//////////////////////////////////////////////////////////////////////////
+void SculptTestViewFront(Ptr<CSculptPage> pPage)
+{
+	STurntable	sView;
+
+	sView = pPage->GetView()->GetDraw()->GetView();
+	sView.sTarget.Init(0.0f, 0.0f, 0.0f);
+	sView.fDistance = 10.0f;
+	sView.fYaw = 0.0f;
+	sView.fPitch = 0.0f;
+	pPage->GetView()->GetDraw()->SetView(&sView);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The app's font (from its Resources), white, its colours, and the dark
 // theme.  False if the font can't be read.
 //

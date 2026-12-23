@@ -20,6 +20,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_TEST_WINDOW_H__
 #define __SCULPT_TEST_WINDOW_H__
+#include "SculptLib/SculptPage.h"
 #include "SupportLib/FontColours.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/Window.h"
@@ -53,6 +54,7 @@ public:
 //added to the root; SculptTestWindowDone takes it out.  Between the two the objects aren't validated at each change.  The look's theme is held by pTheme, so that goes first.
 Ptr<CWindow>	SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth, int32 iHeight, SculptTestTickFunc fTick, void* pvData);
 bool			SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>& pFontColours, Ptr<CWindowTheme>& pTheme);
+void			SculptTestViewFront(Ptr<CSculptPage> pPage);
 void			SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pFactory);
 
 //The B, G and R of pImage's pixel, for an image a view drew.

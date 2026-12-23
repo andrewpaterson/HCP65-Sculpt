@@ -99,12 +99,23 @@ Ptr<CTextField> CSculptGeneralPage::GetLevelsField(void) const { return mpLevels
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The undo levels szFile keeps (<SculptSettings UndoLevels="100"/>):
-// SCULPT_UNDO_LEVELS if it isn't there, can't be read, or keeps a number
-// outside 1 to SCULPT_UNDO_LEVELS_MOST.
 //
 //////////////////////////////////////////////////////////////////////////
-size ReadSculptUndoLevels(const char* szFile)
+void SSculptSettings::Init(void)
+{
+	uiUndoLevels = SCULPT_UNDO_LEVELS;
+	bHomeGrid = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What szFile keeps (<SculptSettings UndoLevels="100" HomeGrid="true"/>).
+// Each is what Sculpt starts with if the file isn't there, can't be read,
+// or doesn't keep a value the setting can have.
+//
+//////////////////////////////////////////////////////////////////////////
+void ReadSculptSettings(const char* szFile, SSculptSettings* psDest)
 {
 	CXMLFile		cFile;
 	CFileUtil		cFileUtil;
@@ -112,12 +123,12 @@ size ReadSculptUndoLevels(const char* szFile)
 	CChars			szDirectory;
 	CMarkupTag*		pcRoot;
 	int32			iLevels;
-	size			uiLevels;
+	bool			bGrid;
 
-	uiLevels = SCULPT_UNDO_LEVELS;
+	psDest->Init();
 	if ((szFile == NULL) || (szFile[0] == '\0') || !cFileUtil.Exists(szFile))
 	{
-		return uiLevels;
+		return;
 	}
 	szName.Init();
 	szDirectory.Init();
@@ -130,16 +141,21 @@ size ReadSculptUndoLevels(const char* szFile)
 	if (cFile.Read(szName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc)
 	{
 		pcRoot = cFile.mcMarkup.mpcDoc->GetRootTag();
-		if (pcRoot && (StringCompare(pcRoot->GetName(), SCULPT_SETTINGS_TAG) == 0) && pcRoot->GetInt32Attribute(SCULPT_SETTINGS_UNDO_LEVELS, &iLevels) &&
-			(iLevels >= 1) && (iLevels <= SCULPT_UNDO_LEVELS_MOST))
+		if (pcRoot && (StringCompare(pcRoot->GetName(), SCULPT_SETTINGS_TAG) == 0))
 		{
-			uiLevels = (size)iLevels;
+			if (pcRoot->GetInt32Attribute(SCULPT_SETTINGS_UNDO_LEVELS, &iLevels) && (iLevels >= 1) && (iLevels <= SCULPT_UNDO_LEVELS_MOST))
+			{
+				psDest->uiUndoLevels = (size)iLevels;
+			}
+			if (pcRoot->GetBoolAttribute(SCULPT_SETTINGS_HOME_GRID, &bGrid))
+			{
+				psDest->bHomeGrid = bGrid;
+			}
 		}
 	}
 	cFile.Kill();
 	szDirectory.Kill();
 	szName.Kill();
-	return uiLevels;
 }
 
 
@@ -149,7 +165,7 @@ size ReadSculptUndoLevels(const char* szFile)
 // it couldn't be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool WriteSculptSettings(const char* szFile, size uiUndoLevels)
+bool WriteSculptSettings(const char* szFile, SSculptSettings* psSettings)
 {
 	CXMLWriter	cWriter;
 	CFileUtil	cFileUtil;
@@ -158,7 +174,8 @@ bool WriteSculptSettings(const char* szFile, size uiUndoLevels)
 	cFileUtil.TouchDir(szFile, true);
 	cWriter.Init();
 	cWriter.Begin(SCULPT_SETTINGS_TAG);
-	cWriter.Attribute(SCULPT_SETTINGS_UNDO_LEVELS, (int32)uiUndoLevels);
+	cWriter.Attribute(SCULPT_SETTINGS_UNDO_LEVELS, (int32)psSettings->uiUndoLevels);
+	cWriter.Attribute(SCULPT_SETTINGS_HOME_GRID, psSettings->bHomeGrid);
 	cWriter.End();
 	bResult = cWriter.Write(szFile);
 	cWriter.Kill();
