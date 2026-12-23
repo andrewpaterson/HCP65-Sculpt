@@ -41,6 +41,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
+#include "SculptCloneDialog.h"
+#include "SculptClones.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
@@ -91,6 +93,9 @@ enum ESculptObjectFlag
 	SOF_Hidden,
 	SOF_Frozen,
 };
+
+
+typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //How many of a scene's objects are of each CSculptObject.
 
 
 //Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in a view above (SceneViewLib's CSceneView,
@@ -199,6 +204,7 @@ protected:
 	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
 	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab's stack,
 	Ptr<CScrollPane>			mpCreatePane;  //the Create tab, mpCreate in it,
+	Ptr<CGridContainer>			mpModify;  //the Modify tab,
 	Ptr<CGridContainer>			mpHierarchy;  //the Hierarchy tab,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CSculptBuilder>			mpBuilder;  //SupportLib's scene, what the view draws, kept in step with mpScene.
@@ -214,12 +220,17 @@ protected:
 	CArray<CSculptBuilt>		mapModified;  //What the selected objects are of, each once, the current one's first: whose stacks the Modify tab shows.
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
+	Ptr<CSculptClones>			mpClones;  //What's being cloned, until its dialog is answered; NULL for nothing.
+	bool						mbCloneInstances;  //What that dialog was answered last.
+	SDialogLook*				mpsLook;  //Not held: whoever made the page keeps it.
 	ESculptAxes					meAxes;  //What the transform tools and the status bar's numbers go along,
 	ESculptCentre				meCentreOfOne;  //and what one object is turned and scaled about,
 	ESculptCentre				meCentreOfSeveral;  //and several, each as it was chosen while there were that many.
 	bool						mbPivotOnly;  //They move and turn the pivots, not the objects.
 	Ptr<CButton>				mpPivotOnly;  //In the Hierarchy tab.
 	Ptr<CButton>				mpResetPivot;
+	Ptr<CGridContainer>			mpUniqueRow;  //In the Modify tab while a selected object is an instance:
+	Ptr<CButton>				mpUnique;  //Make Unique.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
 	Ptr<CGridContainer>			mpSphereButtons;  //In the Modify tab's base row's rollout, while the current object is a Sculpted one.
@@ -252,6 +263,8 @@ public:
 	Ptr<CSculptStatusBar>		GetStatusBar(void) const;
 	Ptr<CButton>				GetPivotOnlyButton(void) const;
 	Ptr<CButton>				GetResetPivotButton(void) const;
+	Ptr<CButton>				GetMakeUniqueButton(void) const;
+	bool						IsMakeUniqueShown(void);
 	Ptr<CMeshEditor>			GetMeshEditor(void);  //The current object's, the builder's; NULL for none.
 	Ptr<CSculptScene>			GetScene(void) const;
 	Ptr<CSculptInstance>		GetCurrent(void) const;
@@ -337,6 +350,18 @@ public:
 	bool						SetObjectsFlag(Ptr<CSculptSelection> pObjects, ESculptObjectFlag eFlag, bool bSet);
 	bool						Link(Ptr<CSculptSelection> pChildren, Ptr<CSculptInstance> pParent);
 	bool						Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
+	void						UnlinkCommand(void);
+
+	void						CloneCommand(void);
+	Ptr<CSculptTransform>		BeginClones(void);
+	bool						IsCloning(void);
+	void						ClonesDragged(SSculptTransformAmount* psAmount);
+	bool						DropClones(void);
+	void						AskForClones(void);
+	void						KeepClones(SSculptCloneOptions* psOptions);
+	bool						MakeUnique(Ptr<CSculptSelection> pObjects);
+	void						MakeUniqueCommand(void);
+
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
 	bool						RemoveObjects(Ptr<CSculptSelection> pObjects);
 	void						DeleteCommand(void);
@@ -358,11 +383,13 @@ public:
 	void						ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase);
 	void						ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace);
 	void						ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pProperties);
+	void						ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSculptObject>* papObjects);
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
 
 	Ptr<CSculptInstance>		DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation);
 	void						DropMaking(Ptr<CSculptInstance> pObject);
+	void						DrawObject(Ptr<CSculptInstance> pObject, Ptr<CSculptObject> pLike = Ptr<CSculptObject>());
 	void						KeepMaking(Ptr<CSculptInstance> pObject);
 
 	void						LeftButton(CSceneView* pcView);
@@ -386,7 +413,19 @@ public:
 	void						KeysChanged(void);
 	const char*					GetHelp(void);
 
+	bool						HasObjects(void);
+	bool						HasSelection(void);
+	bool						HasLinked(void);
+	bool						HasInstances(void);
+	bool						HasHidden(void);
+	bool						HasFrozen(void);
+	bool						CanIsolate(void);
+
 protected:
+	virtual bool				AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, bool bName);
+	void						CountUses(CHashMapSculptUses* pcUses);
+	bool						HasFlag(ESculptObjectFlag eFlag);
+	void						ShowUnique(void);
 	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);
@@ -397,7 +436,6 @@ protected:
 	void						ShowNames(void);
 	void						ShowMade(void);
 	void						ClearFlag(ESculptObjectFlag eFlag);
-	void						DrawObject(Ptr<CSculptInstance> pObject);
 	void						ShowSelection(void);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
 	void						AddStartingSphere(size uiMaterial);

@@ -102,11 +102,9 @@ void CSculptBuilt::Free(void) {}
 void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuilt)
 {
 	Ptr<CConnection>	pConnection;
-	Ptr<CInstanceMesh>	pMesh;
 
 	PreInit();
 	mpInstance = pInstance;
-	mpBuilt = pBuilt;
 	mbInScene = false;
 	mbSelected = false;
 	mbSetAside = false;
@@ -116,17 +114,32 @@ void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuil
 	pConnection->msWorldMatrix.Identity();
 	mpDrawn = OTMalloc<CInstance>();
 	mpDrawn->mapConnections.Add(pConnection);
-	if (mpBuilt.IsNotNull())
-	{
-		pMesh = OTMalloc<CInstanceMesh>(mpBuilt->mpEditor);
-		pMesh->mapConnections.Add(pConnection);
-		mpDrawn->mapMeshes.Add(pMesh);
-	}
+	SetBuilt(pBuilt);
 	if (mpInstance->mbHidden)
 	{
 		mpDrawn->Hide();
 	}
 	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its mesh is pBuilt's editor's from now on, or it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPlaced::SetBuilt(Ptr<CSculptBuilt> pBuilt)
+{
+	Ptr<CInstanceMesh>	pMesh;
+
+	mpBuilt = pBuilt;
+	mpDrawn->mapMeshes.RemoveAll();
+	if (mpBuilt.IsNotNull())
+	{
+		pMesh = OTMalloc<CInstanceMesh>(mpBuilt->mpEditor);
+		pMesh->mapConnections.Add(GetConnection());
+		mpDrawn->mapMeshes.Add(pMesh);
+	}
 }
 
 
@@ -272,10 +285,18 @@ Ptr<CSculptBuilt> CSculptBuilder::Added(Ptr<CSculptInstance> pInstance)
 {
 	Ptr<CSculptPlaced>	pPlaced;
 	size				uiBuilt;
+	size				i;
 
 	uiBuilt = mapBuilt.NumElements();
 	pPlaced = AddPlaced(pInstance);
 	Hang(pPlaced);
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		if (mapPlaced.Get(i)->mpInstance->mpParent == pInstance)
+		{
+			Hang(mapPlaced.Get(i));  //One put back before its parent was.
+		}
+	}
 	if (mapBuilt.NumElements() > uiBuilt)
 	{
 		return pPlaced->mpBuilt;
@@ -296,32 +317,44 @@ Ptr<CSculptBuilt> CSculptBuilder::Added(Ptr<CSculptInstance> pInstance)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 {
-	Ptr<CSculptObject>	pObject;
-	Ptr<CSculptBuilt>	pBuilt;
 	Ptr<CSculptPlaced>	pPlaced;
-	Ptr<CMeshEditor>	pEditor;
 
-	pObject = pInstance->mpObject;
-	if (pObject.IsNotNull() && pObject->mpBase.IsNotNull() && pObject->mpBase->MakesMesh())
-	{
-		pBuilt = FindBuilt(pObject);
-		if (pBuilt.IsNull())
-		{
-			pEditor = CSculptJob::MakeEditor(LT_Transient, &pObject->mpBase);
-			if (pObject->mpModifiers.IsNotNull())
-			{
-				pObject->mpModifiers->Give(&pEditor);
-			}
-			FindReadsAgain(pObject);
-			pBuilt = OTMalloc<CSculptBuilt>(pObject, pEditor);
-			mapBuilt.Add(pBuilt);
-		}
-	}
-	pPlaced = OTMalloc<CSculptPlaced>(pInstance, pBuilt);
+	pPlaced = OTMalloc<CSculptPlaced>(pInstance, BuiltFor(pInstance->mpObject));
 	mapPlaced.Add(pPlaced);
 	*mcPlaced.Put(&pInstance) = &pPlaced;
 	Dress(pPlaced);
 	return pPlaced;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObject's CSculptBuilt, made if there's none.  NULL for a base of no
+// mesh.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptBuilt> CSculptBuilder::BuiltFor(Ptr<CSculptObject> pObject)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+	Ptr<CMeshEditor>	pEditor;
+
+	if (pObject.IsNull() || pObject->mpBase.IsNull() || !pObject->mpBase->MakesMesh())
+	{
+		return NULL;
+	}
+	pBuilt = FindBuilt(pObject);
+	if (pBuilt.IsNull())
+	{
+		pEditor = CSculptJob::MakeEditor(LT_Transient, &pObject->mpBase);
+		if (pObject->mpModifiers.IsNotNull())
+		{
+			pObject->mpModifiers->Give(&pEditor);
+		}
+		FindReadsAgain(pObject);
+		pBuilt = OTMalloc<CSculptBuilt>(pObject, pEditor);
+		mapBuilt.Add(pBuilt);
+	}
+	return pBuilt;
 }
 
 
@@ -356,7 +389,6 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 {
 	Ptr<CSculptPlaced>	pPlaced;
 	Ptr<CSculptBuilt>	pBuilt;
-	size				i;
 
 	pPlaced = FindPlaced(pInstance);
 	if (pPlaced.IsNull())
@@ -367,26 +399,96 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 	pBuilt = pPlaced->mpBuilt;
 	mcPlaced.Remove(&pInstance);
 	mapPlaced.Remove(pPlaced);
-	if (pBuilt.IsNotNull() && !IsUsed(pBuilt))
+	DropUnused(pBuilt);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBuilt goes, with whatever is being made for it, if no object is of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::DropUnused(Ptr<CSculptBuilt> pBuilt)
+{
+	size	i;
+
+	if (pBuilt.IsNull() || IsUsed(pBuilt))
 	{
-		for (i = mapJobs.NumElements(); i > 0; i--)
-		{
-			if (mapJobs.Get(i - 1)->mpObject == pBuilt->mpObject)
-			{
-				LetGo(mapJobs.Get(i - 1));
-				mapJobs.RemoveAt(i - 1);
-			}
-		}
-		for (i = 0; i < pBuilt->mapReaders.NumElements(); i++)
-		{
-			pBuilt->mapReaders.Get(i)->mapReads.Remove(pBuilt);
-		}
-		Unlink(pBuilt);
-		pBuilt->mapReaders.RemoveAll();
-		mpDraw->SetMade(pBuilt->mpEditor, NULL);
-		mapBuilt.Remove(pBuilt);
-		mbDepthsStale = true;
+		return;
 	}
+	for (i = mapJobs.NumElements(); i > 0; i--)
+	{
+		if (mapJobs.Get(i - 1)->mpObject == pBuilt->mpObject)
+		{
+			LetGo(mapJobs.Get(i - 1));
+			mapJobs.RemoveAt(i - 1);
+		}
+	}
+	for (i = 0; i < pBuilt->mapReaders.NumElements(); i++)
+	{
+		pBuilt->mapReaders.Get(i)->mapReads.Remove(pBuilt);
+	}
+	Unlink(pBuilt);
+	pBuilt->mapReaders.RemoveAll();
+	mpDraw->SetMade(pBuilt->mpEditor, NULL);
+	mapBuilt.Remove(pBuilt);
+	mbDepthsStale = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It keeps its connection, so what hangs from it still does.  It's drawn
+// once its new CSculptObject's mesh is, which may be already.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::ObjectGiven(Ptr<CSculptInstance> pInstance)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	Ptr<CSculptBuilt>	pWas;
+
+	pPlaced = FindPlaced(pInstance);
+	if (pPlaced.IsNull())
+	{
+		return;
+	}
+	TakeOutOfScene(pPlaced);
+	pWas = pPlaced->mpBuilt;
+	pPlaced->SetBuilt(BuiltFor(pInstance->mpObject));
+	Dress(pPlaced);
+	if (pPlaced->mpBuilt.IsNotNull() && pPlaced->mpBuilt->mbMeshShown)
+	{
+		PutInScene(pPlaced);
+	}
+	DropUnused(pWas);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A CSculptObject just copied has the mesh of the one it's a copy of, so
+// nothing is made again.  False if that one's isn't made yet, or isn't
+// what it's to be: pBuilt's is then to be asked for, as any's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::TakeMade(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pLike)
+{
+	Ptr<CSculptBuilt>	pMade;
+
+	pMade = FindBuilt(pLike);
+	if (pMade.IsNull() || (pMade == pBuilt) || (pBuilt->muiAsked != 0) || pMade->mpMade.IsNull() || !pMade->mbMeshShown ||
+		(pMade->muiShown != pMade->muiAsked) || pMade->mbCoarseShown || pMade->mbApplied || pMade->mbRing)
+	{
+		return false;
+	}
+	muiRevision++;
+	pBuilt->muiAsked = muiRevision;
+	pBuilt->msMinimum = pMade->msMinimum;
+	pBuilt->msMaximum = pMade->msMaximum;
+	pMade->mpMade->Apply(&pBuilt->mpEditor);
+	Show(pBuilt, pMade->mpMade);
+	pBuilt->muiShown = muiRevision;
+	return true;
 }
 
 

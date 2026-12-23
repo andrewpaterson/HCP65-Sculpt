@@ -384,10 +384,10 @@ void TestSculptSelectWorkedOn(void)
 			AssertTrue(pCommands->FindKeys(aszKeys[i][0], NULL).IsNull());  //Over the view alone: elsewhere they're a text field's.
 		}
 
-		//Neither does anything with nothing selected.
-		AssertTrue(pCommands->Run("Edit.SelectionLock"));
+		//Neither can be run with nothing selected.
+		AssertFalse(pCommands->Run("Edit.SelectionLock"));
 		AssertFalse(pPage->IsSelectionLocked());
-		AssertTrue(pCommands->Run("Edit.Isolate"));
+		AssertFalse(pCommands->Run("Edit.Isolate"));
 		AssertFalse(pPage->IsIsolated());
 
 		//Locked, the view selects nothing else; Edit does, and selecting nothing ends it.

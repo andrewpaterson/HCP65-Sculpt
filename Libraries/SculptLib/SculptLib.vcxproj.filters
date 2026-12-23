@@ -72,6 +72,12 @@
     <ClCompile Include="SculptNameRow.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptClones.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptCloneDialog.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptCreatePanel.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -162,6 +168,12 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptNameRow.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptClones.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptCloneDialog.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptCreatePanel.h">

@@ -295,6 +295,7 @@ void CSculptApp::MakeMenus(void)
 {
 	Ptr<CMenuContainer>	pFileMenu;
 	Ptr<CMenuContainer>	pEditMenu;
+	Ptr<CMenuContainer>	pToolsMenu;
 	Ptr<CMenuContainer>	pViewsMenu;
 	size				i;
 
@@ -330,6 +331,9 @@ void CSculptApp::MakeMenus(void)
 	mpRedoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.RedoStep"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Delete"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.Clone"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.MakeUnique"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.Unlink"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectObject"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.Move"));
@@ -340,9 +344,11 @@ void CSculptApp::MakeMenus(void)
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectNone"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectInvert"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectionLock"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.Isolate"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
+	pToolsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
+	mpMenuBar->AddMenu("Tools", pToolsMenu);
+	pToolsMenu->AddItem(mpCommands->Find("Edit.Isolate"));
 	pViewsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Views", pViewsMenu);
 	pViewsMenu->AddItem(mpCommands->Find("View.Undo"));

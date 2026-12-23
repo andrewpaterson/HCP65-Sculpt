@@ -192,6 +192,26 @@ public:
 };
 
 
+//Which CSculptObjects some objects are of, before and after: Make Unique's.
+class CSculptObjectsEdit : public CSculptEdit
+{
+CONSTRUCTABLE(CSculptObjectsEdit);
+DESTRUCTABLE(CSculptObjectsEdit);
+public:
+	CArray<CSculptInstance>	mapInstances;
+	CArray<CSculptObject>	mapBefore;
+	CArray<CSculptObject>	mapAfter;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void	Add(Ptr<CSculptInstance> pInstance, Ptr<CSculptObject> pAfter);
+	void	Undo(CSculptPage* pcPage) override;
+	void	Redo(CSculptPage* pcPage) override;
+};
+
+
 //An object added to the scene or removed from it, at muiIndex in its list, so S9's Create and S10's Delete and Clone
 //need no other kind.
 class CSculptObjectEdit : public CSculptEdit

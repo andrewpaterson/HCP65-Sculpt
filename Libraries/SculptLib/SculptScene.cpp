@@ -95,6 +95,18 @@ void CSculptObject::Free(void) {}
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Another of the same base, the same values and the same material, which
+// a change to either then leaves the other as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptObject> CSculptObject::Copy(void)
+{
+	return OPMalloc<CSculptObject>(mpBase, mpModifiers, mpMaterial);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void SSculptPlace::Get(CSculptInstance* pcInstance)
@@ -295,6 +307,28 @@ void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
 		pszDest->Append('0');
 	}
 	pszDest->Append(iMost + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A clone's name: the next of its original's, without its digits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptScene::NewNameLike(const char* szName, CChars* pszDest)
+{
+	CChars	szKind;
+	size	uiLength;
+
+	uiLength = StrLen(szName);
+	while ((uiLength > 0) && (szName[uiLength - 1] >= '0') && (szName[uiLength - 1] <= '9'))
+	{
+		uiLength--;
+	}
+	szKind.Init(szName);
+	szKind.SetLength(uiLength);
+	NewName(szKind.Text(), false, pszDest);
+	szKind.Kill();
 }
 
 

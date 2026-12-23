@@ -422,6 +422,47 @@ void CSculptPropertiesEdit::Merge(CSculptEdit* pcLater)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CSculptObjectsEdit::Init(void)
+{
+	PreInit();
+	CSculptEdit::Init();
+	mapInstances.Init();
+	mapBefore.Init();
+	mapAfter.Init();
+	PostInit();
+}
+
+
+void CSculptObjectsEdit::Class(void)
+{
+	CSculptEdit::Class();
+	M_Embedded(mapInstances);
+	M_Embedded(mapBefore);
+	M_Embedded(mapAfter);
+}
+
+
+void CSculptObjectsEdit::Free(void) { CSculptEdit::Free(); }
+void CSculptObjectsEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyObjects(&mapInstances, &mapBefore); }
+void CSculptObjectsEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyObjects(&mapInstances, &mapAfter); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptObjectsEdit::Add(Ptr<CSculptInstance> pInstance, Ptr<CSculptObject> pAfter)
+{
+	mapInstances.Add(pInstance);
+	mapBefore.Add(pInstance->mpObject);
+	mapAfter.Add(pAfter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CSculptObjectEdit::Init(Ptr<CSculptInstance> pObject, size uiIndex, bool bAdded)
 {
 	PreInit();

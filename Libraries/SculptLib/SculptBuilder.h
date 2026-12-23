@@ -100,6 +100,7 @@ public:
 	void				Free(void) override;
 
 	Ptr<CConnection>	GetConnection(void);
+	void				SetBuilt(Ptr<CSculptBuilt> pBuilt);
 	bool				IsShown(void);
 	void				Dress(void);  //Its colour's plain material is its own, if its object has no material.
 };
@@ -180,6 +181,8 @@ public:
 	void					Reset(Ptr<CSculptScene> pScene);
 	Ptr<CSculptBuilt>		Added(Ptr<CSculptInstance> pInstance);  //Its CSculptBuilt if it's new, and so has nothing asked for yet.
 	void					Removed(Ptr<CSculptInstance> pInstance);
+	void					ObjectGiven(Ptr<CSculptInstance> pInstance);  //It's of another CSculptObject.
+	bool					TakeMade(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pLike);
 	bool					GiveBase(Ptr<CSculptObject> pObject);  //Its base changed: true if its editor did.
 	void					Placed(Ptr<CSculptInstance> pInstance);
 	void					FlagsChanged(Ptr<CSculptInstance> pInstance);
@@ -234,6 +237,8 @@ protected:
 	static bool				GetCorners(Ptr<CSculptPlaced> pPlaced, SFloat32Vec3* asCorners);
 	static bool				GetPictureBounds(SFloat32Vec3* asCorners, SRenderLinesView* psView, SFloat32Vec3* psMinimum, SFloat32Vec3* psMaximum);
 	Ptr<CSculptPlaced>		AddPlaced(Ptr<CSculptInstance> pInstance);
+	Ptr<CSculptBuilt>		BuiltFor(Ptr<CSculptObject> pObject);
+	void					DropUnused(Ptr<CSculptBuilt> pBuilt);
 	void					Hang(Ptr<CSculptPlaced> pPlaced);
 	static void				ShowOrHide(Ptr<CSculptPlaced> pPlaced);
 	void					Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);

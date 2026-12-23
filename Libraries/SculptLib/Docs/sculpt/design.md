@@ -234,6 +234,7 @@ The kinds:
 - a CSculptObject's base, before and after ([`CSculptBaseEdit`]);
 - some objects' positions, rotations and scales, before and after, one edit for all of them ([`CSculptPlaceEdit`]);
 - some objects' names, parents and flags, before and after ([`CSculptPropertiesEdit`]);
+- which CSculptObjects some objects are of, before and after ([`CSculptObjectsEdit`]);
 - an object added or removed, with where it was in the scene's list ([`CSculptObjectEdit`]);
 - what was selected, before and after ([`CSculptSelectEdit`]).
 
@@ -266,6 +267,8 @@ that were selected aren't after it. Weather and Import Material give the editor 
   ([`CSculptPage::SetObjectFlags`]), Link and Unlink ([`CSculptPage::Link`]) and Delete
   ([`CSculptPage::RemoveObject`]). Delete's step places the children in
   the world and links them to it, then removes the object, so its undo puts all three back.
+- Clone ([`CSculptPage::KeepClones`]), every clone and what is selected after it, and Make Unique
+  ([`CSculptPage::MakeUnique`]).
 
 A setting dragged is one step. A setting's step takes the last one's place if that was a setting's too, its edits of
 the same kinds and things ([`CSculptStep::Merge`]), and handled less than half a second ago
@@ -315,11 +318,15 @@ so the menus show the user's keys. The commands are:
 - the page's Select Object, Move, Rotate and Scale (Q, W, E and R, as Max's, over the view alone);
 - its Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
   Control+I, Space and Alt+Q, as Max's, over the view alone);
+- its Clone (Control+V, as Max's, over the view alone), Make Unique and Unlink Selection;
 - the view's (View.* and Walk.*, SceneViewLib's);
 - the page's Shape.Clear, Clear Spheres, which has no keys unless the keymap gives it some
   ([`CSculptPage::AddCommands`]).
 
-New's, Open Recent's and Add's menu items aren't commands.
+New's, Open Recent's and Add's menu items aren't commands. Isolate Selection is in the Tools menu, as Max's is.
+
+A command of the page's with nothing to act on is greyed, and its keys do nothing: Unlink Selection when nothing
+selected has a parent, Make Unique when nothing selected is an instance, Unhide All when nothing is hidden.
 
 Edit > Preferences... opens a settings dialog with the General page (the undo levels, above) and WindowLib's Keymap
 page, the HCP65 IDE's ([`CKeymapPage`]). The Keymap's groups are File, Edit, View (3D View), Walk (Walking) and Shape
@@ -476,6 +483,46 @@ An angle goes on past half a turn as it is dragged, and isn't put back to within
 1,000 objects selected are moved in about a millisecond at each movement of the pointer (Release x64, 2026-12-23), as
 the drawn scene finds each by a hash map ([`CSculptBuilder::FindPlaced`]).
 
+### Clones and instances
+
+A clone is another object like the one selected. As in Max there are two kinds:
+
+- A Copy has a CSculptObject of its own ([`CSculptObject::Copy`]). It starts with the same base and modifiers, and a
+  change to either object's leaves the other's as they were. Its material is the same one, so a change made to that in
+  the node editor shows on both.
+- An Instance is of the same CSculptObject, so a change to either's base, modifiers or material is to both.
+
+Everything else is each object's own: its place, its pivot, its flags and its colour, which start as its original's.
+
+There are two ways to make them:
+
+- Shift with a drag of the Move, Rotate or Scale tool. The originals stay, and a set of clones is dragged. Let go, Clone
+  Options asks for Copy or Instance, how many and, of one object, a name.
+- Edit's Clone. The clones are where the originals are, and it doesn't ask how many.
+
+Of several copies each is as much further along as the first was: twice as far, twice the turn, or the scale twice over.
+A right click part way through the drag, or the dialog's Cancel, leaves nothing. Moving pivots alone, Shift does
+nothing.
+
+The clones are all selected, and each has the next name of its original's kind ([`CSculptScene::NewNameLike`]). The
+clone of an object that hangs from another being cloned hangs from that one's clone, and any other from its original's
+parent.
+
+While they are dragged the clones are instances that only the builder has ([`CSculptClones`]). The scene and the
+history have nothing of them until the dialog is answered. It is asked by the window's next tick, as a dialog can't be
+shown from input.
+
+A copy isn't meshed and baked again. It has what its original has, until either is changed
+([`CSculptBuilder::TakeMade`]). If the original's is still being made, or is only the coarse one, the copy's is asked
+for as any object's is.
+
+Make Unique gives each selected instance a CSculptObject of its own ([`CSculptPage::MakeUnique`]). It is in Edit's menu
+and the Scene Explorer's, and is a button of the Modify tab, there only while something selected is an instance. When
+all of an object's instances are selected, the last keeps the CSculptObject there was.
+
+1,000 copies of an object already made are made, drawn and selected in 0.4 seconds, and undone in 0.3 (Release x64,
+2026-12-23).
+
 ### Status bar
 
 The status bar ([`CSculptStatusBar`]) has what the page says, the line of help, three numbers and two lists.
@@ -525,8 +572,8 @@ made, as Max's is by hierarchy. Views > Scene Explorer shows it and hides it, an
 - A row dragged onto another is linked to it, and under the last row to the world, staying where it is in the world.
   Several selected go together as one step, and one that hangs from another of them stays with it. A drop that would
   close a ring does nothing.
-- Delete deletes what is selected. The right button's menu has it, Hide Selection, Unhide All, Freeze Selection and
-  Unfreeze All.
+- Delete deletes what is selected. The right button's menu has it, Clone, Make Unique, Unlink Selection, Hide
+  Selection, Unhide All, Freeze Selection and Unfreeze All.
 
 Each of these is a step of the history. The page says when the scene or the selection has changed
 ([`CSculptExplorer::Changed`]), and the tree is made again once before the next frame, however many objects changed. A
@@ -606,9 +653,9 @@ of each change its editing functions make. It keeps two lists:
   of 0 is left out, so an object unturned at scale 1 is exactly where it was: with floats compiled fast, `cosf(0)` is
   a little under 1. A hidden object's CInstance stays in the scene, hidden, so the renderers keep what they made of it.
 - For each CSculptObject whose base makes a mesh, a mesh editor ([`CSculptBuilt`]), which its objects share, as Max's
-  instances share their object. It is made by [`CSculptJob::MakeEditor`], transient, as nothing saves it, and given its
-  CSculptObject's modifiers before a job is described from it ([`CSculptBuilder::Sync`]). The Modify tab works on the
-  current object's.
+  [instances](#clones-and-instances) share their object. It is made by [`CSculptJob::MakeEditor`], transient, as nothing
+  saves it, and given its CSculptObject's modifiers before a job is described from it ([`CSculptBuilder::Sync`]). The
+  Modify tab works on the current object's.
 
 An object's CInstance goes into the drawn scene with its CSculptObject's first mesh made. Until then nothing in the
 drawn scene has an editor without a mesh, which the renderer would make on the window's thread.
@@ -1132,6 +1179,8 @@ the files of the time brought over to both.
   Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
   Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere, Clear Spheres, Rename,
   Object Colour, Hide, Unhide, Freeze and Unfreeze.
+- Which of several clones are left selected, all of them, and that Make Unique makes instances selected together
+  unique of each other too, without asking, are Sculpt's own and not yet confirmed.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
 - What becomes of a reader when what it reads is deleted is left to the first base that reads (S9a or G5): it keeps

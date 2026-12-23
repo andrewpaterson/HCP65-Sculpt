@@ -153,6 +153,50 @@ static void NearestTurn(SFloat32Vec3* psDest, SFloat4x4* psTurn, SFloat32Vec3* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Not moved at all.
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptTransformAmount::Init(void)
+{
+	eKind = TG_Move;
+	sAmount.Init(0.0f, 0.0f, 0.0f);
+	iAxis = 0;
+	fRadians = 0.0f;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same done iTimes over: twice as large twice is four times as large.
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptTransformAmount::Times(int32 iTimes, SSculptTransformAmount* psDest)
+{
+	int32	i;
+
+	*psDest = *this;
+	if (eKind == TG_Move)
+	{
+		psDest->sAmount *= (float32)iTimes;
+	}
+	else if (eKind == TG_Rotate)
+	{
+		psDest->fRadians *= (float32)iTimes;
+	}
+	else
+	{
+		for (i = 1; i < iTimes; i++)
+		{
+			psDest->sAmount.x *= sAmount.x;
+			psDest->sAmount.y *= sAmount.y;
+			psDest->sAmount.z *= sAmount.z;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptTransform::Init(Ptr<CSculptSelection> pSelection, SSculptTransformBy* psBy)
@@ -342,6 +386,27 @@ void CSculptTransform::SetAxes(SSculptMoved* psMoved, SFloat4x4* psAxes)
 		MirrorTurn(&sLocal);
 	}
 	NearestTurn(&psMoved->sNow.sRotation, &sLocal, &psMoved->sWas.sRotation);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptTransform::Apply(CSculptPage* pcPage, SSculptTransformAmount* psAmount)
+{
+	if (psAmount->eKind == TG_Move)
+	{
+		Move(pcPage, &psAmount->sAmount);
+	}
+	else if (psAmount->eKind == TG_Rotate)
+	{
+		Turn(pcPage, psAmount->iAxis, &psAmount->sAmount, psAmount->fRadians);
+	}
+	else
+	{
+		Scale(pcPage, &psAmount->sAmount);
+	}
 }
 
 

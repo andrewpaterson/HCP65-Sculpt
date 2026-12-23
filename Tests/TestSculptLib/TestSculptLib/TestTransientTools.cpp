@@ -4,6 +4,8 @@
 #include "SculptLib/SculptSelection.h"
 #include "SculptLib/SculptTool.h"
 #include "SculptLib/SculptTransformTool.h"
+#include "SculptLib/SculptCloneDialog.h"
+#include "SculptLib/SculptClones.h"
 #include "SculptLib/SculptBuilder.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertTransient.h"
@@ -32,6 +34,8 @@ void TestTransientTools(void)
 	CheckTransientClass<CSculptSelectTool>("CSculptSelectTool", &szWrong);
 	CheckTransientClass<CSculptTransformTool>("CSculptTransformTool", &szWrong);
 	CheckTransientClass<CSculptTransform>("CSculptTransform", &szWrong);
+	CheckTransientClass<CSculptClones>("CSculptClones", &szWrong);
+	CheckTransientClass<CSculptCloneDialog>("CSculptCloneDialog", &szWrong);
 	CheckTransientClass<CSculptSphereTool>("CSculptSphereTool", &szWrong);
 	AssertString("", szWrong.Text());
 	szWrong.Kill();

@@ -25,6 +25,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
+#include "SceneViewLib/TransformGizmo.h"
 #include "SculptScene.h"
 #include "SculptSelection.h"
 
@@ -56,6 +57,20 @@ struct SSculptTransformBy
 	ESculptCentre	eCentre;
 	SFloat32Vec3	sMiddle;  //For SC_Selection.
 	bool			bPivot;  //It moves and turns the pivots alone, the objects staying (Max's Affect Pivot Only).
+};
+
+
+//What a drag of the gizmo has come to: how far along each axis it moves, how many times as large it is along each, or how far round it
+//turns, about one of the axes (iAxis), or with that below 0 about sAmount.
+struct SSculptTransformAmount
+{
+	ETransformGizmo	eKind;
+	SFloat32Vec3	sAmount;
+	int32			iAxis;
+	float32			fRadians;
+
+	void	Init(void);
+	void	Times(int32 iTimes, SSculptTransformAmount* psDest);
 };
 
 
@@ -106,6 +121,7 @@ public:
 
 	size					NumObjects(void);
 
+	void					Apply(CSculptPage* pcPage, SSculptTransformAmount* psAmount);
 	void					Move(CSculptPage* pcPage, SFloat32Vec3* psDistances);
 	void					Turn(CSculptPage* pcPage, int32 iAxis, SFloat32Vec3* psAxis, float32 fRadians);
 	void					Scale(CSculptPage* pcPage, SFloat32Vec3* psFactors);

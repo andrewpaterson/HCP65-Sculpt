@@ -28,7 +28,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //Max's Select and Move, Rotate and Scale: draws the gizmo at what's selected, and drags it.  A drag of a part of the gizmo, or of an
 //object, which it selects first if it isn't, is one step of the page's history; a right click part way puts everything back.  An object
 //is dragged by the part of the gizmo used last: to begin with over the ground, about y, or all three ways alike.  With the selection
-//locked a drag that starts anywhere is of what's selected.  Everything else is the select tool's: a click, and a rectangle.
+//locked a drag that starts anywhere is of what's selected.  With Shift held when it starts, clones of it are dragged and it stays
+//(CSculptPage::BeginClones).  Everything else is the select tool's: a click, and a rectangle.
 //Design page: Docs/sculpt/design.md
 class CSculptTransformTool : public CSculptSelectTool
 {
@@ -42,7 +43,7 @@ protected:
 	bool					mbSelecting;  //The button's drag is a rectangle.
 	Ptr<CSculptTransform>	mpTransform;  //While something's dragged,
 	STransformDrag			msDrag;
-	SFloat32Vec3			msMoved;  //and how far Move has gone along the axes.
+	SSculptTransformAmount	msAmount;  //and what it has come to.
 
 public:
 	void				Init(ETransformGizmo eKind);

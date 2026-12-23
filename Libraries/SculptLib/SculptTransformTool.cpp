@@ -41,7 +41,7 @@ void CSculptTransformTool::Init(ETransformGizmo eKind)
 	miLast = TRANSFORM_GIZMO_NONE;
 	mbSelecting = false;
 	memset(&msDrag, 0, sizeof(STransformDrag));
-	msMoved.Init(0.0f, 0.0f, 0.0f);
+	msAmount.Init();
 	PostInit();
 }
 
@@ -56,7 +56,7 @@ void CSculptTransformTool::Class(void)
 	U_Bool(mbSelecting);
 	M_Pointer(mpTransform);
 	U_Unknown(STransformDrag, msDrag);
-	U_3Float32(msMoved);
+	U_Unknown(SSculptTransformAmount, msAmount);
 }
 
 
@@ -138,7 +138,14 @@ void CSculptTransformTool::Released(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 		Drag(pcPage, &psLeft->sPointer);
 		pTransform = mpTransform;
 		mpTransform = NULL;
-		pcPage->KeepTransform(pTransform, pcPage->IsPivotOnly() ? aszPivotNames[meKind] : aszNames[meKind]);
+		if (pcPage->IsCloning())
+		{
+			pcPage->ClonesDragged(&msAmount);
+		}
+		else
+		{
+			pcPage->KeepTransform(pTransform, pcPage->IsPivotOnly() ? aszPivotNames[meKind] : aszNames[meKind]);
+		}
 		SetHot(pcPage, HandleAt(pcPage, &psLeft->sPointer));
 	}
 	else if (mbSelecting || (miGrabbed == TRANSFORM_GIZMO_NONE) || (miGrabbed == TRANSFORM_GIZMO_FREE))
@@ -194,8 +201,10 @@ bool CSculptTransformTool::Begin(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 	{
 		miLast = miGrabbed;
 	}
-	mpTransform = pcPage->MakeTransform();
-	msMoved.Init(0.0f, 0.0f, 0.0f);
+	pcPage->DropClones();
+	mpTransform = (psLeft->bShift && !pcPage->IsPivotOnly()) ? pcPage->BeginClones() : pcPage->MakeTransform();
+	msAmount.Init();
+	msAmount.eKind = meKind;
 	msDrag.Init(&sGizmo, &sView, (miLast != TRANSFORM_GIZMO_NONE) ? miLast : GetStarting(&sGizmo, &sView), psLeft->sPressed.x, psLeft->sPressed.y);
 	SetHot(pcPage, msDrag.iHandle);
 	return true;
@@ -238,9 +247,6 @@ int32 CSculptTransformTool::GetStarting(STransformGizmo* psGizmo, SRenderLinesVi
 void CSculptTransformTool::Drag(CSculptPage* pcPage, SInt32Vec2* psPointer)
 {
 	SRenderLinesView	sView;
-	SFloat32Vec3		sAmount;
-	float32				fRadians;
-	int32				iAxis;
 
 	if (!pcPage->GetView()->GetDraw()->GetLinesView(&sView))
 	{
@@ -248,35 +254,43 @@ void CSculptTransformTool::Drag(CSculptPage* pcPage, SInt32Vec2* psPointer)
 	}
 	if (meKind == TG_Move)
 	{
-		if (msDrag.Move(&sView, psPointer->x, psPointer->y, &msMoved))
+		if (!msDrag.Move(&sView, psPointer->x, psPointer->y, &msAmount.sAmount))
 		{
-			mpTransform->Move(pcPage, &msMoved);
+			return;
 		}
 	}
 	else if (meKind == TG_Rotate)
 	{
-		msDrag.Turn(&sView, psPointer->x, psPointer->y, &sAmount, &fRadians);
-		iAxis = (msDrag.iHandle == TRANSFORM_GIZMO_X) ? 0 : ((msDrag.iHandle == TRANSFORM_GIZMO_Y) ? 1 : ((msDrag.iHandle == TRANSFORM_GIZMO_Z) ? 2 : -1));
-		mpTransform->Turn(pcPage, iAxis, &sAmount, fRadians);
+		msDrag.Turn(&sView, psPointer->x, psPointer->y, &msAmount.sAmount, &msAmount.fRadians);
+		msAmount.iAxis = (msDrag.iHandle == TRANSFORM_GIZMO_X) ? 0 : ((msDrag.iHandle == TRANSFORM_GIZMO_Y) ? 1 : ((msDrag.iHandle == TRANSFORM_GIZMO_Z) ? 2 : -1));
 	}
 	else
 	{
-		msDrag.Scale(psPointer->x, psPointer->y, &sAmount);
-		mpTransform->Scale(pcPage, &sAmount);
+		msDrag.Scale(psPointer->x, psPointer->y, &msAmount.sAmount);
 	}
+	mpTransform->Apply(pcPage, &msAmount);
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Clones still to be asked about are dropped too.
+//
+//////////////////////////////////////////////////////////////////////////
 bool CSculptTransformTool::Cancel(CSculptPage* pcPage)
 {
 	Ptr<CSculptTransform>	pTransform;
 
 	pTransform = mpTransform;
+	mpTransform = NULL;
+	if (pcPage->DropClones())
+	{
+		return true;
+	}
 	if (pTransform.IsNull())
 	{
 		return false;
 	}
-	mpTransform = NULL;
 	pTransform->Restore(pcPage);
 	return true;
 }
@@ -326,7 +340,11 @@ void CSculptTransformTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, 
 	}
 	if (mpTransform.IsNotNull())
 	{
-		sGizmo.sCentre = msDrag.sGizmo.sCentre + msDrag.sGizmo.asAxes[0] * msMoved.x + msDrag.sGizmo.asAxes[1] * msMoved.y + msDrag.sGizmo.asAxes[2] * msMoved.z;
+		sGizmo.sCentre = msDrag.sGizmo.sCentre;
+		if (meKind == TG_Move)
+		{
+			sGizmo.sCentre = sGizmo.sCentre + msDrag.sGizmo.asAxes[0] * msAmount.sAmount.x + msDrag.sGizmo.asAxes[1] * msAmount.sAmount.y + msDrag.sGizmo.asAxes[2] * msAmount.sAmount.z;
+		}
 	}
 	sGizmo.AddLines(pcLines, psView, miHot);
 }
@@ -336,9 +354,9 @@ const char* CSculptTransformTool::GetHelp(void)
 {
 	static const char*	aszHelp[] =
 	{
-		"Drag an arrow, a corner or an object; click selects.",
-		"Drag a ring or an object; click selects.",
-		"Drag an axis, the middle or an object; click selects.",
+		"Drag moves, with Shift clones; click selects.",
+		"Drag turns, with Shift clones; click selects.",
+		"Drag scales, with Shift clones; click selects.",
 	};
 
 	return aszHelp[meKind];
