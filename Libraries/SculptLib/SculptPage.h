@@ -98,7 +98,7 @@ enum ESculptObjectFlag
 };
 
 
-//What's done when only some of an object's instances are given a material (CSculptPage::AskInstances).
+//What's done when only some of an object's instances are given a material, or collapsed (CSculptPage::AskInstances).
 enum ESculptAssign
 {
 	SAS_Copy,  //Those given it are of a copy, which has it.
@@ -364,6 +364,9 @@ public:
 	void						CopyMaterialCommand(void);
 	void						DeleteMaterialCommand(void);
 	void						AssignMaterialCommand(void);
+	bool						Collapse(bool bAll);
+	void						CollapseToCommand(void);
+	void						CollapseAllCommand(void);
 	void						TakeMaterialOffCommand(void);
 
 	Ptr<CSculptInstance>		AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
@@ -473,7 +476,12 @@ public:
 
 protected:
 	virtual bool				AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, bool bName);
-	virtual ESculptAssign		AskInstances(void);
+	virtual ESculptAssign		AskInstances(const char* szTitle, const char* szMessage);
+	bool						ChooseInstances(Ptr<CSculptSelection> pObjects, CArray<CSculptObject>* papObjects, CArray<CSculptObject>* papGiven, Ptr<CSculptObjectsEdit> pCopies, const char* szTitle, const char* szMessage);
+	int32						NumToCollapse(size uiModified, bool bAll);
+	bool						CanCollapse(bool bAll);
+	bool						CanCollapseTo(void);
+	bool						CanCollapseAll(void);
 	void						CountUses(CHashMapSculptUses* pcUses);
 	size						FindMaterial(Ptr<CSculptMaterial> pMaterial);
 	void						ShowMaterial(Ptr<CSculptMaterial> pMaterial);

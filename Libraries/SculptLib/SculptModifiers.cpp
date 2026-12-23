@@ -414,6 +414,37 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// These, but for the first iModifiers: what's left of a stack collapsed
+// that far.  How a shape is meshed is as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptModifiers> CSculptModifiers::CopyAbove(int32 iModifiers)
+{
+	Ptr<CSculptModifiers>	pCopy;
+	int32					i;
+	int32					j;
+
+	pCopy = OPMalloc<CSculptModifiers>();
+	for (i = iModifiers; i < NumModifiers(); i++)
+	{
+		pCopy->maszClasses.Add(GetModifierClass(i));
+		pCopy->maiFlags.Add(maiFlags.GetValue(i));
+		pCopy->maiNumParameters.Add(maiNumParameters.GetValue(i));
+		for (j = 0; j < maiNumParameters.GetValue(i); j++)
+		{
+			pCopy->mafParameters.Add(GetParameter(i, j));
+		}
+	}
+	for (i = 0; i < NumBaseParameters(); i++)
+	{
+		pCopy->mafBaseParameters.Add(GetBaseParameter(i));
+	}
+	return pCopy;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pcEditor's stack is these: the base row's parameters, and its own
 // modifiers' classes, flags and parameters.  If not, *pbSameKinds says
 // whether only parameters differ.

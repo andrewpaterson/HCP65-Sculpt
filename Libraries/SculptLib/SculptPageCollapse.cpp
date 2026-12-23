@@ -1,0 +1,169 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
+#include "SculptMeshBase.h"
+#include "SculptPage.h"
+
+//CSculptPage's functions for the stack's Collapse To and Collapse All.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the user's modifiers a collapse takes of the uiModified'th
+// stack the Modify tab shows: all, or the selected one and those under it,
+// none for the base row, which alone is made a mesh.  -1 if there's
+// nothing to do: it's a plain mesh already, an operand, whose shape is what
+// is wanted of it, or has nothing made of it, or is made from other
+// objects' meshes.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+	Ptr<CSculptBase>	pBase;
+	int32				iSelected;
+	int32				iModifiers;
+
+	pBuilt = mapModified.Get(uiModified);
+	pBase = pBuilt->mpObject->mpBase;
+	if (pBuilt->mbOperand || pBase->ReadsMade() || (pBuilt->mpAsked.IsNull() && pBuilt->mpMade.IsNull()))
+	{
+		return -1;
+	}
+	if (bAll)
+	{
+		iModifiers = CSculptJob::NumUserModifiers(&pBuilt->mpEditor);
+	}
+	else
+	{
+		iSelected = mpModifiers->GetSelectedIn(uiModified);
+		iModifiers = (iSelected < 0) ? 0 : iSelected - CSculptJob::UserModifierIndex(0) + 1;
+	}
+	return ((iModifiers == 0) && pBase->GetMesh().IsNotNull()) ? -1 : iModifiers;
+}
+
+
+bool CSculptPage::CanCollapse(bool bAll)
+{
+	size	i;
+
+	for (i = 0; i < mapModified.NumElements(); i++)
+	{
+		if (NumToCollapse(i, bAll) >= 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+bool CSculptPage::CanCollapseTo(void) { return CanCollapse(false); }
+bool CSculptPage::CanCollapseAll(void) { return CanCollapse(true); }
+void CSculptPage::CollapseToCommand(void) { Collapse(false); }
+void CSculptPage::CollapseAllCommand(void) { Collapse(true); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Collapse All, or its Collapse To: the base of each object the
+// Modify tab shows is the mesh its stack makes, up to the selected
+// modifier, with its material's displacement and none of its image, and
+// those modifiers go.  One that's off does nothing and goes too.  The mesh
+// is made here, by what was last asked of the queue for it.  If some of an
+// object's instances aren't selected it's asked whether those that are
+// become a copy.  One step; false if there's nothing to do, or that's
+// cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Collapse(bool bAll)
+{
+	CArray<CSculptBuilt>	apBuilt;
+	CArray<CSculptObject>	apObjects;
+	CArray<CSculptObject>	apGiven;
+	CArrayInt				aiModifiers;
+	Ptr<CSculptObjectsEdit>	pCopies;
+	Ptr<CSculptSelection>	pOperands;
+	Ptr<CSculptStep>		pStep;
+	Ptr<CSculptObject>		pGiven;
+	Ptr<CSculptBase>		pBase;
+	Ptr<CSculptInstance>	pAbove;
+	Ptr<CSculptJob>			pJob;
+	Ptr<CMesh>				pMesh;
+	int32					iModifiers;
+	size					i;
+	bool					bCollapsed;
+
+	apBuilt.Init();
+	apObjects.Init();
+	apGiven.Init();
+	aiModifiers.Init();
+	for (i = 0; i < mapModified.NumElements(); i++)
+	{
+		iModifiers = NumToCollapse(i, bAll);
+		if (iModifiers >= 0)
+		{
+			apBuilt.Add(mapModified.Get(i));
+			apObjects.Add(mapModified.Get(i)->mpObject);
+			aiModifiers.Add(iModifiers);
+		}
+	}
+	pCopies = OLMalloc<CSculptObjectsEdit>(Lifetime());
+	bCollapsed = (apBuilt.NumElements() > 0) &&
+				 ChooseInstances(mpSelection, &apObjects, &apGiven, pCopies, "Collapse", "What's selected has instances that aren't, which share its modifiers.");
+	if (bCollapsed)
+	{
+		mpTool->Cancel(this);
+		pStep = OLMalloc<CSculptStep>(Lifetime(), bAll ? "Collapse All" : "Collapse To");
+		pOperands = OLMalloc<CSculptSelection>(Lifetime());
+		for (i = 0; i < mpSelection->NumObjects(); i++)
+		{
+			for (pAbove = mpSelection->GetObjectAt(i); CSculptCompoundBase::Of(&pAbove).IsNotNull(); pAbove = pAbove->mpParent) {}
+			if ((pAbove != mpSelection->GetObjectAt(i)) && (apObjects.Contains(pAbove->mpObject)))
+			{
+				pOperands->AddNew(mpSelection->GetObjectAt(i));  //It goes with its compound.
+			}
+		}
+		AddDeselect(pStep, pOperands);
+		if (pCopies->mapInstances.NumElements() > 0)
+		{
+			pStep->Add(pCopies);
+		}
+		for (i = 0; i < apBuilt.NumElements(); i++)
+		{
+			iModifiers = aiModifiers.GetValue(i);
+			pJob = apBuilt.Get(i)->mpAsked.IsNotNull() ? apBuilt.Get(i)->mpAsked : apBuilt.Get(i)->mpMade;
+			pMesh = pJob->MakeMesh(LT_Persistent, &apBuilt.Get(i)->mpEditor, iModifiers);
+			pGiven = apGiven.Get(i);
+			pBase = pGiven->mpBase;
+			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, pBase, OPMalloc<CSculptMeshBase>(pMesh, pBase->HasInside() ? pBase->MakeShape() : Ptr<CShape>())));
+			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pGiven, pGiven->mpModifiers, pGiven->mpModifiers->CopyAbove(iModifiers)));
+		}
+		Do(pStep);
+	}
+	aiModifiers.Kill();
+	apGiven.Kill();
+	apObjects.Kill();
+	apBuilt.Kill();
+	return bCollapsed;
+}
+

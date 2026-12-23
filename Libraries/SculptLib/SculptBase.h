@@ -22,7 +22,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SCULPT_BASE_H__
 #include "StandardLib/Object.h"
 #include "SupportLib/MeshModifier.h"
+#include "BaseLib/Float32Bounds.h"
 #include "BaseLib/Float32Vec3.h"
+#include "SupportLib/Mesh.h"
 #include "SupportLib/Shape.h"
 
 
@@ -51,6 +53,8 @@ class CSculptJob;
 //
 //One whose mesh is its own and isn't meshed from its shape (a primitive's, CSculptPrimitiveBase) gives the modifier that makes it
 //(MakeSource), which is at the bottom of its stacks in place of the one that meshes a shape.  A maker's thread calls it too.
+//One that keeps a mesh made before (CSculptMeshBase) gives that too (GetMesh): its normals are the mesh's own, and its shape,
+//if it has one, is only for weathering.
 class CSculptBase : public CObject
 {
 CONSTRUCTABLE(CSculptBase);
@@ -62,7 +66,8 @@ public:
 
 	virtual bool			MakesMesh(void);
 	virtual Ptr<CShape>		MakeShape(void);
-	virtual bool			HasInside(void);  //False if its shape is only its normals': it can't be displaced.
+	virtual bool			HasInside(void);  //False if its shape is only its normals': it can't be displaced or weathered.
+	virtual Ptr<CMesh>		GetMesh(void);  //The mesh it keeps, NULL for one whose mesh is made of its settings.
 	virtual bool			CanBeOperand(void);  //Of a compound (CSculptCompoundBase): its shape has an inside.
 	virtual Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime);  //NULL for one meshed from its shape.
 	virtual const char*		GetKindName(void);
@@ -73,6 +78,8 @@ public:
 	virtual Ptr<CShape>				MakeShapeFrom(CSculptJob* pcJob);  //On a maker's thread: what it reads is made.
 	bool							ReadsMade(void);
 	size							NumReadsMade(void);
+	bool							CanBeDisplaced(void);  //By its material's Displacement, which moves a shape before it's meshed.
+	bool							GetBounds(CShape* pcShape, SFloat32Bounds* psDest);
 };
 
 

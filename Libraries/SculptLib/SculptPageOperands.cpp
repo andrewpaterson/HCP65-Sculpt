@@ -67,6 +67,10 @@ const char* CSculptPage::WhyNotOperand(Ptr<CSculptInstance> pObject, Ptr<CSculpt
 	{
 		return "It's an operand already.";
 	}
+	if (pShared->mpBase->GetMesh().IsNotNull())
+	{
+		return "It's a plain mesh, and an operand gives its shape alone.";
+	}
 	if (!pShared->mpBase->CanBeOperand())
 	{
 		return "An operand's shape has an inside, and it has none.";

@@ -72,6 +72,7 @@ public:
 	int32		NumBaseParameters(void);
 	float64		GetBaseParameter(int32 iParameter);
 	void		Give(CMeshEditor* pcEditor);
+	Ptr<CSculptModifiers>	CopyAbove(int32 iModifiers);  //Without the first iModifiers.
 	bool		Same(CMeshEditor* pcEditor, bool* pbSameKinds = NULL);
 
 protected:

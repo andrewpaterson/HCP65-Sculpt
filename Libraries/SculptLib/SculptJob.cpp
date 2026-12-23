@@ -27,6 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/ShapeDisplaced.h"
+#include "SculptMeshBase.h"
 #include "SculptShapeNormals.h"
 #include "SculptJob.h"
 
@@ -172,6 +173,28 @@ Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime, CSculptBase* pcBase
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pcOld, a base's own modifier in a stack, makes the mesh pcSource does,
+// if they're of a kept mesh.  False if it does already or they aren't.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool GiveMesh(CMeshModifier* pcOld, CMeshModifier* pcSource)
+{
+	CSculptMeshSource*	pcOldMesh;
+	CSculptMeshSource*	pcNewMesh;
+
+	pcOldMesh = dynamic_cast<CSculptMeshSource*>(pcOld);
+	pcNewMesh = dynamic_cast<CSculptMeshSource*>(pcSource);
+	if ((pcOldMesh == NULL) || (pcNewMesh == NULL) || (pcOldMesh->mpMesh == pcNewMesh->mpMesh))
+	{
+		return false;
+	}
+	pcOldMesh->mpMesh = pcNewMesh->mpMesh;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bottom of a stack MakeEditor made is as pcBase has it: its own
 // modifier with its settings, or the one that meshes a shape.  One of the
 // class it's to be is kept and given the settings, so a panel showing it
@@ -199,7 +222,7 @@ bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
 	}
 	else if (StringCompare(pSource->ClassName(), pOld->ClassName()) == 0)
 	{
-		bChanged = false;
+		bChanged = GiveMesh(&pOld, &pSource);
 		for (i = 0; i < pSource->NumParameters(); i++)
 		{
 			if (pOld->GetParameterValue(i) != pSource->GetParameterValue(i))
@@ -383,31 +406,44 @@ void CSculptJob::CopyMeshing(CMeshEditor* pcEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The user's modifiers in pcEditor's stack (one MakeEditor made) that
-// are on and shown, copied.  A modifier the Modifier list hasn't (which
-// only code could have added) isn't.
+// The user's modifiers in pcEditor's stack that are on, and shown ("Show
+// end result" off passes over those above the selected one), copied.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::CopyModifiers(CMeshEditor* pcEditor)
 {
-	CMeshModifierStack*	pcStack;
+	int32	iShown;
+
+	mapModifiers.RemoveAll();
+	iShown = pcEditor->mcModifiers.GetShown();
+	CopyModifiers(Lifetime(), pcEditor, (iShown == MESH_MODIFIER_STACK_ALL) ? pcEditor->mcModifiers.NumModifiers() : iShown, &mapModifiers);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Copies of the user's modifiers that are on and under the stack's
+// iBelow'th, added to papDest.  One the Modifier list hasn't, which only
+// code could have added, isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest)
+{
 	Ptr<CMeshModifier>	pCopy;
 	int32				i;
 	int32				iIndex;
 	int32				iNumModifiers;
 
-	pcStack = &pcEditor->mcModifiers;
-	mapModifiers.RemoveAll();
 	iNumModifiers = NumUserModifiers(pcEditor);
 	for (i = 0; i < iNumModifiers; i++)
 	{
 		iIndex = UserModifierIndex(i);
-		if (pcStack->IsEnabled(iIndex) && ((pcStack->GetShown() == MESH_MODIFIER_STACK_ALL) || (iIndex < pcStack->GetShown())))
+		if (pcEditor->mcModifiers.IsEnabled(iIndex) && (iIndex < iBelow))
 		{
-			pCopy = CopyListedMeshModifier(Lifetime(), &pcStack->GetModifier(iIndex));
+			pCopy = CopyListedMeshModifier(eLifetime, &pcEditor->mcModifiers.GetModifier(iIndex));
 			if (pCopy.IsNotNull())
 			{
-				mapModifiers.Add(pCopy);
+				papDest->Add(pCopy);
 			}
 		}
 	}
@@ -477,6 +513,83 @@ static void GivePlainMaterial(CMesh* pcMesh)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A stack that makes what this describes, with copies of papModifiers as
+// the user's: a Displace is given the material's surface.  Without bBake
+// it neither unwraps nor bakes.  NULL if what the base reads isn't made.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshModifier>	pModifier;
+	CMeshDisplace*		pcDisplace;
+	Ptr<CShape>			pShape;
+	size				i;
+	int32				iTop;
+
+	pShape = mpShape;
+	if (mpBase.IsNotNull())
+	{
+		if (!IsReady())
+		{
+			return NULL;
+		}
+		pShape = Displace(mpBase->MakeShapeFrom(this), mpDisplacing, mfDisplacement, mfSmallest);
+	}
+
+	pEditor = MakeEditor(Lifetime(), &mpSource);
+	for (i = 0; i < papModifiers->NumElements(); i++)
+	{
+		pModifier = CopyListedMeshModifier(Lifetime(), &papModifiers->Get(i));
+		pcDisplace = dynamic_cast<CMeshDisplace*>(&pModifier);
+		if (pcDisplace != NULL)
+		{
+			pcDisplace->SetTexture(mpDisplacing);
+		}
+		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), pModifier);
+	}
+	Apply(&pEditor, pShape);
+	if (!bBake)
+	{
+		for (iTop = 1; iTop <= SCULPT_BAKE_MODIFIERS; iTop++)
+		{
+			pEditor->mcModifiers.SetEnabled(pEditor->mcModifiers.NumModifiers() - iTop, false);
+		}
+	}
+	return pEditor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mesh this describes as it is before it's unwrapped, of the first
+// iModifiers of the user's in pcEditor's stack, those that are on, shown
+// or not, in place of the job's: a coarse job's is the whole one's, as
+// only its image is coarse.  On the page's thread; the job stays as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers)
+{
+	CArray<CMeshModifier>	apModifiers;
+	Ptr<CMeshEditor>		pStack;
+	Ptr<CMesh>				pMesh;
+
+	apModifiers.Init();
+	CopyModifiers(Lifetime(), pcEditor, UserModifierIndex(iModifiers), &apModifiers);
+	pStack = MakeStack(&apModifiers, false);
+	apModifiers.Kill();
+	if (pStack.IsNull())
+	{
+		return NULL;
+	}
+	pMesh = OLMalloc<CMesh>(eLifetime);
+	pMesh->CopyFrom(&pStack->GetOutput());
+	return pMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The mesh is made by a stack of the calling thread's own, which it lets
 // go of, with copies of its own of the user's modifiers.  On a worker the stack and what it makes on the way are the
 // worker's objects, freed there; the mesh, with its material and images,
@@ -491,37 +604,15 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 	Ptr<CMeshBake>			pBake;
-	Ptr<CMeshModifier>		pModifier;
-	CMeshDisplace*			pcDisplace;
 	Ptr<CMesh>				pMesh;
 	Ptr<CCookedMesh>		pCooked;
 	Ptr<CScenePickMade>		pPick;
-	Ptr<CShape>				pShape;
-	size					i;
-	int32					iTop;
 
-	pShape = mpShape;
-	if (mpBase.IsNotNull())
+	pEditor = MakeStack(&mapModifiers, mpTexture.IsNotNull());
+	if (pEditor.IsNull())
 	{
-		if (!IsReady())
-		{
-			return false;  //What it reads was dropped, or isn't made: the queue without threads was asked out of order.
-		}
-		pShape = Displace(mpBase->MakeShapeFrom(this), mpDisplacing, mfDisplacement, mfSmallest);
+		return false;  //What it reads was dropped, or isn't made: the queue without threads was asked out of order.
 	}
-
-	pEditor = MakeEditor(Lifetime(), &mpSource);
-	for (i = 0; i < mapModifiers.NumElements(); i++)
-	{
-		pModifier = CopyListedMeshModifier(Lifetime(), &mapModifiers.Get(i));
-		pcDisplace = dynamic_cast<CMeshDisplace*>(&pModifier);
-		if (pcDisplace != NULL)
-		{
-			pcDisplace->SetTexture(mpDisplacing);
-		}
-		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), pModifier);
-	}
-	Apply(&pEditor, pShape);
 	pBake = GetBake(&pEditor);
 	pBake->SetJobs(pcJobs);
 	pBake->SetStop(&miStop);
@@ -529,13 +620,6 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	if (pShapeEditor.IsNotNull())
 	{
 		pShapeEditor->SetStop(&miStop);
-	}
-	if (mpTexture.IsNull())
-	{
-		for (iTop = 1; iTop <= SCULPT_BAKE_MODIFIERS; iTop++)
-		{
-			pEditor->mcModifiers.SetEnabled(pEditor->mcModifiers.NumModifiers() - iTop, false);
-		}
 	}
 	pMesh = pEditor->GetOutput();
 	if (mpTexture.IsNull())

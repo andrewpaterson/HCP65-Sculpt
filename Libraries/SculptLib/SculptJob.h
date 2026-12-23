@@ -158,6 +158,8 @@ public:
 
 protected:
 	void	Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape);
+	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
+	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 
 public:
 	static Ptr<CMeshEditor>	MakeEditor(ELifetime eLifetime = LT_Persistent, CSculptBase* pcBase = NULL);
@@ -175,6 +177,7 @@ public:
 	static bool				IsDefaultMeshing(CMeshEditor* pcEditor);
 	void					CopyMeshing(CMeshEditor* pcEditor);
 	void					CopyModifiers(CMeshEditor* pcEditor);
+	Ptr<CMesh>				MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers);
 	void					Apply(CMeshEditor* pcEditor);
 	static Ptr<CShape>		Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, float32 fSmallest);
 	void					SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement);

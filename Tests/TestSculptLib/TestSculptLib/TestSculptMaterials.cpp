@@ -394,7 +394,7 @@ public:
 	void Free(void) override { CSculptPage::Free(); }
 
 protected:
-	ESculptAssign AskInstances(void) override
+	ESculptAssign AskInstances(const char* szTitle, const char* szMessage) override
 	{
 		miAsked++;
 		return meAnswer;

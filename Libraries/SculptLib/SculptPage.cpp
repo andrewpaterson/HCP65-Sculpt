@@ -43,6 +43,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
 #define SCULPT_DISPLACED_NOTE	"Displaced by its material, so meshed from\nits shape and not by its segments."
 #define SCULPT_NO_INSIDE_NOTE	"Not this object, which has no inside:\nadd a Displace modifier to move it."
+#define SCULPT_MESH_NOTE		"Not this object, which is a plain mesh:\nadd a Displace modifier to move it."
 #define SCULPT_LEAST_PERCENT	0.01f	//The least an object can be scaled to by a number: at 0 it would be flat, with no way back.
 #define SCULPT_CAMERA_DISTANCE	10.0f	//From the origin, where the view starts,
 #define SCULPT_CAMERA_YAW		0.5235988f	//to one side of it and from above, as 3D Studio Max's Perspective does: 30 degrees
@@ -795,15 +796,24 @@ void CSculptPage::ShowMaterial(Ptr<CSculptMaterial> pMaterial)
 //
 // The Output node says so if its Displacement doesn't move the current
 // object, whose material is shown, as it has no inside to have a distance
-// shape (a plane).
+// shape (a plane), or is a plain mesh.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowDisplaced(void)
 {
-	bool	bNone;
+	const char*			szNote;
+	Ptr<CSculptBase>	pBase;
 
-	bNone = mpCurrent.IsNotNull() && mpMaterial.IsNotNull() && (mpMaterial == GetCurrentMaterial()) && !mpCurrent->mpObject->mpBase->HasInside();
-	mpNodes->ShowNote(bNone ? SCULPT_NO_INSIDE_NOTE : "");
+	szNote = "";
+	if (mpCurrent.IsNotNull() && mpMaterial.IsNotNull() && (mpMaterial == GetCurrentMaterial()))
+	{
+		pBase = mpCurrent->mpObject->mpBase;
+		if (!pBase->CanBeDisplaced())
+		{
+			szNote = pBase->GetMesh().IsNotNull() ? SCULPT_MESH_NOTE : SCULPT_NO_INSIDE_NOTE;
+		}
+	}
+	mpNodes->ShowNote(szNote);
 }
 
 
@@ -1131,8 +1141,9 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
 // objects of one material share one.  A weathered material's is a copy of
 // the job's own, queue or not, given the base's shape
 // (CSculptGraph::GiveShape); a base with no inside gives none, and is
-// baked as something flat.  The current object's editor's
-// bottom row is named for its base.  With no shape, or no material,
+// baked as something flat.  A base that keeps a mesh has that made of it,
+// its shape, if any, only weathering it.  The current object's editor's
+// bottom row is named for its base.  With no shape or mesh
 // there's nothing to make, and nothing asked for earlier is shown.  The
 // job's priority is its CSculptObject's now, and the shape's bounds are
 // kept for finding it again.
@@ -1152,6 +1163,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 {
 	Ptr<CSculptObject>	pObject;
 	Ptr<CShape>			pShape;
+	Ptr<CShape>			pMeshed;  //What it's meshed from, or has its normals from.
 	Ptr<CSculptGraph>	pGraph;
 	Ptr<CSculptGraph>	pOwn;
 	Ptr<CSolidTexture>	pSurface;
@@ -1161,6 +1173,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	bool				bCurrent;
 	bool				bReader;
 	bool				bReadCoarse;
+	bool				bMesh;
 	bool				bDisplaced;
 
 	pObject = pBuilt->mpObject;
@@ -1198,11 +1211,13 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	{
 		pShape = NULL;  //A compound of half spaces alone.
 	}
+	bMesh = pObject->mpBase->GetMesh().IsNotNull();
+	pMeshed = bMesh ? Ptr<CShape>() : pShape;
 	fDisplacement = 0.0f;
 	if (pGraph.IsNotNull())
 	{
 		pSurface = pGraph->GetSurface();
-		fDisplacement = pObject->mpBase->HasInside() ? pGraph->GetOutput()->mfDisplacement : 0.0f;
+		fDisplacement = pObject->mpBase->CanBeDisplaced() ? pGraph->GetOutput()->mfDisplacement : 0.0f;
 	}
 	if (pGraph.IsNotNull() && pShape.IsNotNull() && pObject->mpBase->HasInside() && pGraph->NeedsShape())
 	{
@@ -1210,7 +1225,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		pOwn->GiveShape(pShape);
 		pSurface = pOwn->GetSurface();
 	}
-	else if (pGraph.IsNotNull() && mpQueue->IsStarted() && (pShape.IsNotNull() || bReader))
+	else if (pGraph.IsNotNull() && mpQueue->IsStarted() && (pShape.IsNotNull() || bReader || bMesh))
 	{
 		if (pCopied != pGraph)
 		{
@@ -1219,11 +1234,11 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		}
 		pSurface = pCopy->GetSurface();
 	}
-	pJob = DescribeBake(pShape, pObject->mpMaterial, pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
+	pJob = DescribeBake(pMeshed, pObject->mpMaterial, pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
 	bDisplaced = false;
 	if (CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull())
 	{
-		bDisplaced = (pJob->mpShape != pShape);
+		bDisplaced = (pJob->mpShape != pMeshed);
 		if (!bDisplaced)
 		{
 			pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
@@ -1239,7 +1254,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		ShowShapeInStack(pShape);
 	}
 
-	if (pShape.IsNull() && !bReader)
+	if (pShape.IsNull() && !bReader && !bMesh)
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		if (bCurrent)
@@ -1252,12 +1267,11 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	{
 		pJob->SetReads(pObject->mpBase, fDisplacement);
 		mpBuilder->GiveReads(pBuilt, pJob);
-		pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
-		pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
 	}
-	else
+	pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
+	pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	if (pObject->mpBase->GetBounds(&pShape, &sBounds))
 	{
-		pShape->GetBounds(&sBounds);
 		pBuilt->msMinimum = sBounds.sMinimum;
 		pBuilt->msMaximum = sBounds.sMaximum;
 	}
@@ -1890,7 +1904,7 @@ void CSculptPage::KeepPrimitives(void)
 // and its distances are shares of the shape's size, half the longest side
 // of its bounds.  No shape (no spheres yet) leaves the size as it was.  A
 // note says why a primitive that its material displaces has the meshing's
-// settings too.
+// settings too, and what a plain mesh is, which has none.
 // There must be a current object.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1899,7 +1913,9 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 	SFloat32Bounds	sBounds;
 	SFloat32Vec3	sSize;
 	float32			fLongest;
+	Ptr<CMesh>		pMesh;
 	CChars			szName;
+	CChars			szNote;
 	size			i;
 
 	szName.Init(mpCurrent->mpObject->mpBase->GetKindName());
@@ -1918,10 +1934,18 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 		mpModifiers->SetBaseName(szName.Text());
 	}
 	szName.Kill();
-	mpModifiers->SetBaseNote(CSculptJob::IsDisplaced(&GetMeshEditor()) ? SCULPT_DISPLACED_NOTE : "");
-	if (pShape.IsNotNull() && HasSculptEnds(&pShape))
+	szNote.Init(CSculptJob::IsDisplaced(&GetMeshEditor()) ? SCULPT_DISPLACED_NOTE : "");
+	pMesh = mpCurrent->mpObject->mpBase->GetMesh();
+	if (pMesh.IsNotNull())
 	{
-		pShape->GetBounds(&sBounds);
+		szNote.Append("A plain mesh of ");
+		szNote.Append(pMesh->NumFaces());
+		szNote.Append(" faces.");
+	}
+	mpModifiers->SetBaseNote(szNote.Text());
+	szNote.Kill();
+	if (mpCurrent->mpObject->mpBase->GetBounds(&pShape, &sBounds))
+	{
 		sBounds.GetSize(&sSize);
 		fLongest = (sSize.x > sSize.y) ? sSize.x : sSize.y;
 		fLongest = (sSize.z > fLongest) ? sSize.z : fLongest;
@@ -2205,68 +2229,31 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 {
 	CArray<CSculptObject>	apWithout;  //What pObjects are of, each once, that hasn't pMaterial,
 	CArray<CSculptObject>	apGiven;  //and what's given it: the same, or a copy.
-	CHashMapSculptUses		cIndices;  //Where each is in them,
-	CHashMapSculptUses		cLeft;  //and how many instances each object has that aren't in pObjects.
+	CHashMapSculptUses		cSeen;
 	Ptr<CSculptObjectsEdit>	pCopies;
 	Ptr<CSculptObject>		pObject;
 	Ptr<CSculptStep>		pStep;
-	ESculptAssign			eAssign;
-	bool					bSome;
-	size					uiIndex;
+	bool					bAssigned;
 	size					i;
 
 	apWithout.Init();
 	apGiven.Init();
-	cIndices.Init();
-	cLeft.Init();
-	CountUses(&cLeft);
+	cSeen.Init();
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i)->mpObject;
-		if (!cLeft.HasKey(&pObject))
+		if ((pObject->mpMaterial != pMaterial) && !cSeen.HasKey(&pObject) && CSculptCompoundBase::Of(&pObjects->GetObjectAt(i)).IsNull())
 		{
-			continue;  //An operand's.
-		}
-		(*cLeft.Get(&pObject))--;
-		if ((pObject->mpMaterial != pMaterial) && !cIndices.HasKey(&pObject))
-		{
-			*cIndices.Put(&pObject) = (int32)apWithout.NumElements();
+			*cSeen.Put(&pObject) = 1;
 			apWithout.Add(pObject);
 		}
 	}
-	bSome = false;
-	for (i = 0; i < apWithout.NumElements(); i++)
-	{
-		bSome |= (*cLeft.Get(&apWithout.Get(i)) > 0);
-	}
-
-	eAssign = (apWithout.NumElements() == 0) ? SAS_Cancel : SAS_All;
-	if (bSome)
-	{
-		eAssign = AskInstances();
-	}
-	if (eAssign != SAS_Cancel)
+	pCopies = OLMalloc<CSculptObjectsEdit>(Lifetime());
+	bAssigned = (apWithout.NumElements() > 0) &&
+				ChooseInstances(pObjects, &apWithout, &apGiven, pCopies, "Materials", "What's selected has instances that aren't, which share its material.");
+	if (bAssigned)
 	{
 		mpTool->Cancel(this);
-		for (i = 0; i < apWithout.NumElements(); i++)
-		{
-			pObject = apWithout.Get(i);
-			apGiven.Add(((eAssign == SAS_Copy) && (*cLeft.Get(&pObject) > 0)) ? pObject->Copy() : pObject);
-		}
-		pCopies = OLMalloc<CSculptObjectsEdit>(Lifetime());
-		for (i = 0; i < pObjects->NumObjects(); i++)
-		{
-			pObject = pObjects->GetObjectAt(i)->mpObject;
-			if (cIndices.HasKey(&pObject))
-			{
-				uiIndex = (size)*cIndices.Get(&pObject);
-				if (apGiven.Get(uiIndex) != pObject)
-				{
-					pCopies->Add(pObjects->GetObjectAt(i), apGiven.Get(uiIndex));
-				}
-			}
-		}
-
 		pStep = OLMalloc<CSculptStep>(Lifetime(), pMaterial.IsNull() ? "Take Material Off" : "Assign Material");
 		if (pCopies->mapInstances.NumElements() > 0)
 		{
@@ -2278,10 +2265,74 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 		}
 		Do(pStep);
 	}
-	cLeft.Kill();
-	cIndices.Kill();
+	cSeen.Kill();
 	apGiven.Kill();
 	apWithout.Kill();
+	return bAssigned;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a command that changes papObjects, each once, that some of
+// pObjects are of, is to change, put in papGiven in their order: each
+// itself, or, if some of its instances aren't in pObjects and the user
+// says so, a copy, which pCopies gives those that are.  False if the user
+// cancels.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::ChooseInstances(Ptr<CSculptSelection> pObjects, CArray<CSculptObject>* papObjects, CArray<CSculptObject>* papGiven, Ptr<CSculptObjectsEdit> pCopies, const char* szTitle, const char* szMessage)
+{
+	CHashMapSculptUses	cLeft;  //How many instances each has that aren't in pObjects,
+	CHashMapSculptUses	cCopied;  //and where in papGiven the copies of those copied are.
+	Ptr<CSculptObject>	pObject;
+	int32*				piUses;
+	ESculptAssign		eAssign;
+	size				i;
+
+	cLeft.Init();
+	cCopied.Init();
+	CountUses(&cLeft);
+	for (i = 0; i < pObjects->NumObjects(); i++)
+	{
+		piUses = cLeft.Get(&pObjects->GetObjectAt(i)->mpObject);
+		if (piUses != NULL)
+		{
+			(*piUses)--;
+		}
+	}
+	eAssign = SAS_All;
+	for (i = 0; i < papObjects->NumElements(); i++)
+	{
+		if (*cLeft.Get(&papObjects->Get(i)) > 0)
+		{
+			eAssign = AskInstances(szTitle, szMessage);
+			break;
+		}
+	}
+	if (eAssign != SAS_Cancel)
+	{
+		for (i = 0; i < papObjects->NumElements(); i++)
+		{
+			pObject = papObjects->Get(i);
+			if ((eAssign == SAS_Copy) && (*cLeft.Get(&pObject) > 0))
+			{
+				*cCopied.Put(&pObject) = (int32)i;
+				pObject = pObject->Copy();
+			}
+			papGiven->Add(pObject);
+		}
+		for (i = 0; i < pObjects->NumObjects(); i++)
+		{
+			piUses = cCopied.Get(&pObjects->GetObjectAt(i)->mpObject);
+			if (piUses != NULL)
+			{
+				pCopies->Add(pObjects->GetObjectAt(i), papGiven->Get((size)*piUses));
+			}
+		}
+	}
+	cCopied.Kill();
+	cLeft.Kill();
 	return eAssign != SAS_Cancel;
 }
 
@@ -2291,13 +2342,13 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 // Shown from a tick: the commands that ask it are posted.
 //
 //////////////////////////////////////////////////////////////////////////
-ESculptAssign CSculptPage::AskInstances(void)
+ESculptAssign CSculptPage::AskInstances(const char* szTitle, const char* szMessage)
 {
 	Ptr<CMessageDialog>	pMessage;
 	CChars				szClicked;
 	ESculptAssign		eAssign;
 
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, "Materials", "What's selected has instances that aren't, which share its material.");
+	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, szTitle, szMessage);
 	pMessage->GetDialog()->SetOKCaption("Make a Copy");
 	pMessage->GetDialog()->AddExtraButton("All Instances");
 	if (pMessage->Show())
@@ -3563,13 +3614,15 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 {
 	Ptr<CSculptBuilt>	pBuilt;
 	bool				bEditor;
+	bool				bCompound;
 
+	bCompound = (dynamic_cast<CSculptCompoundBase*>(&pObject->mpBase) != NULL) || (dynamic_cast<CSculptCompoundBase*>(&pBase) != NULL);  //A compound collapsed is one no longer.
 	pObject->mpBase = pBase;
 	if (mpBuilder->FindOperands(pObject))
 	{
 		mpBuilder->SetSelected(mpSelection);
 	}
-	if (dynamic_cast<CSculptCompoundBase*>(&pBase) != NULL)
+	if (bCompound)
 	{
 		mpExplorer->Changed(true);
 		mpView->GetDraw()->LinesChanged();
@@ -4490,7 +4543,8 @@ Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	Ptr<CCommand>	pCommand;
+	Ptr<CCommand>		pCommand;
+	Ptr<CMenuContainer>	pMenu;
 
 	mpView->AddCommands(pCommands);
 	pCommand = AddViewCommand(pCommands, "Edit.Delete", "Delete", "Delete", &CSculptPage::DeleteCommand);
@@ -4507,6 +4561,10 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	pCommand = AddViewCommand(pCommands, "Edit.ExtractOperand", "Extract Operand", NULL, &CSculptPage::ExtractCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasOperand);
+	pCommand = pCommands->AddPosted("Edit.CollapseTo", "Collapse To", NULL, Ptr<CImageCel>(), this, &CSculptPage::CollapseToCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseTo);
+	pCommand = pCommands->AddPosted("Edit.CollapseAll", "Collapse All", NULL, Ptr<CImageCel>(), this, &CSculptPage::CollapseAllCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseAll);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasObjects);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectNone", "Select None", "Control+D", &CSculptPage::SelectNone);
@@ -4547,6 +4605,9 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand = pCommands->Add("Material.Delete", "Delete Material", NULL, Ptr<CImageCel>(), this, &CSculptPage::DeleteMaterialCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasMaterial);
 	mpMaterialList->AddMenu(pCommands);
+	pMenu = mpModifiers->CreateListMenu();
+	pMenu->AddItem(pCommands->Find("Edit.CollapseTo"));
+	pMenu->AddItem(pCommands->Find("Edit.CollapseAll"));
 	mwCommands = pCommands;
 }
 

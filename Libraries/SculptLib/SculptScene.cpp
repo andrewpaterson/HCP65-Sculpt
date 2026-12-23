@@ -22,7 +22,17 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "ProceduralLib/SolidMaterialFile.h"
+#include "SupportLib/Capsule.h"
+#include "SupportLib/Cone.h"
+#include "SupportLib/Cylinder.h"
+#include "SupportLib/HalfSpace.h"
+#include "SupportLib/ShapeIntersection.h"
+#include "SupportLib/ShapeSubtraction.h"
+#include "SupportLib/ShapeTransform.h"
+#include "SupportLib/Torus.h"
+#include "SupportLib/Tube.h"
 #include "SculptCompound.h"
+#include "SculptMeshBase.h"
 #include "SculptPrimitive.h"
 #include "SculptScene.h"
 
@@ -412,6 +422,7 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptPrimitiveBase>();
 	gcObjects.AddConstructor<CSculptCompoundBase>();
 	gcObjects.AddConstructor<CSculptHalfSpaceBase>();
+	gcObjects.AddConstructor<CSculptMeshBase>();
 	gcObjects.AddConstructor<CSculptOperand>();
 	gcObjects.AddConstructor<CSculptMaterial>();
 	gcObjects.AddConstructor<CSculptGraph>();
@@ -419,6 +430,16 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptModifiers>();
 	gcObjects.AddConstructor<CArray<CSculptInstance>>();
 	gcObjects.AddConstructor<CArray<CSculptMaterial>>();
+	gcObjects.AddConstructor<CMesh>();  //A CSculptMeshBase's, and the shapes it was made from, besides the materials'.
+	gcObjects.AddConstructor<CCapsule>();
+	gcObjects.AddConstructor<CCone>();
+	gcObjects.AddConstructor<CCylinder>();
+	gcObjects.AddConstructor<CTorus>();
+	gcObjects.AddConstructor<CTube>();
+	gcObjects.AddConstructor<CHalfSpace>();
+	gcObjects.AddConstructor<CShapeIntersection>();
+	gcObjects.AddConstructor<CShapeSubtraction>();
+	gcObjects.AddConstructor<CShapeTransform>();
 }
 
 

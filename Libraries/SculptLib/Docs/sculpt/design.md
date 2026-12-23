@@ -678,6 +678,35 @@ space.
 A box pulled below the ground is moved down and its height kept above nothing. Max makes its height negative, and leaves
 its pivot on the ground.
 
+### Collapsing
+
+The right button's menu on the Modify tab's stack has Collapse To and Collapse All, as 3ds Max's has
+([`CSculptPage::Collapse`]). Either makes the object's base a plain mesh ([`CSculptMeshBase`]), what the stack makes:
+
+- Collapse All takes every modifier. Collapse To takes the selected one and those under it, and those above stay. From
+  the base row it's the base alone.
+- A modifier that's off does nothing and goes too. "Show end result" makes no difference.
+- The material's displacement is in the mesh. Its image isn't: the mesh is unwrapped and baked as before, to the same
+  bytes.
+
+The mesh is made at the command, on the window's thread, by the job last asked of the queue for the object
+([`CSculptJob::MakeMesh`]), so a shape that takes long to mesh holds the window up once. A coarse job's mesh is the
+whole one's, as only its image is coarse.
+
+A plain mesh differs from other bases:
+
+- A file keeps the mesh. Every other base is kept as its settings.
+- Its base row has no settings, only how many faces it has.
+- The Output node's Displacement doesn't move it, as it has been moved already, and the node says so. A Displace
+  modifier does.
+- It keeps the shape it was collapsed from, if that has an inside, for a weathered material: dirt and wear stay where
+  they were.
+- It can't be a compound's operand, which gives its shape alone. A compound can be collapsed, and its operands go.
+
+It's one step, which is undone whole. With several objects selected each is collapsed. If one has an instance that isn't
+selected, it's asked whether those that are become a copy ([`CSculptPage::ChooseInstances`]), as giving it another
+material asks.
+
 ### Compounds
 
 A compound is 3ds Max's Boolean: one shape made of other objects' shapes, its operands ([`CSculptCompoundBase`]). Each
@@ -1290,6 +1319,8 @@ the files of the time brought over to both.
 - An object whose base reads what is made of others isn't weathered by its own shape but as something flat: the shape
   is made on the maker's thread, where the material's copy can't be given it. Nothing in Sculpt has such a base yet.
 - A displaced primitive's segments aren't greyed in the base row, only said not to be used.
+- A base that reads the meshes made of others ([`CSculptBase::ReadsMade`]) can't be collapsed. No base Sculpt has is
+  one yet.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged.

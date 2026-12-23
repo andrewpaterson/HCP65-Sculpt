@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SculptScene.h"
+#include "SculptCompound.h"
 #include "SculptBase.h"
 
 
@@ -39,6 +40,8 @@ void CSculptBase::Class(void) {}
 void CSculptBase::Free(void) {}
 bool CSculptBase::MakesMesh(void) { return false; }
 bool CSculptBase::HasInside(void) { return true; }
+bool CSculptBase::CanBeDisplaced(void) { return HasInside() && GetMesh().IsNull(); }
+Ptr<CMesh> CSculptBase::GetMesh(void) { return NULL; }
 bool CSculptBase::CanBeOperand(void) { return MakesMesh() && HasInside() && !ReadsMade(); }
 void CSculptBase::AddOutline(CArrayFloat32Vec3* pasEnds) {}
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
@@ -92,4 +95,35 @@ size CSculptBase::NumReadsMade(void)
 		}
 	}
 	return uiMade;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What its mesh reaches, in its own space, before its modifiers: the mesh
+// it keeps, or pcShape, which is one of MakeShape's.  False for neither,
+// or for a shape with no end some way.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBase::GetBounds(CShape* pcShape, SFloat32Bounds* psDest)
+{
+	Ptr<CMesh>	pMesh;
+	int			i;
+
+	pMesh = GetMesh();
+	if (pMesh.IsNotNull())
+	{
+		psDest->Init();
+		for (i = 0; i < pMesh->NumCorners(); i++)
+		{
+			psDest->Add(pMesh->GetPosition(i));
+		}
+		return pMesh->NumCorners() > 0;
+	}
+	if ((pcShape == NULL) || !HasSculptEnds(pcShape))
+	{
+		return false;
+	}
+	pcShape->GetBounds(psDest);
+	return true;
 }
