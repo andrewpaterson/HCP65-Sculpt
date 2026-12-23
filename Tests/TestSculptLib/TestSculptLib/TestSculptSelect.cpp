@@ -548,8 +548,57 @@ static bool TestSculptSelectFramesTick(Ptr<CWindow> pWindow, int32 iTick, void* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Prints how long a click on an object takes to select it, a different one
+// each time, and a rectangle round the whole grid to select them all, of
+// twenty each.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptSelectReportClicks(Ptr<CSculptPage> pPage)
+{
+	SInt32Vec2	sWhere;
+	SInt32Vec2	sFrom;
+	SInt32Vec2	sTo;
+	int64		iStart;
+	int64		iClicks;
+	int64		iRectangles;
+	size		uiNumObjects;
+	size		i;
+
+	uiNumObjects = pPage->GetScene()->NumObjects();
+	iClicks = 0;
+	for (i = 0; i < 20; i++)
+	{
+		sWhere = TestSculptSelectWhere(pPage, i * 50);
+		iStart = GetDebugMicroseconds();
+		TestSculptSelectClick(pPage, sWhere, false, false);
+		iClicks += GetDebugMicroseconds() - iStart;
+		AssertSize(1, pPage->GetSelection()->NumObjects());
+	}
+
+	sFrom = TestSculptSelectWhere(pPage, 0);
+	sTo = TestSculptSelectWhere(pPage, uiNumObjects - 1);
+	sFrom.x -= 6;
+	sFrom.y += 6;
+	sTo.x += 6;
+	sTo.y -= 6;
+	iRectangles = 0;
+	for (i = 0; i < 20; i++)
+	{
+		pPage->SelectNone();
+		iStart = GetDebugMicroseconds();
+		SculptTestDrag(pPage, sFrom, sTo, false, false);
+		iRectangles += GetDebugMicroseconds() - iStart;
+		AssertSize(uiNumObjects, pPage->GetSelection()->NumObjects());
+	}
+	printf("%d objects: %.2f ms a click, %.2f ms a rectangle round them all\n", (int32)uiNumObjects, iClicks / 20000.0f, iRectangles / 20000.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // With SCULPT_SELECT_REPORT set, prints a frame's time with 1,024 objects
-// and none of them selected, and with all, drawn by each renderer.
+// and none of them selected, and with all, drawn by each renderer, and a
+// click's and a rectangle's (TestSculptSelectReportClicks).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptSelectReport(void)
@@ -583,6 +632,7 @@ void TestSculptSelectReport(void)
 			pWindow->Show();
 			AssertSize(1024, pPage->GetSelection()->NumObjects());
 			printf("%-11s 1024 objects: %.1f ms a frame with none selected, %.1f ms with all\n", (uiRenderer == 1) ? "Vulkan" : "rasteriser", sTest.aiFrames[0] / 20000.0f, sTest.aiFrames[1] / 20000.0f);
+			TestSculptSelectReportClicks(pPage);
 			fflush(stdout);
 
 			pPage = NULL;

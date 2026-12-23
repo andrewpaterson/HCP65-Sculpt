@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), answered (a) 2026-12-23, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries d27da7b1d), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), answered (a) 2026-12-23, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels), and F6b (several makers, what is in view first: CSculptMaker, four of them, chosen by measuring; RenderLib's mesh lookup by a hash map, CommonLibraries cfdd56733), which raised question E55 (E40 again, with the times measured), answered (a) 2026-12-23, and F6c (an object that reads what another made: a base's reads, the builder's links between objects, the queue waiting for what a job reads), so every step of Stage 2 is built; its measures taken 2026-12-23 and recorded on the design page (all but the memory besides images), so Stage 2 is done; Stage 3 read through twice against the code 2026-12-23 at the user's asking, and planned in full with the user the same day, a decision at a time (questions E56 to E66, all answered): its order (groundwork S0 first, Create early with Box and Sphere), each step's parts, tests and cost, and three version raises; the user, 2026-12-23: "Build all of Stage 3": S0 (Sculpt 4.0), S1, S3, S2 with S11, S9, S4, S5 (all but its Collapse, which is built with M6) and S6 to S8 built the same day, which raised questions E67 and E68, the rest of S9 and S10 with F3 (Clone and instances), which raised E69 and E70, and S5a (Sculpt 5.0), which raised E71 and E72, S9a (compounds; Sculpt 6.0), M6 (Displace) with S5's Collapse, S10a (Mirror, Array, Align, Object Properties, Reset XForm), which raised E73 and E74, and S12 (Export), which raised E75, so every step of Stage 3 is built
-Next: Stage 3's measures on the design page, which end it
+Status: in progress 2026-12-23 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), answered (a) 2026-12-23, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries d27da7b1d), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), answered (a) 2026-12-23, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels), and F6b (several makers, what is in view first: CSculptMaker, four of them, chosen by measuring; RenderLib's mesh lookup by a hash map, CommonLibraries cfdd56733), which raised question E55 (E40 again, with the times measured), answered (a) 2026-12-23, and F6c (an object that reads what another made: a base's reads, the builder's links between objects, the queue waiting for what a job reads), so every step of Stage 2 is built; its measures taken 2026-12-23 and recorded on the design page (all but the memory besides images), so Stage 2 is done; Stage 3 read through twice against the code 2026-12-23 at the user's asking, and planned in full with the user the same day, a decision at a time (questions E56 to E66, all answered): its order (groundwork S0 first, Create early with Box and Sphere), each step's parts, tests and cost, and three version raises; the user, 2026-12-23: "Build all of Stage 3": S0 (Sculpt 4.0), S1, S3, S2 with S11, S9, S4, S5 (all but its Collapse, which is built with M6) and S6 to S8 built the same day, which raised questions E67 and E68, the rest of S9 and S10 with F3 (Clone and instances), which raised E69 and E70, and S5a (Sculpt 5.0), which raised E71 and E72, S9a (compounds; Sculpt 6.0), M6 (Displace) with S5's Collapse, S10a (Mirror, Array, Align, Object Properties, Reset XForm), which raised E73 and E74, and S12 (Export), which raised E75, so every step of Stage 3 is built; E67 to E75 answered by the user the same day, all (a), as built
+Next: Stage 3's last measure, a frame with 1, 100 and 1,000 objects on a quiet machine (SCULPT_BUILDER_REPORT), on the design page, which ends it
 Waiting on the user: question E12 (which other generators), when the user raises it
 
 Sculpt as a 3D editor for procedural content: the plan
@@ -385,7 +385,8 @@ The steps, in the order they are built:
     - Known, and not Stage 2's to mend: every object has an image until S5a. A sphere of radius 1 at 128 texels a unit
       is about a megabyte of it, so a thousand CSculptObjects are a gigabyte and more. The tests bake at a low
       density. S5a's object with no material, and its largest size for an image, are what lift it, and G3's virtual
-      texture. (Found 2026-12-23: it measured 43 MB, not a megabyte, at Stage 2's end; design.md, "Speed".)
+      texture. (Said to be 43 MB at Stage 2's end, which was worked out from an image at 4 texels a unit and wrong:
+      measured at 128 at Stage 3's end it is 600 texels a side, 1.4 MB with its levels; design.md, "Speed".)
     - Cost: about 700 lines and 500 of tests.
     - As built, 2026-12-22 (the user: "Build all of Stage 2"): SculptBuilder.h/.cpp, 881 lines (CSculptBuilder,
       CSculptBuilt for a CSculptObject, CSculptPlaced for an object), and about 330 changed in the page;
@@ -1263,7 +1264,8 @@ The steps, in the order they are built:
     and a thing 100 units across isn't baked 12,800 texels a side.
     - The largest size to start with is chosen by measuring, so that a unit sphere at 128 texels a unit isn't
       capped: its images measured 43 MB at Stage 2's end, so about 2,048 a side and not the 1,024 first proposed.
-      What each comes to in memory is recorded.
+      What each comes to in memory is recorded. (The 43 MB was wrong: it is 1.4 MB, 600 a side, so 1,024 wouldn't
+      have capped it either.)
     - With the largest size in, what a file keeps of an object is asked again (question E55).
   - Instances share their material (F3, question E19): giving one of several instances another material offers to
     make it a copy first.
@@ -2158,6 +2160,8 @@ Found while building, each built with the answer in brackets assumed (the house 
   disk, and one more thing to keep right.
   [(a) assumed: nothing is built on it.]
   Answered 2026-12-23: (a), as built; asked again at S5a, G3 or G4.
+  Found 2026-12-23, after the answer: the 43 MB was wrong. A sphere's image is 1.4 MB, so a file of 100 is about
+  140 MB before compression and not gigabytes. Question E71 asks it again with the right size.
 
 Questions from planning Stage 3 (2026-12-23)
 --------------------------------------------
@@ -2242,37 +2246,47 @@ Questions from building Stage 3
   (a) The values of the object selected last. Changing one sets that value in every object and leaves the rest of
   their settings alone. If all are of one kind (all Boxes), the base row has their settings too, so ten boxes' heights
   are set together. (b) As Max: no base settings for several, and a modifier listed only when all its values agree.
-  [(a) assumed: built.]
+  Answered 2026-12-23: (a), as built.
 - E68. Scaling a turned object along the world's axes (S6). Doing it truly shears the object: a box turned 45 degrees
   becomes a leaning one. An object keeps a scale along its own axes alone, so it can't hold that. Max keeps a second
   rotation, the scale's axes, and so can.
   (a) Each of the object's own axes is made as long as it would be, with no lean. To stretch along a slant, a modifier
   does it (XForm, when there is one) or Local axes are chosen. (b) As Max: the scale's axes are kept as well, a field
   more and a version raise, and everything that takes an object's place apart (linking, Reset XForm, Export) has it to
-  deal with. [(a) assumed: built.]
+  deal with.
+  Answered 2026-12-23: (a), as built.
 - E69. Which objects are left selected after several clones are made at once (S10). Max's help that was read doesn't
   say. (a), what's built: every clone, so they can be moved or deleted together at once. (b): the last set only.
+  Answered 2026-12-23: (a), as built.
 - E70. Make Unique with several instances of one object selected (F3). Max asks whether they are to stay instances of
   each other. (a), what's built: it doesn't ask, and each becomes its own. (b): it asks, as Max does.
+  Answered 2026-12-23: (a), as built.
 - E71. Question E55 again, now that a material says how large its image is (S5a): what a file keeps of an object.
   A largest size bounds what one large object costs to make again, and changes nothing for objects of a unit or so,
   which E55's times are of. (a), what's built: settings alone. (b): the meshes and images too, so a file opens with
   them, at up to 22 MB of file an image at 2,048 a side, before compression, or 45 MB with a bump image.
+  E55 was answered with a sphere of radius 1 said to be 43 MB. It is 1.4 MB at 128 texels a unit, so 100 of them are
+  about 140 MB before compression.
+  Answered 2026-12-23, with the right size: (a), as built.
 - E72. What an exported weathered material says of the shape (S5a). It was exported with the shape it was weathered on.
   (a), what's built: with none, so the program that reads it gives each cavity the shape of what it bakes, and one that
   doesn't has the material as on something flat. (b): Export puts the selected object's shape in, so it's baked as seen
   in Sculpt with nothing to give, but it's right for that one shape alone. Only Sculpt and the tests read one today.
+  Answered 2026-12-23: (a), as built.
 - E73. Collapsing an object whose turn and scale were put in its mesh by Reset XForm. With the XForm its material's
   pattern is stretched and turned as it was; a plain mesh keeps no such place, so collapsed its pattern is as it would
   be on a new object of that shape. (a) As it is: it's what Max's procedural maps do. (b) A plain mesh keeps the
   place, and Sculpt's files go to version 7.0 for it. Built as (a).
+  Answered 2026-12-23: (a), as built.
 - E74. What Align does with several objects selected. (a), what's built: each goes to the point on its own, so they all
   end there together. (b): they're moved as one, by the box round all of them, and keep their places to each other. Max
   gets (b) by grouping them first, and Sculpt has no groups until R2.
+  Answered 2026-12-23: (a), as built.
 - E75. What Export writes when the Settings tab's Show is something else than Baked (S12). (a), what's built: what's
   shown is what's written, so Lit Bumps gives a colour and a normals image, Colour the colour alone, and one of the
   greys the greys. (b): always the same, whatever's shown: the colour, and the normals beside it; everything is then
   baked again for the export unless Show is Lit Bumps.
+  Answered 2026-12-23: (a), as built.
 
 Settled without asking, each having one answer from Max or from measuring, and shown to the user the same day: the
 brackets of a thousand objects (S2), where the commands are until Stage 5 (S10), Collapse keeping its mesh in the
@@ -2423,7 +2437,8 @@ built. What came of it is in Stage 3's steps; the weightiest first:
   (E61); that each job has its own copy of a graph (E65); that Collapse had one answer, which leant on M6 being added
   by hand (E66); and a largest size of 1,024, which would cap a unit sphere (S5a).
 - In the other stages: G3's "baking once for what instances share" is F2b's already, and nothing moves Samples,
-  Relief and the light (noted in G3); F2b's "about a megabyte" of image for a unit sphere measured 43 MB.
+  Relief and the light (noted in G3); F2b's "about a megabyte" of image for a unit sphere measured 43 MB (wrong, found
+  at Stage 3's end: it is 1.4 MB).
 - Checked and right: both renderers draw particles and unlit meshes (S1); a material's plain colour draws a mesh
   with no image; a pick's hit has the point and the face; a placement keeps a mirror as a scale below nothing; the
   stack panel takes several editors; a scene file keeps an instance's materials; a modifier's class and numbers are

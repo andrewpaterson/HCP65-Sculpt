@@ -1343,9 +1343,21 @@ twice a frame.
 
 Making is about 16 ms a CSculptObject at this density, a sphere being a mesh of its own: 16.5 s for a thousand, against
 15.5 s in the first record. F6c's first FindReads linked every object again at each one added, which made a thousand
-take seconds longer; it links only what changed now (HCP65-Sculpt e30f2c9). At Sculpt's 128 texels a unit each image
-is 1,024 times larger: 43 MB a sphere, so 1,000 of them don't fit, which S5a's largest image size and G3's virtual
-texture are to mend.
+take seconds longer; it links only what changed now (HCP65-Sculpt e30f2c9). An image at 4 texels a unit is nearly all
+the space between its charts, so one at Sculpt's 128 isn't 1,024 times larger: a sphere of radius 1 has an image of
+600 texels a side, 1.4 MB with its levels (`SCULPT_EXPORT_REPORT`). A thousand of them are 1.4 GB, which a material's
+largest image and G3's virtual texture are for.
+
+Exporting 100 marble spheres, a CSculptObject each, at 16 texels a unit once they're made (TestSculptLib with
+`SCULPT_EXPORT_REPORT`, Release x64, 2026-12-23), 960 faces and an image each:
+
+| Written as | Time | Files | Bytes |
+|---|---|---|---|
+| a scene file | 0.1 s | 1 | 10,489,252 |
+| an OBJ | 0.2 s | 102, with the MTL and the images | 10,444,276 |
+
+In a scene of 1,024 objects a click selects one in 2 ms, and a rectangle round them all selects them in 6 ms
+(`SCULPT_SELECT_REPORT`, the same day).
 
 The memory objects take besides their images and meshes (the scene's objects, the builder's records, the drawn
 scene's instances) isn't measured yet.
@@ -1425,8 +1437,7 @@ the files of the time brought over to both.
   stretched.
 - Mirror, Array and Align show nothing until OK, where Max's show what they'd do as their numbers change. Array has no
   Totals side, only each from the last, and Align doesn't turn or scale.
-- That Align puts each of several objects at the point on its own, not all of them as one, isn't yet confirmed.
-- That Export writes what Show shows, one of the other channels as greys too, isn't yet confirmed.
+- Align puts each of several objects at the point on its own: there are no groups to move as one.
 - An export is written on the window's thread, which waits for it.
 - An OBJ's images are the colours alone.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.
@@ -1448,8 +1459,6 @@ the files of the time brought over to both.
   Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Create Compound, Add Operand,
   Extract Operand, Operation, Blend Radius, Order of Operands, Rename, Object Colour, Hide, Unhide, Freeze and
   Unfreeze.
-- Which of several clones are left selected, all of them, and that Make Unique makes instances selected together
-  unique of each other too, without asking, are Sculpt's own and not yet confirmed.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
 - What becomes of a reader of what is made of another when that is deleted is left to the first base that does so
