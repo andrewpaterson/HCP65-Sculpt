@@ -72,7 +72,13 @@
     <ClCompile Include="SculptMeshBase.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptPlacedTexture.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptPageCollapse.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptPageTools.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptMaterialList.cpp">
@@ -186,6 +192,9 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptMeshBase.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptPlacedTexture.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptMaterialList.h">

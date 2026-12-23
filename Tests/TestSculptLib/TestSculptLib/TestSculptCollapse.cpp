@@ -28,178 +28,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptPrimitive.h"
 #include "SculptTestShape.h"
+#include "SculptTestStack.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
 
 #define TEST_SCULPT_COLLAPSE_DIRECTORY	"Output" _FS_ "TestSculptCollapse"
-#define TEST_SCULPT_COLLAPSE_TEXELS		16.0f	//To a unit.
-
-
-void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
-
-
-//The pages' windows here aren't shown, so they don't tick.
-static bool TestSculptCollapseNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A page whose question about instances is answered by the test.
-//
-//////////////////////////////////////////////////////////////////////////
-class CTestSculptCollapsePage : public CSculptPage
-{
-CONSTRUCTABLE(CTestSculptCollapsePage);
-DESTRUCTABLE(CTestSculptCollapsePage);
-public:
-	ESculptAssign	meAnswer;
-	int32			miAsked;
-
-	void Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours)
-	{
-		PreInit();
-		meAnswer = SAS_Cancel;
-		miAsked = 0;
-		CSculptPage::Init(pWindow, psLook, pFontColours, false);
-		PostInit();
-	}
-
-	void Class(void) override
-	{
-		CSculptPage::Class();
-		U_Enum(meAnswer);
-		U_Int32(miAsked);
-	}
-
-	void Free(void) override { CSculptPage::Free(); }
-
-protected:
-	ESculptAssign AskInstances(const char* szTitle, const char* szMessage) override
-	{
-		AssertString("Collapse", szTitle);
-		miAsked++;
-		return meAnswer;
-	}
-};
-
-
-struct STestSculptCollapse
-{
-	Ptr<CWinRefWindowFactory>		pFactory;
-	Ptr<CWindow>					pWindow;
-	Ptr<CFontColours>				pFontColours;
-	Ptr<CWindowTheme>				pTheme;
-	SDialogLook						sLook;
-	Ptr<CTestSculptCollapsePage>	pPage;
-	Ptr<CModifierStackPanel>		pPanel;
-	Ptr<CCommandSet>				pCommands;
-
-	void					Init(void);
-	void					Kill(void);
-	Ptr<CSculptInstance>	Add(ESculptPrimitive ePrimitive, Ptr<CSculptMaterial> pMaterial = Ptr<CSculptMaterial>());
-	void					AddRow(const char* szListed);
-	void					Select(Ptr<CSculptInstance> pFirst, Ptr<CSculptInstance> pSecond = Ptr<CSculptInstance>());
-	bool					CanRun(const char* szCommand);
-	void					Run(const char* szCommand);
-	void					Made(Ptr<CSculptInstance> pInstance, CChars* pszDest);
-	void					MadeIs(Ptr<CSculptInstance> pInstance, CChars* pszExpected);
-	Ptr<CMesh>				Mesh(Ptr<CSculptInstance> pInstance);
-};
-
-
-void STestSculptCollapse::Init(void)
-{
-	pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptCollapseNoTick, NULL);
-	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-	pPage = OTMalloc<CTestSculptCollapsePage>(pWindow, &sLook, pFontColours);
-	pPanel = pPage->GetModifierPanel();
-	pCommands = OTMalloc<CCommandSet>();
-	pCommands->SetPostWindow(pWindow);
-	pPage->AddCommands(pCommands);
-	pWindow->SetContainer(pPage);
-	pPage->SetExplorerShown(true);
-	pWindow->Layout();
-}
-
-
-void STestSculptCollapse::Kill(void)
-{
-	pCommands = NULL;
-	pPanel = NULL;
-	pPage = NULL;
-	sLook.Kill();
-	pTheme = NULL;
-	pFontColours = NULL;
-	SculptTestWindowDone(pWindow, pFactory);
-}
-
-
-//An object of a primitive as it's made, which is selected.
-Ptr<CSculptInstance> STestSculptCollapse::Add(ESculptPrimitive ePrimitive, Ptr<CSculptMaterial> pMaterial)
-{
-	Ptr<CSculptInstance>	pObject;
-
-	pObject = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(ePrimitive), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
-	pPage->SetCurrent(pObject);
-	if (pMaterial.IsNotNull())
-	{
-		pPage->SetTexelsPerUnit(TEST_SCULPT_COLLAPSE_TEXELS);
-	}
-	return pObject;
-}
-
-
-void STestSculptCollapse::AddRow(const char* szListed) { AssertTrue(pPanel->AddModifier(SculptTestListed(szListed))); }
-
-
-void STestSculptCollapse::Select(Ptr<CSculptInstance> pFirst, Ptr<CSculptInstance> pSecond)
-{
-	Ptr<CSculptSelection>	pSelection;
-
-	pSelection = OTMalloc<CSculptSelection>();
-	pSelection->AddNew(pFirst);
-	if (pSecond.IsNotNull())
-	{
-		pSelection->AddNew(pSecond);
-	}
-	pPage->Select(pSelection);
-}
-
-
-bool STestSculptCollapse::CanRun(const char* szCommand) { return pCommands->Find(szCommand)->IsEnabled(); }
-
-
-void STestSculptCollapse::Run(const char* szCommand)
-{
-	AssertTrue(pCommands->Run(szCommand));
-	pWindow->RunPosted();
-	pPage->BakeFine();
-}
-
-
-//What's made of pInstance, unwrapped and baked, hashed.  It has a material.
-void STestSculptCollapse::Made(Ptr<CSculptInstance> pInstance, CChars* pszDest)
-{
-	pPage->SetCurrent(pInstance);
-	pPage->BakeFine();
-	pszDest->Init();
-	TestSculptBaselineLine(pPage, "Made", pszDest);
-}
-
-
-void STestSculptCollapse::MadeIs(Ptr<CSculptInstance> pInstance, CChars* pszExpected)
-{
-	CChars	szMade;
-
-	Made(pInstance, &szMade);
-	AssertString(pszExpected->Text(), szMade.Text());
-	szMade.Kill();
-}
-
-
-//The mesh pInstance's base keeps, NULL if it doesn't.
-Ptr<CMesh> STestSculptCollapse::Mesh(Ptr<CSculptInstance> pInstance) { return pInstance->mpObject->mpBase->GetMesh(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -218,7 +52,7 @@ void TestSculptCollapseDisplaced(void)
 	AssertTrue(cFileUtil.MakeDir(TEST_SCULPT_COLLAPSE_DIRECTORY));
 	ObjectsInit();
 	{
-		STestSculptCollapse		s;
+		STestSculptStack		s;
 		Ptr<CSculptInstance>	pBall;
 		Ptr<CSculptBase>		pBefore;
 		SFloat32Bounds			sBall;
@@ -314,7 +148,7 @@ void TestSculptCollapseTo(void)
 {
 	ObjectsInit();
 	{
-		STestSculptCollapse		s;
+		STestSculptStack		s;
 		Ptr<CSculptInstance>	pPlane;
 		Ptr<CSculptModifiers>	pLeft;
 		CChars					szBefore;
@@ -400,7 +234,7 @@ void TestSculptCollapseWeathered(void)
 	AssertTrue(cFileUtil.MakeDir(TEST_SCULPT_COLLAPSE_DIRECTORY));
 	ObjectsInit();
 	{
-		STestSculptCollapse		s;
+		STestSculptStack		s;
 		Ptr<CSculptInstance>	pBox;
 		Ptr<CSculptInstance>	pTorus;
 		Ptr<CSculptInstance>	pPlane;
@@ -477,7 +311,7 @@ void TestSculptCollapseInstances(void)
 {
 	ObjectsInit();
 	{
-		STestSculptCollapse		s;
+		STestSculptStack		s;
 		Ptr<CSculptInstance>	pBox;
 		Ptr<CSculptInstance>	pAgain;
 		Ptr<CSculptObject>		pShared;
@@ -547,7 +381,7 @@ void TestSculptCollapseCompound(void)
 {
 	ObjectsInit();
 	{
-		STestSculptCollapse		s;
+		STestSculptStack		s;
 		Ptr<CSculptInstance>	pBall;
 		Ptr<CSculptInstance>	pBox;
 		Ptr<CSculptInstance>	pCompound;

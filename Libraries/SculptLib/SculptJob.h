@@ -81,7 +81,8 @@ enum ESculptBakeNormals
 //modifiers of their classes from SupportLib's Modifier list given their parameters (CopyListedMeshModifier), so the
 //page may go on changing its own while this is made; Make copies them again, into the thread's own object system, and
 //puts them in the stack it makes the mesh with.  A Displace among them (SupportLib's CMeshDisplace) is given mpDisplacing, the
-//object's own material's surface, whatever is shown of the material.
+//object's own material's surface, whatever is shown of the material.  Above an XForm (CMeshXForm) the material goes with the mesh,
+//for the bake and a Displace alike (CSculptPlacedTexture).
 //
 //mpObject is the CSculptObject it is for, and muiRevision which of the jobs asked for that object it is, counted by
 //whoever asks: the queue keeps one job waiting for each object, and the asker shows the newest made.
@@ -177,7 +178,8 @@ public:
 	static bool				IsDefaultMeshing(CMeshEditor* pcEditor);
 	void					CopyMeshing(CMeshEditor* pcEditor);
 	void					CopyModifiers(CMeshEditor* pcEditor);
-	Ptr<CMesh>				MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers);
+	Ptr<CMesh>				MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers, SFloat4x4* psXForms);
+	static void				GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDest);
 	void					Apply(CMeshEditor* pcEditor);
 	static Ptr<CShape>		Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, float32 fSmallest);
 	void					SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement);

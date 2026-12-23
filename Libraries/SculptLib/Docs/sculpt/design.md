@@ -571,6 +571,25 @@ The Hierarchy tab has Max's two buttons for it:
 Each is a step: Move Pivot, Rotate Pivot or Reset Pivot. A place's edit holds the pivot with the rest
 ([`SSculptPlace`], [`CSculptPlaceEdit`]).
 
+### Reset XForm
+
+The Hierarchy tab's Reset XForm is Max's ([`CSculptPage::ResetXForm`]). Each selected object's turn and scale go into
+its mesh, and its own are plain after: no turn, and a scale of 1. A base is made of settings and has no mesh to keep
+them in, so they're an XForm ([`CMeshXForm`]) on top of the object's modifiers, whose numbers can still be changed.
+
+- The object looks as it did, and so does its material: above an XForm a texture goes with the mesh
+  ([`CSculptPlacedTexture`]), for the bake and for a Displace alike. So the pattern stays on the relief its
+  Displacement made, and dirt and wear stay where they were.
+- Its pivot stays where it is, with the parent's axes.
+- The objects under it stay where they are, turned and scaled themselves instead. If the scale differs along the
+  axes, one that's turned was sheared by it, which a place can't hold, and it's put as near as there is.
+- An object under another is reset after it, with both selected, so both end plain.
+- An operand is passed over, as its modifiers do nothing to its compound. A compound's operands stay as they are in it,
+  so their outlines are no longer on the shape, as Max's are when an operand under an XForm is edited.
+
+It's one step. If something it's to be done to has instances, it asks to make each a copy
+([`CSculptPage::AskResetCopies`]): instances share their modifiers but not their places.
+
 ### Scene Explorer
 
 The Scene Explorer ([`CSculptExplorer`]) is a tree of the scene's objects, each under its parent, in the order they were
@@ -702,6 +721,8 @@ A plain mesh differs from other bases:
 - It keeps the shape it was collapsed from, if that has an inside, for a weathered material: dirt and wear stay where
   they were.
 - It can't be a compound's operand, which gives its shape alone. A compound can be collapsed, and its operands go.
+
+An XForm among what's collapsed moves the shape kept with it ([`CShapeTransform`]).
 
 It's one step, which is undone whole. With several objects selected each is collapsed. If one has an instance that isn't
 selected, it's asked whether those that are become a copy ([`CSculptPage::ChooseInstances`]), as giving it another
@@ -1321,6 +1342,11 @@ the files of the time brought over to both.
 - A displaced primitive's segments aren't greyed in the base row, only said not to be used.
 - A base that reads the meshes made of others ([`CSculptBase::ReadsMade`]) can't be collapsed. No base Sculpt has is
   one yet.
+- Until the mesh of an object that's been reset (Reset XForm) is made, the mesh it had is drawn without its turn and
+  scale.
+- An XForm that's collapsed leaves the shape of what was under it in its place, so dirt and wear stay, but the pattern
+  is of the mesh as it is then: a plain mesh keeps no place for its material. A stretched pattern is no longer
+  stretched.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.
 - Displacement re-meshes for every change, even one that leaves the height as it was (a colour), and at the whole
   smallest cell while a setting is dragged.

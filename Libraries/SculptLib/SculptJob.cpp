@@ -24,10 +24,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshDisplace.h"
 #include "SupportLib/MeshModifierList.h"
+#include "SupportLib/MeshXForm.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/ShapeDisplaced.h"
 #include "SculptMeshBase.h"
+#include "SculptPlacedTexture.h"
 #include "SculptShapeNormals.h"
 #include "SculptJob.h"
 
@@ -513,9 +515,48 @@ static void GivePlainMaterial(CMesh* pcMesh)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// psXForm moved as pcModifier moves a mesh, if it's an XForm.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddXForm(CMeshModifier* pcModifier, SFloat4x4* psXForm)
+{
+	CMeshXForm*	pcXForm;
+	SFloat4x4	sMatrix;
+	SFloat4x4	sSoFar;
+
+	pcXForm = dynamic_cast<CMeshXForm*>(pcModifier);
+	if (pcXForm != NULL)
+	{
+		pcXForm->GetMatrix(&sMatrix);
+		sSoFar = *psXForm;
+		Float4x4Multiply(psXForm, &sSoFar, &sMatrix);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the XForms among papModifiers put what's under them all.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDest)
+{
+	size	i;
+
+	psDest->Identity();
+	for (i = 0; i < papModifiers->NumElements(); i++)
+	{
+		AddXForm(&papModifiers->Get(i), psDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A stack that makes what this describes, with copies of papModifiers as
-// the user's: a Displace is given the material's surface.  Without bBake
-// it neither unwraps nor bakes.  NULL if what the base reads isn't made.
+// the user's: a Displace is given the material's surface, which goes with
+// the mesh from each XForm up.  Without bBake it neither unwraps nor
+// bakes.  NULL if what the base reads isn't made.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake)
@@ -524,6 +565,7 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 	Ptr<CMeshModifier>	pModifier;
 	CMeshDisplace*		pcDisplace;
 	Ptr<CShape>			pShape;
+	SFloat4x4			sXForm;
 	size				i;
 	int32				iTop;
 
@@ -538,17 +580,20 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 	}
 
 	pEditor = MakeEditor(Lifetime(), &mpSource);
+	sXForm.Identity();
 	for (i = 0; i < papModifiers->NumElements(); i++)
 	{
 		pModifier = CopyListedMeshModifier(Lifetime(), &papModifiers->Get(i));
 		pcDisplace = dynamic_cast<CMeshDisplace*>(&pModifier);
 		if (pcDisplace != NULL)
 		{
-			pcDisplace->SetTexture(mpDisplacing);
+			pcDisplace->SetTexture(CSculptPlacedTexture::Place(Lifetime(), mpDisplacing, &sXForm));
 		}
+		AddXForm(&pModifier, &sXForm);
 		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), pModifier);
 	}
 	Apply(&pEditor, pShape);
+	GetBake(&pEditor)->mpTexture = CSculptPlacedTexture::Place(Lifetime(), mpTexture, &sXForm);
 	if (!bBake)
 	{
 		for (iTop = 1; iTop <= SCULPT_BAKE_MODIFIERS; iTop++)
@@ -565,10 +610,11 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 // The mesh this describes as it is before it's unwrapped, of the first
 // iModifiers of the user's in pcEditor's stack, those that are on, shown
 // or not, in place of the job's: a coarse job's is the whole one's, as
-// only its image is coarse.  On the page's thread; the job stays as it was.
+// only its image is coarse.  psXForms is where the XForms among them put
+// the base.  On the page's thread; the job stays as it was.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers)
+Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers, SFloat4x4* psXForms)
 {
 	CArray<CMeshModifier>	apModifiers;
 	Ptr<CMeshEditor>		pStack;
@@ -576,6 +622,7 @@ Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int3
 
 	apModifiers.Init();
 	CopyModifiers(Lifetime(), pcEditor, UserModifierIndex(iModifiers), &apModifiers);
+	GetXForms(&apModifiers, psXForms);
 	pStack = MakeStack(&apModifiers, false);
 	apModifiers.Kill();
 	if (pStack.IsNull())

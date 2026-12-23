@@ -29,6 +29,7 @@ void TestSculptTransform(void);
 void TestSculptClone(void);
 void TestSculptCollapse(void);
 void TestSculptCompound(void);
+void TestSculptTools(void);
 void TestSculptOperands(void);
 void TestSculptMaterials(void);
 void TestSculptPrimitive(void);
@@ -67,6 +68,7 @@ static STestSculpt	gasTests[] =
 	{ "TestSculptClone", TestSculptClone },
 	{ "TestSculptCollapse", TestSculptCollapse },
 	{ "TestSculptCompound", TestSculptCompound },
+	{ "TestSculptTools", TestSculptTools },
 	{ "TestSculptOperands", TestSculptOperands },
 	{ "TestSculptMaterials", TestSculptMaterials },
 	{ "TestSculptPrimitive", TestSculptPrimitive },

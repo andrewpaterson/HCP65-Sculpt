@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SculptMeshBase.h"
+#include "SupportLib/ShapeTransform.h"
 #include "SculptPage.h"
 
 //CSculptPage's functions for the stack's Collapse To and Collapse All.
@@ -109,6 +110,10 @@ bool CSculptPage::Collapse(bool bAll)
 	Ptr<CSculptInstance>	pAbove;
 	Ptr<CSculptJob>			pJob;
 	Ptr<CMesh>				pMesh;
+	Ptr<CShape>				pShape;
+	Ptr<CShapeTransform>	pMoved;
+	SFloat4x4				sXForms;
+	SFloat4x4				sIdentity;
 	int32					iModifiers;
 	size					i;
 	bool					bCollapsed;
@@ -128,6 +133,7 @@ bool CSculptPage::Collapse(bool bAll)
 		}
 	}
 	pCopies = OLMalloc<CSculptObjectsEdit>(Lifetime());
+	sIdentity.Identity();
 	bCollapsed = (apBuilt.NumElements() > 0) &&
 				 ChooseInstances(mpSelection, &apObjects, &apGiven, pCopies, "Collapse", "What's selected has instances that aren't, which share its modifiers.");
 	if (bCollapsed)
@@ -152,10 +158,16 @@ bool CSculptPage::Collapse(bool bAll)
 		{
 			iModifiers = aiModifiers.GetValue(i);
 			pJob = apBuilt.Get(i)->mpAsked.IsNotNull() ? apBuilt.Get(i)->mpAsked : apBuilt.Get(i)->mpMade;
-			pMesh = pJob->MakeMesh(LT_Persistent, &apBuilt.Get(i)->mpEditor, iModifiers);
+			pMesh = pJob->MakeMesh(LT_Persistent, &apBuilt.Get(i)->mpEditor, iModifiers, &sXForms);
 			pGiven = apGiven.Get(i);
 			pBase = pGiven->mpBase;
-			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, pBase, OPMalloc<CSculptMeshBase>(pMesh, pBase->HasInside() ? pBase->MakeShape() : Ptr<CShape>())));
+			pShape = pBase->HasInside() ? pBase->MakeShape() : Ptr<CShape>();
+			if (pShape.IsNotNull() && !Float4x4Equals(&sXForms, &sIdentity))
+			{
+				pMoved = OPMalloc<CShapeTransform>(pShape, &sXForms);
+				pShape = (pMoved->mfScale > 0.0f) ? Ptr<CShape>(pMoved) : Ptr<CShape>();  //None for a mesh made flat.
+			}
+			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, pBase, OPMalloc<CSculptMeshBase>(pMesh, pShape)));
 			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pGiven, pGiven->mpModifiers, pGiven->mpModifiers->CopyAbove(iModifiers)));
 		}
 		Do(pStep);

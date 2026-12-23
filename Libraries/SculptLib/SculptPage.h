@@ -56,6 +56,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptTransformTool.h"
 
 
+class CMeshXForm;
+
+
 #define SCULPT_COARSE_SHARE		0.25f	//How much of a material's density a change is first shown at: a sixteenth of the texels, one sample each.
 #define SCULPT_FINE_PAUSE		330		//Milliseconds after the last change before it's baked at the whole density.
 #define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether the queue has made what it was given.
@@ -248,6 +251,7 @@ protected:
 	bool						mbPivotOnly;  //They move and turn the pivots, not the objects.
 	Ptr<CButton>				mpPivotOnly;  //In the Hierarchy tab.
 	Ptr<CButton>				mpResetPivot;
+	Ptr<CButton>				mpResetXForm;
 	Ptr<CGridContainer>			mpUniqueRow;  //In the Modify tab while a selected object is an instance:
 	Ptr<CButton>				mpUnique;  //Make Unique.
 	Ptr<CSculptOperandForm>		mpOperandForm;  //In the Modify tab while the current object is a compound or an operand.
@@ -281,6 +285,7 @@ public:
 	Ptr<CSculptStatusBar>		GetStatusBar(void) const;
 	Ptr<CButton>				GetPivotOnlyButton(void) const;
 	Ptr<CButton>				GetResetPivotButton(void) const;
+	Ptr<CButton>				GetResetXFormButton(void) const;
 	Ptr<CButton>				GetMakeUniqueButton(void) const;
 	bool						IsMakeUniqueShown(void);
 	Ptr<CMeshEditor>			GetMeshEditor(void);  //The current object's, the builder's; NULL for none.
@@ -322,6 +327,8 @@ public:
 	void						SetPivotOnly(bool bPivotOnly);
 	bool						IsPivotOnly(void) const;
 	void						ResetPivot(void);
+	bool						ResetXForm(void);
+	void						ResetXFormCommand(void);
 	bool						GetGizmo(ETransformGizmo eKind, STransformGizmo* psGizmo);
 	Ptr<CSculptTransform>		MakeTransform(void);
 	bool						KeepTransform(Ptr<CSculptTransform> pTransform, const char* szName, bool bSetting = false);
@@ -458,6 +465,7 @@ public:
 	void						ColourEdited(CSculptNameRow* pcRow);
 	void						TabChosen(void);
 	void						PivotOnlyClicked(void);
+	void						ResetXFormClicked(void);
 	void						AddCommands(Ptr<CCommandSet> pCommands);
 	void						KeysChanged(void);
 	const char*					GetHelp(void);
@@ -478,6 +486,10 @@ protected:
 	virtual bool				AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, bool bName);
 	virtual ESculptAssign		AskInstances(const char* szTitle, const char* szMessage);
 	bool						ChooseInstances(Ptr<CSculptSelection> pObjects, CArray<CSculptObject>* papObjects, CArray<CSculptObject>* papGiven, Ptr<CSculptObjectsEdit> pCopies, const char* szTitle, const char* szMessage);
+	virtual bool				AskResetCopies(void);
+	bool						CanResetXForm(void);
+	void						FindXForms(CArray<CSculptInstance>* papObjects, CArray<CMeshModifier>* papXForms, Ptr<CSculptPlaceEdit> pEdit);
+	void						ResetPlace(Ptr<CSculptInstance> pObject, CMeshXForm* pcXForm);
 	int32						NumToCollapse(size uiModified, bool bAll);
 	bool						CanCollapse(bool bAll);
 	bool						CanCollapseTo(void);

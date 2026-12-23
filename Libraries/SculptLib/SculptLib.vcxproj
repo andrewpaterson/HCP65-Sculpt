@@ -34,7 +34,9 @@
     <ClCompile Include="SculptPanel.cpp" />
     <ClCompile Include="SculptPrimitive.cpp" />
     <ClCompile Include="SculptMeshBase.cpp" />
+    <ClCompile Include="SculptPlacedTexture.cpp" />
     <ClCompile Include="SculptPageCollapse.cpp" />
+    <ClCompile Include="SculptPageTools.cpp" />
     <ClCompile Include="SculptMaterialList.cpp" />
     <ClCompile Include="SculptExplorer.cpp" />
     <ClCompile Include="SculptNameRow.cpp" />
@@ -74,6 +76,7 @@
     <ClInclude Include="SculptPanel.h" />
     <ClInclude Include="SculptPrimitive.h" />
     <ClInclude Include="SculptMeshBase.h" />
+    <ClInclude Include="SculptPlacedTexture.h" />
     <ClInclude Include="SculptMaterialList.h" />
     <ClInclude Include="SculptExplorer.h" />
     <ClInclude Include="SculptNameRow.h" />

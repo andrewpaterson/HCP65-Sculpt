@@ -51,9 +51,7 @@ void CSculptModifiers::Init(CMeshEditor* pcEditor)
 {
 	Ptr<CMeshModifier>	pModifier;
 	int32				i;
-	int32				j;
 	int32				iNumModifiers;
-	int32				iNumParameters;
 
 	PreInit();
 	InitArrays();
@@ -67,18 +65,29 @@ void CSculptModifiers::Init(CMeshEditor* pcEditor)
 	for (i = 0; i < iNumModifiers; i++)
 	{
 		pModifier = pcEditor->mcModifiers.GetModifier(CSculptJob::UserModifierIndex(i));
-		iNumParameters = pModifier->NumParameters();
-
-		maszClasses.Add(pModifier->ClassName());
-		maiFlags.Add(StackFlags(pcEditor, i));
-		maiNumParameters.Add(iNumParameters);
-		for (j = 0; j < iNumParameters; j++)
-		{
-			mafParameters.Add(pModifier->GetParameterValue(j));
-		}
+		AddModifier(&pModifier, StackFlags(pcEditor, i));
 	}
 
 	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcModifier's values, above those there are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptModifiers::AddModifier(CMeshModifier* pcModifier, int iFlags)
+{
+	int32	i;
+
+	maszClasses.Add(pcModifier->ClassName());
+	maiFlags.Add(iFlags);
+	maiNumParameters.Add(pcModifier->NumParameters());
+	for (i = 0; i < pcModifier->NumParameters(); i++)
+	{
+		mafParameters.Add(pcModifier->GetParameterValue(i));
+	}
 }
 
 
@@ -439,6 +448,16 @@ Ptr<CSculptModifiers> CSculptModifiers::CopyAbove(int32 iModifiers)
 	{
 		pCopy->mafBaseParameters.Add(GetBaseParameter(i));
 	}
+	return pCopy;
+}
+
+
+Ptr<CSculptModifiers> CSculptModifiers::CopyWith(CMeshModifier* pcModifier)
+{
+	Ptr<CSculptModifiers>	pCopy;
+
+	pCopy = CopyAbove(0);
+	pCopy->AddModifier(pcModifier, MESH_MODIFIER_ENABLED);
 	return pCopy;
 }
 

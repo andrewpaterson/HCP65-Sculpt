@@ -174,6 +174,11 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	pPivot->AddDivider("Adjust Pivot");
 	pPivot->AddRow(NULL, mpPivotOnly);
 	pPivot->AddRow(NULL, mpResetPivot);
+	mpResetXForm = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Reset XForm");
+	mpResetXForm->SetAlignment(CSH_Stretch, CSV_Center);
+	mpResetXForm->GetClickEvent()->Add(this, &CSculptPage::ResetXFormClicked);
+	pPivot->AddDivider("Adjust Transform");
+	pPivot->AddRow(NULL, mpResetXForm);
 	mpHierarchy = OTMalloc<CGridContainer>(pWindow);
 	mpHierarchy->AddComponent(pPivot, 0, 0, 1, 1, 1, 0);
 	mpHierarchy->AddComponent(OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), ""), 0, 1, 1, 1, 1, 1);  //What room is left is under the rows.
@@ -259,6 +264,7 @@ void CSculptPage::Class(void)
 	U_Bool(mbPivotOnly);
 	M_Pointer(mpPivotOnly);
 	M_Pointer(mpResetPivot);
+	M_Pointer(mpResetXForm);
 	M_Pointer(mpBrackets);
 	M_Pointer(mpToolLines);
 	U_Bool(mbShowing);
@@ -1133,6 +1139,29 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The box round psBounds' corners moved by psMatrix.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MoveBounds(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
+{
+	SFloat32Bounds	sFrom;
+	SFloat32Vec3	sCorner;
+	SFloat32Vec3	sMoved;
+	int				i;
+
+	sFrom = *psBounds;
+	psBounds->Init();
+	for (i = 0; i < 8; i++)
+	{
+		sCorner.Init((i & 1) ? sFrom.sMaximum.x : sFrom.sMinimum.x, (i & 2) ? sFrom.sMaximum.y : sFrom.sMinimum.y, (i & 4) ? sFrom.sMaximum.z : sFrom.sMinimum.z);
+		Float32Vec3TransformCoord(&sMoved, &sCorner, psMatrix);
+		psBounds->Add(&sMoved);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The queue is asked for a job for pBuilt's CSculptObject as it is now,
 // with a copy of its modifiers, and its editor is given the job's
 // settings (Apply).  With a started queue the job has a copy of the
@@ -1169,6 +1198,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptJob>		pJob;
 	SFloat32Bounds		sBounds;
+	SFloat4x4			sXForms;
 	float32				fDisplacement;
 	bool				bCurrent;
 	bool				bReader;
@@ -1270,12 +1300,14 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	}
 	pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
 	pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	pJob->CopyModifiers(&pBuilt->mpEditor);
 	if (pObject->mpBase->GetBounds(&pShape, &sBounds))
 	{
+		CSculptJob::GetXForms(&pJob->mapModifiers, &sXForms);
+		MoveBounds(&sBounds, &sXForms);
 		pBuilt->msMinimum = sBounds.sMinimum;
 		pBuilt->msMaximum = sBounds.sMaximum;
 	}
-	pJob->CopyModifiers(&pBuilt->mpEditor);
 	pJob->miPriority = GetPriority(pBuilt);
 	pJob->mbHidden = pBuilt->mbAllHidden;
 	mpBuilder->Asked(pBuilt, pJob);
@@ -2011,6 +2043,7 @@ Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CSculptStatusBar> CSculptPage::GetStatusBar(void) const { return mpStatusBar; }
 Ptr<CButton> CSculptPage::GetPivotOnlyButton(void) const { return mpPivotOnly; }
 Ptr<CButton> CSculptPage::GetResetPivotButton(void) const { return mpResetPivot; }
+Ptr<CButton> CSculptPage::GetResetXFormButton(void) const { return mpResetXForm; }
 Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
 Ptr<CSculptInstance> CSculptPage::GetCurrent(void) const { return mpCurrent; }
 Ptr<CSculptBuilder> CSculptPage::GetBuilder(void) const { return mpBuilder; }
@@ -4565,6 +4598,8 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseTo);
 	pCommand = pCommands->AddPosted("Edit.CollapseAll", "Collapse All", NULL, Ptr<CImageCel>(), this, &CSculptPage::CollapseAllCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseAll);
+	pCommand = pCommands->AddPosted("Edit.ResetXForm", "Reset XForm", NULL, Ptr<CImageCel>(), this, &CSculptPage::ResetXFormCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanResetXForm);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasObjects);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectNone", "Select None", "Control+D", &CSculptPage::SelectNone);

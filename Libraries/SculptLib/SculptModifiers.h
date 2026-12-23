@@ -73,10 +73,12 @@ public:
 	float64		GetBaseParameter(int32 iParameter);
 	void		Give(CMeshEditor* pcEditor);
 	Ptr<CSculptModifiers>	CopyAbove(int32 iModifiers);  //Without the first iModifiers.
+	Ptr<CSculptModifiers>	CopyWith(CMeshModifier* pcModifier);  //With pcModifier on top, turned on.
 	bool		Same(CMeshEditor* pcEditor, bool* pbSameKinds = NULL);
 
 protected:
 	void		InitArrays(void);
+	void		AddModifier(CMeshModifier* pcModifier, int iFlags);
 	int32		FirstParameter(int32 iModifier);
 	int32		ListedIndex(int32 iModifier);
 	bool		SameBase(CMeshEditor* pcEditor);
