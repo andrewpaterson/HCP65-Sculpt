@@ -33,6 +33,9 @@
     <ClCompile Include="SculptPage.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptPageOperands.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptFiles.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -76,6 +79,9 @@
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptClones.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptCompound.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptCloneDialog.cpp">
@@ -177,6 +183,9 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptClones.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptCompound.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptCloneDialog.h">

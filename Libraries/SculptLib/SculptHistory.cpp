@@ -235,23 +235,8 @@ void CSculptPlaceEdit::Add(Ptr<CSculptInstance> pObject, SSculptPlace* psBefore,
 }
 
 
-void CSculptPlaceEdit::Undo(CSculptPage* pcPage) { Apply(pcPage, &masBefore); }
-void CSculptPlaceEdit::Redo(CSculptPage* pcPage) { Apply(pcPage, &masAfter); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPlaceEdit::Apply(CSculptPage* pcPage, CArraySculptPlaces* pasPlaces)
-{
-	size	i;
-
-	for (i = 0; i < mapObjects.NumElements(); i++)
-	{
-		pcPage->ApplyPlace(mapObjects.Get(i), pasPlaces->Get(i));
-	}
-}
+void CSculptPlaceEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyPlaces(&mapObjects, &masBefore); }
+void CSculptPlaceEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyPlaces(&mapObjects, &masAfter); }
 
 
 //////////////////////////////////////////////////////////////////////////

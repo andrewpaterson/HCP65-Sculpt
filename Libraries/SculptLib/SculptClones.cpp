@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "SculptPage.h"
 #include "SculptClones.h"
+#include "SculptCompound.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -156,28 +157,28 @@ Ptr<CSculptSelection> CSculptClones::MakeSet(bool bInstances)
 //////////////////////////////////////////////////////////////////////////
 //
 // A copy's base and stack values are its original's, as neither is ever
-// changed once made: a change to either's is another in its place.
+// changed once made: a change to either's is another in its place.  But a
+// compound's operands are its own, so a clone of one is always a copy, with
+// copies of them.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bool bInstance)
 {
 	Ptr<CSculptInstance>	pClone;
 	Ptr<CSculptObject>		pObject;
-	SSculptPlace			sPlace;
+	CSculptCompoundBase*	pcCompound;
 
+	pcCompound = dynamic_cast<CSculptCompoundBase*>(&pOriginal->mpObject->mpBase);
 	pObject = pOriginal->mpObject;
-	if (!bInstance)
+	if (!bInstance || (pcCompound != NULL))
 	{
 		pObject = pObject->Copy();
 	}
-	pClone = OPMalloc<CSculptInstance>(pOriginal->mszName.Text(), pObject, pOriginal->mpParent);
-	sPlace.Get(&pOriginal);
-	sPlace.Set(&pClone);
-	pClone->mbHidden = pOriginal->mbHidden;
-	pClone->mbFrozen = pOriginal->mbFrozen;
-	pClone->mbCastShadows = pOriginal->mbCastShadows;
-	pClone->mbReceiveShadows = pOriginal->mbReceiveShadows;
-	pClone->muiColour = pOriginal->muiColour;
+	pClone = CopySculptInstance(&pOriginal, pObject, pOriginal->mpParent);
+	if (pcCompound != NULL)
+	{
+		pObject->mpBase = pcCompound->CopyFor(pClone);
+	}
 	return pClone;
 }
 

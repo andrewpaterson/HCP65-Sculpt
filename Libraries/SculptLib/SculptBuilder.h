@@ -74,6 +74,7 @@ public:
 	bool				mbToAsk;  //To be asked for at the page's Rebake, now going on.
 	bool				mbModified;  //Its stack is one of those the Modify tab shows.
 	bool				mbApplied;  //An undo or a redo now going on changed it: to be asked for at its end.
+	bool				mbOperand;  //It's an operand's (CSculptPlaced::mbOperand): nothing is made of it but what its compound reads.
 
 	void	Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor);
 	void	Class(void) override;
@@ -94,6 +95,7 @@ public:
 	bool					mbInScene;  //mpDrawn is in the drawn scene: from its CSculptBuilt's first mesh shown.
 	bool					mbSelected;  //It's in the selection last given (CSculptBuilder::SetSelected).
 	bool					mbSetAside;  //Not shown while others are isolated (CSculptBuilder::Isolate), whatever its own flag says.
+	bool					mbOperand;  //It's a compound's operand (CSculptCompoundBase), and so never in the drawn scene.
 
 	void				Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuilt);
 	void				Class(void) override;
@@ -142,6 +144,11 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapScul
 //its readers again; and each CSculptBuilt's depth (GetDeepest) lets the page ask for what is read before what reads
 //it.  HasReads and GiveReads find the jobs a reader's job reads: the newest asked for of each, or the one shown.
 //
+//A compound's operands (CSculptCompoundBase), which aren't in the scene's list, have a CSculptPlaced and a CSculptBuilt each as an
+//object does, put in and taken out with the compound and when its base changes (FindOperands).  They're for the Modify tab, which works on
+//the editor, for the transform tools and for the reads: an operand is never drawn, and nothing is made of its CSculptBuilt, which
+//only has its shape's bounds (KeepOperand).
+//
 //IsInView says whether any object of a CSculptBuilt is in a view, its shape's bounds placed, for the order the queue
 //makes jobs in (EditorPlan.txt F6b); IsHidden whether every object of it is hidden.  FindInView says both of every
 //CSculptBuilt at once, in one pass over the objects (mbInView, mbAllHidden), as a change to a thousand would take a
@@ -184,6 +191,8 @@ public:
 	void					ObjectGiven(Ptr<CSculptInstance> pInstance);  //It's of another CSculptObject.
 	bool					TakeMade(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pLike);
 	bool					GiveBase(Ptr<CSculptObject> pObject);  //Its base changed: true if its editor did.
+	bool					FindOperands(Ptr<CSculptObject> pObject);  //And if it's a compound's, its operands: true if they're others.
+	void					KeepOperand(Ptr<CSculptBuilt> pBuilt, CShape* pcShape);
 	void					Placed(Ptr<CSculptInstance> pInstance);
 	void					FlagsChanged(Ptr<CSculptInstance> pInstance);
 	void					GiveMeshes(void);
@@ -237,6 +246,8 @@ protected:
 	static bool				GetCorners(Ptr<CSculptPlaced> pPlaced, SFloat32Vec3* asCorners);
 	static bool				GetPictureBounds(SFloat32Vec3* asCorners, SRenderLinesView* psView, SFloat32Vec3* psMinimum, SFloat32Vec3* psMaximum);
 	Ptr<CSculptPlaced>		AddPlaced(Ptr<CSculptInstance> pInstance);
+	bool					AddOperands(Ptr<CSculptInstance> pInstance);
+	void					FindOperandBounds(Ptr<CSculptBuilt> pBuilt, CShape* pcShape);
 	Ptr<CSculptBuilt>		BuiltFor(Ptr<CSculptObject> pObject);
 	void					DropUnused(Ptr<CSculptBuilt> pBuilt);
 	void					Hang(Ptr<CSculptPlaced> pPlaced);

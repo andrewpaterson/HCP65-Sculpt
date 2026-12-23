@@ -669,12 +669,16 @@ void CSculptTransform::SetTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation)
 //////////////////////////////////////////////////////////////////////////
 void CSculptTransform::Show(CSculptPage* pcPage)
 {
-	size	i;
+	CArraySculptPlaces	asPlaces;
+	size				i;
 
+	asPlaces.Init();
 	for (i = 0; i < mapObjects.NumElements(); i++)
 	{
-		pcPage->ApplyPlace(mapObjects.Get(i), &masMoved.Get(i)->sNow);
+		asPlaces.Add(&masMoved.Get(i)->sNow);
 	}
+	pcPage->ApplyPlaces(&mapObjects, &asPlaces);
+	asPlaces.Kill();
 }
 
 

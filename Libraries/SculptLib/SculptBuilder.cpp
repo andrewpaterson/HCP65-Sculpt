@@ -25,6 +25,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SculptBuilder.h"
+#include "SculptCompound.h"
 
 
 //An object's CSculptPlaced, by the object.
@@ -58,6 +59,7 @@ void CSculptBuilt::Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
 	mbToAsk = false;
 	mbModified = false;
 	mbApplied = false;
+	mbOperand = false;
 	PostInit();
 }
 
@@ -86,6 +88,7 @@ void CSculptBuilt::Class(void)
 	U_Bool(mbToAsk);
 	U_Bool(mbModified);
 	U_Bool(mbApplied);
+	U_Bool(mbOperand);
 }
 
 
@@ -108,6 +111,7 @@ void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuil
 	mbInScene = false;
 	mbSelected = false;
 	mbSetAside = false;
+	mbOperand = false;
 
 	pConnection = OTMalloc<CConnection>();
 	pConnection->msLocalMatrix.Identity();
@@ -175,6 +179,7 @@ void CSculptPlaced::Class(void)
 	U_Bool(mbInScene);
 	U_Bool(mbSelected);
 	U_Bool(mbSetAside);
+	U_Bool(mbOperand);
 }
 
 
@@ -284,10 +289,10 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 Ptr<CSculptBuilt> CSculptBuilder::Added(Ptr<CSculptInstance> pInstance)
 {
 	Ptr<CSculptPlaced>	pPlaced;
-	size				uiBuilt;
+	bool				bNew;
 	size				i;
 
-	uiBuilt = mapBuilt.NumElements();
+	bNew = FindBuilt(pInstance->mpObject).IsNull();
 	pPlaced = AddPlaced(pInstance);
 	Hang(pPlaced);
 	for (i = 0; i < mapPlaced.NumElements(); i++)
@@ -297,7 +302,7 @@ Ptr<CSculptBuilt> CSculptBuilder::Added(Ptr<CSculptInstance> pInstance)
 			Hang(mapPlaced.Get(i));  //One put back before its parent was.
 		}
 	}
-	if (mapBuilt.NumElements() > uiBuilt)
+	if (bNew)
 	{
 		return pPlaced->mpBuilt;
 	}
@@ -313,6 +318,7 @@ Ptr<CSculptBuilt> CSculptBuilder::Added(Ptr<CSculptInstance> pInstance)
 //
 // pInstance's record, its CSculptObject's too if it's the first object
 // of it: an editor of the builder's own unless it's the current object's.
+// A compound's operands' too.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
@@ -323,7 +329,115 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 	mapPlaced.Add(pPlaced);
 	*mcPlaced.Put(&pInstance) = &pPlaced;
 	Dress(pPlaced);
+	pPlaced->mbOperand = CSculptCompoundBase::Of(&pInstance).IsNotNull();
+	if (pPlaced->mbOperand && pPlaced->mpBuilt.IsNotNull())
+	{
+		pPlaced->mpBuilt->mbOperand = true;
+		FindOperandBounds(pPlaced->mpBuilt, &pInstance->mpObject->mpBase->MakeShape());
+	}
+	AddOperands(pInstance);
 	return pPlaced;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those of pInstance's operands that have no record have one, if it's a
+// compound.  False if they all had.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::AddOperands(Ptr<CSculptInstance> pInstance)
+{
+	CSculptCompoundBase*	pcCompound;
+	Ptr<CSculptInstance>	pOperand;
+	bool					bAdded;
+	size					i;
+
+	bAdded = false;
+	pcCompound = pInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pInstance->mpObject->mpBase);
+	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
+	{
+		pOperand = pcCompound->GetOperand(i)->mpInstance;
+		if (FindPlaced(pOperand).IsNull())
+		{
+			Hang(AddPlaced(pOperand));
+			bAdded = true;
+		}
+	}
+	return bAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObject was given another base: those that were its operands and aren't
+// go, and those that are and weren't have theirs.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::FindOperands(Ptr<CSculptObject> pObject)
+{
+	Ptr<CSculptPlaced>		pPlaced;
+	Ptr<CSculptInstance>	pCompound;
+	CArray<CSculptInstance>	apGone;
+	bool					bChanged;
+	size					i;
+
+	apGone.Init();
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		if (pPlaced->mpInstance->mpObject == pObject)
+		{
+			pCompound = pPlaced->mpInstance;
+		}
+		if (pPlaced->mbOperand && (pPlaced->mpInstance->mpParent->mpObject == pObject) && CSculptCompoundBase::Of(&pPlaced->mpInstance).IsNull())
+		{
+			apGone.Add(pPlaced->mpInstance);
+		}
+	}
+	bChanged = apGone.NumElements() > 0;
+	for (i = 0; i < apGone.NumElements(); i++)
+	{
+		Removed(apGone.Get(i));
+	}
+	apGone.Kill();
+	if (pCompound.IsNotNull())
+	{
+		bChanged |= AddOperands(pCompound);
+	}
+	return bChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::FindOperandBounds(Ptr<CSculptBuilt> pBuilt, CShape* pcShape)
+{
+	SFloat32Bounds	sBounds;
+
+	pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);
+	pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	if ((pcShape != NULL) && HasSculptEnds(pcShape))
+	{
+		pcShape->GetBounds(&sBounds);
+		pBuilt->msMinimum = sBounds.sMinimum;
+		pBuilt->msMaximum = sBounds.sMaximum;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBuilt, an operand's, is as it's to be, its shape pcShape (NULL for none):
+// nothing is made of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::KeepOperand(Ptr<CSculptBuilt> pBuilt, CShape* pcShape)
+{
+	NothingToMake(pBuilt);
+	FindOperandBounds(pBuilt, pcShape);
 }
 
 
@@ -382,18 +496,26 @@ void CSculptBuilder::Hang(Ptr<CSculptPlaced> pPlaced)
 // pInstance has gone from the scene, and its CInstance goes with it; so
 // does its CSculptObject's editor if no other object has it, and the jobs
 // asked for it, which the queue makes all the same and are let go of.
-// Its children are hung again by whoever took it away (Placed).
+// Its children are hung again by whoever took it away (Placed); a
+// compound's operands go with it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 {
-	Ptr<CSculptPlaced>	pPlaced;
-	Ptr<CSculptBuilt>	pBuilt;
+	Ptr<CSculptPlaced>		pPlaced;
+	Ptr<CSculptBuilt>		pBuilt;
+	CSculptCompoundBase*	pcCompound;
+	size					i;
 
 	pPlaced = FindPlaced(pInstance);
 	if (pPlaced.IsNull())
 	{
 		return;
+	}
+	pcCompound = pInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pInstance->mpObject->mpBase);
+	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
+	{
+		Removed(pcCompound->GetOperand(i)->mpInstance);
 	}
 	TakeOutOfScene(pPlaced);
 	pBuilt = pPlaced->mpBuilt;
@@ -1197,7 +1319,8 @@ bool CSculptBuilder::GetSelectedBounds(SFloat32Bounds* psWorld)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every object that isn't selected is hidden, until EndIsolate, its own
-// flag as it was.  False, and nothing done, with nothing selected.
+// flag as it was.  False, and nothing done, with nothing selected.  A
+// compound is with its operands: any of them selected, all are shown.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptBuilder::Isolate(void)
@@ -1213,8 +1336,22 @@ bool CSculptBuilder::Isolate(void)
 	mbIsolated = true;
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
+		mapPlaced.Get(i)->mbSetAside = true;
+	}
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		if (mapPlaced.Get(i)->mbSelected)
+		{
+			FindPlaced(CSculptCompoundBase::TopOf(mapPlaced.Get(i)->mpInstance))->mbSetAside = false;
+		}
+	}
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
 		pPlaced = mapPlaced.Get(i);
-		pPlaced->mbSetAside = !pPlaced->mbSelected;
+		if (pPlaced->mbOperand)
+		{
+			pPlaced->mbSetAside = FindPlaced(CSculptCompoundBase::TopOf(pPlaced->mpInstance))->mbSetAside;
+		}
 		ShowOrHide(pPlaced);
 	}
 	return true;
@@ -1243,7 +1380,7 @@ bool CSculptBuilder::IsIsolated(void) const { return mbIsolated; }
 //
 // White lines at the corners of each selected object's box, along its
 // three sides there, as Max's: 24 an object.  None for one that's hidden
-// or out of the view.
+// or out of the view, or an operand, which has an outline.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView)
@@ -1263,7 +1400,7 @@ void CSculptBuilder::AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if (!pPlaced->mbSelected || !pPlaced->IsShown() || !GetCorners(pPlaced, asCorners) || !GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum))
+		if (!pPlaced->mbSelected || pPlaced->mbOperand || !pPlaced->IsShown() || !GetCorners(pPlaced, asCorners) || !GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum))
 		{
 			continue;
 		}
@@ -1290,7 +1427,7 @@ void CSculptBuilder::AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView
 //
 // The shown objects, in the scene's order, whose boxes the rectangle
 // psFrom, psTo of the picture meets, any two of its corners.  As in Max
-// by default (Crossing), one that's partly in it is.
+// by default (Crossing), one that's partly in it is.  Operands aren't met.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::FindInside(CArray<CSculptInstance>* papInside, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo)
@@ -1312,7 +1449,7 @@ void CSculptBuilder::FindInside(CArray<CSculptInstance>* papInside, SRenderLines
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if (pPlaced->IsShown() && GetCorners(pPlaced, asCorners) && GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum) &&
+		if (!pPlaced->mbOperand && pPlaced->IsShown() && GetCorners(pPlaced, asCorners) && GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum) &&
 			(sMinimum.x < fRight) && (sMaximum.x > fLeft) && (sMinimum.y < fBottom) && (sMaximum.y > fTop))
 		{
 			papInside->Add(pPlaced->mpInstance);

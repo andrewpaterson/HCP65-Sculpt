@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "ProceduralLib/SolidMaterialFile.h"
+#include "SculptCompound.h"
 #include "SculptPrimitive.h"
 #include "SculptScene.h"
 
@@ -265,28 +266,68 @@ Ptr<CSculptMaterial> CSculptScene::GetMaterialAt(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddSculptOperands(CArray<CSculptInstance>* papAll, CSculptInstance* pcInstance)
+{
+	CSculptCompoundBase*	pcCompound;
+	size					i;
+
+	pcCompound = pcInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pcInstance->mpObject->mpBase);
+	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
+	{
+		papAll->Add(pcCompound->GetOperand(i)->mpInstance);
+		AddSculptOperands(papAll, &pcCompound->GetOperand(i)->mpInstance);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptScene::GetAll(CArray<CSculptInstance>* papAll)
+{
+	size	i;
+
+	for (i = 0; i < NumObjects(); i++)
+	{
+		papAll->Add(GetObjectAt(i));
+		AddSculptOperands(papAll, &GetObjectAt(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new object's name, or a material's: szKind and two digits, one more
-// than the most any object (or material) of the scene named szKind and
-// digits has, Sphere01 for the first, as Max names them.  Two objects
+// than the most any object, operand or material of the scene named szKind
+// and digits has, Sphere01 for the first, as Max names them.  Two objects
 // may still have the same name, if the user gives it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
 {
-	size		i;
-	size		uiNum;
-	size		uiLength;
-	int32		iMost;
-	int32		iNumber;
-	const char*	szName;
-	const char*	szDigits;
+	CArray<CSculptInstance>	apAll;
+	size					i;
+	size					uiNum;
+	size					uiLength;
+	int32					iMost;
+	int32					iNumber;
+	const char*				szName;
+	const char*				szDigits;
 
 	iMost = 0;
 	uiLength = StrLen(szKind);
-	uiNum = bMaterial ? NumMaterials() : NumObjects();
+	apAll.Init();
+	if (!bMaterial)
+	{
+		GetAll(&apAll);
+	}
+	uiNum = bMaterial ? NumMaterials() : apAll.NumElements();
 	for (i = 0; i < uiNum; i++)
 	{
-		szName = bMaterial ? GetMaterialAt(i)->mszName.Text() : GetObjectAt(i)->mszName.Text();
+		szName = bMaterial ? GetMaterialAt(i)->mszName.Text() : apAll.Get(i)->mszName.Text();
 		if (StringStartsWith(szName, szKind) && (szName[uiLength] != '\0'))
 		{
 			iNumber = 0;
@@ -300,6 +341,7 @@ void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
 			}
 		}
 	}
+	apAll.Kill();
 
 	pszDest->Init(szKind);
 	if (iMost + 1 < 10)
@@ -369,6 +411,9 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptBase>();
 	gcObjects.AddConstructor<CSculptShapeBase>();
 	gcObjects.AddConstructor<CSculptPrimitiveBase>();
+	gcObjects.AddConstructor<CSculptCompoundBase>();
+	gcObjects.AddConstructor<CSculptHalfSpaceBase>();
+	gcObjects.AddConstructor<CSculptOperand>();
 	gcObjects.AddConstructor<CSculptMaterial>();
 	gcObjects.AddConstructor<CSculptGraph>();
 	gcObjects.AddConstructor<CSculptNode>();

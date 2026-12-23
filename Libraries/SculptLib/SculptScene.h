@@ -164,6 +164,7 @@ public:
 
 	size					NumObjects(void);
 	Ptr<CSculptInstance>	GetObjectAt(size uiIndex);  //NULL past the last.
+	void					GetAll(CArray<CSculptInstance>* papAll);  //The objects, and their compounds' operands, each after its compound.
 	size					NumMaterials(void);
 	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);
 	void					NewName(const char* szKind, bool bMaterial, CChars* pszDest);

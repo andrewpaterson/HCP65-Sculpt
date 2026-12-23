@@ -1199,6 +1199,9 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
 // one has nothing to read, or a read of the base's was refused as a
 // ring, there's nothing to make.
 //
+// Nothing is made of a compound's operand but the shape its compound
+// reads, which is asked for after it (CSculptBuilder::MarkReaders).
+//
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
 {
@@ -1217,6 +1220,16 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == GetCurrentObject());
 	mpBuilder->Sync(pBuilt);
+	if (pBuilt->mbOperand)
+	{
+		pShape = pObject->mpBase->MakeShape();
+		mpBuilder->KeepOperand(pBuilt, &pShape);
+		if (bCurrent)
+		{
+			ShowShapeInStack(pShape);
+		}
+		return;
+	}
 	bReader = pObject->mpBase->ReadsMade();
 	bReadCoarse = false;
 	pGraph = GetGraph(pObject);
@@ -1235,6 +1248,10 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		mbCoarse = true;
 	}
 	pShape = bReader ? Ptr<CShape>() : pObject->mpBase->MakeShape();
+	if (pShape.IsNotNull() && !HasSculptEnds(&pShape))
+	{
+		pShape = NULL;  //A compound of half spaces alone.
+	}
 	fDisplacement = 0.0f;
 	if (pGraph.IsNotNull())
 	{
@@ -1811,7 +1828,8 @@ void CSculptPage::PanelChanged(void)
 // one dragged is one step.  The mesh drawn is kept until the queue's is
 // shown, as the view would otherwise make the stack's output now, bake
 // and all, seeing it changed.  Not while the tab is given another
-// object's stack (SetCurrent).
+// object's stack (SetCurrent).  An operand has no modifiers, so one added
+// to it is taken off again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ModifiersChanged(void)
@@ -1824,6 +1842,7 @@ void CSculptPage::ModifiersChanged(void)
 	bool						bSameKinds;
 	bool						bAllSameKinds;
 	bool						bChanged;
+	bool						bPutBack;
 
 	if (mbShowing || (mapModified.NumElements() == 0))
 	{
@@ -1832,12 +1851,21 @@ void CSculptPage::ModifiersChanged(void)
 
 	apAfter.Init();
 	bChanged = false;
+	bPutBack = false;
 	bAllSameKinds = true;
 	for (i = 0; i < mapModified.NumElements(); i++)
 	{
 		pBuilt = mapModified.Get(i);
 		pAfter = pBuilt->mpObject->mpModifiers;
-		if (!pAfter->Same(&pBuilt->mpEditor, &bSameKinds))
+		if (pBuilt->mbOperand)
+		{
+			if (pBuilt->mpEditor->mcModifiers.GetShown() == MESH_MODIFIER_STACK_ALL)
+			{
+				bPutBack |= !pAfter->Same(&pBuilt->mpEditor);
+				mpBuilder->Sync(pBuilt);
+			}
+		}
+		else if (!pAfter->Same(&pBuilt->mpEditor, &bSameKinds))
 		{
 			pAfter = OPMalloc<CSculptModifiers>(&pBuilt->mpEditor);
 			bChanged = true;
@@ -1857,6 +1885,10 @@ void CSculptPage::ModifiersChanged(void)
 		mpHistory->Add(pStep);
 	}
 	apAfter.Kill();
+	if (bPutBack)
+	{
+		mpModifiers->StacksChanged();
+	}
 
 	KeepPrimitives();
 
@@ -1945,7 +1977,7 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 		mpModifiers->SetBaseName(szName.Text());
 	}
 	szName.Kill();
-	if (pShape.IsNotNull())
+	if (pShape.IsNotNull() && HasSculptEnds(&pShape))
 	{
 		pShape->GetBounds(&sBounds);
 		sBounds.GetSize(&sSize);
@@ -2283,8 +2315,8 @@ bool CSculptPage::DeleteMaterial(Ptr<CSculptMaterial> pMaterial)
 // Each of pObjects has pMaterial, or none for NULL: one step.  Instances
 // share a material, so if only some of an object's are in pObjects it's
 // asked whether those are to be of a copy, instances of each other
-// still, or all of them have it.  False if that's cancelled, or they all
-// have it already.
+// still, or all of them have it.  Operands have none.  False if that's
+// cancelled, or they all have it already.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSelection> pObjects)
@@ -2309,6 +2341,10 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i)->mpObject;
+		if (!cLeft.HasKey(&pObject))
+		{
+			continue;  //An operand's.
+		}
 		(*cLeft.Get(&pObject))--;
 		if ((pObject->mpMaterial != pMaterial) && !cIndices.HasKey(&pObject))
 		{
@@ -2419,7 +2455,21 @@ void CSculptPage::DeleteMaterialCommand(void) { DeleteMaterial(mpMaterial); }
 void CSculptPage::AssignMaterialCommand(void) { AssignMaterial(mpMaterial, mpSelection); }
 void CSculptPage::TakeMaterialOffCommand(void) { AssignMaterial(Ptr<CSculptMaterial>(), mpSelection); }
 bool CSculptPage::HasMaterial(void) { return mpMaterial.IsNotNull(); }
-bool CSculptPage::CanAssignMaterial(void) { return HasMaterial() && HasSelection(); }
+
+
+bool CSculptPage::CanAssignMaterial(void)
+{
+	size	i;
+
+	for (i = 0; HasMaterial() && (i < mpSelection->NumObjects()); i++)
+	{
+		if (CSculptCompoundBase::Of(&mpSelection->GetObjectAt(i)).IsNull())
+		{
+			return true;
+		}
+	}
+	return false;
+}
 
 
 bool CSculptPage::CanTakeMaterialOff(void)
@@ -2785,14 +2835,18 @@ bool CSculptPage::SetObjectsFlag(Ptr<CSculptSelection> pObjects, ESculptObjectFl
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ClearFlag(ESculptObjectFlag eFlag)
 {
+	CArray<CSculptInstance>	apAll;
 	Ptr<CSculptSelection>	pAll;
 	size					i;
 
+	apAll.Init();
+	mpScene->GetAll(&apAll);
 	pAll = OTMalloc<CSculptSelection>();
-	for (i = 0; i < mpScene->NumObjects(); i++)
+	for (i = 0; i < apAll.NumElements(); i++)
 	{
-		pAll->AddNew(mpScene->GetObjectAt(i));
+		pAll->AddNew(apAll.Get(i));
 	}
+	apAll.Kill();
 	SetObjectsFlag(pAll, eFlag, false);
 }
 
@@ -2848,7 +2902,7 @@ void CSculptPage::CloneCommand(void)
 		return;
 	}
 	DescribeTransform(&sBy);
-	mpClones = OLMalloc<CSculptClones>(Lifetime(), this, mpSelection, &sBy);
+	mpClones = OLMalloc<CSculptClones>(Lifetime(), this, WithoutInner(mpSelection), &sBy);
 	AskForClones();
 }
 
@@ -2864,7 +2918,7 @@ Ptr<CSculptTransform> CSculptPage::BeginClones(void)
 	SSculptTransformBy	sBy;
 
 	DescribeTransform(&sBy);
-	mpClones = OLMalloc<CSculptClones>(Lifetime(), this, mpSelection, &sBy);
+	mpClones = OLMalloc<CSculptClones>(Lifetime(), this, WithoutInner(mpSelection), &sBy);
 	return mpClones->Drag();
 }
 
@@ -2957,7 +3011,8 @@ bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, 
 //
 // The clones are added to the scene and selected, as one step.  Each has
 // the next name like its original's, but the first of one object, which has
-// the one it was given.
+// the one it was given.  An operand's clone is another of its compound's
+// operands.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepClones(SSculptCloneOptions* psOptions)
@@ -2995,10 +3050,14 @@ void CSculptPage::KeepClones(SSculptCloneOptions* psOptions)
 				pClone->mszName.Set(szName.Text());
 				szName.Kill();
 			}
-			pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pClone, mpScene->NumObjects(), true));
-			mpScene->mpObjects->Add(pClone);
 			pAfter->AddNew(pClone);
+			if (CSculptCompoundBase::Of(&pClones->GetOf()->GetObjectAt(i)).IsNull())
+			{
+				pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pClone, mpScene->NumObjects(), true));
+				mpScene->mpObjects->Add(pClone);
+			}
 		}
+		AddOperandClones(pStep, pClones->GetOf(), pSet, iTimes);
 	}
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
 	mpExplorer->Changed(true);
@@ -3118,18 +3177,19 @@ bool CSculptPage::CanIsolate(void) { return HasSelection() || IsIsolated(); }
 
 bool CSculptPage::HasFlag(ESculptObjectFlag eFlag)
 {
-	Ptr<CSculptInstance>	pObject;
+	CArray<CSculptInstance>	apAll;
+	bool					bHas;
 	size					i;
 
-	for (i = 0; i < mpScene->NumObjects(); i++)
+	apAll.Init();
+	mpScene->GetAll(&apAll);
+	bHas = false;
+	for (i = 0; !bHas && (i < apAll.NumElements()); i++)
 	{
-		pObject = mpScene->GetObjectAt(i);
-		if ((eFlag == SOF_Hidden) ? pObject->mbHidden : pObject->mbFrozen)
-		{
-			return true;
-		}
+		bHas = (eFlag == SOF_Hidden) ? apAll.Get(i)->mbHidden : apAll.Get(i)->mbFrozen;
 	}
-	return false;
+	apAll.Kill();
+	return bHas;
 }
 
 
@@ -3139,7 +3199,7 @@ bool CSculptPage::HasLinked(void)
 
 	for (i = 0; i < mpSelection->NumObjects(); i++)
 	{
-		if (mpSelection->GetObjectAt(i)->mpParent.IsNotNull())
+		if (mpSelection->GetObjectAt(i)->mpParent.IsNotNull() && CSculptCompoundBase::Of(&mpSelection->GetObjectAt(i)).IsNull())
 		{
 			return true;
 		}
@@ -3199,7 +3259,7 @@ bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 // False, with nothing changed, if none is in the scene.  A step, Delete:
 // they're deselected, the children placed and linked to the world, then
 // the objects removed from the last in the scene's list to the first, so
-// each goes back where it was.
+// each goes back where it was.  An operand is taken out of its compound.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)
@@ -3213,6 +3273,7 @@ bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)
 
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Delete");
 	AddDeselect(pStep, pObjects);
+	uiRemoved = AddWithoutOperands(pStep, pObjects);
 	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
 	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
 	for (i = 0; i < mpScene->NumObjects(); i++)
@@ -3228,7 +3289,6 @@ bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)
 		pStep->Add(pPlace);
 		pStep->Add(pLinks);
 	}
-	uiRemoved = 0;
 	for (i = mpScene->NumObjects(); i > 0; i--)
 	{
 		pObject = mpScene->GetObjectAt(i - 1);
@@ -3610,6 +3670,15 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 	bool				bEditor;
 
 	pObject->mpBase = pBase;
+	if (mpBuilder->FindOperands(pObject))
+	{
+		mpBuilder->SetSelected(mpSelection);
+	}
+	if (dynamic_cast<CSculptCompoundBase*>(&pBase) != NULL)
+	{
+		mpExplorer->Changed(true);
+		mpView->GetDraw()->LinesChanged();
+	}
 	bEditor = mpBuilder->GiveBase(pObject);
 	pBuilt = mpBuilder->FindBuilt(pObject);
 	if (bEditor && pBuilt->mbModified)
@@ -3630,15 +3699,48 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 //////////////////////////////////////////////////////////////////////////
 //
 // Where pObject is, from its parent, and its pivot.  Drawn there, its
-// children with it.  Not a step.
+// children with it; an operand's compound is made again.  Not a step.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace)
 {
+	Ptr<CSculptBuilt>	pCompound;
+
 	psPlace->Set(&pObject);
+	pCompound = CSculptCompoundBase::Of(&pObject).IsNull() ? Ptr<CSculptBuilt>() : mpBuilder->FindBuilt(pObject->mpParent->mpObject);
+	if (pCompound.IsNotNull())
+	{
+		RebakeBuilt(pCompound);
+	}
 	mpBuilder->Placed(pObject);
 	mpView->GetDraw()->SceneChanged(NULL);
 	mpStatusBar->Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Several, and what they change is asked for together: a drag of a
+// thousand operands makes their compound once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ApplyPlaces(CArray<CSculptInstance>* papObjects, CArraySculptPlaces* pasPlaces)
+{
+	bool	bApplying;
+	size	i;
+
+	bApplying = mbApplying;
+	mbApplying = true;
+	for (i = 0; i < papObjects->NumElements(); i++)
+	{
+		ApplyPlace(papObjects->Get(i), pasPlaces->Get(i));
+	}
+	mbApplying = bApplying;
+	if (!mbApplying && mbBuiltApplied)
+	{
+		mbBuiltApplied = false;
+		Rebake(true, SRB_Applied);
+	}
 }
 
 
@@ -3780,14 +3882,33 @@ void CSculptPage::DropMaking(Ptr<CSculptInstance> pObject)
 //////////////////////////////////////////////////////////////////////////
 //
 // What was being made is the scene's, and all that's selected: a step,
-// Create, already done.  The Create tab's settings are its.
+// Create, already done.  Or, made on a compound's surface, it's pCompound's
+// last operand, a union, where it is.  The Create tab's settings are its.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject)
+void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> pCompound)
 {
 	Ptr<CSculptSelection>	pAfter;
 	Ptr<CSculptStep>		pStep;
+	SFloat4x4				sWorld;
+	SFloat4x4				sParent;
+	SFloat4x4				sLocal;
 
+	if (pCompound.IsNotNull())
+	{
+		mpBuilder->Removed(pObject);
+		CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+		CSculptBuilder::WorldMatrix(&pCompound, &sParent);
+		if (CSculptBuilder::LocalFromWorld(&sWorld, &sParent, &sLocal))
+		{
+			CSculptBuilder::SetPlace(&pObject, &sLocal);
+		}
+		pObject->mpParent = pCompound;
+		KeepOperand(pCompound, pObject, SOO_Union);
+		mpMade = pObject;
+		ShowMade();
+		return;
+	}
 	pAfter = OLMalloc<CSculptSelection>(Lifetime());
 	pAfter->AddNew(pObject);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create");

@@ -43,6 +43,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPanel.h"
 #include "SculptCloneDialog.h"
 #include "SculptClones.h"
+#include "SculptCompound.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
@@ -184,6 +185,11 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //materials (CSculptMaterialList).  The material in the node editor (GetMaterial) is the current object's, or the one chosen
 //in that list (ChooseMaterial), whichever was last.  A material is made, copied, renamed, deleted, and given to objects or
 //taken off them, by AddMaterial and those after it, each a step.
+//
+//A compound (CSculptCompoundBase) is made of what's selected (MakeCompound), or an object is added to one (AddOperand).  Its operands
+//aren't the scene's objects: they're selected, placed, named, hidden, deleted and cloned as those are, but have no material, no
+//modifiers and no children.  What's done to them is in SculptPageOperands.cpp.
+//
 //SetCurrent selects one object and is no step.  With none current the Modify tab and the node editor are empty,
 //and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
 //have no object at all.  A sphere dropped gives its
@@ -392,6 +398,16 @@ public:
 	bool						MakeUnique(Ptr<CSculptSelection> pObjects);
 	void						MakeUniqueCommand(void);
 
+	const char*					MakeCompound(void);  //These two return why they can't, NULL if they did.
+	const char*					AddOperand(Ptr<CSculptInstance> pCompound, Ptr<CSculptInstance> pObject, ESculptOperation eOperation = SOO_Union);
+	Ptr<CSculptInstance>		AddHalfSpace(Ptr<CSculptInstance> pCompound);
+	bool						ExtractOperands(Ptr<CSculptSelection> pObjects);
+	void						ExtractCommand(void);
+	bool						SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation eOperation, float32 fBlend);
+	bool						MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo);
+	Ptr<CSculptInstance>		FindCompound(Ptr<CSculptInstance> pObject);
+	const char*					WhyNotOperand(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> pCompound);
+
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
 	bool						RemoveObjects(Ptr<CSculptSelection> pObjects);
 	void						DeleteCommand(void);
@@ -413,6 +429,7 @@ public:
 	void						ApplyModifiers(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pModifiers);
 	void						ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase);
 	void						ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace);
+	void						ApplyPlaces(CArray<CSculptInstance>* papObjects, CArraySculptPlaces* pasPlaces);
 	void						ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pProperties);
 	void						ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pProperties);
 	void						ApplyMaterialAdd(Ptr<CSculptMaterial> pMaterial, size uiIndex);
@@ -425,7 +442,7 @@ public:
 	Ptr<CSculptInstance>		DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation);
 	void						DropMaking(Ptr<CSculptInstance> pObject);
 	void						DrawObject(Ptr<CSculptInstance> pObject, Ptr<CSculptObject> pLike = Ptr<CSculptObject>());
-	void						KeepMaking(Ptr<CSculptInstance> pObject);
+	void						KeepMaking(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> pCompound = Ptr<CSculptInstance>());
 
 	void						LeftButton(CSceneView* pcView);
 	void						EndTool(void);
@@ -452,6 +469,7 @@ public:
 	bool						HasSelection(void);
 	bool						HasLinked(void);
 	bool						HasInstances(void);
+	bool						HasOperand(void);
 	bool						HasHidden(void);
 	bool						HasFrozen(void);
 	bool						CanIsolate(void);
@@ -478,6 +496,13 @@ protected:
 	void						ShowMade(void);
 	void						ClearFlag(ESculptObjectFlag eFlag);
 	void						ShowSelection(void);
+	static CSculptCompoundBase*	GetCompoundBase(Ptr<CSculptInstance> pObject);
+	void						AddToCompound(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects, Ptr<CSculptInstance> pCompound);
+	void						AddBase(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pCompound, Ptr<CSculptCompoundBase> pBase);
+	size						AddWithoutOperands(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
+	void						KeepOperand(Ptr<CSculptInstance> pCompound, Ptr<CSculptInstance> pOperand, ESculptOperation eOperation);
+	Ptr<CSculptSelection>		WithoutInner(Ptr<CSculptSelection> pObjects);
+	void						AddOperandClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf, Ptr<CSculptSelection> pClones, int32 iTimes);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);

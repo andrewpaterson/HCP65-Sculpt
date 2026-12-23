@@ -88,6 +88,7 @@
     <ClCompile Include="TestSculptScene.cpp" />
     <ClCompile Include="TestSculptSelect.cpp" />
     <ClCompile Include="TestSculptClone.cpp" />
+    <ClCompile Include="TestSculptCompound.cpp" />
     <ClCompile Include="TestSculptMaterials.cpp" />
     <ClCompile Include="TestSculptTransform.cpp" />
     <ClCompile Include="TestSculptPrimitive.cpp" />

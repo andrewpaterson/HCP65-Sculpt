@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="SculptKeys.cpp" />
     <ClCompile Include="SculptPage.cpp" />
+    <ClCompile Include="SculptPageOperands.cpp" />
     <ClCompile Include="SculptFiles.cpp" />
     <ClCompile Include="SculptGeneralPage.cpp" />
     <ClCompile Include="SculptHistory.cpp" />
@@ -36,6 +37,7 @@
     <ClCompile Include="SculptExplorer.cpp" />
     <ClCompile Include="SculptNameRow.cpp" />
     <ClCompile Include="SculptClones.cpp" />
+    <ClCompile Include="SculptCompound.cpp" />
     <ClCompile Include="SculptCloneDialog.cpp" />
     <ClCompile Include="SculptCreatePanel.cpp" />
     <ClCompile Include="SculptCreateTool.cpp" />
@@ -71,6 +73,7 @@
     <ClInclude Include="SculptExplorer.h" />
     <ClInclude Include="SculptNameRow.h" />
     <ClInclude Include="SculptClones.h" />
+    <ClInclude Include="SculptCompound.h" />
     <ClInclude Include="SculptCloneDialog.h" />
     <ClInclude Include="SculptCreatePanel.h" />
     <ClInclude Include="SculptCreateTool.h" />

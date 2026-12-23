@@ -144,9 +144,6 @@ public:
 	void	Redo(CSculptPage* pcPage) override;
 	bool	CanMerge(CSculptEdit* pcLater) override;
 	void	Merge(CSculptEdit* pcLater) override;
-
-protected:
-	void	Apply(CSculptPage* pcPage, CArraySculptPlaces* pasPlaces);
 };
 
 
