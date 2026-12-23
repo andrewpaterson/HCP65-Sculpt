@@ -148,6 +148,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpCreate->GetKindEvent()->Add(this, &CSculptPage::CreateClicked);
 	mpCreate->GetSettingEvent()->Add(this, &CSculptPage::CreateSettingChanged);
 	mpCreate->GetTypedEvent()->Add(this, &CSculptPage::CreateTyped);
+	mpCreate->GetCompoundButton()->GetClickEvent()->Add(this, &CSculptPage::CompoundCommand);
 	mpCreatePane = OTMalloc<CScrollPane>(pWindow, psLook->pcTheme);
 	mpCreatePane->SetContent(mpCreate);
 	mpCreatePane->SetPolicy(SBO_Horizontal, SPP_Never);
@@ -169,7 +170,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpModify = OTMalloc<CGridContainer>(pWindow);
 	mpModify->AddComponent(mpNameRow, 0, 0, 1, 1, 1, 0);
 	mpModify->AddGap(0, 1, 1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-	mpModify->AddComponent(mpModifiers, 0, 3, 1, 1, 1, 1);  //Under mpUniqueRow, while that's there.
+	mpOperandForm = OTMalloc<CSculptOperandForm>(pWindow, psLook, this);
+	mpModify->AddComponent(mpModifiers, 0, 4, 1, 1, 1, 1);  //Under mpUniqueRow and mpOperandForm, while they're there.
 	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
 	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
@@ -239,6 +241,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpModify);
 	M_Pointer(mpHierarchy);
 	M_Pointer(mpUniqueRow);
+	M_Pointer(mpOperandForm);
 	M_Pointer(mpUnique);
 	M_Pointer(mpClones);
 	U_Bool(mbCloneInstances);
@@ -773,6 +776,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 		ShowMaterial(GetCurrentMaterial());
 	}
 	ShowUnique();
+	ShowOperandForm();
 	ShowStatus(false);
 }
 
@@ -2970,8 +2974,10 @@ bool CSculptPage::DropClones(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AskForClones(void)
 {
-	SSculptCloneOptions	sOptions;
-	bool				bOne;
+	SSculptCloneOptions		sOptions;
+	Ptr<CSculptInstance>	pOf;
+	bool					bOne;
+	size					i;
 
 	if (mpClones.IsNull())
 	{
@@ -2979,6 +2985,12 @@ void CSculptPage::AskForClones(void)
 	}
 	sOptions.Init();
 	sOptions.bInstance = mbCloneInstances;
+	sOptions.bCanInstance = false;
+	for (i = 0; i < mpClones->GetOf()->NumObjects(); i++)
+	{
+		pOf = mpClones->GetOf()->GetObjectAt(i);
+		sOptions.bCanInstance |= (GetCompoundBase(pOf) == NULL) && CSculptCompoundBase::Of(&pOf).IsNull();
+	}
 	bOne = (mpClones->GetOf()->NumObjects() == 1);
 	if (bOne)
 	{
@@ -3481,6 +3493,7 @@ bool CSculptPage::Applied(bool bDone)
 		Rebake(true, SRB_Applied);
 	}
 	ShowUnique();
+	ShowOperandForm();
 	return bDone;
 }
 
@@ -3686,6 +3699,7 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 	{
 		mpExplorer->Changed(true);
 		mpView->GetDraw()->LinesChanged();
+		ShowOperandForm();
 	}
 	bEditor = mpBuilder->GiveBase(pObject);
 	pBuilt = mpBuilder->FindBuilt(pObject);
@@ -4041,6 +4055,7 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
 	mpView->SetHoverTold(mpTool->WantsHover());
 	mpDropSpheres->SetHighlighted(IsDroppingSpheres());
+	mpOperandForm->SetAdding(IsAddingOperands());
 	mpStatusBar->Changed();
 	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
 	mpCreate->SetHighlighted((pcCreate != NULL) ? pcCreate->GetKind() : -1);
@@ -4635,6 +4650,10 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasInstances);
 	pCommand = AddViewCommand(pCommands, "Edit.Unlink", "Unlink Selection", NULL, &CSculptPage::UnlinkCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasLinked);
+	pCommand = pCommands->AddPosted("Edit.MakeCompound", "Make Compound", NULL, Ptr<CImageCel>(), this, &CSculptPage::CompoundCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
+	pCommand = AddViewCommand(pCommands, "Edit.ExtractOperand", "Extract Operand", NULL, &CSculptPage::ExtractCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasOperand);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasObjects);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectNone", "Select None", "Control+D", &CSculptPage::SelectNone);

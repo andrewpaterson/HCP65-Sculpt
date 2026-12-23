@@ -641,3 +641,91 @@ bool CSculptPage::IsSelectedIn(Ptr<CSculptInstance> pObject)
 	}
 	return false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Make Compound, saying so if it can't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::CompoundCommand(void)
+{
+	const char*	szWhyNot;
+
+	szWhyNot = MakeCompound();
+	if (szWhyNot != NULL)
+	{
+		mpOperandForm->Refuse(szWhyNot);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Add Operand: the objects clicked from now on are made operands, until
+// it's clicked again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddOperandClicked(void)
+{
+	SetTool(IsAddingOperands() ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptOperandTool>(Lifetime())));
+}
+
+
+bool CSculptPage::IsAddingOperands(void) { return dynamic_cast<CSculptOperandTool*>(&mpTool) != NULL; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object at the view's x, y is an operand of the current compound, a
+// union: a step, or why it can't be is said.  Nothing for no object there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddOperandAt(int32 x, int32 y)
+{
+	Ptr<CSculptInstance>	pCompound;
+	Ptr<CSculptInstance>	pObject;
+	const char*				szWhyNot;
+
+	pCompound = FindCompound(mpCurrent);
+	pObject = PickObject(x, y, true);
+	if (pCompound.IsNull() || pObject.IsNull())
+	{
+		return;
+	}
+	szWhyNot = AddOperand(pCompound, pObject);
+	if (szWhyNot != NULL)
+	{
+		mpOperandForm->Refuse(szWhyNot);
+	}
+}
+
+
+Ptr<CSculptOperandForm> CSculptPage::GetOperandForm(void) const { return mpOperandForm; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object's rows, there while it's a compound or an operand.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowOperandForm(void)
+{
+	bool	bShown;
+
+	bShown = mpOperandForm->Show(mpCurrent);
+	mpOperandForm->SetAdding(IsAddingOperands());
+	if (bShown == mpOperandForm->GetParent().IsNotNull())
+	{
+		return;
+	}
+	if (bShown)
+	{
+		mpModify->AddComponent(mpOperandForm, 0, 3, 1, 1, 1, 0);
+	}
+	else
+	{
+		mpModify->RemoveComponent(mpOperandForm);
+	}
+	LayoutChanged();
+}

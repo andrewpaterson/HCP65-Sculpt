@@ -34,6 +34,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 struct SSculptCloneOptions
 {
 	bool	bInstance;
+	bool	bCanInstance;  //One of them at least can be an instance: neither a compound nor an operand is ever one.
 	int32	iCopies;
 	CChars	szName;
 
@@ -50,7 +51,7 @@ CONSTRUCTABLE(CSculptCloneDialog);
 DESTRUCTABLE(CSculptCloneDialog);
 protected:
 	Ptr<CDialog>		mpDialog;
-	Ptr<CComboBox>		mpKind;
+	Ptr<CComboBox>		mpKind;  //NULL if they can only be copies.
 	Ptr<CTextField>		mpCopies;  //NULL if it's one.
 	Ptr<CTextField>		mpName;  //NULL for several objects.
 

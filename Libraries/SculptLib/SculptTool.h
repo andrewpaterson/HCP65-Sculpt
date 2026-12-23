@@ -83,6 +83,23 @@ public:
 };
 
 
+//Each object clicked is made an operand of the current compound, as Max's Add Operands does (CSculptPage::AddOperandAt), while there is
+//one.  A right click ends it.
+class CSculptOperandTool : public CSculptTool
+{
+CONSTRUCTABLE(CSculptOperandTool);
+DESTRUCTABLE(CSculptOperandTool);
+public:
+	void			Init(void);
+	void			Class(void) override;
+	void			Free(void) override;
+
+	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
+	bool			CanBeUsed(CSculptPage* pcPage) override;
+	const char*		GetHelp(void) override;
+};
+
+
 //A click drops a sphere on the current object, while it's a Sculpted one (CSculptPage::DropSphere).
 class CSculptSphereTool : public CSculptTool
 {

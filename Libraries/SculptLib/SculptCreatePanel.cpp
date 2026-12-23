@@ -75,6 +75,10 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	pKinds->AddDivider("Geometry");
 	mpAutoGrid = pKinds->AddCheckBox("AutoGrid", false);
 	pKinds->AddRow(NULL, pButtons);
+	pKinds->AddDivider("Compound Objects");
+	mpCompound = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Compound");
+	mpCompound->SetAlignment(CSH_Stretch, CSV_Center);
+	pKinds->AddRow(NULL, mpCompound);
 	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
 	mpTyped = OTMalloc<CForm>(pWindow, psLook);
 	mpTypedRows = OTMalloc<CModifierParameterRows>(mpTyped, psLook->pcTheme);
@@ -122,6 +126,7 @@ void CSculptCreatePanel::Class(void)
 	M_Pointer(mpRollout);
 	M_Pointer(mpRows);
 	M_Pointer(mpAutoGrid);
+	M_Pointer(mpCompound);
 	M_Pointer(mpTyped);
 	M_Pointer(mpTyping);
 	M_Pointer(mapPlace[0]);
@@ -294,6 +299,7 @@ CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetSettingEvent(void) {
 CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetTypedEvent(void) { return &mcTypedClicked; }
 bool CSculptCreatePanel::IsAutoGrid(void) { return mpAutoGrid->IsTicked(); }
 Ptr<CCheckBox> CSculptCreatePanel::GetAutoGrid(void) const { return mpAutoGrid; }
+Ptr<CButton> CSculptCreatePanel::GetCompoundButton(void) const { return mpCompound; }
 Ptr<CButton> CSculptCreatePanel::GetTypingButton(void) const { return mpTyping; }
 Ptr<CButton> CSculptCreatePanel::GetCreateTypedButton(void) const { return mpCreateTyped; }
 Ptr<CNumberField> CSculptCreatePanel::GetPlaceField(int32 iAxis) const { return mapPlace[iAxis]; }

@@ -326,6 +326,8 @@ void CSculptApp::MakeMenus(void)
 	pEditMenu->AddItem(mpCommands->Find("Edit.Clone"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.MakeUnique"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.Unlink"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.MakeCompound"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.ExtractOperand"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectObject"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.Move"));

@@ -358,6 +358,8 @@ void CSculptExplorer::AddMenu(Ptr<CCommandSet> pCommands)
 	pMenu->AddItem(pCommands->Find("Edit.Clone"));
 	pMenu->AddItem(pCommands->Find("Edit.MakeUnique"));
 	pMenu->AddItem(pCommands->Find("Edit.Unlink"));
+	pMenu->AddItem(pCommands->Find("Edit.MakeCompound"));
+	pMenu->AddItem(pCommands->Find("Edit.ExtractOperand"));
 	pMenu->AddItem(pCommands->Find("Edit.Delete"));
 }
 

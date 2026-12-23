@@ -590,8 +590,10 @@ made, as Max's is by hierarchy. Views > Scene Explorer shows it and hides it, an
 - A row dragged onto another is linked to it, and under the last row to the world, staying where it is in the world.
   Several selected go together as one step, and one that hangs from another of them stays with it. A drop that would
   close a ring does nothing.
-- Delete deletes what is selected. The right button's menu has it, Clone, Make Unique, Unlink Selection, Hide
-  Selection, Unhide All, Freeze Selection and Unfreeze All.
+- Delete deletes what is selected. The right button's menu has it, Clone, Make Unique, Unlink Selection, Make
+  Compound, Extract Operand, Hide Selection, Unhide All, Freeze Selection and Unfreeze All.
+- A compound's operands are under it, before its children, each with what it does in the Operation column. One dragged
+  onto another of the same compound takes its place in the order. No drag makes an operand or ends one.
 
 Each of these is a step of the history. The page says when the scene or the selection has changed
 ([`CSculptExplorer::Changed`]), and the tree is made again once before the next frame, however many objects changed. A
@@ -677,6 +679,57 @@ space.
 
 A box pulled below the ground is moved down and its height kept above nothing. Max makes its height negative, and leaves
 its pivot on the ground.
+
+### Compounds
+
+A compound is 3ds Max's Boolean: one shape made of other objects' shapes, its operands ([`CSculptCompoundBase`]). Each
+operand is done in turn to what those before it made ([`ESculptOperation`]):
+
+- Union, Subtraction and Intersection.
+- Smooth Union: a union whose seam is rounded off over the operand's blend radius.
+
+The first operand is what the rest are done to, so its own operation isn't used.
+
+An operand is a CSculptInstance that belongs to its compound and isn't in the scene's list. It is placed in the
+compound's space, so it moves, turns and scales with it, and is deleted and cloned with it. It gives a shape and
+nothing else: only the compound is meshed, with its own meshing settings, modifiers and material.
+
+What can be an operand ([`CSculptPage::AddToCompound`]):
+
+- An object whose base can be one ([`CSculptBase::CanBeOperand`]), another compound included.
+- Not one with modifiers, nor with a material that displaces it. Any other material is dropped.
+- Not the compound itself, nor one it is in.
+- An instance is given a CSculptObject of its own first.
+
+A half space, everything below a plane, is made only here ([`CSculptHalfSpaceBase`]). It has no ends to mesh, so it
+can't be an object of the scene. It starts as an intersection, which cuts away what is above its plane.
+
+There are four ways to make and add to one:
+
+- Compound, in the Create tab's Compound Objects, and Edit's Make Compound: what is selected becomes the operands of a
+  new compound ([`CSculptPage::MakeCompound`]).
+- Add Operand, in the Modify tab: each object clicked from then on is made an operand, until a right click or the
+  button again ([`CSculptOperandTool`]).
+- Half Space, beside it.
+- AutoGrid begun on the selected compound: what is made is its operand, standing on the face.
+
+The Modify tab has a compound's two buttons, and an operand's operation, its blend radius and Extract Operand
+([`CSculptOperandForm`]). Extract Operand makes it an object of the scene again, where it was. What can't be done is
+said in a dialog.
+
+A click on a compound selects it. A click on one that is selected already selects the operand whose surface is under
+the mouse ([`CSculptPage::FindOperandAt`]), and in a compound in a compound each click goes one further in.
+
+While a compound or one of its operands is selected, its operands are drawn as outlines over everything, the selected
+one white ([`CSculptBase::AddOutline`]): a primitive's edges and circles, and a square of a half space's plane with a
+line towards what it cuts away. Hiding an operand hides its outline, and it still cuts. A frozen one isn't picked.
+
+A compound is only ever copied, as an instance's operands would each be in two places. Clone Options offers Instance
+only if something being cloned can be one.
+
+Each change to the operands, their order or what they do gives the compound another base, as any base's change does.
+Moving an operand is a placement, and changing its settings is a change of its own base. Either makes the compound
+again ([Reading other objects](#reading-other-objects)).
 
 ### Objects with no material
 
@@ -1016,12 +1069,13 @@ A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::
 ([`ESculptRead`]):
 
 - Its settings (`SR_Settings`): its shape and where it is, which are small and copied when the job is described, as
-  a compound will read its operands (EditorPlan.txt S9a). The shape is made then, on the window's thread, as any
+  a compound reads its operands ([Compounds](#compounds)). The shape is made then, on the window's thread, as any
   base's is.
 - What is made of it (`SR_Made`): its mesh, as a scatter will read its surface and a tree its ground (G5, G6). The
   shape is made on the maker's thread once that mesh is made ([`CSculptBase::MakeShapeFrom`]).
 
-Nothing in Sculpt reads another object yet. The tests' base does: a sphere about what it reads (TestSculptReads).
+Nothing in Sculpt reads what is made of another yet. The tests' base does: a sphere about what it reads
+(TestSculptReads).
 
 The builder keeps who reads whom, found again at each Rebake for every base changed since
 ([`CSculptBuilder::FindReads`]):
@@ -1239,5 +1293,6 @@ the files of the time brought over to both.
   unique of each other too, without asking, are Sculpt's own and not yet confirmed.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
-- What becomes of a reader when what it reads is deleted is left to the first base that reads (S9a or G5): it keeps
-  showing what it last made, and asks for nothing until it is changed.
+- What becomes of a reader of what is made of another when that is deleted is left to the first base that does so
+  (G5): it keeps showing what it last made, and asks for nothing until it is changed. A compound's operand is deleted by
+  changing the compound's base, so none is left reading it.

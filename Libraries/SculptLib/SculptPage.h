@@ -44,6 +44,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCloneDialog.h"
 #include "SculptClones.h"
 #include "SculptCompound.h"
+#include "SculptOperandForm.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
@@ -253,6 +254,7 @@ protected:
 	Ptr<CButton>				mpResetPivot;
 	Ptr<CGridContainer>			mpUniqueRow;  //In the Modify tab while a selected object is an instance:
 	Ptr<CButton>				mpUnique;  //Make Unique.
+	Ptr<CSculptOperandForm>		mpOperandForm;  //In the Modify tab while the current object is a compound or an operand.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
 	Ptr<CGridContainer>			mpSphereButtons;  //In the Modify tab's base row's rollout, while the current object is a Sculpted one.
@@ -403,6 +405,11 @@ public:
 	Ptr<CSculptInstance>		AddHalfSpace(Ptr<CSculptInstance> pCompound);
 	bool						ExtractOperands(Ptr<CSculptSelection> pObjects);
 	void						ExtractCommand(void);
+	void						CompoundCommand(void);
+	void						AddOperandClicked(void);
+	void						AddOperandAt(int32 x, int32 y);
+	bool						IsAddingOperands(void);
+	Ptr<CSculptOperandForm>		GetOperandForm(void) const;
 	bool						SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation eOperation, float32 fBlend);
 	bool						MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo);
 	Ptr<CSculptInstance>		FindCompound(Ptr<CSculptInstance> pObject);
@@ -487,6 +494,7 @@ protected:
 	void						ShowMaterial(Ptr<CSculptMaterial> pMaterial);
 	bool						HasFlag(ESculptObjectFlag eFlag);
 	void						ShowUnique(void);
+	void						ShowOperandForm(void);
 	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);

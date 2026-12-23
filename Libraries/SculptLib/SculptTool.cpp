@@ -161,3 +161,31 @@ bool CSculptSphereTool::CanBeUsed(CSculptPage* pcPage)
 
 const char* CSculptSphereTool::GetHelp(void) { return "Click drops a sphere, right click ends."; }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptOperandTool::Init(void)
+{
+	PreInit();
+	CSculptTool::Init();
+	PostInit();
+}
+
+
+void CSculptOperandTool::Class(void) { CSculptTool::Class(); }
+void CSculptOperandTool::Free(void) { CSculptTool::Free(); }
+
+
+void CSculptOperandTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
+{
+	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
+	{
+		pcPage->AddOperandAt(psLeft->sPressed.x, psLeft->sPressed.y);
+	}
+}
+
+
+bool CSculptOperandTool::CanBeUsed(CSculptPage* pcPage) { return pcPage->FindCompound(pcPage->GetCurrent()).IsNotNull(); }
+const char* CSculptOperandTool::GetHelp(void) { return "Click an object to make it an operand; right click ends."; }

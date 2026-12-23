@@ -30,6 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 void SSculptCloneOptions::Init(void)
 {
 	bInstance = false;
+	bCanInstance = true;
 	iCopies = 1;
 	szName.Init();
 }
@@ -51,7 +52,10 @@ void CSculptCloneDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptC
 	PreInit();
 	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Clone Options");
 	mpDialog->SetApprover(this, &CSculptCloneDialog::Approve);
-	mpKind = mpDialog->AddComboBox("Object:", aszKinds, 2, psOptions->bInstance ? 1 : 0);
+	if (psOptions->bCanInstance)
+	{
+		mpKind = mpDialog->AddComboBox("Object:", aszKinds, 2, psOptions->bInstance ? 1 : 0);
+	}
 	if (bCopies)
 	{
 		szCopies.Init();
@@ -63,7 +67,8 @@ void CSculptCloneDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptC
 	{
 		mpName = mpDialog->AddTextField("Name:", psOptions->szName.Text());
 	}
-	mpDialog->GetForm()->AddText("An instance shares its original's shape, modifiers and material.", true);
+	mpDialog->GetForm()->AddText(psOptions->bCanInstance ? "An instance shares its original's shape, modifiers and material." :
+		"A compound and its operands are only ever copied.", true);
 	PostInit();
 }
 
@@ -125,7 +130,10 @@ bool CSculptCloneDialog::Approve(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptCloneDialog::Get(SSculptCloneOptions* psOptions)
 {
-	psOptions->bInstance = (mpKind->GetSelected() == 1);
+	if (mpKind.IsNotNull())
+	{
+		psOptions->bInstance = (mpKind->GetSelected() == 1);
+	}
 	if (mpCopies.IsNotNull())
 	{
 		psOptions->iCopies = atoi(mpCopies->GetText());

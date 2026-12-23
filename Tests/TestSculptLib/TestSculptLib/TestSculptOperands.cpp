@@ -1044,6 +1044,7 @@ void TestSculptOperandsClicked(void)
 		if (getenv("SCULPT_OPERANDS_PICTURE") != NULL)  //Saves the window there, to look at.
 		{
 			s.pPage->SetExplorerShown(true);
+			s.pPage->GetTabs()->Select((size)1);
 			s.pWindow->RunPosted();
 			s.pWindow->Show();
 			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_OPERANDS_PICTURE"));
@@ -1167,6 +1168,146 @@ void TestSculptOperandsExplorer(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Create's Compound makes one of what's selected.  The Modify tab has a
+// compound's buttons and an operand's operation while one is current, and
+// each does its step.  What can't be done is said.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsTabs(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pCompound;
+		Ptr<CSculptInstance>		pFirst;
+		Ptr<CSculptInstance>		pSecond;
+		Ptr<CSculptInstance>		pOther;
+		Ptr<CSculptInstance>		pPlane;
+		Ptr<CSculptOperandForm>		pForm;
+		Ptr<CCommandSet>			pCommands;
+		Ptr<CSculptCloneDialog>		pDialog;
+		SSculptCloneOptions			sOptions;
+		SFloat32Vec3				sPosition;
+		size						uiSteps;
+
+		s.Init();
+		pForm = s.pPage->GetOperandForm();
+		pCommands = OTMalloc<CCommandSet>();
+		s.pPage->AddCommands(pCommands);
+		AssertTrue(pForm->GetParent().IsNull());
+		AssertFalse(pCommands->Find("Edit.MakeCompound")->IsEnabled());
+		s.pPage->GetCreatePanel()->GetCompoundButton()->Click();
+		AssertString("Select what it's to be made of first.", pForm->GetRefused());
+		s.pWindow->CancelPosted(&pForm);
+
+		pSecond = TestSculptOperandsSphere(s.pPage, 0.75, 1.0f);
+		pFirst = TestSculptOperandsSphere(s.pPage, 1.0, 0.0f);
+		pOther = TestSculptOperandsSphere(s.pPage, 0.5, -2.0f);
+		TestSculptOperandsSelect(s.pPage, pSecond, pFirst);
+		AssertTrue(pForm->GetParent().IsNull());
+		AssertTrue(pCommands->Find("Edit.MakeCompound")->IsEnabled());
+		s.pPage->GetCreatePanel()->GetCompoundButton()->Click();
+		pCompound = s.pPage->GetCurrent();
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");
+		AssertTrue(pForm->GetParent().IsNotNull());
+		AssertFalse(pForm->IsRowShown(0));
+		AssertFalse(pForm->IsRowShown(1));
+		AssertFalse(pForm->IsRowShown(2));
+		AssertTrue(pForm->IsRowShown(3));
+		AssertFalse(pCommands->Find("Edit.ExtractOperand")->IsEnabled());
+
+		//Add Operand, until it's clicked again; what's clicked with it on is an operand, or why it isn't is said.
+		pPlane = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Plane), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), NULL);
+		sPosition.Init(0.0f, 2.0f, 0.0f);
+		s.pPage->PlaceObject(pPlane, &sPosition, NULL, NULL);
+		TestSculptOperandsSelect(s.pPage, pCompound);
+		pForm->GetAddButton()->Click();
+		AssertTrue(s.pPage->IsAddingOperands());
+		TestSculptOperandsClick(s.pPage, -2.0f, 0.0f, 0.5f, pCompound);
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01 Sphere03");
+		AssertTrue(s.pPage->IsAddingOperands());
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		s.pPage->AddOperandAt(-10, -10);
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
+		AssertTrue(s.pPage->AddOperand(pCompound, pPlane) != NULL);
+		TestSculptOperandsClick(s.pPage, 0.0f, 0.0f, 1.0f, pCompound);  //Itself.
+		AssertString("The compound is in it.", pForm->GetRefused());
+		s.pWindow->CancelPosted(&pForm);
+		pForm->GetAddButton()->Click();
+		AssertFalse(s.pPage->IsAddingOperands());
+		pForm->GetAddButton()->Click();
+		s.pPage->SelectNone();
+		AssertFalse(s.pPage->IsAddingOperands());
+		AssertTrue(pForm->GetParent().IsNull());
+
+		//The first operand does nothing to what's before it.
+		TestSculptOperandsSelect(s.pPage, pFirst);
+		AssertTrue(pForm->IsRowShown(0));
+		AssertFalse(pForm->IsRowShown(1));
+		AssertTrue(pForm->IsRowShown(2));
+		AssertFalse(pForm->IsRowShown(3));
+		AssertFalse(pForm->GetOperationBox()->IsEnabled());
+		TestSculptOperandsSelect(s.pPage, pSecond);
+		AssertTrue(pForm->GetOperationBox()->IsEnabled());
+		AssertInt(SOO_Union, pForm->GetOperationBox()->GetSelected());
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		pForm->GetOperationBox()->Select(SOO_SmoothUnion);
+		pForm->OperationChosen();
+		AssertInt(SOO_SmoothUnion, TestSculptOperandsBase(pCompound)->GetOperand(1)->GetOperation());
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		AssertTrue(pForm->IsRowShown(1));
+		AssertDouble(SCULPT_OPERAND_BLEND, pForm->GetBlendField()->GetValue(), 4);
+		pForm->GetBlendField()->BeginEdit();
+		pForm->GetBlendField()->GetEdit()->SetText("0.5");
+		pForm->GetBlendField()->EndEdit(true);
+		AssertFloat(0.5f, TestSculptOperandsBase(pCompound)->GetOperand(1)->mfBlend, 4);
+		AssertTrue(s.pPage->Undo());
+		AssertDouble(SCULPT_OPERAND_BLEND, pForm->GetBlendField()->GetValue(), 4);
+		AssertTrue(s.pPage->Undo());
+		AssertFalse(pForm->IsRowShown(1));
+		AssertInt(SOO_Union, pForm->GetOperationBox()->GetSelected());
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
+
+		AssertTrue(pCommands->Find("Edit.ExtractOperand")->IsEnabled());
+		pForm->GetExtractButton()->Click();
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere03");
+		AssertTrue(pForm->GetParent().IsNull());
+
+		TestSculptOperandsSelect(s.pPage, pCompound);
+		pForm->GetHalfSpaceButton()->Click();
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere03 Half Space01");
+		AssertTrue(pForm->IsRowShown(0));
+		AssertInt(SOO_Intersection, pForm->GetOperationBox()->GetSelected());
+		AssertFalse(pForm->IsRowShown(2));  //It can't be extracted.
+
+		//Clone Options has no Instance for those that can only be copies.
+		sOptions.Init();
+		sOptions.bCanInstance = false;
+		pDialog = OTMalloc<CSculptCloneDialog>(s.pWindow, &s.sLook, &sOptions, true, true);
+		AssertTrue(pDialog->GetKindBox().IsNull());
+		pDialog->Get(&sOptions);
+		AssertFalse(sOptions.bInstance);
+		AssertInt(1, sOptions.iCopies);
+		pDialog = NULL;
+		sOptions.Kill();
+
+		pCommands = NULL;
+		pForm = NULL;
+		pPlane = NULL;
+		pOther = NULL;
+		pSecond = NULL;
+		pFirst = NULL;
+		pCompound = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptOperands(void)
@@ -1182,6 +1323,7 @@ void TestSculptOperands(void)
 	TestSculptOperandsOutlines();
 	TestSculptOperandsClicked();
 	TestSculptOperandsExplorer();
+	TestSculptOperandsTabs();
 
 	TestStatistics();
 }
