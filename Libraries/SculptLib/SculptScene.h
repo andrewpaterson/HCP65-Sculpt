@@ -83,11 +83,30 @@ public:
 };
 
 
+class CSculptInstance;
+
+
+//Where a CSculptInstance is and its pivot: the five of its fields a transform changes, of which a step keeps two
+//(CSculptPlaceEdit).
+struct SSculptPlace
+{
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sRotation;
+	SFloat32Vec3	sScale;
+	SFloat32Vec3	sPivotPosition;
+	SFloat32Vec3	sPivotRotation;
+
+	void	Get(CSculptInstance* pcInstance);
+	void	Set(CSculptInstance* pcInstance);
+	bool	IsSame(SSculptPlace* psOther);
+};
+
+
 //An object of the scene, what Max calls a node and the interface calls an object (EditorPlan.txt E47): a name, which
 //two may share, its CSculptObject, its parent (NULL for the world), where it is (a position, a rotation as three
 //angles in radians, Max's Euler XYZ, and a scale, kept as typed rather than as a matrix, as Max keeps them), its
-//flags, the colour it's drawn in with no material, and its pivot, a position and a rotation in the object's own space.
-//Nothing reads the colour or the pivot yet: EditorPlan.txt S9 draws the one and S8 turns the object about the other.
+//flags, the colour it's drawn in with no material, and its pivot, a position and a rotation in the object's own space:
+//what the transform tools turn and scale it about, and its own axes (CSculptTransform).  Nothing drawn reads the pivot.
 class CSculptInstance : public CObject
 {
 CONSTRUCTABLE(CSculptInstance);

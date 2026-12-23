@@ -323,7 +323,7 @@ void TestSculptPageSpheres(void)
 		pCommands = OTMalloc<CCommandSet>();
 		pPage->AddCommands(pCommands);
 		pPage->KeysChanged();
-		AssertString("Click drops a sphere, right click ends.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks, R switches the renderer.", pPage->GetHelp());
+		AssertString("Click drops a sphere, right click ends.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks.", pPage->GetHelp());
 		AssertTrue(pCommands->Find("Walk.Forward").IsNotNull());
 		AssertTrue(pCommands->FindKeys("X", SCENE_VIEW_CONTEXT).IsNull());
 		AssertTrue(pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT) == pCommands->Find("Edit.Delete"));  //Of objects, not of the spheres.
@@ -1415,19 +1415,20 @@ void TestSculptPageModify(void)
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
 
-		AssertSize(3, pTabs->NumTabs());
+		AssertSize(4, pTabs->NumTabs());
 		AssertString("Create", pTabs->GetTab(0)->GetText());
 		AssertString("Modify", pTabs->GetTab(1)->GetText());
-		AssertString("Settings", pTabs->GetTab(2)->GetText());
+		AssertString("Hierarchy", pTabs->GetTab(2)->GetText());
+		AssertString("Settings", pTabs->GetTab(3)->GetText());
 		AssertTrue(pTabs->GetSelected() == pTabs->GetTab(0));
 		AssertTrue(pTabs->GetPage(0) == pPage->GetCreatePanel());
 		AssertTrue(pTabs->GetPage(1) == pModifiers->GetParent());
 		AssertTrue(pTabs->GetPage(1) == pPage->GetNameRow()->GetParent());
-		AssertTrue(pTabs->GetPage(2) == pPage->GetPanel());
+		AssertTrue(pTabs->GetPage(3) == pPage->GetPanel());
 		AssertInt(MODIFIER_STACK_PANEL_WIDTH, pTabs->GetActualSize().x);
 
 		//Settings by keys, Modify by the pointer.
-		pTab = pTabs->GetTab(2);
+		pTab = pTabs->GetTab(3);
 		pWindow->GetFocus()->SetFocus(pTab);
 		pWindow->InputCommand(CIC_Space, true);
 		AssertTrue(pTabs->GetSelected() == pTab);

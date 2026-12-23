@@ -182,6 +182,7 @@ void CSculptBuilder::Init(Ptr<CSceneCanvasDraw> pDraw)
 	mpDraw = pDraw;
 	mapBuilt.Init();
 	mapPlaced.Init();
+	mcPlaced.Init();
 	mapJobs.Init();
 	muiRevision = 0;
 	miLastShown = 0;
@@ -199,6 +200,7 @@ void CSculptBuilder::Class(void)
 	M_Pointer(mpDraw);
 	M_Embedded(mapBuilt);
 	M_Embedded(mapPlaced);
+	U_Unknown(CHashMapSculptPlaced, mcPlaced);
 	M_Embedded(mapJobs);
 	U_Size(muiRevision);
 	U_Int64(miLastShown);
@@ -208,7 +210,7 @@ void CSculptBuilder::Class(void)
 }
 
 
-void CSculptBuilder::Free(void) {}
+void CSculptBuilder::Free(void) { mcPlaced.Kill(); }
 Ptr<CScene> CSculptBuilder::GetDrawn(void) const { return mpDrawn; }
 size CSculptBuilder::NumBuilt(void) { return mapBuilt.NumElements(); }
 Ptr<CSculptBuilt> CSculptBuilder::GetBuilt(size uiIndex) { return mapBuilt.Get(uiIndex); }
@@ -241,6 +243,7 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 	{
 		LetGo(mapJobs.Get(i));
 	}
+	mcPlaced.ReInit();
 	mapPlaced.RemoveAll();
 	mapBuilt.RemoveAll();
 	mapJobs.RemoveAll();
@@ -316,6 +319,7 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 	}
 	pPlaced = OTMalloc<CSculptPlaced>(pInstance, pBuilt);
 	mapPlaced.Add(pPlaced);
+	*mcPlaced.Put(&pInstance) = &pPlaced;
 	Dress(pPlaced);
 	return pPlaced;
 }
@@ -361,6 +365,7 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 	}
 	TakeOutOfScene(pPlaced);
 	pBuilt = pPlaced->mpBuilt;
+	mcPlaced.Remove(&pInstance);
 	mapPlaced.Remove(pPlaced);
 	if (pBuilt.IsNotNull() && !IsUsed(pBuilt))
 	{
@@ -563,20 +568,10 @@ Ptr<CSculptBuilt> CSculptBuilder::FindBuilt(Ptr<CSculptObject> pObject)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptPlaced> CSculptBuilder::FindPlaced(Ptr<CSculptInstance> pInstance)
 {
-	size	i;
+	CSculptPlaced**	ppcPlaced;
 
-	if (pInstance.IsNull())
-	{
-		return NULL;
-	}
-	for (i = 0; i < mapPlaced.NumElements(); i++)
-	{
-		if (mapPlaced.Get(i)->mpInstance == pInstance)
-		{
-			return mapPlaced.Get(i);
-		}
-	}
-	return NULL;
+	ppcPlaced = pInstance.IsNotNull() ? mcPlaced.Get(&pInstance) : NULL;
+	return (ppcPlaced != NULL) ? Ptr<CSculptPlaced>(*ppcPlaced) : Ptr<CSculptPlaced>();
 }
 
 
@@ -1306,35 +1301,73 @@ bool CSculptBuilder::IsUsed(Ptr<CSculptBuilt> pBuilt)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcInstance's matrix from its parent: its scale, then its rotation about
-// x, then y, then z (Max's Euler XYZ), then its position, with vectors on
-// the left.  Unturned and at scale 1 it is exactly the identity moved: a
-// turn of 0 is left out, as cosf(0) is a little under 1 with floats
-// compiled fast (/fp:fast, Common.props).
+// The matrix of a turn of three angles: about x, then y, then z (Max's
+// Euler XYZ), with vectors on the left.  Unturned it is exactly the
+// identity: a turn of 0 is left out, as cosf(0) is a little under 1 with
+// floats compiled fast (/fp:fast, Common.props).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBuilder::LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest)
+void CSculptBuilder::TurnMatrix(SFloat32Vec3* psRotation, SFloat4x4* psDest)
 {
 	SFloat4x4	sTurn;
 	SFloat4x4	sSoFar;
 
 	psDest->Identity();
-	if (pcInstance->msRotation.x != 0.0f)
+	if (psRotation->x != 0.0f)
 	{
-		Float4x4RotationX(psDest, pcInstance->msRotation.x);
+		Float4x4RotationX(psDest, psRotation->x);
 	}
-	if (pcInstance->msRotation.y != 0.0f)
+	if (psRotation->y != 0.0f)
 	{
-		Float4x4RotationY(&sTurn, pcInstance->msRotation.y);
+		Float4x4RotationY(&sTurn, psRotation->y);
 		sSoFar = *psDest;
 		Float4x4Multiply(psDest, &sSoFar, &sTurn);
 	}
-	if (pcInstance->msRotation.z != 0.0f)
+	if (psRotation->z != 0.0f)
 	{
-		Float4x4RotationZ(&sTurn, pcInstance->msRotation.z);
+		Float4x4RotationZ(&sTurn, psRotation->z);
 		sSoFar = *psDest;
 		Float4x4Multiply(psDest, &sSoFar, &sTurn);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The three angles of a matrix that's a turn and nothing else.  The one
+// about y is from x's row by atan2, not asin, which near a quarter turn is
+// out by a thousandth.  Turned a quarter about y, x and z are one axis,
+// and the turn about z is taken as none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::TurnFromMatrix(SFloat4x4* psMatrix, SFloat32Vec3* psRotation)
+{
+	float32		fCosY;
+
+	fCosY = sqrtf((psMatrix->x.x * psMatrix->x.x) + (psMatrix->x.y * psMatrix->x.y));
+	psRotation->y = atan2f(-psMatrix->x.z, fCosY);
+	if (fCosY > 1e-5f)
+	{
+		psRotation->x = atan2f(psMatrix->y.z, psMatrix->z.z);
+		psRotation->z = atan2f(psMatrix->x.y, psMatrix->x.x);
+	}
+	else
+	{
+		psRotation->x = atan2f((psMatrix->x.z < 0.0f) ? psMatrix->y.x : -psMatrix->y.x, psMatrix->y.y);
+		psRotation->z = 0.0f;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcInstance's matrix from its parent: its scale, then its rotation, then
+// its position.  At scale 1 and unturned it is exactly the identity moved.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest)
+{
+	TurnMatrix(&pcInstance->msRotation, psDest);
 	psDest->x.x *= pcInstance->msScale.x;
 	psDest->x.y *= pcInstance->msScale.x;
 	psDest->x.z *= pcInstance->msScale.x;
@@ -1432,32 +1465,17 @@ bool CSculptBuilder::LocalFromWorld(SFloat4x4* psWorld, SFloat4x4* psParent, SFl
 //
 // pcInstance's position, rotation and scale are those psLocal is made of,
 // as LocalMatrix makes one (Float4x4Decompose: a shear is lost, and a
-// mirror is a negative z scale).  The turn about y is from x's row by
-// atan2, not asin, which near a quarter turn is out by a thousandth.
-// Turned a quarter about y, x and z are one axis, and the rotation about
-// z is taken as none.
+// mirror is a negative z scale).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal)
 {
 	SQuaternion	sRotation;
 	SFloat4x4	sMatrix;
-	float32		fCosY;
 
 	Float4x4Decompose(&pcInstance->msScale, &sRotation, &pcInstance->msPosition, psLocal);
 	Float4x4RotationQuaternion(&sMatrix, &sRotation);
-	fCosY = sqrtf((sMatrix.x.x * sMatrix.x.x) + (sMatrix.x.y * sMatrix.x.y));
-	pcInstance->msRotation.y = atan2f(-sMatrix.x.z, fCosY);
-	if (fCosY > 1e-5f)
-	{
-		pcInstance->msRotation.x = atan2f(sMatrix.y.z, sMatrix.z.z);
-		pcInstance->msRotation.z = atan2f(sMatrix.x.y, sMatrix.x.x);
-	}
-	else
-	{
-		pcInstance->msRotation.x = atan2f((sMatrix.x.z < 0.0f) ? sMatrix.y.x : -sMatrix.y.x, sMatrix.y.y);
-		pcInstance->msRotation.z = 0.0f;
-	}
+	TurnFromMatrix(&sMatrix, &pcInstance->msRotation);
 }
 
 

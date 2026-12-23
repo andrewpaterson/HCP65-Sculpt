@@ -40,6 +40,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPage.h"
 
 
+#define SCULPT_LEAST_PERCENT	0.01f	//The least an object can be scaled to by a number: at 0 it would be flat, with no way back.
 #define SCULPT_CAMERA_DISTANCE	10.0f	//From the origin, where the view starts,
 #define SCULPT_CAMERA_YAW		0.5235988f	//to one side of it and from above, as 3D Studio Max's Perspective does: 30 degrees
 #define SCULPT_CAMERA_PITCH		0.4363323f	//and 25.
@@ -67,6 +68,7 @@ static bool SculptFocus(SFloat32Vec3* psCentre, float32* pfRadius, void* pvPage)
 void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan)
 {
 	Ptr<CGridContainer>	pModify;
+	Ptr<CForm>			pPivot;
 
 	PreInit();
 
@@ -80,12 +82,13 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	msPrioritised.Init();
 	muiMakingShown = 0;
 
-	mpStatus = OTMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Text)), "No spheres.");
-	mpStatus->SetAlignment(CSH_Left, CSV_Center);
-	mpHelp = OTMalloc<CLabel>(pWindow, pFontColours->GetFont(psLook->pcTheme->GetColour(TC_Icon)), "");  //KeysChanged says it.
-	mpHelp->SetAlignment(CSH_Left, CSV_Center);
+	meAxes = SA_World;
+	meCentreOfOne = SC_Pivot;
+	meCentreOfSeveral = SC_Selection;
+	mbPivotOnly = false;
+	mpStatusBar = OTMalloc<CSculptStatusBar>(pWindow, psLook, pFontColours, this);
 
-	mpView = OTMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
+	mpView = OTMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatusBar->GetStatus(), SVB_Max);
 	mpView->GetDraw()->UseVulkan(bVulkan);
 	mpView->GetDraw()->SetTripodShown(true);
 	mpView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
@@ -150,19 +153,34 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	pModify->AddGap(0, 1, 1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 	pModify->AddComponent(mpModifiers, 0, 2, 1, 1, 1, 1);
 	pModify->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
+	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
+	mpPivotOnly->GetClickEvent()->Add(this, &CSculptPage::PivotOnlyClicked);
+	mpResetPivot = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Reset Pivot");
+	mpResetPivot->SetAlignment(CSH_Stretch, CSV_Center);
+	mpResetPivot->GetClickEvent()->Add(this, &CSculptPage::ResetPivot);
+	pPivot = OTMalloc<CForm>(pWindow, psLook);
+	pPivot->AddDivider("Adjust Pivot");
+	pPivot->AddRow(NULL, mpPivotOnly);
+	pPivot->AddRow(NULL, mpResetPivot);
+	mpHierarchy = OTMalloc<CGridContainer>(pWindow);
+	mpHierarchy->AddComponent(pPivot, 0, 0, 1, 1, 1, 0);
+	mpHierarchy->AddComponent(OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), ""), 0, 1, 1, 1, 1, 1);  //What room is left is under the rows.
+	mpHierarchy->SetInsets(4, 6, 4, 6);
+	mpHierarchy->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTabs = OTMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
 	mpTabs->GetSelectionEvent()->Add(this, &CSculptPage::TabChosen);
 	mpTabs->AddTab("Create", mpCreate);
 	mpTabs->AddTab("Modify", pModify);
+	mpTabs->AddTab("Hierarchy", mpHierarchy);
 	mpTabs->AddTab("Settings", mpPanel);
 	mpTabs->SetDesiredSize(MODIFIER_STACK_PANEL_WIDTH, -1);
 	mpTabs->SetAlignment(CSH_Right, CSV_Stretch);
 
 	mpExplorer = OTMalloc<CSculptExplorer>(pWindow, psLook, this);  //Where there is room for it, column 0, once it's shown.
-	AddComponent(mpStatus, 0, 0, 3, 1, 1, 0);
-	AddComponent(mpHelp, 0, 1, 3, 1, 1, 0);
-	AddComponent(mpSplit, 1, 2, 1, 1, 1, 1);
-	AddComponent(mpTabs, 2, 2, 1, 1, 0, 1);
+	AddComponent(mpSplit, 1, 0, 1, 1, 1, 1);
+	AddComponent(mpTabs, 2, 0, 1, 1, 0, 1);
+	AddComponent(mpStatusBar, 0, 1, 3, 1, 1, 0);
 
 	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 	mpHistory = OTMalloc<CSculptHistory>(SCULPT_UNDO_LEVELS);
@@ -181,8 +199,7 @@ void CSculptPage::Class(void)
 {
 	CGridContainer::Class();
 
-	M_Pointer(mpStatus);
-	M_Pointer(mpHelp);
+	M_Pointer(mpStatusBar);
 	M_Pointer(mpView);
 	M_Pointer(mpSplit);
 	M_Pointer(mpEditor);
@@ -192,6 +209,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpNameRow);
 	M_Pointer(mpPanel);
 	M_Pointer(mpModifiers);
+	M_Pointer(mpHierarchy);
 	M_Pointer(mpTabs);
 	M_Pointer(mpBuilder);
 	M_Pointer(mpQueue);
@@ -206,6 +224,12 @@ void CSculptPage::Class(void)
 	M_Embedded(mapModified);
 	U_Bool(mbLocked);
 	M_Pointer(mpTool);
+	U_Enum(meAxes);
+	U_Enum(meCentreOfOne);
+	U_Enum(meCentreOfSeveral);
+	U_Bool(mbPivotOnly);
+	M_Pointer(mpPivotOnly);
+	M_Pointer(mpResetPivot);
 	M_Pointer(mpBrackets);
 	M_Pointer(mpToolLines);
 	M_Pointer(mpSphereButtons);
@@ -499,6 +523,7 @@ void CSculptPage::ShowSelection(void)
 	mpBuilder->SetSelected(mpSelection);
 	mpView->GetDraw()->LinesChanged();
 	mpExplorer->Changed(false);
+	mpStatusBar->Changed();
 	if (mpSelection->NumObjects() == 0)
 	{
 		mbLocked = false;
@@ -1916,6 +1941,9 @@ bool CSculptPage::IsExplorerShown(void) { return mpExplorer->GetParent().IsNotNu
 void CSculptPage::ExplorerCommand(void) { SetExplorerShown(!IsExplorerShown()); }
 Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
+Ptr<CSculptStatusBar> CSculptPage::GetStatusBar(void) const { return mpStatusBar; }
+Ptr<CButton> CSculptPage::GetPivotOnlyButton(void) const { return mpPivotOnly; }
+Ptr<CButton> CSculptPage::GetResetPivotButton(void) const { return mpResetPivot; }
 Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
 Ptr<CSculptInstance> CSculptPage::GetCurrent(void) const { return mpCurrent; }
 Ptr<CSculptBuilder> CSculptPage::GetBuilder(void) const { return mpBuilder; }
@@ -2246,12 +2274,8 @@ void CSculptPage::AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pPar
 	SFloat4x4				sWorld;
 	SFloat4x4				sParent;
 	SFloat4x4				sLocal;
-	SFloat32Vec3			sPosition;
-	SFloat32Vec3			sRotation;
-	SFloat32Vec3			sScale;
-	SFloat32Vec3			sNewPosition;
-	SFloat32Vec3			sNewRotation;
-	SFloat32Vec3			sNewScale;
+	SSculptPlace			sBefore;
+	SSculptPlace			sAfter;
 	bool					bPlaced;
 
 	CSculptBuilder::WorldMatrix(&pChild, &sWorld);
@@ -2265,17 +2289,11 @@ void CSculptPage::AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pPar
 	if (bPlaced)
 	{
 		//Its place from its parent, which SetPlace sets in it: it's put back, as the step sets it.
-		sPosition = pChild->msPosition;
-		sRotation = pChild->msRotation;
-		sScale = pChild->msScale;
+		sBefore.Get(&pChild);
 		CSculptBuilder::SetPlace(&pChild, &sLocal);
-		sNewPosition = pChild->msPosition;
-		sNewRotation = pChild->msRotation;
-		sNewScale = pChild->msScale;
-		pChild->msPosition = sPosition;
-		pChild->msRotation = sRotation;
-		pChild->msScale = sScale;
-		pPlace->Add(pChild, &sNewPosition, &sNewRotation, &sNewScale);
+		sAfter.Get(&pChild);
+		sBefore.Set(&pChild);
+		pPlace->Add(pChild, &sBefore, &sAfter);
 	}
 	pAfter = OLMalloc<CSculptProperties>(Lifetime(), pChild);
 	pAfter->mpParent = pParent;
@@ -2446,7 +2464,7 @@ void CSculptPage::SetExplorerShown(bool bShown)
 	}
 	if (bShown)
 	{
-		AddComponent(mpExplorer, 0, 2, 1, 1, 0, 1);
+		AddComponent(mpExplorer, 0, 0, 1, 1, 0, 1);
 		mpExplorer->Changed(true);
 	}
 	else
@@ -2619,6 +2637,7 @@ void CSculptPage::Do(Ptr<CSculptStep> pStep)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Undo(bool bStep)
 {
+	mpTool->Cancel(this);
 	mbApplying = true;
 	return Applied(mpHistory->Undo(this, bStep));
 }
@@ -2626,6 +2645,7 @@ bool CSculptPage::Undo(bool bStep)
 
 bool CSculptPage::Redo(bool bStep)
 {
+	mpTool->Cancel(this);
 	mbApplying = true;
 	return Applied(mpHistory->Redo(this, bStep));
 }
@@ -2759,27 +2779,16 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where pObject is, from its parent: its position, its rotation and its
-// scale; NULL leaves one as it was.  Drawn there, its children with it.
-// Not a step.
+// Where pObject is, from its parent, and its pivot.  Drawn there, its
+// children with it.  Not a step.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ApplyPlace(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale)
+void CSculptPage::ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace)
 {
-	if (psPosition != NULL)
-	{
-		pObject->msPosition = *psPosition;
-	}
-	if (psRotation != NULL)
-	{
-		pObject->msRotation = *psRotation;
-	}
-	if (psScale != NULL)
-	{
-		pObject->msScale = *psScale;
-	}
+	psPlace->Set(&pObject);
 	mpBuilder->Placed(pObject);
 	mpView->GetDraw()->SceneChanged(NULL);
+	mpStatusBar->Changed();
 }
 
 
@@ -3019,7 +3028,9 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 
 	mpTool->Cancel(this);
 	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
+	mpView->SetHoverTold(mpTool->WantsHover());
 	mpDropSpheres->SetHighlighted(IsDroppingSpheres());
+	mpStatusBar->Changed();
 	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
 	mpCreate->SetHighlighted((pcCreate != NULL) ? pcCreate->GetKind() : -1);
 	mpView->GetDraw()->LinesChanged();
@@ -3041,11 +3052,324 @@ Ptr<CButton> CSculptPage::GetClearSpheresButton(void) const { return mpClearSphe
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::EndTool(void)
 {
-	if (!mpTool->Cancel(this) && (dynamic_cast<CSculptSelectTool*>(&mpTool) == NULL))
+	if (!mpTool->Cancel(this) && !mpTool->Stays())
 	{
 		SetTool(NULL);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's four: Select Object, and Select and Move, Rotate and Scale.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SelectCommand(void) { SetTool(NULL); }
+void CSculptPage::MoveCommand(void) { SetTool(OLMalloc<CSculptTransformTool>(Lifetime(), TG_Move)); }
+void CSculptPage::RotateCommand(void) { SetTool(OLMalloc<CSculptTransformTool>(Lifetime(), TG_Rotate)); }
+void CSculptPage::ScaleCommand(void) { SetTool(OLMalloc<CSculptTransformTool>(Lifetime(), TG_Scale)); }
+bool CSculptPage::IsMoving(void) { return IsTransforming(TG_Move); }
+bool CSculptPage::IsRotating(void) { return IsTransforming(TG_Rotate); }
+bool CSculptPage::IsScaling(void) { return IsTransforming(TG_Scale); }
+
+
+bool CSculptPage::IsSelecting(void)
+{
+	return (dynamic_cast<CSculptSelectTool*>(&mpTool) != NULL) && (dynamic_cast<CSculptTransformTool*>(&mpTool) == NULL);
+}
+
+
+bool CSculptPage::IsTransforming(ETransformGizmo eKind)
+{
+	CSculptTransformTool*	pcTool;
+
+	pcTool = dynamic_cast<CSculptTransformTool*>(&mpTool);
+	return (pcTool != NULL) && (pcTool->GetKind() == eKind);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the transform tools and the status bar's numbers go along, and what
+// they turn and scale about.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetTransformAxes(ESculptAxes eAxes)
+{
+	mpTool->Cancel(this);
+	meAxes = eAxes;
+	mpStatusBar->Changed();
+	mpView->GetDraw()->LinesChanged();
+}
+
+
+void CSculptPage::SetTransformCentre(ESculptCentre eCentre)
+{
+	mpTool->Cancel(this);
+	if (mpSelection->NumObjects() > 1)
+	{
+		meCentreOfSeveral = eCentre;
+	}
+	else
+	{
+		meCentreOfOne = eCentre;
+	}
+	mpStatusBar->Changed();
+	mpView->GetDraw()->LinesChanged();
+}
+
+
+ESculptAxes CSculptPage::GetTransformAxes(void) const { return meAxes; }
+ESculptCentre CSculptPage::GetTransformCentre(void) { return (mpSelection->NumObjects() > 1) ? meCentreOfSeveral : meCentreOfOne; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Affect Pivot Only: the transform tools and the numbers move and
+// turn the selected objects' pivots, and the objects stay.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetPivotOnly(bool bPivotOnly)
+{
+	if (mbPivotOnly == bPivotOnly)
+	{
+		return;
+	}
+	mpTool->Cancel(this);
+	mbPivotOnly = bPivotOnly;
+	mpPivotOnly->SetHighlighted(bPivotOnly);
+	mpStatusBar->Changed();
+	mpView->GetDraw()->LinesChanged();
+}
+
+
+bool CSculptPage::IsPivotOnly(void) const { return mbPivotOnly; }
+void CSculptPage::PivotOnlyClicked(void) { SetPivotOnly(!mbPivotOnly); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected objects' pivots are put back at their objects' own middles,
+// unturned.  A step, if any wasn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ResetPivot(void)
+{
+	Ptr<CSculptPlaceEdit>	pEdit;
+	SSculptPlace			sBefore;
+	SSculptPlace			sAfter;
+	size					i;
+
+	mpTool->Cancel(this);
+	pEdit = OLMalloc<CSculptPlaceEdit>(Lifetime());
+	for (i = 0; i < mpSelection->NumObjects(); i++)
+	{
+		sBefore.Get(&mpSelection->GetObjectAt(i));
+		sAfter = sBefore;
+		sAfter.sPivotPosition.Init(0.0f, 0.0f, 0.0f);
+		sAfter.sPivotRotation.Init(0.0f, 0.0f, 0.0f);
+		if (!sAfter.IsSame(&sBefore))
+		{
+			pEdit->Add(mpSelection->GetObjectAt(i), &sBefore, &sAfter);
+		}
+	}
+	if (pEdit->mapObjects.NumElements() > 0)
+	{
+		PlaceObjects(pEdit, "Reset Pivot");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With nothing seen of what's selected to have a middle, each is turned
+// about its own pivot.  A pivot is always turned about itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::DescribeTransform(SSculptTransformBy* psBy)
+{
+	SFloat32Bounds	sBounds;
+
+	psBy->eAxes = meAxes;
+	psBy->eCentre = mbPivotOnly ? SC_Pivot : GetTransformCentre();
+	psBy->bPivot = mbPivotOnly;
+	psBy->sMiddle.Init(0.0f, 0.0f, 0.0f);
+	if (psBy->eCentre == SC_Selection)
+	{
+		if (mpBuilder->GetSelectedBounds(&sBounds))
+		{
+			sBounds.GetCenter(&psBy->sMiddle);
+		}
+		else
+		{
+			psBy->eCentre = SC_Pivot;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The gizmo of what's selected: at the selection's middle, or the pivot of
+// the object selected last of those that are moved.  False for none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::GetGizmo(ETransformGizmo eKind, STransformGizmo* psGizmo)
+{
+	Ptr<CSculptSelection>	pLast;
+	Ptr<CSculptTransform>	pTransform;
+	SSculptTransformBy		sBy;
+	SFloat32Vec3			sPivot;
+	SFloat32Vec3			asAxes[3];
+
+	if (mpSelection->NumObjects() == 0)
+	{
+		return false;
+	}
+	DescribeTransform(&sBy);
+	pLast = OLMalloc<CSculptSelection>(Lifetime());
+	pLast->Add(mbPivotOnly ? mpSelection->GetLast() : CSculptTransform::FindLastMoved(mpSelection));
+	pTransform = OLMalloc<CSculptTransform>(Lifetime(), pLast, &sBy);
+	pTransform->GetPivot(&sPivot, asAxes);
+	psGizmo->Init(eKind, (sBy.eCentre == SC_Selection) ? &sBy.sMiddle : &sPivot);
+	if (meAxes == SA_Local)
+	{
+		memcpy(psGizmo->asAxes, asAxes, sizeof(asAxes));
+	}
+	return true;
+}
+
+
+//What moves, turns and scales what's selected, by the page's settings: it moves nothing until it's told to.
+Ptr<CSculptTransform> CSculptPage::MakeTransform(void)
+{
+	SSculptTransformBy	sBy;
+
+	DescribeTransform(&sBy);
+	return OLMalloc<CSculptTransform>(Lifetime(), mpSelection, &sBy);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pTransform did is a step; false for nothing.  A setting's merges
+// with the one before (CSculptHistory::SettingHandled).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::KeepTransform(Ptr<CSculptTransform> pTransform, const char* szName, bool bSetting)
+{
+	Ptr<CSculptPlaceEdit>	pEdit;
+	Ptr<CSculptStep>		pStep;
+
+	pEdit = pTransform->MakeEdit();
+	if (pEdit.IsNull())
+	{
+		return false;
+	}
+	pStep = OLMalloc<CSculptStep>(Lifetime(), szName, bSetting);
+	pStep->Add(pEdit);
+	mpHistory->Add(pStep);
+	if (bSetting)
+	{
+		mpHistory->SettingHandled();
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The status bar's numbers, of the kind the tool says: a position, degrees
+// or percent.  Along an object's own axes where it is and how it's turned
+// are 0, and what's set is how much further it goes (AreNumbersFurther).
+// False, and 0s, with nothing selected.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::GetTransformNumbers(SFloat32Vec3* psNumbers)
+{
+	Ptr<CSculptTransform>	pTransform;
+	SFloat32Vec3			asAxes[3];
+	ETransformGizmo			eKind;
+
+	psNumbers->Init(0.0f, 0.0f, 0.0f);
+	if (mpSelection->NumObjects() == 0)
+	{
+		return false;
+	}
+	eKind = mpTool->GetNumbers();
+	if (AreNumbersFurther())
+	{
+		return true;
+	}
+	pTransform = MakeTransform();
+	if (eKind == TG_Move)
+	{
+		pTransform->GetPivot(psNumbers, asAxes);
+	}
+	else if (eKind == TG_Rotate)
+	{
+		pTransform->GetRotation(psNumbers);
+		*psNumbers *= 180.0f / N_PI;
+	}
+	else
+	{
+		pTransform->GetScale(psNumbers);
+		*psNumbers *= 100.0f;
+	}
+	return true;
+}
+
+
+void CSculptPage::SetTransformNumber(int32 iAxis, float32 fNumber)
+{
+	Ptr<CSculptTransform>	pTransform;
+	SFloat32Vec3			sFurther;
+	const char*				szName;
+
+	if (mpSelection->NumObjects() == 0)
+	{
+		return;
+	}
+	mpTool->Cancel(this);
+	pTransform = MakeTransform();
+	sFurther.Init(0.0f, 0.0f, 0.0f);
+	switch (mpTool->GetNumbers())
+	{
+	case TG_Rotate:
+		szName = mbPivotOnly ? "Rotate Pivot" : "Rotate";
+		if (AreNumbersFurther())
+		{
+			pTransform->Turn(this, iAxis, NULL, fNumber * (N_PI / 180.0f));
+		}
+		else
+		{
+			pTransform->SetRotation(this, iAxis, fNumber * (N_PI / 180.0f));
+		}
+		break;
+
+	case TG_Scale:
+		szName = "Scale";
+		pTransform->SetScale(this, iAxis, (fabsf(fNumber) < SCULPT_LEAST_PERCENT) ? SCULPT_LEAST_PERCENT / 100.0f : fNumber / 100.0f);
+		break;
+
+	default:
+		szName = mbPivotOnly ? "Move Pivot" : "Move";
+		if (AreNumbersFurther())
+		{
+			(&sFurther.x)[iAxis] = fNumber;
+			pTransform->Move(this, &sFurther);
+		}
+		else
+		{
+			pTransform->SetPosition(this, iAxis, fNumber);
+		}
+		break;
+	}
+	KeepTransform(pTransform, szName, true);
+}
+
+
+bool CSculptPage::AreNumbersFurther(void) { return (meAxes == SA_Local) && (mpTool->GetNumbers() != TG_Scale); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -3063,7 +3387,7 @@ void CSculptPage::MakeLines(CSceneCanvasDraw* pcDraw)
 	if (pcDraw->GetLinesView(&sView))
 	{
 		mpBuilder->AddBrackets(&mpBrackets, &sView);
-		mpTool->AddLines(&mpToolLines, &sView);
+		mpTool->AddLines(this, &mpToolLines, &sView);
 	}
 }
 
@@ -3204,6 +3528,10 @@ void CSculptPage::ColourEdited(CSculptNameRow* pcRow) { SetSelectedColour(pcRow-
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::TabChosen(void)
 {
+	if (mpTabs->IndexOf(mpTabs->GetSelected()) != mpTabs->IndexOfPage(mpHierarchy))
+	{
+		SetPivotOnly(false);  //As Max: it's seen only there.
+	}
 	if ((dynamic_cast<CSculptCreateTool*>(&mpTool) != NULL) && (mpTabs->IndexOf(mpTabs->GetSelected()) != mpTabs->IndexOfPage(mpCreate)))
 	{
 		SetTool(NULL);
@@ -3269,6 +3597,14 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
 	AddViewCommand(pCommands, "Edit.SelectNone", "Select None", "Control+D", &CSculptPage::SelectNone);
 	AddViewCommand(pCommands, "Edit.SelectInvert", "Select Invert", "Control+I", &CSculptPage::SelectInvert);
+	pCommand = AddViewCommand(pCommands, "Edit.SelectObject", "Select Object", "Q", &CSculptPage::SelectCommand);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsSelecting);
+	pCommand = AddViewCommand(pCommands, "Edit.Move", "Move", "W", &CSculptPage::MoveCommand);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsMoving);
+	pCommand = AddViewCommand(pCommands, "Edit.Rotate", "Rotate", "E", &CSculptPage::RotateCommand);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsRotating);
+	pCommand = AddViewCommand(pCommands, "Edit.Scale", "Scale", "R", &CSculptPage::ScaleCommand);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsScaling);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectionLock", "Selection Lock", "Space", &CSculptPage::LockCommand);
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsSelectionLocked);
 	pCommand = AddViewCommand(pCommands, "Edit.Isolate", "Isolate Selection", "Alt+Q", &CSculptPage::IsolateCommand);
@@ -3299,11 +3635,11 @@ void CSculptPage::KeysChanged(void)
 	szHelp.Init(mpTool->GetHelp());
 	szHelp.Append("  ");
 	mpView->AppendHelp(&szHelp);
-	mpHelp->SetText(szHelp.Text());
+	mpStatusBar->GetHelp()->SetText(szHelp.Text());
 	szHelp.Kill();
 	mpView->KeysChanged();
 }
 
 
-const char* CSculptPage::GetHelp(void) { return mpHelp->GetText(); }
+const char* CSculptPage::GetHelp(void) { return mpStatusBar->GetHelp()->GetText(); }
 

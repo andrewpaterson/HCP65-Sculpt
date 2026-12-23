@@ -24,18 +24,21 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "RenderLib/RenderLines.h"
 #include "SceneViewLib/SceneView.h"
+#include "SceneViewLib/TransformGizmo.h"
 
 
 class CSculptPage;
 
 
 //What the left button does in the view: the page has one at a time (CSculptPage::SetTool), told of the button's press, movement
-//and release, or its cancelling (CSceneView::GetLeftEvent).  A right click ends it, and the page goes back to selecting.  A new
-//tool, of the ones that move, turn or make things, is another class here.
+//and release, or its cancelling (CSceneView::GetLeftEvent).  A right click ends it, and the page goes back to selecting, but for one
+//that Stays.  A new tool is another class.
 //
 //AddLines is called before each frame, for what it draws over everything.  CanBeUsed is asked whenever what's selected or its
 //base changes: a tool that can't be any more is ended.  Cancel is called by a right click, and before it's let go of:
-//true if it was part way through something, which it has dropped.  GetHelp is what the page's line of help says of it.
+//true if it was part way through something, which it has dropped.  WantsHover is asked for one told of the pointer's movements with
+//the button up too.  GetNumbers is what the status bar's three numbers are while it's the tool: Move's are positions, and so on.
+//GetHelp is what the page's line of help says of it.
 //Design page: Docs/sculpt/design.md
 class CSculptTool : public CObject
 {
@@ -46,9 +49,12 @@ public:
 	void					Free(void) override;
 
 	virtual void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) =0;
-	virtual void			AddLines(CRenderLines* pcLines, SRenderLinesView* psView);
+	virtual void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView);
 	virtual bool			CanBeUsed(CSculptPage* pcPage);
 	virtual bool			Cancel(CSculptPage* pcPage);
+	virtual bool			Stays(void);
+	virtual bool			WantsHover(void);
+	virtual ETransformGizmo	GetNumbers(void);
 	virtual const char*		GetHelp(void) =0;
 };
 
@@ -71,7 +77,8 @@ public:
 	void			Free(void) override;
 
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
-	void			AddLines(CRenderLines* pcLines, SRenderLinesView* psView) override;
+	void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView) override;
+	bool			Stays(void) override;
 	const char*		GetHelp(void) override;
 };
 

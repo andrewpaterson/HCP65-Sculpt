@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_HISTORY_H__
 #define __SCULPT_HISTORY_H__
+#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Chars.h"
 #include "StandardLib/Array.h"
@@ -120,29 +121,32 @@ public:
 };
 
 
-//Some objects' positions, rotations and scales before and after, one edit for all of them: three of each array a
-//object, in mapObjects' order.
+typedef CArrayTemplate<SSculptPlace>	CArraySculptPlaces;
+
+
+//Where some objects are, and their pivots, before and after, one edit for all of them, in mapObjects' order.
 class CSculptPlaceEdit : public CSculptEdit
 {
 CONSTRUCTABLE(CSculptPlaceEdit);
 DESTRUCTABLE(CSculptPlaceEdit);
 public:
 	CArray<CSculptInstance>	mapObjects;
-	CArrayFloat32Vec3			masBefore;
-	CArrayFloat32Vec3			masAfter;
+	CArraySculptPlaces			masBefore;
+	CArraySculptPlaces			masAfter;
 
 	void	Init(void);
 	void	Class(void) override;
 	void	Free(void) override;
 
 	void	Add(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
+	void	Add(Ptr<CSculptInstance> pObject, SSculptPlace* psBefore, SSculptPlace* psAfter);
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
 	bool	CanMerge(CSculptEdit* pcLater) override;
 	void	Merge(CSculptEdit* pcLater) override;
 
 protected:
-	void	Apply(CSculptPage* pcPage, CArrayFloat32Vec3* pasPlaces);
+	void	Apply(CSculptPage* pcPage, CArraySculptPlaces* pasPlaces);
 };
 
 

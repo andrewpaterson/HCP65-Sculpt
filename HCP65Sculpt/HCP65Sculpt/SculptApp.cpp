@@ -331,6 +331,11 @@ void CSculptApp::MakeMenus(void)
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Delete"));
 	pEditMenu->AddSeparator();
+	pEditMenu->AddItem(mpCommands->Find("Edit.SelectObject"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.Move"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.Rotate"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.Scale"));
+	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectAll"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectNone"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectInvert"));

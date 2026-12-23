@@ -44,7 +44,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
 #include "SculptPrimitive.h"
+#include "SculptStatusBar.h"
 #include "SculptTool.h"
+#include "SculptTransform.h"
+#include "SculptTransformTool.h"
 
 
 #define SCULPT_COARSE_SHARE		0.25f	//How much of the density (SCULPT_TEXELS_PER_UNIT) a change is first shown at: a sixteenth of the texels, one sample each.
@@ -92,11 +95,12 @@ enum ESculptObjectFlag
 //Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in a view above (SceneViewLib's CSceneView,
 //with 3D Studio Max's buttons and keys, SVB_Max: the middle button's drag pans, with Alt turns the view, with Control+Alt
 //zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, the
-//up arrow walks (Max's Walkthrough), R switches between Vulkan and the rasteriser and Home puts the view back), under
-//a line saying what's drawn and a line of help; and its material's graph in a node editor below (CSculptNodes), a sash
-//between the two.  To their right are tabs, as 3ds Max's command panel has them: Create (CSculptCreatePanel), shown first;
-//Modify, the current object's name and colour (CSculptNameRow) and its modifier stack (SceneViewLib's CModifierStackPanel); and Settings, a panel (CSculptPanel) of what isn't the
-//material's: the shape, what's shown, and the bake's settings.  Which tab is shown isn't kept in a file.
+//up arrow walks (Max's Walkthrough) and Home puts the view back); and its material's graph in a node editor below
+//(CSculptNodes), a sash between the two.  Under them all is the status bar (CSculptStatusBar).  To their right are
+//tabs, as 3ds Max's command panel has them: Create (CSculptCreatePanel), shown first; Modify, the current object's name
+//and colour (CSculptNameRow) and its modifier stack (SceneViewLib's CModifierStackPanel); Hierarchy, two buttons for
+//the pivots; and Settings, a panel (CSculptPanel) of what isn't the material's: the shape, what's shown, and the bake's
+//settings.  Which tab is shown isn't kept in a file.
 //
 //The stack's bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted), standing for the two
 //modifiers that mesh it, and the unwrap and bake at its top aren't listed (CModifierStackPanel::SetFixed): what the
@@ -183,8 +187,7 @@ class CSculptPage : public CGridContainer
 CONSTRUCTABLE(CSculptPage);
 DESTRUCTABLE(CSculptPage);
 protected:
-	Ptr<CLabel>					mpStatus;
-	Ptr<CLabel>					mpHelp;
+	Ptr<CSculptStatusBar>		mpStatusBar;  //At the bottom.
 	Ptr<CSceneView>				mpView;
 	Ptr<CSplitContainer>		mpSplit;  //The view over the node editor.
 	Ptr<CNodeEditor>			mpEditor;
@@ -194,6 +197,7 @@ protected:
 	Ptr<CSculptNameRow>			mpNameRow;  //the current object's name and colour, over the stack in the Modify tab,
 	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
 	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab's stack,
+	Ptr<CGridContainer>			mpHierarchy;  //the Hierarchy tab,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CSculptBuilder>			mpBuilder;  //SupportLib's scene, what the view draws, kept in step with mpScene.
 	Ptr<CSculptQueue>			mpQueue;  //What makes the bakes: one of the page's own, not started, until SetQueue.
@@ -208,6 +212,12 @@ protected:
 	CArray<CSculptBuilt>		mapModified;  //What the selected objects are of, each once, the current one's first: whose stacks the Modify tab shows.
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
+	ESculptAxes					meAxes;  //What the transform tools and the status bar's numbers go along,
+	ESculptCentre				meCentreOfOne;  //and what one object is turned and scaled about,
+	ESculptCentre				meCentreOfSeveral;  //and several, each as it was chosen while there were that many.
+	bool						mbPivotOnly;  //They move and turn the pivots, not the objects.
+	Ptr<CButton>				mpPivotOnly;  //In the Hierarchy tab.
+	Ptr<CButton>				mpResetPivot;
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
 	Ptr<CGridContainer>			mpSphereButtons;  //In the Modify tab's base row's rollout, while the current object is a Sculpted one.
@@ -237,6 +247,9 @@ public:
 	bool						IsExplorerShown(void);
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
+	Ptr<CSculptStatusBar>		GetStatusBar(void) const;
+	Ptr<CButton>				GetPivotOnlyButton(void) const;
+	Ptr<CButton>				GetResetPivotButton(void) const;
 	Ptr<CMeshEditor>			GetMeshEditor(void);  //The current object's, the builder's; NULL for none.
 	Ptr<CSculptScene>			GetScene(void) const;
 	Ptr<CSculptInstance>		GetCurrent(void) const;
@@ -260,6 +273,28 @@ public:
 	void						SetTool(Ptr<CSculptTool> pTool);
 	Ptr<CSculptTool>			GetTool(void) const;
 	bool						IsDroppingSpheres(void);
+	void						SelectCommand(void);
+	void						MoveCommand(void);
+	void						RotateCommand(void);
+	void						ScaleCommand(void);
+	bool						IsSelecting(void);
+	bool						IsMoving(void);
+	bool						IsRotating(void);
+	bool						IsScaling(void);
+
+	void						SetTransformAxes(ESculptAxes eAxes);
+	ESculptAxes					GetTransformAxes(void) const;
+	void						SetTransformCentre(ESculptCentre eCentre);  //For as many objects as are selected: one, or several.
+	ESculptCentre				GetTransformCentre(void);
+	void						SetPivotOnly(bool bPivotOnly);
+	bool						IsPivotOnly(void) const;
+	void						ResetPivot(void);
+	bool						GetGizmo(ETransformGizmo eKind, STransformGizmo* psGizmo);
+	Ptr<CSculptTransform>		MakeTransform(void);
+	bool						KeepTransform(Ptr<CSculptTransform> pTransform, const char* szName, bool bSetting = false);
+	bool						GetTransformNumbers(SFloat32Vec3* psNumbers);
+	void						SetTransformNumber(int32 iAxis, float32 fNumber);
+	bool						AreNumbersFurther(void);
 	Ptr<CButton>				GetDropSpheresButton(void) const;
 	Ptr<CButton>				GetClearSpheresButton(void) const;
 	Ptr<CSculptBuilder>			GetBuilder(void) const;
@@ -318,7 +353,7 @@ public:
 	void						ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> pGraph);
 	void						ApplyModifiers(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pModifiers);
 	void						ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase);
-	void						ApplyPlace(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
+	void						ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace);
 	void						ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pProperties);
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
@@ -342,6 +377,7 @@ public:
 	void						NameEdited(CSculptNameRow* pcRow);
 	void						ColourEdited(CSculptNameRow* pcRow);
 	void						TabChosen(void);
+	void						PivotOnlyClicked(void);
 	void						AddCommands(Ptr<CCommandSet> pCommands);
 	void						KeysChanged(void);
 	const char*					GetHelp(void);
@@ -349,6 +385,8 @@ public:
 protected:
 	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));
 	void						MakeDrawnScene(void);
+	void						DescribeTransform(SSculptTransformBy* psBy);
+	bool						IsTransforming(ETransformGizmo eKind);
 	void						ShowScene(bool bView, bool bSelect);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
 	void						ShowSphereButtons(void);

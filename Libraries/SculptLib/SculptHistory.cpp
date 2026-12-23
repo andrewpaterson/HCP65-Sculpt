@@ -186,8 +186,8 @@ void CSculptPlaceEdit::Class(void)
 {
 	CSculptEdit::Class();
 	M_Embedded(mapObjects);
-	U_Unknown(CArrayFloat32Vec3, masBefore);
-	U_Unknown(CArrayFloat32Vec3, masAfter);
+	U_Unknown(CArraySculptPlaces, masBefore);
+	U_Unknown(CArraySculptPlaces, masAfter);
 }
 
 
@@ -206,13 +206,32 @@ void CSculptPlaceEdit::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPlaceEdit::Add(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale)
 {
+	SSculptPlace	sBefore;
+	SSculptPlace	sAfter;
+
+	sBefore.Get(&pObject);
+	sAfter = sBefore;
+	if (psPosition != NULL)
+	{
+		sAfter.sPosition = *psPosition;
+	}
+	if (psRotation != NULL)
+	{
+		sAfter.sRotation = *psRotation;
+	}
+	if (psScale != NULL)
+	{
+		sAfter.sScale = *psScale;
+	}
+	Add(pObject, &sBefore, &sAfter);
+}
+
+
+void CSculptPlaceEdit::Add(Ptr<CSculptInstance> pObject, SSculptPlace* psBefore, SSculptPlace* psAfter)
+{
 	mapObjects.Add(pObject);
-	masBefore.Add(&pObject->msPosition);
-	masBefore.Add(&pObject->msRotation);
-	masBefore.Add(&pObject->msScale);
-	masAfter.Add((psPosition != NULL) ? psPosition : &pObject->msPosition);
-	masAfter.Add((psRotation != NULL) ? psRotation : &pObject->msRotation);
-	masAfter.Add((psScale != NULL) ? psScale : &pObject->msScale);
+	masBefore.Add(psBefore);
+	masAfter.Add(psAfter);
 }
 
 
@@ -224,13 +243,13 @@ void CSculptPlaceEdit::Redo(CSculptPage* pcPage) { Apply(pcPage, &masAfter); }
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPlaceEdit::Apply(CSculptPage* pcPage, CArrayFloat32Vec3* pasPlaces)
+void CSculptPlaceEdit::Apply(CSculptPage* pcPage, CArraySculptPlaces* pasPlaces)
 {
 	size	i;
 
 	for (i = 0; i < mapObjects.NumElements(); i++)
 	{
-		pcPage->ApplyPlace(mapObjects.Get(i), pasPlaces->Get(i * 3), pasPlaces->Get(i * 3 + 1), pasPlaces->Get(i * 3 + 2));
+		pcPage->ApplyPlace(mapObjects.Get(i), pasPlaces->Get(i));
 	}
 }
 

@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_BUILDER_H__
 #define __SCULPT_BUILDER_H__
+#include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "SupportLib/Instance.h"
@@ -104,6 +105,9 @@ public:
 };
 
 
+typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapSculptPlaced;
+
+
 //Keeps SupportLib's scene, the drawn scene, in step with Sculpt's (EditorPlan.txt F2b): for each object a CInstance
 //(CSculptPlaced), placed where its position, rotation and scale put it from its parent's, hidden when the object is;
 //and for each CSculptObject whose base makes a mesh, a mesh editor (CSculptBuilt), which two objects of one
@@ -158,7 +162,8 @@ protected:
 	Ptr<CScene>				mpDrawn;
 	Ptr<CSceneCanvasDraw>	mpDraw;  //What draws mpDrawn: given the meshes cooked, and told which to keep.
 	CArray<CSculptBuilt>	mapBuilt;
-	CArray<CSculptPlaced>	mapPlaced;  //In the scene's order.
+	CArray<CSculptPlaced>	mapPlaced;  //In the scene's order,
+	CHashMapSculptPlaced	mcPlaced;  //and each by its CSculptInstance, which it holds.
 	CArray<CSculptJob>		mapJobs;  //Asked for and not yet shown, let go of or dropped, the oldest first.
 	size					muiRevision;  //The newest job's revision.
 	int64					miLastShown;  //When ShowMade last looked, in milliseconds (GetDebugTickCount); 0 before.
@@ -221,6 +226,8 @@ public:
 	static void				WorldMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static bool				LocalFromWorld(SFloat4x4* psWorld, SFloat4x4* psParent, SFloat4x4* psDest);
 	static void				SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal);
+	static void				TurnMatrix(SFloat32Vec3* psRotation, SFloat4x4* psDest);
+	static void				TurnFromMatrix(SFloat4x4* psMatrix, SFloat32Vec3* psRotation);
 
 protected:
 	static bool				GetCorners(Ptr<CSculptPlaced> pPlaced, SFloat32Vec3* asCorners);

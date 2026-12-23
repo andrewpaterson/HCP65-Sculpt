@@ -42,9 +42,12 @@ void CSculptTool::Class(void)
 
 
 void CSculptTool::Free(void) {}
-void CSculptTool::AddLines(CRenderLines* pcLines, SRenderLinesView* psView) {}
+void CSculptTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView) {}
 bool CSculptTool::CanBeUsed(CSculptPage* pcPage) { return true; }
 bool CSculptTool::Cancel(CSculptPage* pcPage) { return false; }
+bool CSculptTool::Stays(void) { return false; }
+bool CSculptTool::WantsHover(void) { return false; }
+ETransformGizmo CSculptTool::GetNumbers(void) { return TG_Move; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -104,7 +107,7 @@ void CSculptSelectTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 }
 
 
-void CSculptSelectTool::AddLines(CRenderLines* pcLines, SRenderLinesView* psView)
+void CSculptSelectTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView)
 {
 	if (mbDragging)
 	{
@@ -113,6 +116,7 @@ void CSculptSelectTool::AddLines(CRenderLines* pcLines, SRenderLinesView* psView
 }
 
 
+bool CSculptSelectTool::Stays(void) { return true; }
 const char* CSculptSelectTool::GetHelp(void) { return "Click or drag selects, with Control adds, with Alt removes."; }
 
 

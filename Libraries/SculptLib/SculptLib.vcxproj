@@ -38,10 +38,13 @@
     <ClCompile Include="SculptCreateTool.cpp" />
     <ClCompile Include="SculptStartingMaterials.cpp" />
     <ClCompile Include="SculptTool.cpp" />
+    <ClCompile Include="SculptTransform.cpp" />
+    <ClCompile Include="SculptTransformTool.cpp" />
     <ClCompile Include="SculptJob.cpp" />
     <ClCompile Include="SculptQueue.cpp" />
     <ClCompile Include="SculptScene.cpp" />
     <ClCompile Include="SculptSelection.cpp" />
+    <ClCompile Include="SculptStatusBar.cpp" />
     <ClCompile Include="SculptBuilder.cpp" />
     <ClCompile Include="SculptBase.cpp" />
     <ClCompile Include="SculptEvolve.cpp" />
@@ -67,10 +70,13 @@
     <ClInclude Include="SculptCreateTool.h" />
     <ClInclude Include="SculptStartingMaterials.h" />
     <ClInclude Include="SculptTool.h" />
+    <ClInclude Include="SculptTransform.h" />
+    <ClInclude Include="SculptTransformTool.h" />
     <ClInclude Include="SculptJob.h" />
     <ClInclude Include="SculptQueue.h" />
     <ClInclude Include="SculptScene.h" />
     <ClInclude Include="SculptSelection.h" />
+    <ClInclude Include="SculptStatusBar.h" />
     <ClInclude Include="SculptBuilder.h" />
     <ClInclude Include="SculptBase.h" />
     <ClInclude Include="SculptEvolve.h" />

@@ -39,6 +39,9 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define TEST_SCULPT_BASELINE_DISPLACEMENT	1.0f	//The Output node's Displacement of a displaced case.
 #define TEST_SCULPT_BASELINE_SPHERES		3		//Dropped for the Sculpted shape.
+#define TEST_SCULPT_BASELINE_WINDOW_HEIGHT	524	//Whatever gives the view the size below: change it when the page's layout changes.
+#define TEST_SCULPT_BASELINE_VIEW_WIDTH		320
+#define TEST_SCULPT_BASELINE_VIEW_HEIGHT	254
 
 
 //The page whose window ticks, and whether its spheres were dropped.
@@ -68,6 +71,8 @@ static bool TestSculptBaselineTick(Ptr<CWindow> pWindow, int32 iTick, void* pvDa
 	if (iTick == 3)
 	{
 		sSize = psTest->pcPage->GetView()->GetActualSize();
+		AssertInt(TEST_SCULPT_BASELINE_VIEW_WIDTH, sSize.x);  //As when the baseline was made: the spheres are where these pixels are.
+		AssertInt(TEST_SCULPT_BASELINE_VIEW_HEIGHT, sSize.y);
 		asAt[0].Init(sSize.x / 2, sSize.y / 2);
 		asAt[1].Init(sSize.x / 2 - sSize.x / 8, sSize.y / 2);
 		asAt[2].Init(sSize.x / 2, sSize.y / 2 - sSize.y / 8);
@@ -193,7 +198,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, CChar
 		size						uiWhole;
 		float32						fDisplacement;
 
-		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptBaselineTick, &sTest);
+		pWindow = SculptTestWindow(pFactory, 600, TEST_SCULPT_BASELINE_WINDOW_HEIGHT, TestSculptBaselineTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetJobs(pcJobs);

@@ -95,6 +95,37 @@ void CSculptObject::Free(void) {}
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptPlace::Get(CSculptInstance* pcInstance)
+{
+	sPosition = pcInstance->msPosition;
+	sRotation = pcInstance->msRotation;
+	sScale = pcInstance->msScale;
+	sPivotPosition = pcInstance->msPivotPosition;
+	sPivotRotation = pcInstance->msPivotRotation;
+}
+
+
+void SSculptPlace::Set(CSculptInstance* pcInstance)
+{
+	pcInstance->msPosition = sPosition;
+	pcInstance->msRotation = sRotation;
+	pcInstance->msScale = sScale;
+	pcInstance->msPivotPosition = sPivotPosition;
+	pcInstance->msPivotRotation = sPivotRotation;
+}
+
+
+bool SSculptPlace::IsSame(SSculptPlace* psOther)
+{
+	return (sPosition == psOther->sPosition) && (sRotation == psOther->sRotation) && (sScale == psOther->sScale) &&
+		(sPivotPosition == psOther->sPivotPosition) && (sPivotRotation == psOther->sPivotRotation);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // At the origin, unturned, at scale 1, shown, not frozen, casting and
 // receiving shadows: Max's new object.  Of the palette's first colour,
 // which whoever adds it to a scene sets, and its pivot at its origin.

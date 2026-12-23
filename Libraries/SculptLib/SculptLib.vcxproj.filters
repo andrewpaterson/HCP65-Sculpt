@@ -84,6 +84,12 @@
     <ClCompile Include="SculptTool.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
+    <ClCompile Include="SculptTransform.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptTransformTool.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
     <ClCompile Include="SculptJob.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
@@ -97,6 +103,9 @@
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="SculptSelection.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptStatusBar.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="SculptBase.cpp">
@@ -167,6 +176,12 @@
     <ClInclude Include="SculptTool.h">
       <Filter>Source\Graph</Filter>
     </ClInclude>
+    <ClInclude Include="SculptTransform.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptTransformTool.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
     <ClInclude Include="SculptJob.h">
       <Filter>Source\Bake</Filter>
     </ClInclude>
@@ -180,6 +195,9 @@
       <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="SculptSelection.h">
+      <Filter>Source\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptStatusBar.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="SculptBase.h">

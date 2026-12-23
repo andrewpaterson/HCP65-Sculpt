@@ -13,16 +13,17 @@ the rest (the app's start, about 500 lines) is written again.
 ## Page
 
 The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
-(the view has 550 of 1000 of the height to start), and to their right three tabs, as 3ds Max's command panel has them:
+(the view has 550 of 1000 of the height to start), and to their right four tabs, as 3ds Max's command panel has them:
 
 - Create ([`CSculptCreatePanel`], shown first): what can be made with the mouse ([Creating](#creating)).
 - Modify: the current object's name and colour ([`CSculptNameRow`]) and its modifier stack
   ([`CModifierStackPanel`]).
+- Hierarchy: moving the pivots ([Pivots](#pivots)).
 - Settings: the panel [`CSculptPanel`].
 
 The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab shown isn't kept in the
-file. At the left, 240 pixels wide, is the [Scene Explorer](#scene-explorer). A line over the view says what is
-drawn, and a line of help.
+file. At the left, 240 pixels wide, is the [Scene Explorer](#scene-explorer). At the bottom is the [status
+bar](#status-bar).
 
 The Modify tab's stack is the current object's mesh editor's ([`CSculptPage::GetMeshEditor`]):
 
@@ -74,7 +75,7 @@ The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys 
   Home puts the view back where it started.
 - Each drag, run of the wheel, Z and Home can be undone with Shift+Z and redone with Shift+Y, apart from the
   material's undo ([`CSceneCanvasDraw::KeepView`]).
-- R switches between Vulkan and the rasteriser.
+- Views > Switch Renderer switches between Vulkan and the rasteriser. It has no key, as R is for scaling.
 
 The up arrow starts walking, as Max's Walkthrough does:
 
@@ -94,9 +95,11 @@ Otherwise the left button is for what is being worked on, not for the view. What
 ([`CSculptTool`]), and the page has one at a time ([`CSculptPage::SetTool`]). The view tells it of the button's press,
 movement and release ([`CSceneView::GetLeftEvent`]), and it can draw lines over the scene. The line of help says what
 it does. A right click drops what it's part way through ([`CSculptTool::Cancel`]). With nothing part way it ends the
-tool, and the page goes back to selecting.
+tool, and the page goes back to selecting, but for the tools that stay ([`CSculptTool::Stays`]).
 
 - Selecting ([`CSculptSelectTool`]) is the tool when no other is chosen ([What is selected](#what-is-selected)).
+- Moving, rotating and scaling ([`CSculptTransformTool`]) are W, E and R, and Q goes back to selecting ([Moving,
+  rotating and scaling](#moving-rotating-and-scaling)).
 - Creating ([`CSculptCreateTool`]) is a button in the Create tab for each kind of object ([Creating](#creating)).
 - Drop Spheres ([`CSculptSphereTool`]) is a button in the Modify tab, in the rollout of a Sculpted object's base. Each
   click drops a sphere a unit in radius where the pointer is, on the plane of the screen through what the view turns
@@ -309,7 +312,8 @@ so the menus show the user's keys. The commands are:
 - File's Open, Save, Save As, Import Material, Export Material, Weather and Exit (Control+O, Control+S,
   Control+Shift+S and Control+Q, as Blender's);
 - Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
-- the page's Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
+- the page's Select Object, Move, Rotate and Scale (Q, W, E and R, as Max's, over the view alone);
+- its Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
   Control+I, Space and Alt+Q, as Max's, over the view alone);
 - the view's (View.* and Walk.*, SceneViewLib's);
 - the page's Shape.Clear, Clear Spheres, which has no keys unless the keymap gives it some
@@ -327,7 +331,7 @@ HCP65_SCULPT_KEYMAP names another file. The file is read as Sculpt starts ([`CSc
 be read is logged and the defaults are kept. The groups and the file's place are SculptLib's
 ([`GetSculptKeymapGroups`], [`GetSculptKeymapFile`]), so the tests reach them.
 
-The line of help over the view says the keys the commands have now. It is made again at start and after
+The line of help in the status bar says the keys the commands have now. It is made again at start and after
 Preferences' OK ([`CSculptPage::KeysChanged`], from [`CSceneView::AppendHelp`]), and the status says them too while
 walking.
 
@@ -427,17 +431,86 @@ digits, one more than the most of its kind, as Max names them ([`CSculptScene::N
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
 [`CSculptPage::SetObjectFlags`], [`CSculptPage::Rename`], [`CSculptPage::SetSelectedColour`], [`CSculptPage::Link`],
 [`CSculptPage::RemoveObjects`]) change the scene's objects. Their changes are steps of the history, all but adding a
-material. Of them these can be given yet, and the rest are called by the tests:
+material. These are given by the user:
 
 - Delete, Edit's entry and the Delete key over the view, takes what is selected away as one step
   ([`CSculptPage::DeleteCommand`]).
 - The name and the colour, in the Create and the Modify tab, as in Max. A name typed is the current object's, and one
   with no letters isn't taken. A colour is every selected object's. Typing a name, or dragging a colour, is one step.
 - Hiding, freezing and linking, in the [Scene Explorer](#scene-explorer).
+- Placing, by the [tools](#moving-rotating-and-scaling) and the [status bar](#status-bar).
 
 [`CSculptPage::Link`] hangs an object from another, as Max's Select and Link, or from the world, as its Unlink. The
 object stays where it is in the world: its position, rotation and scale become its world matrix from its new parent's.
 A link that would close a ring, to the object itself or to one below it, is refused.
+
+### Moving, rotating and scaling
+
+The three tools draw Max's gizmo at what is selected and drag it ([`CSculptTransformTool`], SceneViewLib's
+[`STransformGizmo`]). They are selecting as well: a click, or a drag from where nothing is, does what it does with no
+tool.
+
+- The part of the gizmo under the pointer is yellow. Dragging it moves along an axis or two, turns about one, or scales
+  along one, two or all three.
+- An object dragged is selected if it isn't and goes with the pointer, by the part of the gizmo used last. Before any
+  has been that is over the ground, about y, or all three axes alike. While the view looks along the ground, it is over
+  the two axes that face it.
+- With the selection locked, a drag that starts anywhere is of what is selected.
+- A drag is one step. A right click part way puts everything back, and so does an undo or a redo.
+- Of an object and one it hangs from, both selected, only the one above is moved, and takes the other with it.
+
+What they do is a [`CSculptTransform`]'s. It works out where each object is from where it was when the drag began, so
+nothing builds up over a drag, and the page shows the objects there ([`CSculptPage::ApplyPlace`]). When the drag ends,
+from there to here becomes the step ([`CSculptPage::KeepTransform`]). It goes by the pivot, and finds the object's
+position from it.
+
+An object's rotation is kept as three angles and its scale along its own axes, which sets two limits:
+
+- A turned object scaled along the world's axes can't be sheared, so each of its own axes is made as long as it would
+  be.
+- Under a parent that is scaled more one way than another, a turn is the nearest there is with no shear. Under any other
+  parent, one that mirrors too, it is exact.
+
+An angle goes on past half a turn as it is dragged, and isn't put back to within one.
+
+1,000 objects selected are moved in about a millisecond at each movement of the pointer (Release x64, 2026-12-23), as
+the drawn scene finds each by a hash map ([`CSculptBuilder::FindPlaced`]).
+
+### Status bar
+
+The status bar ([`CSculptStatusBar`]) has what the page says, the line of help, three numbers and two lists.
+
+The numbers are the object selected last's: its position, its rotation in degrees or its scale in percent, as the tool
+is one that moves, turns or scales, and its position with any other ([`CSculptTool::GetNumbers`]). They can be typed or
+dragged:
+
+- Along the world's axes they are where the object is, and one that is set is set in every object selected.
+- Along an object's own axes the position and the rotation are 0, and one that is set is how much further each goes.
+- The scale is the object's own whatever the axes. It is never nothing, as a flat object couldn't be scaled back.
+- Changes made one after another are one step, as any setting's are.
+
+The first list is the axes, the world's or each object's own, for all three tools ([`CSculptPage::SetTransformAxes`]).
+The second is what is turned and scaled about: each object's pivot, or the middle of the box round them all
+([`CSculptPage::SetTransformCentre`]). One object and several have a choice each, to begin with the pivot for one and
+the middle for several, as in Max.
+
+The bar is shown again once before the next frame, however much has changed. A number being typed or dragged is left
+alone ([`CSculptStatusBar::Refresh`]).
+
+### Pivots
+
+An object's pivot is a position and a rotation in its own space. It is what the object is turned and scaled about, and
+its axes are the object's own. Nothing drawn depends on it, so moving it moves nothing: not the object, those that hang
+from it, its box or what a pick finds.
+
+The Hierarchy tab has Max's two buttons for it:
+
+- Affect Pivot Only: the tools and the numbers move and turn the selected objects' pivots, and the objects stay
+  ([`CSculptPage::SetPivotOnly`]). Scaling does nothing. Showing another tab ends it.
+- Reset Pivot puts it back where the object was made with it ([`CSculptPage::ResetPivot`]).
+
+Each is a step: Move Pivot, Rotate Pivot or Reset Pivot. A place's edit holds the pivot with the rest
+([`SSculptPlace`], [`CSculptPlaceEdit`]).
 
 ### Scene Explorer
 

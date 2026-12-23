@@ -165,6 +165,8 @@ void TestSculptExplorerTree(void)
 		AssertTrue(pPage->IsExplorerShown());
 		AssertInt(iWidth - SCULPT_EXPLORER_WIDTH, pPage->GetView()->GetActualSize().x);
 		AssertInt(0, pExplorer->GetPosition().x);
+		AssertInt(pPage->GetView()->GetPosition().y, pExplorer->GetPosition().y);
+		AssertTrue(pPage->GetStatusBar()->GetPosition().y >= pExplorer->GetPosition().y + pExplorer->GetActualSize().y);
 		TestSculptExplorerIs(pWindow, pPage, "");
 
 		pFoot = TestSculptExplorerBox(pPage, "Foot", Ptr<CSculptInstance>(), 0);

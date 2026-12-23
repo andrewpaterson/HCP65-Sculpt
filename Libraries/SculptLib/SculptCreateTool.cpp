@@ -236,6 +236,7 @@ void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
 	Ptr<CSculptPrimitiveBase>	pBase;
 	Ptr<CMeshModifier>			pSettings;
 	int32						i;
+	SSculptPlace				sPlace;
 
 	psKind = GetSculptPrimitive(meKind);
 	pPanel = pcPage->GetCreatePanel();
@@ -255,7 +256,9 @@ void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
 	}
 	else
 	{
-		pcPage->ApplyPlace(mpMaking, psPosition, NULL, NULL);
+		sPlace.Get(&mpMaking);
+		sPlace.sPosition = *psPosition;
+		pcPage->ApplyPlace(mpMaking, &sPlace);
 		pcPage->ApplyBase(mpMaking->mpObject, pBase);
 	}
 }
