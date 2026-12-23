@@ -1,5 +1,5 @@
 Status: in progress 2026-12-20 — steps 1-24, Max navigation and walking, keymap K1-K8, normals N1-N2, Outstanding 1-2, 4-7, 9-12 built; no node zoom (Q2); the modifier stack (M1-M6) and the Value and RGB nodes (V1-V3) planned 2026-12-19, being built (EditorPlan.txt's Stage 1, the user 2026-12-19): M1 to M5 and V1 to V3 built, and EditorPlan.txt's F1, F7 and F8: Stage 1 is built, with its outstanding work (EditorPlan.txt's F1b, E31, E32 and D1 to D3, 2026-12-20)
-Next: M6 with EditorPlan.txt's Stage 3, straight after S9 (the user 2026-12-20); open the solutions in Visual Studio itself (Outstanding 7's last part)
+Next: open the solutions in Visual Studio itself (Outstanding 7's last part); M6 was built with EditorPlan.txt's Stage 3, 2026-12-23
 Waiting on the user: Q4 (Outstanding 3): tune the materials in Sculpt and say which become SolidMaterials.cpp's
 
 HCP65-Sculpt: the plan

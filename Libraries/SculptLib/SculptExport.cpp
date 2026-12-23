@@ -31,11 +31,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 // pOnly is a selection of what's to be written, NULL for the scene.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptExport::Init(const char* szFilename, Ptr<CSculptSelection> pOnly)
+void CSculptExport::Init(const char* szFilename, Ptr<CSculptSelection> pOnly, ESculptShow eShow)
 {
 	PreInit();
 	mszFilename.Init(szFilename);
 	mpOnly = pOnly;
+	miShow = eShow;
 	mcConnections.Init();
 	mcMeshes.Init();
 	PostInit();
@@ -47,6 +48,7 @@ void CSculptExport::Class(void)
 	Transient();  //The page's: never saved.
 	U_String(mszFilename);
 	M_Pointer(mpOnly);
+	U_Int32(miShow);
 	U_Unknown(CHashMapSculptConnection, mcConnections);
 	U_Unknown(CHashMapSculptMesh, mcMeshes);
 }
@@ -61,6 +63,7 @@ void CSculptExport::Free(void)
 
 
 const char* CSculptExport::GetFilename(void) const { return mszFilename.Text(); }
+ESculptShow CSculptExport::GetShow(void) const { return (ESculptShow)miShow; }
 
 
 bool CSculptExport::IsOBJ(const char* szFilename)

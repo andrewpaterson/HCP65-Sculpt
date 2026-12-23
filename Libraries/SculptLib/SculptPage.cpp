@@ -398,7 +398,7 @@ void CSculptPage::NewScene(void)
 void CSculptPage::ShowScene(bool bView)
 {
 	SetTool(NULL);  //What it's part way through making is of the scene that was,
-	CancelExport();  //as is what waits to be exported.
+	EndExport();  //as is what waits to be exported.
 	mpCurrent = NULL;
 	mpMade = NULL;
 	mpBuilder->Reset(mpScene);
@@ -994,7 +994,7 @@ Ptr<CSolidTexture> CSculptPage::GetShown(Ptr<CSolidTexture> pSurface)
 	{
 		return NULL;
 	}
-	switch (mpPanel->GetShow())
+	switch (GetBakedShow())
 	{
 	case SSH_Height:	return OTMalloc<CSolidChannel>(SCH_Height, pSurface);
 	case SSH_Shine:		return OTMalloc<CSolidChannel>(SCH_Shine, pSurface);
@@ -1036,7 +1036,9 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMateria
 	SFloat32Vec3	sLight;
 	float32			fShare;
 	Ptr<CSculptJob>	pBake;
+	ESculptShow		eShow;
 
+	eShow = GetBakedShow();
 	if (!mpPanel->GetUnitLight(&sLight))
 	{
 		sLight = CSculptJob::GetBake(&pEditor)->msLight;
@@ -1045,8 +1047,8 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMateria
 	pBake = OTMalloc<CSculptJob>(DisplaceShape(pShape, pSurface, fDisplacement, pEditor), GetShown(pSurface),
 			(pMaterial.IsNull() ? SCULPT_TEXELS_PER_UNIT : pMaterial->mfTexelsPerUnit) * fShare,
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
-			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
-			(mpPanel->GetShow() == SSH_LitBumps) ? SBN_Bumps : ((mpPanel->GetShow() == SSH_Normals) ? SBN_Colours : SBN_None));
+			(eShow == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
+			(eShow == SSH_LitBumps) ? SBN_Bumps : ((eShow == SSH_Normals) ? SBN_Colours : SBN_None));
 	pBake->miLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
 	pBake->mfDensityShare = fShare;
 	pBake->mpDisplacing = pSurface;

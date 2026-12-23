@@ -68,12 +68,12 @@ static bool TestSculptExportExists(const char* szName)
 
 
 //Exported to szName in the tests' folder, at once: the page's queue has no threads.
-static void TestSculptExportTo(STestSculptStack* psStack, const char* szName, bool bSelected)
+static void TestSculptExportTo(STestSculptStack* psStack, const char* szName, bool bSelected, ESculptShow eShow = SSH_Baked)
 {
 	CChars	szFile;
 
 	TestSculptExportFile(szName, &szFile);
-	AssertTrue(psStack->pPage->Export(szFile.Text(), bSelected));
+	AssertTrue(psStack->pPage->Export(szFile.Text(), bSelected, eShow));
 	AssertFalse(psStack->pPage->IsExporting());
 	AssertTrue(psStack->pPage->WasExportWritten());
 	AssertTrue(TestSculptExportExists(szName));
@@ -224,7 +224,7 @@ void TestSculptExportScene(void)
 
 		s.Init();
 		AssertFalse(s.pPage->CanExport(false));
-		AssertFalse(s.pPage->Export(szFirst.Text(), false));
+		AssertFalse(s.pPage->Export(szFirst.Text(), false, SSH_Baked));
 		pMarble = s.pPage->NewMaterial(0);
 		pBox = s.Add(SP_Box);
 		sPosition.Init(1.0f, -2.0f, 0.5f);
@@ -383,6 +383,99 @@ void TestSculptExportSelected(void)
 }
 
 
+static Ptr<CMaterial> TestSculptExportReadMaterial(const char* szName)
+{
+	Ptr<CScene>	pScene;
+
+	pScene = TestSculptExportRead(szName);
+	return pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(0);
+}
+
+
+static Ptr<CImage> TestSculptExportDrawn(STestSculptStack* psStack, EMaterialImage eImage = MI_Diffuse)
+{
+	return psStack->pPage->GetMeshEditor()->GetOutput()->mcMaterials.mapMaterials.Get(0)->GetImage(eImage)->mpImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The images written are those asked for, whatever Show is: bricks shown
+// as greys are written as they're baked, as their colour alone, and as
+// Lit Bumps has them, a colour with normals beside it.  Show is as it was
+// after, and so is what's drawn, and nothing is a step.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptExportImages(void)
+{
+	TestSculptExportEmptyFolder();
+	ObjectsInit();
+	{
+		STestSculptStack	s;
+		Ptr<CImage>			pBaked;
+		Ptr<CImage>			pColour;
+		Ptr<CImage>			pLit;
+		Ptr<CImage>			pNormals;
+		Ptr<CImage>			pGrey;
+		Ptr<CMaterial>		pRead;
+		size				uiSteps;
+
+		s.Init();
+		s.Add(SP_Box, s.pPage->NewMaterial(4));
+		s.pPage->BakeFine();
+		pBaked = TestSculptExportDrawn(&s);
+		s.pPage->GetPanel()->SetShow(SSH_Colour);
+		s.pPage->PanelChanged();
+		s.pPage->BakeFine();
+		pColour = TestSculptExportDrawn(&s);
+		s.pPage->GetPanel()->SetShow(SSH_LitBumps);
+		s.pPage->PanelChanged();
+		s.pPage->BakeFine();
+		pLit = TestSculptExportDrawn(&s);
+		pNormals = TestSculptExportDrawn(&s, MI_Bump);
+		s.pPage->GetPanel()->SetShow(SSH_Height);
+		s.pPage->PanelChanged();
+		s.pPage->BakeFine();
+		pGrey = TestSculptExportDrawn(&s);
+		AssertFalse(TestSculptJobSameImage(pBaked, pColour));
+		AssertFalse(TestSculptJobSameImage(pColour, pGrey));
+		uiSteps = s.pPage->GetHistory()->NumDone();
+
+		TestSculptExportTo(&s, "Baked.DRG", false, SSH_Baked);
+		pRead = TestSculptExportReadMaterial("Baked.DRG");
+		AssertTrue(TestSculptJobSameImage(pBaked, pRead->GetImage(MI_Diffuse)->mpImage));
+		AssertTrue(pRead->GetImage(MI_Bump)->mpImage.IsNull());
+		AssertInt(SSH_Height, s.pPage->GetPanel()->GetShow());
+		AssertFalse(s.pPage->IsCoarse());
+		AssertTrue(TestSculptJobSameImage(pGrey, TestSculptExportDrawn(&s)));
+
+		TestSculptExportTo(&s, "Colour.DRG", false, SSH_Colour);
+		pRead = TestSculptExportReadMaterial("Colour.DRG");
+		AssertTrue(TestSculptJobSameImage(pColour, pRead->GetImage(MI_Diffuse)->mpImage));
+		AssertTrue(pRead->GetImage(MI_Bump)->mpImage.IsNull());
+
+		TestSculptExportTo(&s, "Normals.DRG", false, SSH_LitBumps);
+		pRead = TestSculptExportReadMaterial("Normals.DRG");
+		AssertTrue(TestSculptJobSameImage(pLit, pRead->GetImage(MI_Diffuse)->mpImage));
+		AssertTrue(TestSculptJobSameImage(pNormals, pRead->GetImage(MI_Bump)->mpImage));
+		AssertInt(BS_Mesh, pRead->msProperties.meBumpSpace);
+		AssertTrue(TestSculptJobSameImage(pGrey, TestSculptExportDrawn(&s)));
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
+
+		pRead = NULL;
+		pGrey = NULL;
+		pNormals = NULL;
+		pLit = NULL;
+		pColour = NULL;
+		pBaked = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
 //How many times the page's export event was called.
 class CTestSculptExported : public CObject
 {
@@ -441,10 +534,10 @@ void TestSculptExportWaits(void)
 		{
 			AssertTrue(s.pPage->IsBaking());
 			AssertFalse(pBar->IsCancelShown());
-			AssertTrue(s.pPage->Export(szFile.Text(), false));
+			AssertTrue(s.pPage->Export(szFile.Text(), false, (iTry == 0) ? SSH_LitBumps : SSH_Baked));
 			AssertTrue(s.pPage->IsExporting());
 			AssertFalse(s.pPage->CanExport(false));
-			AssertFalse(s.pPage->Export(szFile.Text(), false));
+			AssertFalse(s.pPage->Export(szFile.Text(), false, SSH_Baked));
 			AssertTrue(pBar->IsCancelShown());
 			szStatus.Init();
 			s.pPage->MakeStatus(&szStatus, false);
@@ -452,7 +545,9 @@ void TestSculptExportWaits(void)
 			szStatus.Kill();
 			if (iTry == 0)
 			{
+				pJob = s.pPage->GetBuilder()->FindAsked(s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject));
 				pBar->CancelClicked();
+				AssertFalse(s.pPage->GetBuilder()->FindAsked(s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject)) == pJob);  //With the panel's images again.
 				AssertFalse(s.pPage->IsExporting());
 				AssertFalse(pBar->IsCancelShown());
 			}
@@ -472,7 +567,7 @@ void TestSculptExportWaits(void)
 		AssertTrue(s.pPage->WasExportWritten());
 
 		s.pPage->SetQueue(pQueue);
-		AssertTrue(s.pPage->Export(szFile.Text(), false));
+		AssertTrue(s.pPage->Export(szFile.Text(), false, SSH_Baked));
 		AssertTrue(s.pPage->IsExporting());
 		s.pPage->NewScene();
 		AssertFalse(s.pPage->IsExporting());
@@ -484,7 +579,7 @@ void TestSculptExportWaits(void)
 		pJob = s.pPage->GetBuilder()->FindAsked(s.pPage->GetBuilder()->FindBuilt(s.pPage->GetCurrentObject()));
 		AssertTrue(TestSculptJobWait(pJob));
 		AssertTrue(s.pPage->GetBuilder()->ShowMade(true));
-		AssertTrue(s.pPage->Export(szNowhere.Text(), false));
+		AssertTrue(s.pPage->Export(szNowhere.Text(), false, SSH_Baked));
 		AssertFalse(s.pPage->IsExporting());
 		AssertFalse(s.pPage->WasExportWritten());
 		AssertInt(2, pExported->miCalled);
@@ -703,6 +798,7 @@ void TestSculptExport(void)
 
 	TestSculptExportScene();
 	TestSculptExportSelected();
+	TestSculptExportImages();
 	TestSculptExportWaits();
 	TestSculptExportOBJ();
 	TestSculptExportReport();

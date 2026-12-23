@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Dialog.h"
 #include "WindowLib/NumberField.h"
 #include "SculptHistory.h"
+#include "SculptPanel.h"
 #include "SculptTransform.h"
 
 
@@ -82,7 +83,17 @@ struct SSculptAlignOptions
 };
 
 
-//What the dialogs of 3ds Max's tools have: rows of numbers over OK and Cancel.  Each shows the options it's given, and changes them only
+//What Export is asked for beside the file: which images the objects are written with, one of three of what the Settings tab's Show has.
+struct SSculptExportOptions
+{
+	ESculptShow			eShow;  //SSH_Baked, SSH_Colour or SSH_LitBumps.
+	bool				bCanHaveNormals;  //False for an OBJ, which has no place for them.
+
+	void	Init(ESculptShow eSuggested, bool bNormals);
+};
+
+
+//What the dialogs of 3ds Max's tools have, and Export's: rows of numbers over OK and Cancel.  Each shows the options it's given, and changes them only
 //when it's asked (Get).
 //Design page: Docs/sculpt/design.md
 class CSculptToolDialog : public CObject
@@ -184,6 +195,23 @@ public:
 	Ptr<CComboBox>		GetCurrentBox(void) const;
 	Ptr<CComboBox>		GetTargetBox(void) const;
 	Ptr<CCheckBox>		GetAsOneBox(void) const;
+};
+
+
+class CSculptExportDialog : public CSculptToolDialog
+{
+CONSTRUCTABLE(CSculptExportDialog);
+DESTRUCTABLE(CSculptExportDialog);
+protected:
+	Ptr<CComboBox>		mpImages;
+
+public:
+	void				Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle, SSculptExportOptions* psOptions);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	void				Get(SSculptExportOptions* psOptions);
+	Ptr<CComboBox>		GetImagesBox(void) const;
 };
 
 

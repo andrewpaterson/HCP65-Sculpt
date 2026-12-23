@@ -27,6 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/Scene.h"
 #include "SculptBuilder.h"
+#include "SculptPanel.h"
 #include "SculptScene.h"
 #include "SculptSelection.h"
 
@@ -40,7 +41,8 @@ typedef CHashMapPrimitiveTemplate<CSculptBuilt*, CMeshEditor*>		CHashMapSculptMe
 
 //What File's Export and Export Selected write: the scene's objects, or those that were selected when it was
 //asked for and are still in it when it's written.  The page keeps one while what the objects are drawn with is made (CSculptPage::Export), and
-//Write then writes it: an OBJ (SupportLib's SaveOBJ) if the file's name says so, otherwise a scene file.
+//Write then writes it: an OBJ (SupportLib's SaveOBJ) if the file's name says so, otherwise a scene file.  The objects are made with the
+//images it was asked for (GetShow), whatever the Settings tab's Show is.
 //
 //MakeScene is a scene of SupportLib's for either: an instance for each object, hidden ones too, as nothing in a file says they are.
 //An instance's first connection is at the object's pivot, turned as it is, so a door exported with its pivot at the hinge is turned by that
@@ -56,15 +58,17 @@ DESTRUCTABLE(CSculptExport);
 protected:
 	CChars						mszFilename;
 	Ptr<CSculptSelection>		mpOnly;  //What was selected; NULL for the whole scene.
+	int32						miShow;  //An ESculptShow.
 	CHashMapSculptConnection	mcConnections;  //Each object's first, while a scene is made.
 	CHashMapSculptMesh			mcMeshes;  //Each mesh in the scene being made.
 
 public:
-	void			Init(const char* szFilename, Ptr<CSculptSelection> pOnly);
+	void			Init(const char* szFilename, Ptr<CSculptSelection> pOnly, ESculptShow eShow);
 	void			Class(void) override;
 	void			Free(void) override;
 
 	const char*		GetFilename(void) const;
+	ESculptShow		GetShow(void) const;
 	Ptr<CScene>		MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
 	bool			Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
 	static bool		IsOBJ(const char* szFilename);

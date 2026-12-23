@@ -29,6 +29,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/Window.h"
 #include "SculptPage.h"
+#include "SculptToolDialogs.h"
 
 
 #define SCULPT_PROGRAM_NAME		"HCP65 Sculpt"	//The end of the window's title, and the title of its messages.
@@ -64,6 +65,8 @@ enum ESculptAnswer
 //
 //Export and Export Selected write a scene file, or an OBJ if the name chosen ends as one, once the page has made
 //everything (CSculptPage::Export); one that couldn't be written says so then.  They never write over the Sculpt file.
+//Which images it's written with is asked after the file (AskExport), first suggesting what the Settings tab's Show is and then
+//what was last chosen.
 //Design page: Docs/sculpt/design.md
 class CSculptFiles : public CObject
 {
@@ -78,6 +81,7 @@ protected:
 	CChars				mszFile;  //The Sculpt file last opened or saved to, empty if none has been.
 	CChars				mszExportFile;  //The material's file last exported to or imported, empty if none has been.
 	CChars				mszSceneFile;  //The file the scene was last exported to, empty if none has been.
+	int32				miExportShow;  //The ESculptShow it was last exported with, SSH_NumShows if it hasn't been.
 	CRecentFiles		mcRecent;
 	CChars				mszRecentFile;  //Where mcRecent is kept, empty for nowhere.
 
@@ -107,6 +111,7 @@ public:
 protected:
 	virtual bool			ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
 	virtual bool			ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen);
+	virtual bool			AskExport(const char* szTitle, SSculptExportOptions* psOptions);
 	virtual ESculptAnswer	AskToSave(const char* szQuestion);
 	virtual void			Report(const char* szMessage, const char* szFilename);
 

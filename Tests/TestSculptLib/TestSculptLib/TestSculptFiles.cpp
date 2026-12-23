@@ -48,6 +48,8 @@ public:
 	int32			miReported;
 	CChars			mszReported;  //The last message Report said.
 	CChars			mszStart;  //Where ChooseExport was to start.
+	int32			miImages;  //What AskExport answers, an ESculptShow, SSH_NumShows to cancel and -1 for what it suggests.
+	int32			miSuggested;  //What it last suggested.
 
 	void Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CSculptPage> pPage, const char* szRecentFile)
 	{
@@ -58,6 +60,8 @@ public:
 		miReported = 0;
 		mszReported.Init();
 		mszStart.Init();
+		miImages = -1;
+		miSuggested = -1;
 		CSculptFiles::Init(pWindow, psLook, Ptr<CImageCel>(), Ptr<CImageCel>(), pPage, szRecentFile);
 	}
 
@@ -71,6 +75,8 @@ public:
 		U_Int32(miReported);
 		U_String(mszReported);
 		U_String(mszStart);
+		U_Int32(miImages);
+		U_Int32(miSuggested);
 	}
 
 	void Free(void) override
@@ -100,6 +106,17 @@ protected:
 	{
 		mszStart.Set(szStart);
 		return ChooseFile(szTitle, true, szStart, pszChosen);
+	}
+
+	bool AskExport(const char* szTitle, SSculptExportOptions* psOptions) override
+	{
+		miSuggested = psOptions->eShow;
+		if (miImages == SSH_NumShows)
+		{
+			return false;
+		}
+		psOptions->eShow = (miImages == -1) ? psOptions->eShow : (ESculptShow)miImages;
+		return true;
 	}
 
 	ESculptAnswer AskToSave(const char* szQuestion) override
@@ -773,6 +790,8 @@ void TestSculptFilesRecent(void)
 // Export starts beside the Sculpt file with a name of its own, and then
 // where it last exported to.  It won't write over the Sculpt file, says
 // when it couldn't write, and is asked for nothing with nothing to write.
+// The images it suggests are what's shown, if a file can have them, and
+// then those last chosen; cancelled there, nothing is written.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptFilesExport(void)
@@ -819,14 +838,24 @@ void TestSculptFilesExport(void)
 		AssertTrue(cFileUtil.Size(szFile.Text()) == uiSize);
 
 		pFiles->Choose(szScene.Text());
+		AssertInt(-1, pFiles->miSuggested);  //Refused before it's asked.
+		pFiles->miImages = SSH_NumShows;
+		AssertFalse(pFiles->Export(true));
+		AssertInt(SSH_Baked, pFiles->miSuggested);
+		AssertFalse(cFileUtil.Exists(szScene.Text()));
+		pFiles->miImages = SSH_LitBumps;
 		AssertTrue(pFiles->Export(true));
 		AssertInt(1, pFiles->miReported);
 		AssertTrue(cFileUtil.Exists(szScene.Text()));
 		AssertFalse(pPage->IsChanged());
 		AssertString(szFile.Text(), pFiles->GetFile());
 
+		pFiles->miImages = -1;
+		AssertTrue(pFiles->Export(true));
+		AssertInt(SSH_LitBumps, pFiles->miSuggested);
 		pFiles->Choose(szNowhere.Text());
 		AssertTrue(pFiles->Export(false));
+		AssertInt(SSH_Colour, pFiles->miSuggested);  //An OBJ has no normals.
 		AssertInt(2, pFiles->miReported);
 		AssertString("Couldn't export.", pFiles->mszReported.Text());
 		AssertString(szScene.Text(), pFiles->mszStart.Text());

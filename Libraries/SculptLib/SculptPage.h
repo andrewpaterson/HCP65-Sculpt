@@ -370,7 +370,7 @@ public:
 	bool						Open(const char* szFilename, ESculptOpen* peResult = NULL);
 	bool						ImportMaterial(const char* szFilename, bool* pbOld = NULL);
 	bool						ExportMaterial(const char* szFilename);
-	bool						Export(const char* szFilename, bool bSelected);
+	bool						Export(const char* szFilename, bool bSelected, ESculptShow eShow);
 	bool						CanExport(bool bSelected);
 	bool						IsExporting(void) const;
 	void						CancelExport(void);
@@ -569,7 +569,9 @@ protected:
 	Ptr<CSculptJob>				DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse);
 	void						ShowDisplaced(void);
 	Ptr<CShape>					DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor);
+	ESculptShow					GetBakedShow(void);
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
+	bool						EndExport(void);
 	void						ShowStatus(bool bNothing);
 	void						ShowShapeInStack(Ptr<CShape> pShape);
 	int32						GetPriority(Ptr<CSculptBuilt> pBuilt);

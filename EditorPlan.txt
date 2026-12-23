@@ -1480,7 +1480,7 @@ The steps, in the order they are built:
     - File has Export and Export Selected, as Max's. The file is an OBJ if its name ends so, otherwise a scene file.
     - An object's connection is at its pivot, and hangs from its parent's, which is at its own. The mesh of an object
       whose pivot was moved is on a second connection, as instances share a mesh and may each have a pivot.
-    - What the Settings tab's Show shows is what is written, as that is what is baked: question E75.
+    - Which images are written is asked after the file, whatever the Settings tab's Show is: question E75.
     - The scene can be worked on while Export waits. What is written is the scene as it is when everything is made.
     - SupportLib's SaveOBJ writes a scene now, with an MTL file and a PNG for each colour image. An MTL has no place
       for normals in the object's space, so those aren't written.
@@ -2286,7 +2286,8 @@ Questions from building Stage 3
   shown is what's written, so Lit Bumps gives a colour and a normals image, Colour the colour alone, and one of the
   greys the greys. (b): always the same, whatever's shown: the colour, and the normals beside it; everything is then
   baked again for the export unless Show is Lit Bumps.
-  Answered 2026-12-23: (a), as built.
+  Answered 2026-12-23: (a), as built. Then changed, the same day: Export asks which images it's to have, whatever is
+  shown, so that a Show left on a grey can't spoil a file.
 
 Settled without asking, each having one answer from Max or from measuring, and shown to the user the same day: the
 brackets of a thousand objects (S2), where the commands are until Stage 5 (S10), Collapse keeping its mesh in the

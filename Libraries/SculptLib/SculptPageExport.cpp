@@ -29,20 +29,26 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 // The scene, or what's selected, is written to szFilename as soon as
 // every object is made whole, now if they all are (CSculptExport).  While
 // it waits the status bar says so and has a Cancel (CancelExport), and the
-// scene may be worked on: what's written is as it is then.  The event is
+// scene may be worked on: what's written is as it is then.  The images are
+// those of eShow: everything is made with them first, and drawn with them
+// meanwhile, if the panel's Show is another, and again after.  The event is
 // called once it's written or couldn't be (WasExportWritten).  Another
 // scene, opened or new, cancels it.  False if there's nothing to write or
 // one is going on.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::Export(const char* szFilename, bool bSelected)
+bool CSculptPage::Export(const char* szFilename, bool bSelected, ESculptShow eShow)
 {
 	if (!CanExport(bSelected))
 	{
 		return false;
 	}
-	mpExport = OTMalloc<CSculptExport>(szFilename, bSelected ? mpSelection : Ptr<CSculptSelection>());
+	mpExport = OTMalloc<CSculptExport>(szFilename, bSelected ? mpSelection : Ptr<CSculptSelection>(), eShow);
 	mpStatusBar->SetExporting(true);
+	if (eShow != mpPanel->GetShow())
+	{
+		Rebake(false, SRB_All);
+	}
 	ShowStatus(false);
 	FinishExport();
 	return true;
@@ -83,6 +89,10 @@ bool CSculptPage::WasExportWritten(void) const { return mbExportWritten; }
 CComponentEvent<CSculptPage>* CSculptPage::GetExportEvent(void) { return &mcExported; }
 
 
+//What of the materials is baked: what's exported, while it waits to be, and otherwise what the panel says.
+ESculptShow CSculptPage::GetBakedShow(void) { return IsExporting() ? mpExport->GetShow() : mpPanel->GetShow(); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Nothing has been written yet, so nothing is.  What's being made is
@@ -91,12 +101,32 @@ CComponentEvent<CSculptPage>* CSculptPage::GetExportEvent(void) { return &mcExpo
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::CancelExport(void)
 {
-	if (IsExporting())
+	if (EndExport())
 	{
-		mpExport = NULL;
-		mpStatusBar->SetExporting(false);
-		ShowStatus(false);
+		Rebake(false, SRB_All);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing waits to be exported.  True if everything is to be made again,
+// as it was made with images the panel's Show doesn't have.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::EndExport(void)
+{
+	bool	bOther;
+
+	if (!IsExporting())
+	{
+		return false;
+	}
+	bOther = (mpExport->GetShow() != mpPanel->GetShow());
+	mpExport = NULL;
+	mpStatusBar->SetExporting(false);
+	ShowStatus(false);
+	return bOther;
 }
 
 

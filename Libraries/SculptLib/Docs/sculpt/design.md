@@ -1013,8 +1013,15 @@ A scene file ([`CSculptExport`]) has an instance for each object:
   object out, leave it out of what is selected.
 - An object whose parent isn't written stands where it is in the world.
 
-What the Settings tab's Show shows is what is baked, and so what is written: Lit Bumps gives a colour and a normals
-image, Baked a colour with the relief shaded into it.
+Which images it has is asked once the file is chosen ([`CSculptExportDialog`]):
+
+- the colour with its bumps shaded in, as Show's Baked;
+- the colour alone;
+- the colour and its normals, as Show's Lit Bumps, which a game lights for itself. An OBJ can't have them.
+
+What the Settings tab's Show has is suggested first, if it's one of these, and then what was last chosen. If Show is
+another, every object is made with the images asked for before the file is written, and again after it as Show has them.
+The view draws what is made meanwhile. Show itself doesn't change.
 
 An OBJ has no instances, parents or pivots, so each object is a mesh of its own where it is in the world. Its materials
 are in an MTL file beside it, and each colour image in a PNG ([`SaveOBJ`]). It has no normals images.

@@ -759,9 +759,11 @@ void TestSculptArrangeDialogs(void)
 		Ptr<CSculptMirrorDialog>	pMirror;
 		Ptr<CSculptArrayDialog>		pArray;
 		Ptr<CSculptAlignDialog>		pAlign;
+		Ptr<CSculptExportDialog>	pExport;
 		SSculptMirrorOptions		sMirror;
 		SSculptArrayOptions			sArray;
 		SSculptAlignOptions			sAlign;
+		SSculptExportOptions		sExport;
 
 		s.Init();
 		sMirror.Init();
@@ -841,6 +843,22 @@ void TestSculptArrangeDialogs(void)
 		pAlign->Get(&sAlign);
 		AssertTrue(sAlign.bAsOne);
 		pAlign = NULL;
+
+		//Export's: a grey isn't something to write, and an OBJ has no normals.
+		sExport.Init(SSH_Gloss, true);
+		AssertInt(SSH_Baked, sExport.eShow);
+		pExport = OTMalloc<CSculptExportDialog>(s.pWindow, &s.sLook, "Export", &sExport);
+		AssertInt(0, pExport->GetImagesBox()->GetSelected());
+		pExport->GetImagesBox()->Select(2);
+		pExport->Get(&sExport);
+		AssertInt(SSH_LitBumps, sExport.eShow);
+		sExport.Init(SSH_LitBumps, true);
+		AssertInt(SSH_LitBumps, sExport.eShow);
+		sExport.Init(SSH_LitBumps, false);
+		AssertInt(SSH_Colour, sExport.eShow);
+		pExport = OTMalloc<CSculptExportDialog>(s.pWindow, &s.sLook, "Export", &sExport);
+		AssertInt(1, pExport->GetImagesBox()->GetSelected());
+		pExport = NULL;
 		s.Kill();
 	}
 	AssertTrue(ORoot()->RemoveAll());

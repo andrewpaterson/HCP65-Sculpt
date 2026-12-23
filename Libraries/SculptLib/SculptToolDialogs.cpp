@@ -34,7 +34,13 @@ static const char*	gaszSculptAlignPoints[] = { "Minimum", "Centre", "Pivot Point
 static const char*	gaszSculptAxisNames[] = { "X", "Y", "Z" };
 
 
-#define SCULPT_NUM_MIRROR_AXES	(sizeof(gaiSculptMirrorAxes) / sizeof(gaiSculptMirrorAxes[0]))
+//The images Export's list has, in its order: the last isn't there for a file that can't have normals.
+static const ESculptShow	gaeSculptExportImages[] = { SSH_Baked, SSH_Colour, SSH_LitBumps };
+static const char*			gaszSculptExportImages[] = { "Colour with its Bumps Shaded In", "Colour Alone", "Colour and Normals" };
+
+
+#define SCULPT_NUM_MIRROR_AXES		(sizeof(gaiSculptMirrorAxes) / sizeof(gaiSculptMirrorAxes[0]))
+#define SCULPT_NUM_EXPORT_IMAGES	(sizeof(gaeSculptExportImages) / sizeof(gaeSculptExportImages[0]))
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -73,6 +79,27 @@ void SSculptAlignOptions::Init(void)
 	eTarget = SAP_Centre;
 	bAsOne = false;
 	bCanBeOne = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was suggested, if a file can be written with it: the greys and the
+// normals as colours are to look at, so it's the baked colour for them.
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptExportOptions::Init(ESculptShow eSuggested, bool bNormals)
+{
+	bCanHaveNormals = bNormals;
+	eShow = SSH_Baked;
+	if ((eSuggested == SSH_Colour) || ((eSuggested == SSH_LitBumps) && !bNormals))
+	{
+		eShow = SSH_Colour;
+	}
+	else if (eSuggested == SSH_LitBumps)
+	{
+		eShow = SSH_LitBumps;
+	}
 }
 
 
@@ -430,6 +457,36 @@ Ptr<CCheckBox> CSculptAlignDialog::GetAxisBox(int32 iAxis) { return mapAxes.Get(
 Ptr<CComboBox> CSculptAlignDialog::GetCurrentBox(void) const { return mpCurrent; }
 Ptr<CComboBox> CSculptAlignDialog::GetTargetBox(void) const { return mpTarget; }
 Ptr<CCheckBox> CSculptAlignDialog::GetAsOneBox(void) const { return mpAsOne; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Shown once the file is chosen, as whether it can have normals is by the
+// file's kind.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptExportDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle, SSculptExportOptions* psOptions)
+{
+	size	uiSelected;
+
+	PreInit();
+	CSculptToolDialog::Init(pOwner, psLook, szTitle);
+	for (uiSelected = 0; (uiSelected < SCULPT_NUM_EXPORT_IMAGES - 1) && (gaeSculptExportImages[uiSelected] != psOptions->eShow); uiSelected++) {}
+	mpImages = mpDialog->AddComboBox("Images:", gaszSculptExportImages, SCULPT_NUM_EXPORT_IMAGES - (psOptions->bCanHaveNormals ? 0 : 1), (int)uiSelected);
+	PostInit();
+}
+
+
+void CSculptExportDialog::Class(void)
+{
+	CSculptToolDialog::Class();
+	M_Pointer(mpImages);
+}
+
+
+void CSculptExportDialog::Free(void) { CSculptToolDialog::Free(); }
+void CSculptExportDialog::Get(SSculptExportOptions* psOptions) { psOptions->eShow = gaeSculptExportImages[mpImages->GetSelected()]; }
+Ptr<CComboBox> CSculptExportDialog::GetImagesBox(void) const { return mpImages; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -47,6 +47,7 @@ void CSculptFiles::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CImageCel
 	mszFile.Init();
 	mszExportFile.Init();
 	mszSceneFile.Init();
+	miExportShow = SSH_NumShows;
 	mpPage->GetExportEvent()->Add(this, &CSculptFiles::Exported);
 	mcRecent.Init();
 	mszRecentFile.Init(szRecentFile);
@@ -74,6 +75,7 @@ void CSculptFiles::Class(void)
 	U_String(mszFile);
 	U_String(mszExportFile);
 	U_String(mszSceneFile);
+	U_Int32(miExportShow);
 	U_Unknown(CRecentFiles, mcRecent);
 	U_String(mszRecentFile);
 }
@@ -369,8 +371,8 @@ bool CSculptFiles::ExportMaterial(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Export, and with bSelected Export Selected: asks for a file and
-// has the page write what the objects are made into there, as soon as
+// File's Export, and with bSelected Export Selected: asks for a file, and
+// which images it's to have, and has the page write what the objects are made into there, as soon as
 // it's all made.  It starts at the file last exported to, or else beside
 // the Sculpt file with a name of its own.  The Sculpt file itself is
 // refused: a game's file has nothing in it to edit again.  False if
@@ -379,14 +381,17 @@ bool CSculptFiles::ExportMaterial(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptFiles::Export(bool bSelected)
 {
-	CChars	szChosen;
-	CChars	szStart;
-	bool	bExports;
+	SSculptExportOptions	sOptions;
+	CChars					szChosen;
+	CChars					szStart;
+	const char*				szTitle;
+	bool					bExports;
 
 	if (!mpPage->CanExport(bSelected))
 	{
 		return false;
 	}
+	szTitle = bSelected ? "Export Selected" : "Export";
 	if (!mszSceneFile.Empty())
 	{
 		szStart.Init(mszSceneFile.Text());
@@ -397,7 +402,7 @@ bool CSculptFiles::Export(bool bSelected)
 	}
 	szChosen.Init();
 	bExports = false;
-	if (ChooseExport(bSelected ? "Export Selected" : "Export", szStart.Text(), &szChosen))
+	if (ChooseExport(szTitle, szStart.Text(), &szChosen))
 	{
 		if (!mszFile.Empty() && (CompareFileNamesNTFS(szChosen.Text(), mszFile.Text()) == 0))
 		{
@@ -405,8 +410,13 @@ bool CSculptFiles::Export(bool bSelected)
 		}
 		else
 		{
-			mszSceneFile.Set(szChosen.Text());
-			bExports = mpPage->Export(szChosen.Text(), bSelected);
+			sOptions.Init((miExportShow == SSH_NumShows) ? mpPage->GetPanel()->GetShow() : (ESculptShow)miExportShow, !CSculptExport::IsOBJ(szChosen.Text()));
+			if (AskExport(szTitle, &sOptions))
+			{
+				mszSceneFile.Set(szChosen.Text());
+				miExportShow = sOptions.eShow;
+				bExports = mpPage->Export(szChosen.Text(), bSelected, sOptions.eShow);
+			}
 		}
 	}
 	szChosen.Kill();
@@ -586,6 +596,20 @@ bool CSculptFiles::ChooseExport(const char* szTitle, const char* szStart, CChars
 	};
 
 	return ShowChooser(szTitle, true, szStart, &asTypes[CSculptExport::IsOBJ(szStart) ? 1 : 0], 2, pszChosen);
+}
+
+
+bool CSculptFiles::AskExport(const char* szTitle, SSculptExportOptions* psOptions)
+{
+	Ptr<CSculptExportDialog>	pDialog;
+
+	pDialog = OTMalloc<CSculptExportDialog>(mpWindow, mpsLook, szTitle, psOptions);
+	if (!pDialog->Show())
+	{
+		return false;
+	}
+	pDialog->Get(psOptions);
+	return true;
 }
 
 
