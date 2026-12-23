@@ -145,7 +145,7 @@ enum ESculptOpen
 //have no object at all.  A sphere dropped gives its
 //CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
 //material's graph, and the Shape sets which shape its base is.  The other objects, which only the editing functions
-//make (AddObject, PlaceObject, SetObjectFlags, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
+//make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
 //PickObject is the object drawn at a point of the view.  NewScene makes a scene of one sphere with a starting
 //material, as Sculpt starts.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
@@ -231,6 +231,7 @@ public:
 	Ptr<CSculptInstance>		AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
 	void						PlaceObject(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
+	bool						Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptInstance>		PickObject(int32 x, int32 y);
 	void						PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName);

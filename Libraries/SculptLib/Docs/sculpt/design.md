@@ -219,7 +219,7 @@ that were selected aren't after it. Weather and Import Material give the editor 
   base row's meshing.
 - The editing functions: Create ([`CSculptPage::AddObject`]), Move, Rotate, Scale or Transform
   ([`CSculptPage::PlaceObject`], and [`CSculptPage::PlaceObjects`] for many objects in one step), Object Properties
-  ([`CSculptPage::SetObjectFlags`]) and Delete
+  ([`CSculptPage::SetObjectFlags`]), Link and Unlink ([`CSculptPage::Link`]) and Delete
   ([`CSculptPage::RemoveObject`]). Delete's step places the children in
   the world and links them to it, then removes the object, so its undo puts all three back.
 
@@ -319,8 +319,12 @@ Marble01, as File's New makes it with its first material; a new object is named 
 than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
-[`CSculptPage::SetObjectFlags`], [`CSculptPage::RemoveObject`]) change the scene's objects; only
+[`CSculptPage::SetObjectFlags`], [`CSculptPage::Link`], [`CSculptPage::RemoveObject`]) change the scene's objects; only
 the tests call them so far. Their changes are steps of the history, all but adding a material.
+
+[`CSculptPage::Link`] hangs an object from another, as Max's Select and Link, or from the world, as its Unlink. The
+object stays where it is in the world: its position, rotation and scale become its world matrix from its new parent's.
+A link that would close a ring, to the object itself or to one below it, is refused.
 
 ### The drawn scene
 

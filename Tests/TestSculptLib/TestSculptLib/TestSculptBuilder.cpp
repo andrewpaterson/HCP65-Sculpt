@@ -458,6 +458,144 @@ static bool TestSculptBuilderPickTick(Ptr<CWindow> pWindow, int32 iTick, void* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Linked, an object stays where it is in the world, and moves with its
+// parent from then; linked to the world it stays too.  Each is a step,
+// undone and redone, the object where it was throughout.  A ring is
+// refused, as is a link there already or to what isn't in the scene.  A
+// parent a hundredth its size links as any other; one of no size leaves
+// the position as it's typed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBuilderLink(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptBuilder>			pBuilder;
+		Ptr<CSculptObject>			pObject;
+		Ptr<CSculptInstance>		apObjects[3];
+		Ptr<CSculptInstance>		pOutside;
+		SDialogLook					sLook;
+		SFloat32Vec3				sPosition;
+		SFloat32Vec3				sRotation;
+		SFloat32Vec3				sScale;
+		SFloat4x4					sBefore;
+		SFloat4x4					sAfter;
+		size						uiDone;
+		size						i;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pBuilder = pPage->GetBuilder();
+
+		pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pPage->GetCurrentMaterial());
+		for (i = 0; i < 3; i++)
+		{
+			apObjects[i] = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
+			sPosition.Init(1.0f + i, 2.0f, -3.0f * i);
+			sRotation.Init(0.2f * i, 0.5f, -0.3f);
+			sScale.Init(1.5f + i, 1.5f + i, 1.5f + i);  //Uniform, so that there's no shear to lose.
+			pPage->PlaceObject(apObjects[i], &sPosition, &sRotation, &sScale);
+		}
+
+		//Linked: where it was, hung from its parent.
+		CSculptBuilder::WorldMatrix(&apObjects[1], &sBefore);
+		uiDone = pPage->GetHistory()->NumDone();
+		AssertTrue(pPage->Link(apObjects[1], apObjects[0]));
+		AssertSize(uiDone + 1, pPage->GetHistory()->NumDone());
+		AssertString("Link", pPage->GetHistory()->GetUndoName());
+		AssertTrue(apObjects[1]->mpParent == apObjects[0]);
+		AssertTrue(pBuilder->FindPlaced(apObjects[1])->GetConnection()->mpParent == pBuilder->FindPlaced(apObjects[0])->GetConnection());
+		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-4f));
+		AssertTrue(fabsf(apObjects[1]->msPosition.x - 2.0f) > 0.1f);  //From its parent, not the world.
+
+		//Undone and redone.
+		AssertTrue(pPage->Undo());
+		AssertTrue(apObjects[1]->mpParent.IsNull());
+		AssertFloat(2.0f, apObjects[1]->msPosition.x, 6);
+		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-6f));
+		AssertTrue(pPage->Redo());
+		AssertTrue(apObjects[1]->mpParent == apObjects[0]);
+		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-4f));
+
+		//A ring, of one, two or three, a link there already, and what isn't the scene's: refused, nothing changed.
+		AssertTrue(pPage->Link(apObjects[2], apObjects[1]));
+		uiDone = pPage->GetHistory()->NumDone();
+		pOutside = OPMalloc<CSculptInstance>("Outside", pObject, Ptr<CSculptInstance>());
+		AssertFalse(pPage->Link(apObjects[0], apObjects[0]));
+		AssertFalse(pPage->Link(apObjects[0], apObjects[1]));
+		AssertFalse(pPage->Link(apObjects[0], apObjects[2]));
+		AssertFalse(pPage->Link(apObjects[1], apObjects[0]));
+		AssertFalse(pPage->Link(apObjects[0], Ptr<CSculptInstance>()));
+		AssertFalse(pPage->Link(pOutside, apObjects[0]));
+		AssertFalse(pPage->Link(apObjects[0], pOutside));
+		AssertFalse(pPage->Link(Ptr<CSculptInstance>(), apObjects[0]));
+		AssertSize(uiDone, pPage->GetHistory()->NumDone());
+		AssertTrue(apObjects[0]->mpParent.IsNull());
+
+		//The parent moved, its children go with it.
+		sPosition.Init(11.0f, 2.0f, 0.0f);
+		pPage->PlaceObject(apObjects[0], &sPosition, NULL, NULL);
+		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		AssertFloat(sBefore.pos.x + 10.0f, sAfter.pos.x, 3);
+		AssertFloat(sBefore.pos.y, sAfter.pos.y, 3);
+
+		//Linked to the world: where it was then.
+		sBefore = sAfter;
+		AssertTrue(pPage->Link(apObjects[1], Ptr<CSculptInstance>()));
+		AssertString("Unlink", pPage->GetHistory()->GetUndoName());
+		AssertTrue(apObjects[1]->mpParent.IsNull());
+		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-3f));
+
+		//A parent a hundredth its size.
+		sScale.Init(0.01f, 0.01f, 0.01f);
+		pPage->PlaceObject(apObjects[0], NULL, NULL, &sScale);
+		AssertTrue(pPage->Link(apObjects[1], apObjects[0]));
+		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-3f));
+		AssertTrue(pPage->Link(apObjects[1], Ptr<CSculptInstance>()));
+
+		//One of no size: linked, its place as it was typed.
+		sScale.Init(0.0f, 0.0f, 0.0f);
+		pPage->PlaceObject(apObjects[0], NULL, NULL, &sScale);
+		sPosition = apObjects[1]->msPosition;
+		AssertTrue(pPage->Link(apObjects[1], apObjects[0]));
+		AssertTrue(apObjects[1]->mpParent == apObjects[0]);
+		AssertFloat3(sPosition, &apObjects[1]->msPosition, 6);
+
+		for (i = 0; i < 3; i++)
+		{
+			apObjects[i] = NULL;
+		}
+		pOutside = NULL;
+		pObject = NULL;
+		pBuilder = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A pick finds the object drawn there: one nearer the camera than the
 // current one, in front of it; the current one once that's hidden; none
 // where nothing is drawn.
@@ -1359,6 +1497,7 @@ void TestSculptBuilder(void)
 	TestSculptBuilderObjects(100);
 	TestSculptBuilderObjects(1000);
 	TestSculptBuilderRemove();
+	TestSculptBuilderLink();
 	TestSculptBuilderPick();
 	TestSculptBuilderThread();
 	TestSculptBuilderInView();

@@ -1598,6 +1598,46 @@ void CSculptPage::AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pPar
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pChild linked to pParent, as Max's Select and Link, or with NULL to
+// the world, as its Unlink: it stays where it is in the world, and moves
+// with its parent from then.  A step, Link or Unlink.  False, with
+// nothing changed, if either isn't in the scene, pParent is pChild or
+// under it, which would close a ring, or it's linked there already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent)
+{
+	Ptr<CSculptInstance>		pAbove;
+	Ptr<CSculptPlaceEdit>		pPlace;
+	Ptr<CSculptPropertiesEdit>	pLinks;
+	Ptr<CSculptStep>			pStep;
+
+	if (pChild.IsNull() || (FindObject(pChild) == ARRAY_ELEMENT_NOT_FOUND) || (pChild->mpParent == pParent) ||
+		(pParent.IsNotNull() && (FindObject(pParent) == ARRAY_ELEMENT_NOT_FOUND)))
+	{
+		return false;
+	}
+	for (pAbove = pParent; pAbove.IsNotNull(); pAbove = pAbove->mpParent)
+	{
+		if (pAbove == pChild)
+		{
+			return false;
+		}
+	}
+
+	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
+	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	AddLink(pChild, pParent, pPlace, pLinks);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), pParent.IsNull() ? "Unlink" : "Link");
+	pStep->Add(pPlace);
+	pStep->Add(pLinks);
+	Do(pStep);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pObject taken out of the scene, and out of what's drawn; its
 // CSculptObject goes from the builder if no other object has it.  Its
 // children stay where they are, linked to the world, as Max's Unlink
