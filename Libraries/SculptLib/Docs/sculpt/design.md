@@ -421,8 +421,8 @@ In the view, as in Max:
 
 Each selected object in the view has white lines at the corners of its box ([`CSculptBuilder::AddBrackets`]), made
 again for each frame. The box is of the object's shape, before its modifiers. With 1,024 objects in the view and all of
-them selected a frame takes 57 ms with the rasteriser, against 53 with none, and 19 ms with Vulkan, against 16
-(Release x64, 2026-12-23).
+them selected a frame takes 56 ms with the rasteriser, against 52 with none, and 19 ms with Vulkan, against 16
+(Release x64, 2026-12-24).
 
 Two of Max's commands are for working on what is selected. Neither is a step or is kept in the file, and neither can
 be turned on with nothing selected:
@@ -1326,35 +1326,39 @@ object's material and stack, and asking a started queue for every CSculptObject 
 as the app's is: each job is described and given a copy of its material's graph, which is most of the time. Open of
 1,000 took 160 ms in the first record, 2026-12-22; what the 33 ms since went on isn't looked into.
 
-Many objects drawn (TestSculptLib with `SCULPT_BUILDER_REPORT`, Release x64, at the end of Stage 2, 2026-12-23, on a
-quiet machine; a second run was within 5%): spheres in a grid in view, made at 4 texels a unit on the test's thread,
-coarsely then whole, and the view drawn twenty times. The images and the corners are what grows with the
+Many objects drawn (TestSculptLib with `SCULPT_BUILDER_REPORT`, Release x64, at the end of Stage 3, 2026-12-24, on a
+quiet machine; a second run's frames were within 0.6 ms): spheres in a grid in view, made at 4 texels a unit on the
+test's thread, coarsely then whole, and the view drawn twenty times. The images and the corners are what grows with the
 CSculptObjects.
 
 | Drawn by | Objects | CSculptObjects | Made | Frame | Longest frame | Image bytes | Corners |
 |---|---|---|---|---|---|---|---|
-| rasteriser | 1 | 1 | 9 ms | 10.9 ms | 13.3 ms | 43,200 | 482 |
-| rasteriser | 100 | 1 | 12 ms | 13.4 ms | 15.7 ms | 43,200 | 482 |
-| rasteriser | 1,000 | 1 | 128 ms | 76.0 ms | 78.7 ms | 43,200 | 482 |
-| rasteriser | 100 | 100 | 1.49 s | 13.5 ms | 15.9 ms | 4,320,000 | 48,200 |
-| rasteriser | 1,000 | 1,000 | 16.5 s | 76.7 ms | 77.4 ms | 43,200,000 | 482,000 |
-| Vulkan | 1 | 1 | 10 ms | 11.1 ms | 11.4 ms | 43,200 | 482 |
-| Vulkan | 100 | 1 | 13 ms | 11.4 ms | 11.7 ms | 43,200 | 482 |
-| Vulkan | 1,000 | 1 | 124 ms | 17.0 ms | 17.3 ms | 43,200 | 482 |
-| Vulkan | 100 | 100 | 1.47 s | 14.3 ms | 18.5 ms | 4,320,000 | 48,200 |
-| Vulkan | 1,000 | 1,000 | 16.5 s | 30.7 ms | 42.1 ms | 43,200,000 | 482,000 |
+| rasteriser | 1 | 1 | 9 ms | 10.8 ms | 12.8 ms | 43,200 | 482 |
+| rasteriser | 100 | 1 | 18 ms | 14.6 ms | 14.8 ms | 43,200 | 482 |
+| rasteriser | 1,000 | 1 | 447 ms | 77.1 ms | 78.1 ms | 43,200 | 482 |
+| rasteriser | 100 | 100 | 1.64 s | 14.9 ms | 16.8 ms | 4,320,000 | 48,200 |
+| rasteriser | 1,000 | 1,000 | 18.6 s | 79.1 ms | 81.0 ms | 43,200,000 | 482,000 |
+| Vulkan | 1 | 1 | 11 ms | 11.2 ms | 11.4 ms | 43,200 | 482 |
+| Vulkan | 100 | 1 | 21 ms | 11.6 ms | 12.6 ms | 43,200 | 482 |
+| Vulkan | 1,000 | 1 | 452 ms | 16.9 ms | 17.3 ms | 43,200 | 482 |
+| Vulkan | 100 | 100 | 1.64 s | 14.0 ms | 14.2 ms | 4,320,000 | 48,200 |
+| Vulkan | 1,000 | 1,000 | 18.6 s | 33.1 ms | 43.7 ms | 43,200,000 | 482,000 |
 
-A frame is the window's tick. A thousand objects of one CSculptObject each now draw in 31 ms with Vulkan and 77 ms
-with the rasteriser, against 156 ms and 200 ms in the first record, 2026-12-22. That was before the renderers'
-CRenderScene found each editor's mesh by a hash map (CommonLibraries cfdd56733): it walked every mesh for each editor,
-twice a frame.
+A frame is the window's tick. A thousand objects of one CSculptObject each draw in 33 ms with Vulkan and 79 ms with
+the rasteriser, against 31 ms and 77 ms at the end of Stage 2, and 156 ms and 200 ms in the first record, 2026-12-22.
+That was before the renderers' CRenderScene found each editor's mesh by a hash map (CommonLibraries cfdd56733): it
+walked every mesh for each editor, twice a frame. What selecting them all adds is under What is selected.
 
-Making is about 16 ms a CSculptObject at this density, a sphere being a mesh of its own: 16.5 s for a thousand, against
-15.5 s in the first record. F6c's first FindReads linked every object again at each one added, which made a thousand
-take seconds longer; it links only what changed now (HCP65-Sculpt e30f2c9). An image at 4 texels a unit is nearly all
-the space between its charts, so one at Sculpt's 128 isn't 1,024 times larger: a sphere of radius 1 has an image of
-600 texels a side, 1.4 MB with its levels (`SCULPT_EXPORT_REPORT`). A thousand of them are 1.4 GB, which a material's
-largest image and G3's virtual texture are for.
+Making is about 18 ms a CSculptObject at this density, a sphere being a mesh of its own: 18.6 s for a thousand, against
+16.5 s at the end of Stage 2.
+
+A thousand objects of one CSculptObject take 450 ms to add, against 128 ms at the end of Stage 2, and ten times as many
+take 25 times as long. Each is added and placed by two undo steps of its own here, which no command does to so many.
+What the time goes on isn't looked into.
+
+An image at 4 texels a unit is nearly all the space between its charts, so one at Sculpt's 128 isn't 1,024 times
+larger: a sphere of radius 1 has an image of 600 texels a side, 1.4 MB with its levels (`SCULPT_EXPORT_REPORT`). A
+thousand of them are 1.4 GB, which a material's largest image and G3's virtual texture are for.
 
 Exporting 100 marble spheres, a CSculptObject each, at 16 texels a unit once they're made (TestSculptLib with
 `SCULPT_EXPORT_REPORT`, Release x64, 2026-12-23), 960 faces and an image each:
