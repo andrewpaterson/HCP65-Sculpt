@@ -24,7 +24,7 @@ The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`])
 file. At the left, 240 pixels wide, is the [Scene Explorer](#the-scene-explorer). A line over the view says what is
 drawn, and a line of help.
 
-The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor`]):
+The Modify tab's stack is the current object's mesh editor's ([`CSculptPage::GetMeshEditor`]):
 
 - Its bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted). The row stands for the two
   modifiers that mesh the shape, as 3ds Max shows a base object.
@@ -34,6 +34,19 @@ The Modify tab's stack is the page's mesh editor's ([`CSculptPage::GetMeshEditor
 The tab shows distances as percentages of the shape's size, which is half the longest side of its bounds
 ([`CModifierStackPanel::SetSize`]). With "Show end result" off and a row selected, the tab shows the stack up to that
 row, still unwrapped and baked, as the unwrap and the bake are always shown ([`CMeshModifierStack::SetAlwaysShown`]).
+
+With several objects selected the tab changes them all ([`CSculptPage::ShowStacks`]):
+
+- It shows the modifiers all of their stacks have, in the same order, as Max does, with the current object's values
+  ([`CModifierStackPanel::SetEditors`]). A value changed is set in each; the others of their settings stay as they are.
+- A modifier added is one of each object's own ([`CModifierStackPanel::SetInstanced`]), as each keeps its own stack.
+- The base row is named for their kind if they're all of one, and says how many objects there are if not. It has
+  settings if they're all primitives of one kind, or all shapes.
+- Objects that are instances of one CSculptObject have one stack between them.
+
+Each change is one step, and is undone in them all. An undo or a redo asks for what it changed once, at its end
+([`CSculptPage::Applied`]). With 1,000 boxes selected, showing them takes about 0.1 s, and changing a length of
+them all or undoing it about half a second, their meshes included (Release x64, 2026-12-23, the machine busy).
 
 The base row's rollout is the shape's meshing, as 3ds Max shows a base object's parameters ([`CMeshShapeEditor`]'s
 parameters): the isosurface's smallest and largest cells and its centre tolerance, as percentages of the shape's
@@ -251,8 +264,8 @@ that were selected aren't after it. Weather and Import Material give the editor 
   ([`CSculptPage::RemoveObject`]). Delete's step places the children in
   the world and links them to it, then removes the object, so its undo puts all three back.
 
-A setting dragged is one step. A setting's step of one edit takes the last one's place if that was a setting's too,
-of the same kind and thing ([`CSculptEdit::Merge`]), and handled less than half a second ago
+A setting dragged is one step. A setting's step takes the last one's place if that was a setting's too, its edits of
+the same kinds and things ([`CSculptStep::Merge`]), and handled less than half a second ago
 ([`SCULPT_UNDO_PAUSE`]). It keeps the first "before". A setting is a field of a node, a ramp's key, the Displacement
 or a modifier's parameter. Two spheres dropped quickly are two steps.
 
@@ -776,7 +789,7 @@ The queue keeps one job waiting for each [`CSculptObject`] ([`CSculptQueue::Ask`
   made, as an object may be exported or read by another though hidden.
 - Then every coarse job before any whole one.
 - Then the higher priority first ([`CSculptJob::miPriority`]): a CSculptObject with an object in the view gains
-  `SCULPT_JOB_IN_VIEW`, and the current object's `SCULPT_JOB_CURRENT` ([`CSculptPage::GetPriority`]). Then the order
+  `SCULPT_JOB_IN_VIEW`, and a selected object's `SCULPT_JOB_CURRENT` ([`CSculptPage::GetPriority`]). Then the order
   asked.
 - A coarse job asked while every maker is making a whole job stops the one begun last, which waits again, first of
   the whole ones, and is made from the start once no coarse job waits ([`CSculptJob::Restart`]). Otherwise a setting

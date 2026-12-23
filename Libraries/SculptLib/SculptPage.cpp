@@ -97,6 +97,10 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpView->GetDraw()->AddLines(mpBrackets);
 	mpView->GetDraw()->AddLines(mpToolLines);
 	mpView->GetDraw()->SetFocus(SculptFocus, this);
+	mapModified.Init();
+	mbApplying = false;
+	mbStacksApplied = false;
+	mbBuiltApplied = false;
 	mbLocked = false;
 	mpTool = OTMalloc<CSculptSelectTool>();
 	KeysChanged();
@@ -119,6 +123,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
 	mpModifiers = OTMalloc<CModifierStackPanel>(pWindow, psLook);
 	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
+	mpModifiers->SetInstanced(false);  //Each CSculptObject keeps its own.
 	mpModifiers->SetCountsShown(false);  //They'd make the mesh with the page's stack, which the queue makes.
 	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);
 	mpDropSpheres = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Drop Spheres");
@@ -198,6 +203,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpSelection);
 	M_Pointer(mpCurrent);
 	M_Pointer(mpMade);
+	M_Embedded(mapModified);
 	U_Bool(mbLocked);
 	M_Pointer(mpTool);
 	M_Pointer(mpBrackets);
@@ -206,6 +212,9 @@ void CSculptPage::Class(void)
 	M_Pointer(mpDropSpheres);
 	M_Pointer(mpClearSpheres);
 	U_Bool(mbShowing);
+	U_Bool(mbApplying);
+	U_Bool(mbStacksApplied);
+	U_Bool(mbBuiltApplied);
 	U_Bool(mbCoarse);
 	U_Unknown(STurntable, msPrioritised);
 	U_Size(muiMakingShown);
@@ -402,15 +411,9 @@ void CSculptPage::SetCurrent(Ptr<CSculptInstance> pObject)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplySelection(Ptr<CSculptSelection> pSelection)
 {
-	Ptr<CSculptInstance>	pLast;
-
 	mpSelection = pSelection;
 	ShowSelection();
-	pLast = mpSelection->GetLast();
-	if (pLast != mpCurrent)
-	{
-		ShowCurrent(pLast);
-	}
+	ShowCurrent(mpSelection->GetLast());
 }
 
 
@@ -697,23 +700,20 @@ Ptr<CSculptSelection> CSculptPage::GetSelection(void) const { return mpSelection
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Modify tab shows pObject's stack, the node editor its material's
-// graph, moved to only if it's another, and the panel its shape; NULL,
-// or an object with no material, leaves empty what there's none of.  Not
-// a step, and nothing is baked: but if the tab showed only part of the
-// stack of the object that was ("Show end result" off), it's made whole
-// again.
+// pObject is the current object: the Modify tab shows its stack and the
+// other selected objects', the node editor its material's graph, moved to
+// only if it's another, and the panel its shape; NULL, or an object with
+// no material, leaves empty what there's none of.  Not a step, and
+// nothing is baked: but if the tab showed only part of the stacks it had
+// ("Show end result" off), they're made whole again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 {
-	CArray<CMeshEditor>		apEditors;
-	Ptr<CMeshEditor>		pEditor;
 	Ptr<CSculptMaterial>	pMaterial;
 	Ptr<CSculptGraph>		pGraph;
 
-	pEditor = GetMeshEditor();
-	if (pEditor.IsNotNull() && (pEditor->mcModifiers.GetShown() != MESH_MODIFIER_STACK_ALL))
+	if ((mapModified.NumElements() > 0) && (mapModified.Get(0)->mpEditor->mcModifiers.GetShown() != MESH_MODIFIER_STACK_ALL))
 	{
 		mpModifiers->SetShowEndResult(true);
 	}
@@ -724,17 +724,8 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 		mpMade = NULL;
 	}
 	ShowNames();
-	pEditor = GetMeshEditor();
-	apEditors.Init();
-	if (pEditor.IsNotNull())
-	{
-		apEditors.Add(pEditor);
-	}
-	mbShowing = true;
-	mpModifiers->SetEditors(&apEditors, SCULPT_SPHERE_RADIUS);
-	mbShowing = false;
-	apEditors.Kill();
-	if (pEditor.IsNotNull())
+	ShowStacks();
+	if (GetMeshEditor().IsNotNull())
 	{
 		ShowShapeInStack(GetShape());
 	}
@@ -751,6 +742,61 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	}
 	KeepGraph();
 	ShowStatus(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Modify tab is given the selected objects' stacks, the current
+// object's first, whose values it shows.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowStacks(void)
+{
+	CArray<CMeshEditor>	apEditors;
+	size				i;
+
+	for (i = 0; i < mapModified.NumElements(); i++)
+	{
+		mapModified.Get(i)->mbModified = false;
+	}
+	mapModified.RemoveAll();
+	AddModified(mpCurrent);
+	for (i = 0; i < mpSelection->NumObjects(); i++)
+	{
+		AddModified(mpSelection->GetObjectAt(i));
+	}
+
+	apEditors.Init();
+	for (i = 0; i < mapModified.NumElements(); i++)
+	{
+		apEditors.Add(mapModified.Get(i)->mpEditor);
+	}
+	mbShowing = true;
+	mpModifiers->SetEditors(&apEditors, SCULPT_SPHERE_RADIUS);
+	mbShowing = false;
+	apEditors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddModified(Ptr<CSculptInstance> pObject)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+
+	if (pObject.IsNull())
+	{
+		return;
+	}
+	pBuilt = mpBuilder->FindBuilt(pObject->mpObject);
+	if (pBuilt.IsNotNull() && !pBuilt->mbModified)
+	{
+		pBuilt->mbModified = true;
+		mapModified.Add(pBuilt);
+	}
 }
 
 
@@ -993,6 +1039,7 @@ void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> p
 	{
 		pBuilt = mpBuilder->GetBuilt(i);
 		pBuilt->mbToAsk = IsRebaked(pBuilt, eWhich, pOnly);
+		pBuilt->mbApplied = pBuilt->mbApplied && !pBuilt->mbToAsk;
 	}
 	mpBuilder->MarkReaders();
 
@@ -1027,7 +1074,8 @@ bool CSculptPage::IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<
 	pCurrent = GetCurrentObject();
 	switch (eWhich)
 	{
-	case SRB_Current:	return pBuilt->mpObject == pCurrent;
+	case SRB_Modified:	return pBuilt->mbModified;
+	case SRB_Applied:	return pBuilt->mbApplied;
 	case SRB_Material:	return pCurrent.IsNotNull() && ((pBuilt->mpObject == pCurrent) || (pBuilt->mpObject->mpMaterial == pCurrent->mpMaterial));
 	case SRB_Coarse:	return pBuilt->mbCoarseAsked;
 	case SRB_One:		return pBuilt == pOnly;
@@ -1195,8 +1243,8 @@ void CSculptPage::ShowBaked(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // pBuilt's job's priority: SCULPT_JOB_IN_VIEW if some object of it was in
-// the view at the last FindInView, and SCULPT_JOB_CURRENT if it's the
-// current object's.
+// the view at the last FindInView, and SCULPT_JOB_CURRENT if it's a
+// selected object's.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CSculptPage::GetPriority(Ptr<CSculptBuilt> pBuilt)
@@ -1208,7 +1256,7 @@ int32 CSculptPage::GetPriority(Ptr<CSculptBuilt> pBuilt)
 	{
 		iPriority += SCULPT_JOB_IN_VIEW;
 	}
-	if (pBuilt->mpObject == GetCurrentObject())
+	if (pBuilt->mbModified)
 	{
 		iPriority += SCULPT_JOB_CURRENT;
 	}
@@ -1676,70 +1724,109 @@ void CSculptPage::PanelChanged(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ModifiersChanged(void)
 {
-	Ptr<CSculptObject>		pObject;
-	Ptr<CSculptModifiers>	pAfter;
-	Ptr<CSculptStep>		pStep;
-	Ptr<CMeshEditor>		pEditor;
-	bool					bSameKinds;
+	Ptr<CSculptBuilt>			pBuilt;
+	Ptr<CSculptModifiers>		pAfter;
+	CArray<CSculptModifiers>	apAfter;
+	Ptr<CSculptStep>			pStep;
+	size						i;
+	bool						bSameKinds;
+	bool						bAllSameKinds;
+	bool						bChanged;
 
-	pObject = GetCurrentObject();
-	pEditor = GetMeshEditor();
-	if (mbShowing || pEditor.IsNull())
+	if (mbShowing || (mapModified.NumElements() == 0))
 	{
 		return;
 	}
-	if (!pObject->mpModifiers->Same(&pEditor, &bSameKinds))
+
+	apAfter.Init();
+	bChanged = false;
+	bAllSameKinds = true;
+	for (i = 0; i < mapModified.NumElements(); i++)
 	{
-		pAfter = OPMalloc<CSculptModifiers>(&pEditor);
-		pStep = OLMalloc<CSculptStep>(Lifetime(), bSameKinds ? "Parameter Change" : "Modifier Stack", bSameKinds);
-		pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pObject, pObject->mpModifiers, pAfter));
-		pObject->mpModifiers = pAfter;
+		pBuilt = mapModified.Get(i);
+		pAfter = pBuilt->mpObject->mpModifiers;
+		if (!pAfter->Same(&pBuilt->mpEditor, &bSameKinds))
+		{
+			pAfter = OPMalloc<CSculptModifiers>(&pBuilt->mpEditor);
+			bChanged = true;
+			bAllSameKinds = bAllSameKinds && bSameKinds;
+		}
+		apAfter.Add(pAfter);
+	}
+	if (bChanged)
+	{
+		pStep = OLMalloc<CSculptStep>(Lifetime(), bAllSameKinds ? "Parameter Change" : "Modifier Stack", bAllSameKinds);
+		for (i = 0; i < mapModified.NumElements(); i++)
+		{
+			pBuilt = mapModified.Get(i);
+			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pBuilt->mpObject, pBuilt->mpObject->mpModifiers, apAfter.Get(i)));
+			pBuilt->mpObject->mpModifiers = apAfter.Get(i);
+		}
 		mpHistory->Add(pStep);
 	}
+	apAfter.Kill();
 
-	KeepPrimitive(&pEditor);
+	KeepPrimitives();
 
-	mpView->GetDraw()->KeepMesh(pEditor);
-	Rebake(true, SRB_Current);
+	for (i = 0; i < mapModified.NumElements(); i++)
+	{
+		mpView->GetDraw()->KeepMesh(mapModified.Get(i)->mpEditor);
+	}
+	Rebake(true, SRB_Modified);
 	mpHistory->SettingHandled();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The current object's primitive has the settings the bottom of pcEditor's
-// stack does, if the panel changed them there.
+// Each selected object's primitive has the settings the bottom of its
+// stack does, if the panel changed them there: one step.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::KeepPrimitive(CMeshEditor* pcEditor)
+void CSculptPage::KeepPrimitives(void)
 {
 	Ptr<CSculptObject>			pObject;
 	Ptr<CSculptPrimitiveBase>	pBase;
 	Ptr<CSculptPrimitiveBase>	pAfter;
 	Ptr<CMeshModifier>			pSettings;
 	Ptr<CSculptStep>			pStep;
+	size						i;
+	bool						bChanged;
 
-	pObject = GetCurrentObject();
-	pBase = GetPrimitiveBase();
-	pSettings = pcEditor->mcModifiers.GetModifier(0);
-	if (pBase.IsNull() || pBase->IsSame(&pSettings))
-	{
-		return;
-	}
-	pAfter = OPMalloc<CSculptPrimitiveBase>(pBase->GetPrimitive(), &pSettings);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Parameter Change", true);
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pBase, pAfter));
-	pObject->mpBase = pAfter;
-	mpHistory->Add(pStep);
+	bChanged = false;
+	for (i = 0; i < mapModified.NumElements(); i++)
+	{
+		pObject = mapModified.Get(i)->mpObject;
+		pBase = Ptr<CSculptPrimitiveBase>(dynamic_cast<CSculptPrimitiveBase*>(&pObject->mpBase));
+		if (pBase.IsNull())
+		{
+			continue;
+		}
+		pAfter = pBase;
+		pSettings = mapModified.Get(i)->mpEditor->mcModifiers.GetModifier(0);
+		if (!pBase->IsSame(&pSettings))
+		{
+			pAfter = OPMalloc<CSculptPrimitiveBase>(pBase->GetPrimitive(), &pSettings);
+			bChanged = true;
+		}
+		pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pBase, pAfter));
+		pObject->mpBase = pAfter;
+	}
+	if (bChanged)
+	{
+		mpHistory->Add(pStep);
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The stack's bottom row is named for the current object's base, and its
-// distances are shares of the shape's size, half the longest side of its
-// bounds.  No shape (no spheres yet) leaves the size as it was.  There
-// must be a current object.
+// The stack's bottom row is named for the current object's base, or says
+// how many objects are selected if their bases aren't all of its kind,
+// and its distances are shares of the shape's size, half the longest side
+// of its bounds.  No shape (no spheres yet) leaves the size as it was.
+// There must be a current object.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
@@ -1747,13 +1834,25 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 	SFloat32Bounds	sBounds;
 	SFloat32Vec3	sSize;
 	float32			fLongest;
-	const char*		szName;
+	CChars			szName;
+	size			i;
 
-	szName = mpCurrent->mpObject->mpBase->GetKindName();
-	if (StringCompare(szName, mpModifiers->GetBaseName()) != 0)
+	szName.Init(mpCurrent->mpObject->mpBase->GetKindName());
+	for (i = 1; i < mapModified.NumElements(); i++)
 	{
-		mpModifiers->SetBaseName(szName);
+		if (!szName.Equals(mapModified.Get(i)->mpObject->mpBase->GetKindName()))
+		{
+			szName.Clear();
+			szName.Append(mpSelection->NumObjects());
+			szName.Append(" objects");
+			break;
+		}
 	}
+	if (!szName.Equals(mpModifiers->GetBaseName()))
+	{
+		mpModifiers->SetBaseName(szName.Text());
+	}
+	szName.Kill();
 	if (pShape.IsNotNull())
 	{
 		pShape->GetBounds(&sBounds);
@@ -2518,8 +2617,52 @@ void CSculptPage::Do(Ptr<CSculptStep> pStep)
 // (CSculptHistory).  False if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::Undo(bool bStep) { return mpHistory->Undo(this, bStep); }
-bool CSculptPage::Redo(bool bStep) { return mpHistory->Redo(this, bStep); }
+bool CSculptPage::Undo(bool bStep)
+{
+	mbApplying = true;
+	return Applied(mpHistory->Undo(this, bStep));
+}
+
+
+bool CSculptPage::Redo(bool bStep)
+{
+	mbApplying = true;
+	return Applied(mpHistory->Redo(this, bStep));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An undo or a redo is done: what it changed is asked for, all together,
+// and the Modify tab shows its stacks as they are.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Applied(bool bDone)
+{
+	mbApplying = false;
+	if (mbStacksApplied)
+	{
+		mbStacksApplied = false;
+		mpModifiers->StacksChanged();
+	}
+	if (mbBuiltApplied)
+	{
+		mbBuiltApplied = false;
+		Rebake(true, SRB_Applied);
+	}
+	return bDone;
+}
+
+
+void CSculptPage::ShowStacksApplied(void)
+{
+	if (mbApplying)
+	{
+		mbStacksApplied = true;
+		return;
+	}
+	mpModifiers->StacksChanged();
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2559,7 +2702,7 @@ void CSculptPage::ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> p
 		pBuilt = mpBuilder->GetBuilt(i);
 		if (pBuilt->mpObject->mpMaterial == pMaterial)
 		{
-			Rebake(true, SRB_One, pBuilt);
+			RebakeBuilt(pBuilt);
 		}
 	}
 }
@@ -2568,17 +2711,20 @@ void CSculptPage::ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> p
 //////////////////////////////////////////////////////////////////////////
 //
 // pObject's modifiers are pModifiers, which the Modify tab shows if it's
-// the current object's, and it's made again.  Not a step.
+// a selected object's, and it's made again.  Not a step.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyModifiers(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pModifiers)
 {
+	Ptr<CSculptBuilt>	pBuilt;
+
 	pObject->mpModifiers = pModifiers;
-	if (pObject == GetCurrentObject())
+	pBuilt = mpBuilder->FindBuilt(pObject);
+	if (pBuilt.IsNotNull())
 	{
-		ShowModifiers(pModifiers);
+		ShowModifiers(pBuilt);
+		RebakeBuilt(pBuilt);
 	}
-	RebakeObject(pObject);
 }
 
 
@@ -2590,19 +2736,24 @@ void CSculptPage::ApplyModifiers(Ptr<CSculptObject> pObject, Ptr<CSculptModifier
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 {
-	bool	bEditor;
+	Ptr<CSculptBuilt>	pBuilt;
+	bool				bEditor;
 
 	pObject->mpBase = pBase;
 	bEditor = mpBuilder->GiveBase(pObject);
+	pBuilt = mpBuilder->FindBuilt(pObject);
+	if (bEditor && pBuilt->mbModified)
+	{
+		ShowStacksApplied();
+	}
 	if (pObject == GetCurrentObject())
 	{
-		if (bEditor)
-		{
-			mpModifiers->StacksChanged();
-		}
 		ShowBaseInPanel();
 	}
-	RebakeObject(pObject);
+	if (pBuilt.IsNotNull())
+	{
+		RebakeBuilt(pBuilt);
+	}
 }
 
 
@@ -2697,7 +2848,7 @@ void CSculptPage::DrawObject(Ptr<CSculptInstance> pObject)
 	pBuilt = mpBuilder->FindBuilt(pObject->mpObject);
 	if (pBuilt.IsNotNull() && (pBuilt->muiAsked == 0))
 	{
-		Rebake(true, SRB_One, pBuilt);
+		RebakeBuilt(pBuilt);
 	}
 }
 
@@ -2806,46 +2957,39 @@ size CSculptPage::FindObject(Ptr<CSculptInstance> pObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pObject is made again: as the current object's, or alone.
+// pBuilt is made again: now, or at the end of the undo or the redo that's
+// going on, with all else it changes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::RebakeObject(Ptr<CSculptObject> pObject)
+void CSculptPage::RebakeBuilt(Ptr<CSculptBuilt> pBuilt)
 {
-	Ptr<CSculptBuilt>	pBuilt;
-
-	if (pObject == GetCurrentObject())
+	if (mbApplying)
 	{
-		Rebake(true, SRB_Current);
+		pBuilt->mbApplied = true;
+		mbBuiltApplied = true;
 		return;
 	}
-	pBuilt = mpBuilder->FindBuilt(pObject);
-	if (pBuilt.IsNotNull())
-	{
-		Rebake(true, SRB_One, pBuilt);
-	}
+	Rebake(true, SRB_One, pBuilt);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The user's modifiers are pModifiers', unless they're the same already,
-// and the Modify tab shows them.  Not a change of the tab's, so not a
-// step: whoever calls this bakes them.  The mesh drawn is kept until the
-// queue makes the next, as for a change in the tab.
+// pBuilt's editor's stack has its CSculptObject's modifiers, unless it
+// has already, and the Modify tab shows them, if it's one of those it
+// shows.  Not a change of the tab's, so not a step: whoever calls this
+// bakes them.  The mesh drawn is kept until the queue makes the next, as
+// for a change in the tab.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowModifiers(Ptr<CSculptModifiers> pModifiers)
+void CSculptPage::ShowModifiers(Ptr<CSculptBuilt> pBuilt)
 {
-	Ptr<CMeshEditor>	pEditor;
-
-	pEditor = GetMeshEditor();
-	if (pEditor.IsNull() || pModifiers->Same(&pEditor))
+	if (!pBuilt->mbModified || pBuilt->mpObject->mpModifiers->Same(&pBuilt->mpEditor))
 	{
 		return;
 	}
-	mpView->GetDraw()->KeepMesh(pEditor);
-	pModifiers->Give(&pEditor);
-	mpModifiers->StacksChanged();
+	mpBuilder->Sync(pBuilt);
+	ShowStacksApplied();
 }
 
 
@@ -3070,7 +3214,7 @@ void CSculptPage::TabChosen(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The current object, or its base, is another: Drop Spheres and Clear
-// Spheres are in the Modify tab while it's a Sculpted one, and a tool
+// Spheres are in the Modify tab while it's a Sculpted one alone, and a tool
 // that can't be used on it is ended.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -3079,7 +3223,7 @@ void CSculptPage::ShowSphereButtons(void)
 	Ptr<CSculptShapeBase>	pBase;
 
 	pBase = GetShapeBase();
-	mpModifiers->SetBaseComponent((pBase.IsNotNull() && (pBase->GetShape() == SS_Sculpted)) ? Ptr<CComponent>(mpSphereButtons) : Ptr<CComponent>());
+	mpModifiers->SetBaseComponent((pBase.IsNotNull() && (pBase->GetShape() == SS_Sculpted) && (mapModified.NumElements() == 1)) ? Ptr<CComponent>(mpSphereButtons) : Ptr<CComponent>());
 	if (!mpTool->CanBeUsed(this))
 	{
 		SetTool(NULL);

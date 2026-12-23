@@ -58,11 +58,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //Which CSculptObjects a change has the page ask the queue to make again (CSculptPage::Rebake).
 enum ESculptRebake
 {
-	SRB_Current,	//The current object's alone: its base or its modifiers changed.
+	SRB_Modified,	//Those the Modify tab shows, the selected objects': their bases or their modifiers changed.
 	SRB_Material,	//Every one of the current object's material (and the current object's): the graph changed.
 	SRB_All,		//Every one: the panel's show or bake settings, the scene or the queue changed.
 	SRB_Coarse,		//Every one whose last job asked for was coarse: the whole ones, once nothing has changed for a while.
 	SRB_One,		//The one given: an object new to the scene.
+	SRB_Applied,	//Those an undo or a redo changed, at its end.
 };
 
 
@@ -204,6 +205,7 @@ protected:
 	Ptr<CSculptSelection>		mpSelection;  //Never NULL, and never changed: another takes its place (ApplySelection).
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show, the one selected last; NULL for none.
 	Ptr<CSculptInstance>		mpMade;  //What Create made last, while it's current: the Create tab's settings are its.  NULL for none.
+	CArray<CSculptBuilt>		mapModified;  //What the selected objects are of, each once, the current one's first: whose stacks the Modify tab shows.
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
@@ -211,7 +213,10 @@ protected:
 	Ptr<CGridContainer>			mpSphereButtons;  //In the Modify tab's base row's rollout, while the current object is a Sculpted one.
 	Ptr<CButton>				mpDropSpheres;
 	Ptr<CButton>				mpClearSpheres;
-	bool						mbShowing;  //The Modify tab is being given the current object's editor, which it takes for a change.
+	bool						mbShowing;  //The Modify tab is being given the selected objects' editors, which it takes for a change.
+	bool						mbApplying;  //An undo or a redo is going on: what it changes is asked for, and the Modify tab told, once at its end.
+	bool						mbStacksApplied;  //It changed a stack the Modify tab shows,
+	bool						mbBuiltApplied;  //and some CSculptBuilt (mbApplied).
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	STurntable					msPrioritised;  //The view the waiting jobs' priorities were found for.
 	size						muiMakingShown;  //How many CSculptObjects the status said were still to make.
@@ -356,8 +361,12 @@ protected:
 	void						AddStartingSphere(size uiMaterial);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
-	void						RebakeObject(Ptr<CSculptObject> pObject);
-	void						KeepPrimitive(CMeshEditor* pcEditor);
+	void						ShowStacks(void);
+	void						AddModified(Ptr<CSculptInstance> pObject);
+	void						RebakeBuilt(Ptr<CSculptBuilt> pBuilt);
+	void						ShowStacksApplied(void);
+	bool						Applied(bool bDone);
+	void						KeepPrimitives(void);
 	size						FindObject(Ptr<CSculptInstance> pObject);
 	void						ShowBaseInPanel(void);
 	void						KeepGraph(void);
@@ -374,7 +383,7 @@ protected:
 	int32						GetPriority(Ptr<CSculptBuilt> pBuilt);
 	void						FindInView(void);
 	void						Prioritise(void);
-	void						ShowModifiers(Ptr<CSculptModifiers> pModifiers);
+	void						ShowModifiers(Ptr<CSculptBuilt> pBuilt);
 };
 
 

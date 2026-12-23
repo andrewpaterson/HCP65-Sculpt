@@ -109,6 +109,7 @@ TestSculptLib builds with CMake as CommonLibraries' tests do. What its tests rea
 | `SCULPT_PAGE_PICTURE=file` | saves the page test's window as a PNG |
 | `SCULPT_CREATE_PICTURE=file` | saves the creation test's window, with a box and a sphere made, as a PNG |
 | `SCULPT_EXPLORER_PICTURE=file` | saves the Scene Explorer's test's window as a PNG |
+| `SCULPT_MODIFY_REPORT` | prints how long selecting 1,000 objects, changing a length of them all and undoing it take |
 | `SCULPT_EXPLORER_REPORT` | prints how long the tree of 1,000 objects takes to be made, laid out and all selected |
 | `SCULPT_PAGE_FILE=file` | saves the file test's page as a Sculpt file |
 | `SCULPT_MATERIAL_FILES=folder` | saves a Sculpt file of each starting material on the sphere and on the box, to open in Sculpt |

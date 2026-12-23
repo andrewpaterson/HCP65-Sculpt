@@ -35,7 +35,8 @@ void CSculptEdit::Class(void) { Transient(); }  //A step of the history's: never
 void CSculptEdit::Free(void) {}
 void CSculptEdit::Undo(CSculptPage* pcPage) {}
 void CSculptEdit::Redo(CSculptPage* pcPage) {}
-bool CSculptEdit::Merge(CSculptEdit* pcLater) { return false; }
+bool CSculptEdit::CanMerge(CSculptEdit* pcLater) { return false; }
+void CSculptEdit::Merge(CSculptEdit* pcLater) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -71,18 +72,14 @@ void CSculptGraphEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyGraph(mpMaterial
 // Of the same material: the graph after pcLater.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptGraphEdit::Merge(CSculptEdit* pcLater)
+bool CSculptGraphEdit::CanMerge(CSculptEdit* pcLater)
 {
 	CSculptGraphEdit*	pcGraph;
 
 	pcGraph = dynamic_cast<CSculptGraphEdit*>(pcLater);
-	if ((pcGraph == NULL) || (pcGraph->mpMaterial != mpMaterial))
-	{
-		return false;
-	}
-	mpAfter = pcGraph->mpAfter;
-	return true;
+	return (pcGraph != NULL) && (pcGraph->mpMaterial == mpMaterial);
 }
+void CSculptGraphEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptGraphEdit*>(pcLater)->mpAfter; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -118,18 +115,14 @@ void CSculptStackEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyModifiers(mpObje
 // Of the same CSculptObject: the stack after pcLater.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptStackEdit::Merge(CSculptEdit* pcLater)
+bool CSculptStackEdit::CanMerge(CSculptEdit* pcLater)
 {
 	CSculptStackEdit*	pcStack;
 
 	pcStack = dynamic_cast<CSculptStackEdit*>(pcLater);
-	if ((pcStack == NULL) || (pcStack->mpObject != mpObject))
-	{
-		return false;
-	}
-	mpAfter = pcStack->mpAfter;
-	return true;
+	return (pcStack != NULL) && (pcStack->mpObject == mpObject);
 }
+void CSculptStackEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptStackEdit*>(pcLater)->mpAfter; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -165,18 +158,14 @@ void CSculptBaseEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyBase(mpObject, mp
 // Later changes of a dragged setting, as a primitive's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptBaseEdit::Merge(CSculptEdit* pcLater)
+bool CSculptBaseEdit::CanMerge(CSculptEdit* pcLater)
 {
 	CSculptBaseEdit*	pcBase;
 
 	pcBase = dynamic_cast<CSculptBaseEdit*>(pcLater);
-	if ((pcBase == NULL) || (pcBase->mpObject != mpObject))
-	{
-		return false;
-	}
-	mpAfter = pcBase->mpAfter;
-	return true;
+	return (pcBase != NULL) && (pcBase->mpObject == mpObject);
 }
+void CSculptBaseEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptBaseEdit*>(pcLater)->mpAfter; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -251,7 +240,7 @@ void CSculptPlaceEdit::Apply(CSculptPage* pcPage, CArrayFloat32Vec3* pasPlaces)
 // Of the same objects, in the same order: their places after pcLater.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPlaceEdit::Merge(CSculptEdit* pcLater)
+bool CSculptPlaceEdit::CanMerge(CSculptEdit* pcLater)
 {
 	CSculptPlaceEdit*	pcPlace;
 	size				i;
@@ -268,9 +257,9 @@ bool CSculptPlaceEdit::Merge(CSculptEdit* pcLater)
 			return false;
 		}
 	}
-	masAfter.Copy(&pcPlace->masAfter);
 	return true;
 }
+void CSculptPlaceEdit::Merge(CSculptEdit* pcLater) { masAfter.Copy(&static_cast<CSculptPlaceEdit*>(pcLater)->masAfter); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -378,7 +367,7 @@ void CSculptPropertiesEdit::Redo(CSculptPage* pcPage)
 // in a picker.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPropertiesEdit::Merge(CSculptEdit* pcLater)
+bool CSculptPropertiesEdit::CanMerge(CSculptEdit* pcLater)
 {
 	CSculptPropertiesEdit*	pcProperties;
 	size					i;
@@ -395,11 +384,18 @@ bool CSculptPropertiesEdit::Merge(CSculptEdit* pcLater)
 			return false;
 		}
 	}
+	return true;
+}
+
+
+void CSculptPropertiesEdit::Merge(CSculptEdit* pcLater)
+{
+	size	i;
+
 	for (i = 0; i < mapObjects.NumElements(); i++)
 	{
-		mapAfter.Set(i, pcProperties->mapAfter.Get(i));
+		mapAfter.Set(i, static_cast<CSculptPropertiesEdit*>(pcLater)->mapAfter.Get(i));
 	}
-	return true;
 }
 
 
@@ -521,6 +517,36 @@ void CSculptStep::Add(Ptr<CSculptEdit> pEdit)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each edit takes the "after" of pcLater's, if both are a setting's and
+// the edits are all of the same things.  False, and nothing's changed, if
+// not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptStep::Merge(CSculptStep* pcLater)
+{
+	size	i;
+
+	if (!mbSetting || !pcLater->mbSetting || !mszName.Equals(pcLater->mszName) || (mapEdits.NumElements() != pcLater->mapEdits.NumElements()))
+	{
+		return false;
+	}
+	for (i = 0; i < mapEdits.NumElements(); i++)
+	{
+		if (!mapEdits.Get(i)->CanMerge(&pcLater->mapEdits.Get(i)))
+		{
+			return false;
+		}
+	}
+	for (i = 0; i < mapEdits.NumElements(); i++)
+	{
+		mapEdits.Get(i)->Merge(&pcLater->mapEdits.Get(i));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The edits undone last to first, and redone first to last.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -605,7 +631,7 @@ void CSculptHistory::Clear(bool bChanged)
 // pStep, done: what was undone is forgotten.  A setting's step of one
 // edit takes the place of the last, if that's a setting's handled less
 // than SCULPT_UNDO_PAUSE ago and its one edit is of the same kind and
-// thing (CSculptEdit::Merge), so a drag is one step.  Past the limit the
+// thing (CSculptStep::Merge), so a drag is one step.  Past the limit the
 // oldest changes go, and past theirs the oldest steps that only select.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -627,10 +653,9 @@ void CSculptHistory::Add(Ptr<CSculptStep> pStep)
 
 	bMerged = false;
 	pLast = GetLastDone();
-	if (pStep->mbSetting && pLast.IsNotNull() && pLast->mbSetting && (miSettingTime != 0) && (iNow - miSettingTime < SCULPT_UNDO_PAUSE) &&
-		(pStep->mapEdits.NumElements() == 1) && (pLast->mapEdits.NumElements() == 1) && pStep->mszName.Equals(pLast->mszName))
+	if (pLast.IsNotNull() && (miSettingTime != 0) && (iNow - miSettingTime < SCULPT_UNDO_PAUSE))
 	{
-		bMerged = pLast->mapEdits.Get(0)->Merge(&pStep->mapEdits.Get(0));
+		bMerged = pLast->Merge(&pStep);
 		if (bMerged && (pLast == mpSaved))
 		{
 			mbSavedLost = true;

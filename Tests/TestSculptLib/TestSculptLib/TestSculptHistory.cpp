@@ -633,7 +633,7 @@ void TestSculptHistoryMany(void)
 		ObjectsKill();
 	}
 	AssertSize(auiMade[0], auiMade[1]);
-	AssertTrue(aiTime[1] <= aiTime[0] * 4 + 50);
+	AssertTrue(aiTime[1] <= aiTime[0] * 4 + 200);  //30 ms alone (2026-12-23), and more while the machine is busy.
 }
 
 

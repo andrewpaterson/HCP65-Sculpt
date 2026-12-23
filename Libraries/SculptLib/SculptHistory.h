@@ -39,7 +39,7 @@ class CSculptPage;
 
 //One thing a step changed, which it puts back (Undo) and puts again (Redo) through the page's Apply functions, which
 //change the database objects and what's drawn and record nothing (EditorPlan.txt F5).  A setting dragged is one step:
-//Merge takes a later edit's "after" if it's of the same kind and thing, keeping its own "before".
+//Merge takes a later edit's "after", keeping its own "before", if it's of the same kind and thing (CanMerge).
 class CSculptEdit : public CObject
 {
 CONSTRUCTABLE(CSculptEdit);
@@ -51,7 +51,8 @@ public:
 
 	virtual void	Undo(CSculptPage* pcPage);
 	virtual void	Redo(CSculptPage* pcPage);
-	virtual bool	Merge(CSculptEdit* pcLater);
+	virtual bool	CanMerge(CSculptEdit* pcLater);
+	virtual void	Merge(CSculptEdit* pcLater);
 };
 
 
@@ -72,7 +73,8 @@ public:
 
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
-	bool	Merge(CSculptEdit* pcLater) override;
+	bool	CanMerge(CSculptEdit* pcLater) override;
+	void	Merge(CSculptEdit* pcLater) override;
 };
 
 
@@ -92,7 +94,8 @@ public:
 
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
-	bool	Merge(CSculptEdit* pcLater) override;
+	bool	CanMerge(CSculptEdit* pcLater) override;
+	void	Merge(CSculptEdit* pcLater) override;
 };
 
 
@@ -112,7 +115,8 @@ public:
 
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
-	bool	Merge(CSculptEdit* pcLater) override;
+	bool	CanMerge(CSculptEdit* pcLater) override;
+	void	Merge(CSculptEdit* pcLater) override;
 };
 
 
@@ -134,7 +138,8 @@ public:
 	void	Add(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
-	bool	Merge(CSculptEdit* pcLater) override;
+	bool	CanMerge(CSculptEdit* pcLater) override;
+	void	Merge(CSculptEdit* pcLater) override;
 
 protected:
 	void	Apply(CSculptPage* pcPage, CArrayFloat32Vec3* pasPlaces);
@@ -178,7 +183,8 @@ public:
 	void	Add(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pAfter);
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
-	bool	Merge(CSculptEdit* pcLater) override;
+	bool	CanMerge(CSculptEdit* pcLater) override;
+	void	Merge(CSculptEdit* pcLater) override;
 };
 
 
@@ -222,8 +228,8 @@ public:
 
 
 //A step of the history: a name, which Edit's Undo and Redo say (Undo Drop Sphere, as Max's Undo Move), and its edits,
-//undone last to first and redone first to last.  A setting's step (mbSetting) of one edit takes the place of the last
-//if that's of the same kind and thing and close enough in time (CSculptHistory::Add).  One that only selects
+//undone last to first and redone first to last.  A setting's step (mbSetting) takes the place of the last if that
+//has the same edits, each of the same kind and thing, and is close enough in time (CSculptHistory::Add).  One that only selects
 //(mbSelectionOnly) changes nothing a file has.
 class CSculptStep : public CObject
 {
@@ -240,6 +246,7 @@ public:
 	void		Free(void) override;
 
 	void		Add(Ptr<CSculptEdit> pEdit);
+	bool		Merge(CSculptStep* pcLater);
 	void		Undo(CSculptPage* pcPage);
 	void		Redo(CSculptPage* pcPage);
 };

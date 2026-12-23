@@ -71,6 +71,8 @@ public:
 	int32				miDepth;  //0 if it reads nothing, otherwise one more than the deepest it reads.
 	bool				mbRing;  //A read of its base's would close a ring, and was refused: nothing is made of it.
 	bool				mbToAsk;  //To be asked for at the page's Rebake, now going on.
+	bool				mbModified;  //Its stack is one of those the Modify tab shows.
+	bool				mbApplied;  //An undo or a redo now going on changed it: to be asked for at its end.
 
 	void	Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor);
 	void	Class(void) override;

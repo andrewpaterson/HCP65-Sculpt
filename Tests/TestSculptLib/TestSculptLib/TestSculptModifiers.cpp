@@ -21,6 +21,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/NamedObjectFile.h"
 #include "BaseLib/NativeThread.h"
+#include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshModifierList.h"
 #include "ProceduralLib/MeshShapeNormals.h"
@@ -29,6 +30,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptModifiers.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptLib/SculptPrimitive.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -527,6 +529,269 @@ void TestSculptPageModifyMeshing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object of a primitive as wide as given, added to the page's scene.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptInstance> TestSculptModifySeveralAdd(Ptr<CSculptPage> pPage, ESculptPrimitive ePrimitive, float64 fFirst)
+{
+	Ptr<CMeshModifier>	pSettings;
+
+	pSettings = GetSculptPrimitive(ePrimitive)->fMakeSource(LT_Transient);
+	pSettings->SetParameterValue(0, fFirst);
+	return pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(ePrimitive, &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object selected as well as what is, the last of it, or no longer.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptModifySeveralSelect(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pObject, bool bSelected)
+{
+	Ptr<CSculptSelection>	pSelection;
+
+	pSelection = OLMalloc<CSculptSelection>(LT_Transient, pPage->GetSelection());
+	if (bSelected)
+	{
+		pSelection->Add(pObject);
+	}
+	else
+	{
+		pSelection->Remove(pObject);
+	}
+	AssertTrue(pPage->Select(pSelection));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 TestSculptModifySeveralField(Ptr<CModifierStackPanel> pPanel)
+{
+	Ptr<CNumberField>	pField;
+
+	pField = pPanel->GetParameterField(0);
+	return pField->GetValue();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object's primitive has the first setting given, and the mesh
+// drawn is that of a base with it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptModifySeveralIs(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pObject, float64 fFirst)
+{
+	Ptr<CSculptPrimitiveBase>	pBase;
+	Ptr<CSculptBuilt>			pBuilt;
+	SFloat32Bounds				sBounds;
+
+	pBase = Ptr<CSculptPrimitiveBase>(dynamic_cast<CSculptPrimitiveBase*>(&pObject->mpObject->mpBase));
+	AssertDouble(fFirst, pBase->GetValue(0), 6);
+	pBuilt = pPage->GetBuilder()->FindBuilt(pObject->mpObject);
+	AssertFalse(pBuilt->mbApplied);
+	AssertDouble(fFirst, pBuilt->mpEditor->mcModifiers.GetModifier(0)->GetParameterValue(0), 6);
+	pBase->MakeShape()->GetBounds(&sBounds);
+	AssertFloat(sBounds.sMinimum.x, pBuilt->msMinimum.x, 5);
+	AssertFloat(sBounds.sMaximum.z, pBuilt->msMaximum.z, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With several objects selected the Modify tab changes them all: what
+// they have in common, as one step, undone together.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageModifySeveral(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CModifierStackPanel>	pPanel;
+		Ptr<CSculptInstance>		pNarrow;
+		Ptr<CSculptInstance>		pWide;
+		Ptr<CSculptInstance>		pAgain;
+		Ptr<CSculptInstance>		pBall;
+		SDialogLook					sLook;
+		size						uiSteps;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pPanel = pPage->GetModifierPanel();
+		pNarrow = TestSculptModifySeveralAdd(pPage, SP_Box, 1);
+		pWide = TestSculptModifySeveralAdd(pPage, SP_Box, 6);
+		pAgain = pPage->AddObject(NULL, pWide->mpObject, Ptr<CSculptInstance>());
+		pBall = TestSculptModifySeveralAdd(pPage, SP_Sphere, 2);
+
+		//Two boxes, one of them placed twice: the last one selected is what's shown.
+		pPage->SetCurrent(pNarrow);
+		TestSculptModifySeveralSelect(pPage, pAgain, true);
+		TestSculptModifySeveralSelect(pPage, pWide, true);
+		AssertSize(3, pPage->GetSelection()->NumObjects());
+		AssertString("Box", pPanel->GetBaseName());
+		AssertDouble(6, TestSculptModifySeveralField(pPanel), 6);
+
+		//A length dragged is one step, each object going back to its own.
+		uiSteps = pPage->GetHistory()->NumDone();
+		pPanel->SetParameter(0, 3);
+		pPanel->SetParameter(0, 4);
+		AssertSize(uiSteps + 1, pPage->GetHistory()->NumDone());
+		TestSculptModifySeveralIs(pPage, pNarrow, 4);
+		TestSculptModifySeveralIs(pPage, pWide, 4);
+		TestSculptModifySeveralIs(pPage, pBall, 2);
+		AssertTrue(pPage->Undo());
+		TestSculptModifySeveralIs(pPage, pNarrow, 1);
+		TestSculptModifySeveralIs(pPage, pWide, 6);
+		AssertDouble(6, TestSculptModifySeveralField(pPanel), 6);
+		AssertTrue(pPage->Redo());
+		TestSculptModifySeveralIs(pPage, pNarrow, 4);
+		TestSculptModifySeveralIs(pPage, pWide, 4);
+
+		//A modifier is added to both, each its own; its setting changed is one step too.
+		uiSteps = pPage->GetHistory()->NumDone();
+		AssertTrue(pPanel->AddModifier(SculptTestListed("Edge collapse")));
+		AssertSize(uiSteps + 1, pPage->GetHistory()->NumDone());
+		AssertInt(1, pNarrow->mpObject->mpModifiers->NumModifiers());
+		AssertInt(1, pWide->mpObject->mpModifiers->NumModifiers());
+		AssertInt(0, pBall->mpObject->mpModifiers->NumModifiers());
+		pPanel->SetParameter(0, 0.25);
+		pPanel->SetParameter(0, 0.5);
+		AssertSize(uiSteps + 2, pPage->GetHistory()->NumDone());
+		AssertDouble(0.5, pNarrow->mpObject->mpModifiers->GetParameter(0, 0), 6);
+		AssertDouble(0.5, pWide->mpObject->mpModifiers->GetParameter(0, 0), 6);
+		AssertTrue(pPage->Undo());
+		AssertTrue(pNarrow->mpObject->mpModifiers->GetParameter(0, 0) != 0.5);
+		AssertInt(1, pPanel->NumModifiers());
+		AssertInt(0, pPanel->GetSelected());
+		AssertTrue(pPage->Undo());
+		AssertInt(0, pPanel->NumModifiers());
+		AssertInt(0, pNarrow->mpObject->mpModifiers->NumModifiers());
+		AssertInt(0, pWide->mpObject->mpModifiers->NumModifiers());
+		AssertTrue(pPage->Redo());
+		AssertInt(1, pPanel->NumModifiers());
+
+		//A ball with them has no modifier of theirs, and its base's settings aren't theirs.
+		uiSteps = pPage->GetHistory()->NumDone();
+		TestSculptModifySeveralSelect(pPage, pBall, true);
+		AssertString("4 objects", pPanel->GetBaseName());
+		AssertInt(0, pPanel->NumModifiers());
+		AssertTrue(pPanel->GetParameterField(0).IsNull());
+		AssertTrue(pPanel->AddModifier(SculptTestListed("Smooth faces")));
+		AssertInt(2, pNarrow->mpObject->mpModifiers->NumModifiers());
+		AssertInt(1, pBall->mpObject->mpModifiers->NumModifiers());
+		AssertSize(uiSteps + 2, pPage->GetHistory()->NumDone());  //With the selecting.
+
+		//Without the last, it's the others' again, the one selected last still the current one.
+		TestSculptModifySeveralSelect(pPage, pBall, false);
+		AssertString("Box", pPanel->GetBaseName());
+		AssertInt(2, pPanel->NumModifiers());
+		TestSculptModifySeveralSelect(pPage, pNarrow, false);
+		AssertTrue(pPage->GetCurrent() == pWide);
+		pPanel->SetModifierEnabled(0, false);
+		AssertTrue(pPage->GetBuilder()->FindBuilt(pNarrow->mpObject)->mpEditor->mcModifiers.IsEnabled(CSculptJob::UserModifierIndex(0)));
+		AssertFalse(pPage->GetMeshEditor()->mcModifiers.IsEnabled(CSculptJob::UserModifierIndex(0)));
+
+		//Shown up to a modifier, and whole again once the selection's another.
+		TestSculptModifySeveralSelect(pPage, pNarrow, true);
+		pPanel->Select(0);
+		pPanel->SetShowEndResult(false);
+		AssertTrue(pPage->GetBuilder()->FindBuilt(pWide->mpObject)->mpEditor->mcModifiers.GetShown() != MESH_MODIFIER_STACK_ALL);
+		TestSculptModifySeveralSelect(pPage, pWide, false);
+		AssertInt(MESH_MODIFIER_STACK_ALL, pPage->GetBuilder()->FindBuilt(pWide->mpObject)->mpEditor->mcModifiers.GetShown());
+		AssertInt(MESH_MODIFIER_STACK_ALL, pPage->GetMeshEditor()->mcModifiers.GetShown());
+
+		pNarrow = NULL;
+		pWide = NULL;
+		pAgain = NULL;
+		pBall = NULL;
+		pPanel = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 1,000 boxes, each its own: selected, a length changed in all of them and
+// undone.  SCULPT_MODIFY_REPORT prints how long each takes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageModifyMany(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		CTimer						cTimer;
+		float64						fSelected;
+		float64						fChanged;
+		float64						fUndone;
+		int32						i;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		for (i = 0; i < 1000; i++)
+		{
+			TestSculptModifySeveralAdd(pPage, SP_Box, 1 + i);
+		}
+		cTimer.Init();
+		pPage->SelectAll();
+		cTimer.Update();
+		fSelected = cTimer.GetUpdateTimeInSeconds() * 1000.0;
+		pPage->GetModifierPanel()->SetParameter(0, 2.5);
+		cTimer.Update();
+		fChanged = cTimer.GetUpdateTimeInSeconds() * 1000.0;
+		TestSculptModifySeveralIs(pPage, pPage->GetScene()->GetObjectAt(500), 2.5);
+		cTimer.Update();
+		AssertTrue(pPage->Undo());
+		cTimer.Update();
+		fUndone = cTimer.GetUpdateTimeInSeconds() * 1000.0;
+		TestSculptModifySeveralIs(pPage, pPage->GetScene()->GetObjectAt(500), 501);
+		if (getenv("SCULPT_MODIFY_REPORT") != NULL)
+		{
+			printf("1000 objects: selected %.1f ms, changed %.1f ms, undone %.1f ms\n", fSelected, fChanged, fUndone);
+		}
+		cTimer.Kill();
+
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptModifiers(void)
@@ -537,6 +802,8 @@ void TestSculptModifiers(void)
 	TestSculptPageModifyUndo();
 	TestSculptPageModifyFile();
 	TestSculptPageModifyMeshing();
+	TestSculptPageModifySeveral();
+	TestSculptPageModifyMany();
 
 	TestStatistics();
 }

@@ -56,6 +56,8 @@ void CSculptBuilt::Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
 	miDepth = 0;
 	mbRing = false;
 	mbToAsk = false;
+	mbModified = false;
+	mbApplied = false;
 	PostInit();
 }
 
@@ -82,6 +84,8 @@ void CSculptBuilt::Class(void)
 	U_Int32(miDepth);
 	U_Bool(mbRing);
 	U_Bool(mbToAsk);
+	U_Bool(mbModified);
+	U_Bool(mbApplied);
 }
 
 
