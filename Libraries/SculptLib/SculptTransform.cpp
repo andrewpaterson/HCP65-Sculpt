@@ -761,13 +761,53 @@ void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptInstance> 
 		CSculptBuilder::WorldMatrix(&pObject, &sMatrix);
 		Float32Vec3TransformCoord(psDest, &pObject->msPivotPosition, &sMatrix);
 	}
-	else if (ePoint == SAP_Centre)
+	else
 	{
-		sBounds.GetCenter(psDest);
+		BoundsPoint(&sBounds, ePoint, psDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A point of the box round all of pSelection's objects in the world.  Their
+// pivot is the last one's, which the gizmo is at.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptSelection> pSelection, ESculptAlignPoint ePoint, SFloat32Vec3* psDest)
+{
+	SFloat32Bounds	sBounds;
+	SFloat32Bounds	sObject;
+	size			i;
+
+	sBounds.Init();
+	for (i = 0; i < pSelection->NumObjects(); i++)
+	{
+		if (pcPage->GetBuilder()->GetWorldBounds(pSelection->GetObjectAt(i), &sObject))
+		{
+			sBounds.Add(&sObject);
+		}
+	}
+	if ((ePoint == SAP_Pivot) || sBounds.IsEmpty())
+	{
+		FindAlignPoint(pcPage, FindLastMoved(pSelection), SAP_Pivot, psDest);
 	}
 	else
 	{
-		*psDest = (ePoint == SAP_Minimum) ? sBounds.sMinimum : sBounds.sMaximum;
+		BoundsPoint(&sBounds, ePoint, psDest);
+	}
+}
+
+
+void CSculptTransform::BoundsPoint(SFloat32Bounds* psBounds, ESculptAlignPoint ePoint, SFloat32Vec3* psDest)
+{
+	if (ePoint == SAP_Centre)
+	{
+		psBounds->GetCenter(psDest);
+	}
+	else
+	{
+		*psDest = (ePoint == SAP_Minimum) ? psBounds->sMinimum : psBounds->sMaximum;
 	}
 }
 
@@ -776,10 +816,11 @@ void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptInstance> 
 //
 // Max's Align: each object's ePoint is moved to psTo along the world's axes
 // that are true in abAxes.  With bPivot it's the pivot that is, whichever
-// point is asked for.
+// point is asked for.  With psFrom, a point of them all, they're moved as
+// one instead: each as far as that is from psTo.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptTransform::Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoint ePoint, SFloat32Vec3* psTo)
+void CSculptTransform::Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoint ePoint, SFloat32Vec3* psTo, SFloat32Vec3* psFrom)
 {
 	SSculptMoved*	psMoved;
 	SFloat32Vec3	sPoint;
@@ -793,7 +834,14 @@ void CSculptTransform::Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoin
 		psMoved->sNow = psMoved->sWas;
 		if (psMoved->bCan)
 		{
-			FindAlignPoint(pcPage, mapObjects.Get(i), msBy.bPivot ? SAP_Pivot : ePoint, &sPoint);
+			if (psFrom != NULL)
+			{
+				sPoint = *psFrom;
+			}
+			else
+			{
+				FindAlignPoint(pcPage, mapObjects.Get(i), msBy.bPivot ? SAP_Pivot : ePoint, &sPoint);
+			}
 			sOffset.Init(0.0f, 0.0f, 0.0f);
 			for (iAxis = 0; iAxis < 3; iAxis++)
 			{

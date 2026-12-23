@@ -565,7 +565,8 @@ axes, and by which point of each: the lowest, the centre or the highest of the b
 ([`ESculptAlignPoint`]).
 
 - The box is the one round the object's own box as it stands, so for a turned object it's larger than its shape.
-- Each selected object goes there on its own ([`CSculptPage::Align`]).
+- Each selected object goes there on its own ([`CSculptPage::Align`]). With several, Move as One moves them all alike
+  instead, by the box round them all or the pivot of the one selected last, and they keep their places to each other.
 - With Affect Pivot Only it's the pivots that go, and the objects stay.
 - An object that's selected, or hangs from one that is, isn't picked, as it would be moved itself.
 
@@ -1437,7 +1438,6 @@ the files of the time brought over to both.
   stretched.
 - Mirror, Array and Align show nothing until OK, where Max's show what they'd do as their numbers change. Array has no
   Totals side, only each from the last, and Align doesn't turn or scale.
-- Align puts each of several objects at the point on its own: there are no groups to move as one.
 - An export is written on the window's thread, which waits for it.
 - An OBJ's images are the colours alone.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.

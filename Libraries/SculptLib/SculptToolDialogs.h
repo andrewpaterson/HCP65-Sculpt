@@ -75,6 +75,8 @@ struct SSculptAlignOptions
 	bool				abAxes[3];
 	ESculptAlignPoint	eCurrent;
 	ESculptAlignPoint	eTarget;
+	bool				bAsOne;  //They keep their places to each other.
+	bool				bCanBeOne;  //There are several, so it's asked.
 
 	void	Init(void);
 };
@@ -170,6 +172,7 @@ protected:
 	CArray<CCheckBox>	mapAxes;
 	Ptr<CComboBox>		mpCurrent;
 	Ptr<CComboBox>		mpTarget;
+	Ptr<CCheckBox>		mpAsOne;  //NULL for one object.
 
 public:
 	void				Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptAlignOptions* psOptions);
@@ -180,6 +183,7 @@ public:
 	Ptr<CCheckBox>		GetAxisBox(int32 iAxis);
 	Ptr<CComboBox>		GetCurrentBox(void) const;
 	Ptr<CComboBox>		GetTargetBox(void) const;
+	Ptr<CCheckBox>		GetAsOneBox(void) const;
 };
 
 

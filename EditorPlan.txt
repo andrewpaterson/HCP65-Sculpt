@@ -2281,7 +2281,7 @@ Questions from building Stage 3
 - E74. What Align does with several objects selected. (a), what's built: each goes to the point on its own, so they all
   end there together. (b): they're moved as one, by the box round all of them, and keep their places to each other. Max
   gets (b) by grouping them first, and Sculpt has no groups until R2.
-  Answered 2026-12-23: (a), as built.
+  Answered 2026-12-23: (a), as built. Then both, the same day: the dialog has a Move as One, off to begin with.
 - E75. What Export writes when the Settings tab's Show is something else than Baked (S12). (a), what's built: what's
   shown is what's written, so Lit Bumps gives a colour and a normals image, Colour the colour alone, and one of the
   greys the greys. (b): always the same, whatever's shown: the colour, and the normals beside it; everything is then

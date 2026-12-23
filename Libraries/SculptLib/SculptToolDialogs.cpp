@@ -71,6 +71,8 @@ void SSculptAlignOptions::Init(void)
 	abAxes[2] = true;
 	eCurrent = SAP_Centre;
 	eTarget = SAP_Centre;
+	bAsOne = false;
+	bCanBeOne = false;
 }
 
 
@@ -388,6 +390,11 @@ void CSculptAlignDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptA
 	mpDialog->AddDivider("By their");
 	mpCurrent = mpDialog->AddComboBox("Current Object:", gaszSculptAlignPoints, 4, psOptions->eCurrent);
 	mpTarget = mpDialog->AddComboBox("Target Object:", gaszSculptAlignPoints, 4, psOptions->eTarget);
+	mpAsOne = NULL;
+	if (psOptions->bCanBeOne)
+	{
+		mpAsOne = mpDialog->AddCheckBox("Move as One", psOptions->bAsOne);
+	}
 	PostInit();
 }
 
@@ -398,6 +405,7 @@ void CSculptAlignDialog::Class(void)
 	M_Embedded(mapAxes);
 	M_Pointer(mpCurrent);
 	M_Pointer(mpTarget);
+	M_Pointer(mpAsOne);
 }
 
 
@@ -414,12 +422,14 @@ void CSculptAlignDialog::Get(SSculptAlignOptions* psOptions)
 	}
 	psOptions->eCurrent = (ESculptAlignPoint)mpCurrent->GetSelected();
 	psOptions->eTarget = (ESculptAlignPoint)mpTarget->GetSelected();
+	psOptions->bAsOne = mpAsOne.IsNotNull() && mpAsOne->IsTicked();
 }
 
 
 Ptr<CCheckBox> CSculptAlignDialog::GetAxisBox(int32 iAxis) { return mapAxes.Get(iAxis); }
 Ptr<CComboBox> CSculptAlignDialog::GetCurrentBox(void) const { return mpCurrent; }
 Ptr<CComboBox> CSculptAlignDialog::GetTargetBox(void) const { return mpTarget; }
+Ptr<CCheckBox> CSculptAlignDialog::GetAsOneBox(void) const { return mpAsOne; }
 
 
 //////////////////////////////////////////////////////////////////////////

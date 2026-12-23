@@ -519,8 +519,8 @@ static SFloat32Vec3 TestSculptArrangeMiddle(STestSculptStack* psStack, Ptr<CScul
 //
 // A box is put on top of another, its lowest at the other's highest and
 // their middles in line: by its bounds, which a scale and a quarter turn
-// change.  Two each go there on their own.  One step.  With Affect Pivot
-// Only the pivot goes, and the box stays.
+// change.  Two each go there on their own, or as one.  One step.  With
+// Affect Pivot Only the pivot goes, and the box stays.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptArrangeAlign(void)
@@ -534,6 +534,8 @@ void TestSculptArrangeAlign(void)
 		SSculptAlignOptions		sOptions;
 		SFloat32Bounds			sTable;
 		SFloat32Bounds			sBox;
+		SFloat32Bounds			sBoth;
+		SFloat32Vec3			sFrom;
 		SFloat32Vec3			sTo;
 		SFloat32Vec3			sAt;
 		size					uiSteps;
@@ -606,6 +608,42 @@ void TestSculptArrangeAlign(void)
 		AssertFloat3(TestSculptArrangeMiddle(&s, pTable), &sTo, 4);
 		sTo = TestSculptArrangeMiddle(&s, pOther);
 		AssertFloat3(TestSculptArrangeMiddle(&s, pTable), &sTo, 4);
+
+		//Both as one: the box round them goes there, and they're as far apart as they were.
+		pOther->msPosition.Init(0.0f, 0.0f, 9.0f);
+		sFrom = pOther->msPosition - pBox->msPosition;
+		sOptions.bAsOne = true;
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		AssertTrue(s.pPage->Align(pTable, &sOptions));
+		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
+		sTo = pOther->msPosition - pBox->msPosition;
+		AssertFloat3(sFrom, &sTo, 4);
+		AssertTrue(s.pPage->GetBuilder()->GetWorldBounds(pBox, &sBox));
+		AssertTrue(s.pPage->GetBuilder()->GetWorldBounds(pOther, &sBoth));
+		sBoth.Add(&sBox);
+		sBoth.GetCenter(&sTo);
+		AssertFloat3(TestSculptArrangeMiddle(&s, pTable), &sTo, 4);
+		AssertFalse(s.pPage->Align(pTable, &sOptions));  //They're there.
+
+		//On top of it, and then by the pivot of the last selected.
+		sOptions.abAxes[0] = false;
+		sOptions.abAxes[2] = false;
+		sOptions.eCurrent = SAP_Minimum;
+		sOptions.eTarget = SAP_Maximum;
+		AssertTrue(s.pPage->Align(pTable, &sOptions));
+		AssertTrue(s.pPage->GetBuilder()->GetWorldBounds(pBox, &sBox));
+		AssertTrue(s.pPage->GetBuilder()->GetWorldBounds(pOther, &sBoth));
+		sBoth.Add(&sBox);
+		AssertFloat(sTable.sMaximum.y, sBoth.sMinimum.y, 4);
+		sOptions.Init();
+		sOptions.bAsOne = true;
+		sOptions.eCurrent = SAP_Pivot;
+		sOptions.eTarget = SAP_Pivot;
+		AssertTrue(s.pPage->Align(pTable, &sOptions));
+		sTo = TestSculptArrangePivot(pOther);
+		AssertFloat3(pTable->msPosition, &sTo, 4);
+		sTo = pOther->msPosition - pBox->msPosition;
+		AssertFloat3(sFrom, &sTo, 4);
 
 		//Not with one that would move.
 		AssertTrue(s.pPage->Link(pTable, pBox));
@@ -794,6 +832,14 @@ void TestSculptArrangeDialogs(void)
 		AssertTrue(sAlign.abAxes[2]);
 		AssertInt(SAP_Minimum, sAlign.eCurrent);
 		AssertInt(SAP_Maximum, sAlign.eTarget);
+		AssertTrue(pAlign->GetAsOneBox().IsNull());  //There's one object.
+		AssertFalse(sAlign.bAsOne);
+		sAlign.bCanBeOne = true;
+		pAlign = OTMalloc<CSculptAlignDialog>(s.pWindow, &s.sLook, &sAlign);
+		AssertFalse(pAlign->GetAsOneBox()->IsTicked());
+		pAlign->GetAsOneBox()->SetTicked(true);
+		pAlign->Get(&sAlign);
+		AssertTrue(sAlign.bAsOne);
 		pAlign = NULL;
 		s.Kill();
 	}

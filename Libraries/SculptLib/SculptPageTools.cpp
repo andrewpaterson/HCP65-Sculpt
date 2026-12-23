@@ -480,6 +480,7 @@ void CSculptPage::AskToAlign(Ptr<CSculptInstance> pTarget)
 
 	SetTool(NULL);
 	sOptions.Init();
+	sOptions.bCanBeOne = (mpSelection->NumObjects() > 1);
 	if (AskAlignOptions(&sOptions))
 	{
 		Align(pTarget, &sOptions);
@@ -504,14 +505,16 @@ bool CSculptPage::AskAlignOptions(SSculptAlignOptions* psOptions)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each of the selected objects is moved, or its pivot with Affect Pivot
-// Only, so that its point is where pTarget's is.  One step; false if none
-// moved.
+// Only, so that its point is where pTarget's is; or with bAsOne all of
+// them alike, so that the point of the box round them all is, and they
+// keep their places to each other.  One step; false if none moved.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Align(Ptr<CSculptInstance> pTarget, SSculptAlignOptions* psOptions)
 {
 	Ptr<CSculptTransform>	pTransform;
 	SFloat32Vec3			sTo;
+	SFloat32Vec3			sFrom;
 
 	mpTool->Cancel(this);
 	if (!CanAlignWith(pTarget))
@@ -519,8 +522,9 @@ bool CSculptPage::Align(Ptr<CSculptInstance> pTarget, SSculptAlignOptions* psOpt
 		return false;
 	}
 	CSculptTransform::FindAlignPoint(this, pTarget, psOptions->eTarget, &sTo);
+	CSculptTransform::FindAlignPoint(this, mpSelection, mbPivotOnly ? SAP_Pivot : psOptions->eCurrent, &sFrom);
 	pTransform = MakeTransform();
-	pTransform->Align(this, psOptions->abAxes, psOptions->eCurrent, &sTo);
+	pTransform->Align(this, psOptions->abAxes, psOptions->eCurrent, &sTo, psOptions->bAsOne ? &sFrom : NULL);
 	return KeepTransform(pTransform, "Align");
 }
 

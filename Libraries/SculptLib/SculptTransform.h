@@ -152,7 +152,7 @@ public:
 	void					SetScale(CSculptPage* pcPage, int32 iAxis, float32 fScale);
 	void					Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset);
 	void					Repeat(CSculptPage* pcPage, SSculptRepeat* psRepeat);
-	void					Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoint ePoint, SFloat32Vec3* psTo);
+	void					Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoint ePoint, SFloat32Vec3* psTo, SFloat32Vec3* psFrom);
 	void					Restore(CSculptPage* pcPage);
 	Ptr<CSculptPlaceEdit>	MakeEdit(void);
 
@@ -163,8 +163,10 @@ public:
 
 	static Ptr<CSculptInstance>	FindLastMoved(Ptr<CSculptSelection> pSelection);
 	static void				FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptInstance> pObject, ESculptAlignPoint ePoint, SFloat32Vec3* psDest);
+	static void				FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptSelection> pSelection, ESculptAlignPoint ePoint, SFloat32Vec3* psDest);
 
 protected:
+	static void				BoundsPoint(SFloat32Bounds* psBounds, ESculptAlignPoint ePoint, SFloat32Vec3* psDest);
 	static bool				IsMoved(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pSelection);
 	void					Describe(CSculptInstance* pcObject, SSculptMoved* psMoved);
 	void					SetPivot(SSculptMoved* psMoved, SFloat32Vec3* psOffset);
