@@ -329,6 +329,8 @@ void CSculptApp::MakeMenus(void)
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectAll"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectNone"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectInvert"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.SelectionLock"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.Isolate"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
 	pViewsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);

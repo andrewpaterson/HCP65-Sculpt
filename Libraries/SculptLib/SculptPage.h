@@ -182,6 +182,7 @@ protected:
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptSelection>		mpSelection;  //Never NULL, and never changed: another takes its place (ApplySelection).
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show, the one selected last; NULL for none.
+	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
@@ -218,6 +219,12 @@ public:
 	void						SelectInvert(void);
 	void						SelectAt(int32 x, int32 y, bool bAdd, bool bRemove);
 	void						SelectInside(SInt32Vec2* psFrom, SInt32Vec2* psTo, bool bAdd, bool bRemove);
+	void						SetSelectionLocked(bool bLocked);
+	bool						IsSelectionLocked(void);
+	void						LockCommand(void);
+	void						IsolateCommand(void);
+	bool						IsIsolated(void);
+	bool						GetFocus(SFloat32Vec3* psCentre, float32* pfRadius);
 	void						SetTool(Ptr<CSculptTool> pTool);
 	Ptr<CSculptTool>			GetTool(void) const;
 	bool						IsDroppingSpheres(void);
@@ -286,10 +293,12 @@ public:
 	const char*					GetHelp(void);
 
 protected:
+	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));
 	void						MakeDrawnScene(void);
 	void						ShowScene(bool bView, bool bSelect);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
 	void						ShowSphereButtons(void);
+	void						ShowSelection(void);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);

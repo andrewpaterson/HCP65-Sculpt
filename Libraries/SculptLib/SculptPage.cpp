@@ -47,6 +47,18 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the view's Zoom Extents fits and its orbit turns about, pvPage the
+// page.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SculptFocus(SFloat32Vec3* psCentre, float32* pfRadius, void* pvPage)
+{
+	return ((CSculptPage*)pvPage)->GetFocus(psCentre, pfRadius);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // bVulkan false has the view drawn by the rasteriser without a device
 // for Vulkan being looked for: the tests.
 //
@@ -80,6 +92,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpToolLines = OTMalloc<CRenderLines>(true);
 	mpView->GetDraw()->AddLines(mpBrackets);
 	mpView->GetDraw()->AddLines(mpToolLines);
+	mpView->GetDraw()->SetFocus(SculptFocus, this);
+	mbLocked = false;
 	mpTool = OTMalloc<CSculptSelectTool>();
 	KeysChanged();
 
@@ -160,6 +174,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpScene);
 	M_Pointer(mpSelection);
 	M_Pointer(mpCurrent);
+	U_Bool(mbLocked);
 	M_Pointer(mpTool);
 	M_Pointer(mpBrackets);
 	M_Pointer(mpToolLines);
@@ -193,6 +208,7 @@ void CSculptPage::Free(void)
 		mpView->GetLeftEvent()->Remove(this);
 		mpView->GetRightEvent()->Remove(this);
 		mpView->GetDraw()->GetDrawingEvent()->Remove(this);
+		mpView->GetDraw()->SetFocus(NULL, NULL);
 	}
 	if (mpDropSpheres.IsNotNull())
 	{
@@ -315,8 +331,7 @@ void CSculptPage::SetCurrent(Ptr<CSculptInstance> pObject)
 	{
 		mpSelection->AddNew(pObject);
 	}
-	mpBuilder->SetSelected(mpSelection);
-	mpView->GetDraw()->LinesChanged();
+	ShowSelection();
 	ShowCurrent(pObject);
 }
 
@@ -332,8 +347,7 @@ void CSculptPage::ApplySelection(Ptr<CSculptSelection> pSelection)
 	Ptr<CSculptInstance>	pLast;
 
 	mpSelection = pSelection;
-	mpBuilder->SetSelected(mpSelection);
-	mpView->GetDraw()->LinesChanged();
+	ShowSelection();
 	pLast = mpSelection->GetLast();
 	if (pLast != mpCurrent)
 	{
@@ -415,6 +429,82 @@ void CSculptPage::SelectInvert(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The view shows what's selected now.  With nothing, there's nothing for
+// the lock to keep.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowSelection(void)
+{
+	mpBuilder->SetSelected(mpSelection);
+	mpView->GetDraw()->LinesChanged();
+	if (mpSelection->NumObjects() == 0)
+	{
+		mbLocked = false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Selection Lock Toggle: while it's on, clicks and rectangles in
+// the view select nothing else.  Edit's commands and undoing still do.
+// It can't be put on with nothing selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetSelectionLocked(bool bLocked) { mbLocked = bLocked && (mpSelection->NumObjects() > 0); }
+bool CSculptPage::IsSelectionLocked(void) { return mbLocked; }
+void CSculptPage::LockCommand(void) { SetSelectionLocked(!mbLocked); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's Isolate Selection: everything but what's selected is hidden until
+// the command is given again, or there's another scene.  It's how the
+// scene is looked at, and not a step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::IsolateCommand(void)
+{
+	if (mpBuilder->IsIsolated())
+	{
+		mpBuilder->EndIsolate();
+	}
+	else if (!mpBuilder->Isolate())
+	{
+		return;
+	}
+	mpView->GetDraw()->SceneChanged(NULL);
+	Prioritise();
+}
+
+
+bool CSculptPage::IsIsolated(void) { return mpBuilder->IsIsolated(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The middle of what's selected and the radius of a sphere about it.
+// False with nothing selected that has a size.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::GetFocus(SFloat32Vec3* psCentre, float32* pfRadius)
+{
+	SFloat32Bounds	sWorld;
+	SFloat32Vec3	sSize;
+
+	if (!mpBuilder->GetSelectedBounds(&sWorld))
+	{
+		return false;
+	}
+	sWorld.GetCenter(psCentre);
+	sWorld.GetSize(&sSize);
+	*pfRadius = sqrtf(sSize.x * sSize.x + sSize.y * sSize.y + sSize.z * sSize.z) * 0.5f;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The left button was clicked at the view's x, y: the object there that
 // may be selected is, alone, or nothing if there's none.  bAdd adds it to
 // what's selected, or takes it out if it is, as Max's Control does;
@@ -426,6 +516,10 @@ void CSculptPage::SelectAt(int32 x, int32 y, bool bAdd, bool bRemove)
 	Ptr<CSculptSelection>	pSelection;
 	Ptr<CSculptInstance>	pObject;
 
+	if (mbLocked)
+	{
+		return;
+	}
 	pObject = PickObject(x, y, true);
 	if (!bAdd && !bRemove)
 	{
@@ -467,7 +561,7 @@ void CSculptPage::SelectInside(SInt32Vec2* psFrom, SInt32Vec2* psTo, bool bAdd, 
 	Ptr<CSculptInstance>		pObject;
 	size						i;
 
-	if (!mpView->GetDraw()->GetLinesView(&sView))
+	if (mbLocked || !mpView->GetDraw()->GetLinesView(&sView))
 	{
 		return;
 	}
@@ -517,7 +611,21 @@ void CSculptPage::AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObje
 }
 
 
-bool CSculptPage::IsSelectable(Ptr<CSculptInstance> pObject) { return !pObject->mbHidden && !pObject->mbFrozen; }
+bool CSculptPage::IsSelectable(Ptr<CSculptInstance> pObject)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+
+	if (pObject->mbHidden || pObject->mbFrozen)
+	{
+		return false;
+	}
+	if (!mpBuilder->IsIsolated())
+	{
+		return true;
+	}
+	pPlaced = mpBuilder->FindPlaced(pObject);
+	return pPlaced.IsNotNull() && pPlaced->IsShown();
+}
 Ptr<CSculptSelection> CSculptPage::GetSelection(void) const { return mpSelection; }
 
 
@@ -2372,20 +2480,45 @@ void CSculptPage::ShowSphereButtons(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A command of the page's whose keys, NULL for none, are read over the
+// view alone: its context is set before it's given any, as they'd be
+// every place's otherwise.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void))
+{
+	Ptr<CCommand>	pCommand;
+
+	pCommand = pCommands->Add(szName, szText, NULL, Ptr<CImageCel>(), this, fRun);
+	pCommand->SetContext(SCENE_VIEW_CONTEXT);
+	pCommand->AddDefaultKeys(szKeys);
+	return pCommand;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The page's commands and its view's (CSceneView::AddCommands) are added
 // to pCommands: Shape.Clear takes the spheres away, with no keys unless
-// a keymap gives it some, and Edit's Select All, Select None and Select
-// Invert have Max's keys over the view.  Bind the set's keys after, in a
+// a keymap gives it some, and Edit's Select All, Select None, Select
+// Invert, Selection Lock and Isolate Selection have Max's keys over the
+// view.  Bind the set's keys after, in a
 // component input with the view's contexts (CSceneView::AddContexts).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 {
+	Ptr<CCommand>	pCommand;
+
 	mpView->AddCommands(pCommands);
-	pCommands->Add("Shape.Clear", "Clear Spheres", NULL, Ptr<CImageCel>(), this, &CSculptPage::Clear)->SetContext(SCENE_VIEW_CONTEXT);
-	pCommands->Add("Edit.SelectAll", "Select All", "Control+A", Ptr<CImageCel>(), this, &CSculptPage::SelectAll)->SetContext(SCENE_VIEW_CONTEXT);
-	pCommands->Add("Edit.SelectNone", "Select None", "Control+D", Ptr<CImageCel>(), this, &CSculptPage::SelectNone)->SetContext(SCENE_VIEW_CONTEXT);
-	pCommands->Add("Edit.SelectInvert", "Select Invert", "Control+I", Ptr<CImageCel>(), this, &CSculptPage::SelectInvert)->SetContext(SCENE_VIEW_CONTEXT);
+	AddViewCommand(pCommands, "Shape.Clear", "Clear Spheres", NULL, &CSculptPage::Clear);
+	AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
+	AddViewCommand(pCommands, "Edit.SelectNone", "Select None", "Control+D", &CSculptPage::SelectNone);
+	AddViewCommand(pCommands, "Edit.SelectInvert", "Select Invert", "Control+I", &CSculptPage::SelectInvert);
+	pCommand = AddViewCommand(pCommands, "Edit.SelectionLock", "Selection Lock", "Space", &CSculptPage::LockCommand);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsSelectionLocked);
+	pCommand = AddViewCommand(pCommands, "Edit.Isolate", "Isolate Selection", "Alt+Q", &CSculptPage::IsolateCommand);
+	pCommand->SetCheckedCheck(this, &CSculptPage::IsIsolated);
 	mwCommands = pCommands;
 }
 

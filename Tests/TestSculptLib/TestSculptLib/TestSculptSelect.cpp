@@ -373,6 +373,175 @@ void TestSculptSelectInView(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The selection lock, under which clicks and rectangles select nothing
+// else; Isolate, which shows only what's selected and leaves the objects'
+// hidden flags alone; and Zoom Extents and orbiting about what's selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptSelectWorkedOn(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptScene>			pScene;
+		Ptr<CSceneCanvasDraw>		pDraw;
+		Ptr<CCommandSet>			pCommands;
+		Ptr<CSculptInstance>		pAdded;
+		SDialogLook					sLook;
+		STurntable					sBefore;
+		STurntable					sAfter;
+		SInt32Vec2					sWhere;
+		SInt32Vec2					sNow;
+		SInt32Vec2					sSize;
+		uint32						uiBackground;
+		size						uiSteps;
+		const char*					aszKeys[][2] = { { "Control+A", "Edit.SelectAll" }, { "Control+D", "Edit.SelectNone" }, { "Control+I", "Edit.SelectInvert" }, { "Space", "Edit.SelectionLock" }, { "Alt+Q", "Edit.Isolate" } };
+		size						i;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		TestSculptSelectGrid(pPage, TEST_SCULPT_SELECT_SIDE);
+		pScene = pPage->GetScene();
+		pDraw = pPage->GetView()->GetDraw();
+		pCommands = OTMalloc<CCommandSet>();
+		pPage->AddCommands(pCommands);
+		for (i = 0; i < sizeof(aszKeys) / sizeof(aszKeys[0]); i++)
+		{
+			AssertTrue(pCommands->FindKeys(aszKeys[i][0], SCENE_VIEW_CONTEXT) == pCommands->Find(aszKeys[i][1]));
+			AssertTrue(pCommands->FindKeys(aszKeys[i][0], NULL).IsNull());  //Over the view alone: elsewhere they're a text field's.
+		}
+
+		//Neither does anything with nothing selected.
+		AssertTrue(pCommands->Run("Edit.SelectionLock"));
+		AssertFalse(pPage->IsSelectionLocked());
+		AssertTrue(pCommands->Run("Edit.Isolate"));
+		AssertFalse(pPage->IsIsolated());
+
+		//Locked, the view selects nothing else; Edit does, and selecting nothing ends it.
+		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 20), false, false);
+		AssertTrue(pCommands->Run("Edit.SelectionLock"));
+		AssertTrue(pPage->IsSelectionLocked());
+		AssertTrue(pCommands->Find("Edit.SelectionLock")->IsChecked());
+		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 50), false, false);
+		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 50), true, false);
+		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 0), TestSculptSelectWhere(pPage, 55), false, false);
+		TestSculptSelectIs(pPage, "20 ");
+		pPage->SelectAll();
+		AssertSize(100, pPage->GetSelection()->NumObjects());
+		AssertTrue(pPage->IsSelectionLocked());
+		pPage->SelectNone();
+		AssertFalse(pPage->IsSelectionLocked());
+		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 50), false, false);
+		TestSculptSelectIs(pPage, "50 ");
+
+		//Isolated, only the two selected are drawn, picked and selected by any means, and it's no step.
+		pPage->SetObjectFlags(pScene->GetObjectAt(3), true, false, true, true);
+		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 44), TestSculptSelectWhere(pPage, 45), false, false);
+		uiSteps = pPage->GetHistory()->NumDone();
+		AssertTrue(pCommands->Run("Edit.Isolate"));
+		AssertTrue(pPage->IsIsolated());
+		AssertTrue(pCommands->Find("Edit.Isolate")->IsChecked());
+		AssertSize(uiSteps, pPage->GetHistory()->NumDone());
+		for (i = 0; i < 100; i++)
+		{
+			AssertBool(i == 3, pScene->GetObjectAt(i)->mbHidden);
+			AssertBool((i == 44) || (i == 45), pPage->GetBuilder()->FindPlaced(pScene->GetObjectAt(i))->mpDrawn->IsShown());
+		}
+		pDraw->Draw(pPage->GetView());
+		uiBackground = SculptTestViewPixel(pDraw->GetImage(), 0, 0);
+		sWhere = TestSculptSelectWhere(pPage, 50);
+		AssertInt(uiBackground, SculptTestViewPixel(pDraw->GetImage(), sWhere.x, sWhere.y));
+		sWhere = TestSculptSelectWhere(pPage, 44);
+		AssertTrue(SculptTestViewPixel(pDraw->GetImage(), sWhere.x, sWhere.y) != uiBackground);
+		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 50), false, false);
+		TestSculptSelectIs(pPage, "");
+		pPage->SelectAll();
+		TestSculptSelectIs(pPage, "44 45 ");
+		pPage->SelectNone();
+		TestSculptSelectDrag(pPage, TestSculptSelectWhere(pPage, 0), TestSculptSelectWhere(pPage, 99), false, false);
+		TestSculptSelectIs(pPage, "44 45 ");
+
+		//Changing a flag of one set aside doesn't show it; an object made is shown.  Ended, all are but the hidden one.
+		pPage->SetObjectFlags(pScene->GetObjectAt(7), false, false, false, true);
+		AssertFalse(pPage->GetBuilder()->FindPlaced(pScene->GetObjectAt(7))->mpDrawn->IsShown());
+		pAdded = pPage->AddObject("Added", pScene->GetObjectAt(0)->mpObject, Ptr<CSculptInstance>());
+		AssertTrue(pPage->GetBuilder()->FindPlaced(pAdded)->mpDrawn->IsShown());
+		AssertTrue(pPage->RemoveObject(pAdded));
+		pAdded = NULL;
+		AssertTrue(pCommands->Run("Edit.Isolate"));
+		AssertFalse(pPage->IsIsolated());
+		for (i = 0; i < 100; i++)
+		{
+			AssertBool(i != 3, pPage->GetBuilder()->FindPlaced(pScene->GetObjectAt(i))->mpDrawn->IsShown());
+		}
+
+		//Z fits the one selected in the middle of the view, near enough to be large and not cut by the near plane.
+		pPage->SelectNone();
+		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 88), false, false);
+		sBefore = pDraw->GetView();
+		AssertTrue(pCommands->Run("View.ZoomExtents"));
+		sAfter = pDraw->GetView();
+		AssertFloat3(pScene->GetObjectAt(88)->msPosition, &sAfter.sTarget, 3);
+		AssertTrue(sAfter.fDistance < sBefore.fDistance * 0.2f);
+		AssertFloat(sBefore.fYaw, sAfter.fYaw, 5);
+		pDraw->Draw(pPage->GetView());
+		sSize = pPage->GetView()->GetActualSize();
+		sWhere = TestSculptSelectWhere(pPage, 88);
+		AssertTrue((abs(sWhere.x - sSize.x / 2) <= 1) && (abs(sWhere.y - sSize.y / 2) <= 1));
+		AssertTrue(SculptTestViewPixel(pDraw->GetImage(), sSize.x / 2, sSize.y / 2) != uiBackground);
+		AssertTrue(abs(TestSculptSelectWhere(pPage, 87).x - sWhere.x) > sSize.y / 2);  //As large as fits: the next is half the view away.
+		AssertTrue(pPage->PickObject(sWhere.x, sWhere.y) == pScene->GetObjectAt(88));
+
+		//Orbiting turns about it, wherever it is in the view; with nothing selected, about what's looked at.
+		pDraw->SetView(&sBefore);
+		sWhere = TestSculptSelectWhere(pPage, 88);
+		pDraw->Orbit(60, 25);
+		sNow = TestSculptSelectWhere(pPage, 88);
+		AssertTrue((abs(sNow.x - sWhere.x) <= 1) && (abs(sNow.y - sWhere.y) <= 1));
+		sWhere = TestSculptSelectWhere(pPage, 11);
+		pDraw->Orbit(60, 25);
+		sNow = TestSculptSelectWhere(pPage, 11);
+		AssertTrue(abs(sNow.x - sWhere.x) > 5);
+		pPage->SelectNone();
+		sBefore = pDraw->GetView();
+		pDraw->Orbit(60, 25);
+		sAfter = pDraw->GetView();
+		AssertFloat3(sBefore.sTarget, &sAfter.sTarget, 4);
+		AssertTrue(pCommands->Run("View.ZoomExtents"));
+		sAfter = pDraw->GetView();
+		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 0.0f), &sAfter.sTarget, 2);
+		AssertTrue(sAfter.fDistance > 5.0f);
+
+		//Another scene isn't isolated.
+		pPage->SelectAll();
+		AssertTrue(pCommands->Run("Edit.Isolate"));
+		pPage->NewScene(0);
+		AssertFalse(pPage->IsIsolated());
+
+		pCommands = NULL;
+		pDraw = NULL;
+		pScene = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
 //What the report's tick works on.
 struct STestSculptSelectFrames
 {
@@ -474,6 +643,7 @@ void TestSculptSelect(void)
 	BeginTests();
 
 	TestSculptSelectInView();
+	TestSculptSelectWorkedOn();
 	TestSculptSelectReport();
 
 	TestStatistics();

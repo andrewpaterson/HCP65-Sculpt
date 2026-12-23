@@ -105,6 +105,7 @@ void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuil
 	mpBuilt = pBuilt;
 	mbInScene = false;
 	mbSelected = false;
+	mbSetAside = false;
 
 	pConnection = OTMalloc<CConnection>();
 	pConnection->msLocalMatrix.Identity();
@@ -133,11 +134,13 @@ void CSculptPlaced::Class(void)
 	M_Pointer(mpDrawn);
 	U_Bool(mbInScene);
 	U_Bool(mbSelected);
+	U_Bool(mbSetAside);
 }
 
 
 void CSculptPlaced::Free(void) {}
 Ptr<CConnection> CSculptPlaced::GetConnection(void) { return mpDrawn->mapConnections.Get(0); }
+bool CSculptPlaced::IsShown(void) { return !mpInstance->mbHidden && !mbSetAside; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -156,6 +159,7 @@ void CSculptBuilder::Init(Ptr<CSceneCanvasDraw> pDraw)
 	muiRevision = 0;
 	miLastShown = 0;
 	mbDepthsStale = false;
+	mbIsolated = false;
 	miDeepest = 0;
 	PostInit();
 }
@@ -173,6 +177,7 @@ void CSculptBuilder::Class(void)
 	U_Int64(miLastShown);
 	U_Bool(mbDepthsStale);
 	U_Int32(miDeepest);
+	U_Bool(mbIsolated);
 }
 
 
@@ -197,6 +202,7 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 {
 	size	i;
 
+	mbIsolated = false;
 	TakeOutOfScene();
 	for (i = 0; i < mapBuilt.NumElements(); i++)
 	{
@@ -384,13 +390,19 @@ void CSculptBuilder::FlagsChanged(Ptr<CSculptInstance> pInstance)
 	{
 		return;
 	}
-	if (pInstance->mbHidden)
+	ShowOrHide(pPlaced);
+}
+
+
+void CSculptBuilder::ShowOrHide(Ptr<CSculptPlaced> pPlaced)
+{
+	if (pPlaced->IsShown())
 	{
-		pPlaced->mpDrawn->Hide();
+		pPlaced->mpDrawn->Show();
 	}
 	else
 	{
-		pPlaced->mpDrawn->Show();
+		pPlaced->mpDrawn->Hide();
 	}
 }
 
@@ -645,7 +657,7 @@ bool CSculptBuilder::IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int3
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if ((pPlaced->mpBuilt == pBuilt) && !pPlaced->mpInstance->mbHidden && IsPlacedInView(pPlaced, &sLocal, &sCamera, fTanAcross, fTanUpward))
+		if ((pPlaced->mpBuilt == pBuilt) && pPlaced->IsShown() && IsPlacedInView(pPlaced, &sLocal, &sCamera, fTanAcross, fTanUpward))
 		{
 			return true;
 		}
@@ -688,7 +700,7 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 	{
 		pPlaced = mapPlaced.Get(i);
 		pBuilt = pPlaced->mpBuilt;
-		if (pBuilt.IsNotNull() && !pPlaced->mpInstance->mbHidden)
+		if (pBuilt.IsNotNull() && pPlaced->IsShown())
 		{
 			pBuilt->mbAllHidden = false;
 			if (!pBuilt->mbInView)
@@ -883,6 +895,80 @@ bool CSculptBuilder::GetPictureBounds(SFloat32Vec3* asCorners, SRenderLinesView*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The box in the world round the selected objects' boxes, those that are
+// shown and have one.  False if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::GetSelectedBounds(SFloat32Bounds* psWorld)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	SFloat32Vec3		asCorners[8];
+	size				i;
+	size				j;
+
+	psWorld->Init();
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		if (pPlaced->mbSelected && pPlaced->IsShown() && GetCorners(pPlaced, asCorners))
+		{
+			for (j = 0; j < 8; j++)
+			{
+				psWorld->Add(&asCorners[j]);
+			}
+		}
+	}
+	return !psWorld->IsEmpty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every object that isn't selected is hidden, until EndIsolate, its own
+// flag as it was.  False, and nothing done, with nothing selected.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::Isolate(void)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	size				i;
+
+	for (i = 0; (i < mapPlaced.NumElements()) && !mapPlaced.Get(i)->mbSelected; i++) {}
+	if (i == mapPlaced.NumElements())
+	{
+		return false;
+	}
+	mbIsolated = true;
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		pPlaced->mbSetAside = !pPlaced->mbSelected;
+		ShowOrHide(pPlaced);
+	}
+	return true;
+}
+
+
+void CSculptBuilder::EndIsolate(void)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	size				i;
+
+	mbIsolated = false;
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		pPlaced->mbSetAside = false;
+		ShowOrHide(pPlaced);
+	}
+}
+
+
+bool CSculptBuilder::IsIsolated(void) const { return mbIsolated; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // White lines at the corners of each selected object's box, along its
 // three sides there, as Max's: 24 an object.  None for one that's hidden
 // or out of the view.
@@ -905,7 +991,7 @@ void CSculptBuilder::AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if (!pPlaced->mbSelected || pPlaced->mpInstance->mbHidden || !GetCorners(pPlaced, asCorners) || !GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum))
+		if (!pPlaced->mbSelected || !pPlaced->IsShown() || !GetCorners(pPlaced, asCorners) || !GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum))
 		{
 			continue;
 		}
@@ -954,7 +1040,7 @@ void CSculptBuilder::FindInside(CArray<CSculptInstance>* papInside, SRenderLines
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if (!pPlaced->mpInstance->mbHidden && GetCorners(pPlaced, asCorners) && GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum) &&
+		if (pPlaced->IsShown() && GetCorners(pPlaced, asCorners) && GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum) &&
 			(sMinimum.x < fRight) && (sMaximum.x > fLeft) && (sMinimum.y < fBottom) && (sMaximum.y > fTop))
 		{
 			papInside->Add(pPlaced->mpInstance);
@@ -976,7 +1062,7 @@ bool CSculptBuilder::IsHidden(Ptr<CSculptBuilt> pBuilt)
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if ((pPlaced->mpBuilt == pBuilt) && !pPlaced->mpInstance->mbHidden)
+		if ((pPlaced->mpBuilt == pBuilt) && pPlaced->IsShown())
 		{
 			return false;
 		}

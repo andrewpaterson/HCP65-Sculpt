@@ -90,12 +90,14 @@ public:
 	Ptr<CInstance>			mpDrawn;
 	bool					mbInScene;  //mpDrawn is in the drawn scene: from its CSculptBuilt's first mesh shown.
 	bool					mbSelected;  //It's in the selection last given (CSculptBuilder::SetSelected).
+	bool					mbSetAside;  //Not shown while others are isolated (CSculptBuilder::Isolate), whatever its own flag says.
 
 	void				Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuilt);
 	void				Class(void) override;
 	void				Free(void) override;
 
 	Ptr<CConnection>	GetConnection(void);
+	bool				IsShown(void);
 };
 
 
@@ -139,7 +141,10 @@ public:
 //
 //SetSelected is told of each new selection.  AddBrackets makes the lines at the corners of each selected object's box, its shape's
 //bounds as it's placed, for those in the view; FindInside finds the objects whose box a rectangle of the picture meets, by the
-//rectangle round the box as the eye sees it (GetPictureBounds).
+//rectangle round the box as the eye sees it (GetPictureBounds).  GetSelectedBounds is the box in the world round all of theirs.
+//
+//Isolate hides every object that isn't selected without touching its own hidden flag, until EndIsolate or another scene; an object
+//made meanwhile is shown.
 //Design page: Docs/sculpt/design.md
 class CSculptBuilder : public CObject
 {
@@ -156,6 +161,7 @@ protected:
 	int64					miLastShown;  //When ShowMade last looked, in milliseconds (GetDebugTickCount); 0 before.
 	bool					mbDepthsStale;  //A CSculptBuilt was let go of since FindReads: the depths are found again.
 	int32					miDeepest;  //The greatest CSculptBuilt::miDepth.
+	bool					mbIsolated;  //Isolate has been called, and not EndIsolate since.
 
 public:
 	void					Init(Ptr<CSceneCanvasDraw> pDraw);
@@ -187,6 +193,10 @@ public:
 	bool					IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight);
 	bool					IsHidden(Ptr<CSculptBuilt> pBuilt);
 	void					SetSelected(Ptr<CSculptSelection> pSelection);
+	bool					GetSelectedBounds(SFloat32Bounds* psWorld);
+	bool					Isolate(void);
+	void					EndIsolate(void);
+	bool					IsIsolated(void) const;
 	void					AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView);
 	void					FindInside(CArray<CSculptInstance>* papInside, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo);
 	Ptr<CSculptJob>			FindAsked(Ptr<CSculptBuilt> pBuilt);
@@ -210,6 +220,7 @@ protected:
 	static bool				GetPictureBounds(SFloat32Vec3* asCorners, SRenderLinesView* psView, SFloat32Vec3* psMinimum, SFloat32Vec3* psMaximum);
 	Ptr<CSculptPlaced>		AddPlaced(Ptr<CSculptInstance> pInstance);
 	void					Hang(Ptr<CSculptPlaced> pPlaced);
+	static void				ShowOrHide(Ptr<CSculptPlaced> pPlaced);
 	void					Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
 	void					PutInScene(Ptr<CSculptPlaced> pPlaced);
 	void					TakeOutOfScene(Ptr<CSculptPlaced> pPlaced);

@@ -49,7 +49,9 @@ The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys 
 - The middle button's drag pans. With Alt it turns the view about its target, and with Shift as well it turns only
   the way it first moved. With Control+Alt it zooms, up nearer.
 - The wheel zooms towards the point under the pointer ([`STurntable::ZoomAbout`]).
-- Z fits the shape to the view the way it looks, as Max's Zoom Extents does ([`CSceneCanvasDraw::ZoomExtents`]), and
+- Z fits what is selected to the view the way it looks, or every object with nothing selected, as Max's Zoom Extents
+  does ([`CSceneCanvasDraw::ZoomExtents`]). Turning is about the middle of what is selected too
+  ([`CSculptPage::GetFocus`]). And
   Home puts the view back where it started.
 - Each drag, run of the wheel, Z and Home can be undone with Shift+Z and redone with Shift+Y, apart from the
   material's undo ([`CSceneCanvasDraw::KeepView`]).
@@ -286,7 +288,8 @@ so the menus show the user's keys. The commands are:
 - File's Open, Save, Save As, Import Material, Export Material, Weather and Exit (Control+O, Control+S,
   Control+Shift+S and Control+Q, as Blender's);
 - Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
-- the page's Select All, Select None and Select Invert (Control+A, Control+D and Control+I, as Max's, over the view);
+- the page's Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
+  Control+I, Space and Alt+Q, as Max's, over the view alone);
 - the view's (View.* and Walk.*, SceneViewLib's);
 - the page's Shape.Clear, Clear Spheres, which has no keys unless the keymap gives it some
   ([`CSculptPage::AddCommands`]).
@@ -370,6 +373,15 @@ Each selected object in the view has white lines at the corners of its box ([`CS
 again for each frame. The box is of the object's shape, before its modifiers. With 1,024 objects in the view and all of
 them selected a frame takes 57 ms with the rasteriser, against 53 with none, and 19 ms with Vulkan, against 16
 (Release x64, 2026-12-23).
+
+Two of Max's commands are for working on what is selected. Neither is a step or is kept in the file, and neither can
+be turned on with nothing selected:
+
+- Selection Lock (Space): clicks and rectangles in the view select nothing else until it is given again
+  ([`CSculptPage::SetSelectionLocked`]). Edit's commands still select, and it ends once nothing is selected.
+- Isolate Selection (Alt+Q): every other object is hidden until it is given again, or there is another scene
+  ([`CSculptBuilder::Isolate`]). The objects' own hidden flags aren't touched. What isn't shown isn't picked, nor
+  selected by Select All. An object made meanwhile is shown.
 
 An object that is deleted, hidden or frozen isn't selected any more. That is part of the same step, so undoing it
 selects the object again.
