@@ -488,7 +488,7 @@ void TestSculptSelectWorkedOn(void)
 		//Another scene isn't isolated.
 		pPage->SelectAll();
 		AssertTrue(pCommands->Run("Edit.Isolate"));
-		pPage->NewScene(0);
+		SculptTestNewScene(pPage, 0);
 		AssertFalse(pPage->IsIsolated());
 
 		pCommands = NULL;

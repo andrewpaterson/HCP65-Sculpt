@@ -80,9 +80,7 @@ protected:
 	Ptr<CImageCel>				mpFolderIcon;  //The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
 	Ptr<CSculptFiles>			mpFiles;  //File's commands.
-	Ptr<CMenuContainer>			mpNewMenu;  //A material to start from: its items are in SculptStartingMaterials.h's order.
 	Ptr<CMenuContainer>			mpRecentMenu;  //Open Recent's: the recent files, the latest first.
-	size						muiNewMaterial;  //New's item clicked, made at the next tick (NewPosted).
 	size						muiRecent;  //Open Recent's item clicked, opened at the next tick (OpenRecentPosted).
 	CChars						mszTitle;  //The window's title as last set.
 	Ptr<CMenuItem>				mpUndoItem;  //Edit's Undo and Redo, which say the step's name.
@@ -109,11 +107,10 @@ public:
 
 	bool	Run(void);
 	void	Tick(Ptr<CWindow> pWindow);
-	void	NewMenuItemClicked(CMenuItem* pcItem);
 	void	RecentItemClicked(CMenuItem* pcItem);
 	bool	ApproveClose(void);
 
-	void	NewPosted(void);
+	void	NewCommand(void);
 	void	OpenCommand(void);
 	void	OpenRecentPosted(void);
 	void	SaveCommand(void);

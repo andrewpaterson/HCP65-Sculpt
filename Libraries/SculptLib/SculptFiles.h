@@ -78,7 +78,7 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				New(size uiMaterial);
+	bool				New(void);
 	bool				Open(void);
 	bool				OpenRecent(size uiIndex);
 	ESculptOpen			OpenFile(const char* szFilename);

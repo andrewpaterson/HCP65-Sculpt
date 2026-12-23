@@ -92,19 +92,17 @@ void CSculptFiles::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's New: a scene of one sphere with the starting material
-// uiMaterial, or an empty one for SCULPT_EMPTY_SCENE
-// (CSculptPage::NewScene), with no file, once any unsaved work is saved
-// or let go.  False if that was cancelled.
+// File's New: an empty scene (CSculptPage::NewScene), with no file, once
+// any unsaved work is saved or let go.  False if that was cancelled.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptFiles::New(size uiMaterial)
+bool CSculptFiles::New(void)
 {
 	if (!CanLoseWork())
 	{
 		return false;
 	}
-	mpPage->NewScene(uiMaterial);
+	mpPage->NewScene();
 	mszFile.Clear();
 	return true;
 }

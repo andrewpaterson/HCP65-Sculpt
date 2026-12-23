@@ -40,7 +40,6 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/SettingsDialog.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptKeys.h"
-#include "SculptLib/SculptStartingMaterials.h"
 #include "SculptTick.h"
 #include "SculptApp.h"
 #include "BaseLib/ThreadRole.h"
@@ -76,7 +75,6 @@ void CSculptApp::Init(void)
 	mbValid = false;
 	mbInputs = false;
 	mbExit = false;
-	muiNewMaterial = 0;
 	muiRecent = 0;
 	mszTitle.Init();
 	GetSculptKeymapFile(&mszKeymapFile);
@@ -221,6 +219,7 @@ void CSculptApp::MakeCommands(void)
 	mpCommands->SetPostWindow(mpWindow);
 	mpWindow->SetCommands(mpCommands);
 
+	mpCommands->AddPosted("File.New", "New", "Control+N", Ptr<CImageCel>(), this, &CSculptApp::NewCommand);
 	mpCommands->AddPosted("File.Open", "Open...", "Control+O", mpFileIcon, this, &CSculptApp::OpenCommand);
 	mpCommands->AddPosted("File.Save", "Save", "Control+S", Ptr<CImageCel>(), this, &CSculptApp::SaveCommand);
 	mpCommands->AddPosted("File.SaveAs", "Save As...", "Control+Shift+S", Ptr<CImageCel>(), this, &CSculptApp::SaveAsCommand);
@@ -276,7 +275,7 @@ void CSculptApp::BindKeys(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The menu bar along the top: File has New (an empty scene or a material to start from),
+// The menu bar along the top: File has New (an empty scene),
 // Open, Open Recent, Save and Save As (a Sculpt file), Import Material
 // and Export Material (the material alone, as another program reads
 // it), Weather (the material shown, weathered by whatever it's on) and
@@ -286,9 +285,9 @@ void CSculptApp::BindKeys(void)
 // material list's commands (CSculptMaterialList); Views, as Max's, has the view's
 // commands that aren't walking's; and Add the nodes that can be added to it (the page's
 // nodes make it and take its clicks).  Its items are the commands'
-// (MakeCommands), but New's, Open Recent's and Add's.  New's items each
-// call NewMenuItemClicked, and Open Recent's RecentItemClicked: a sub
-// menu's item click event isn't called, only the first menu's (File's).
+// (MakeCommands), but Open Recent's, New Material's and Add's.  Open
+// Recent's items each call RecentItemClicked: a sub menu's item click
+// event isn't called, only the first menu's (File's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::MakeMenus(void)
@@ -298,20 +297,12 @@ void CSculptApp::MakeMenus(void)
 	Ptr<CMenuContainer>	pToolsMenu;
 	Ptr<CMenuContainer>	pMaterialsMenu;
 	Ptr<CMenuContainer>	pViewsMenu;
-	size				i;
 
 	mpMenuBar = OTMalloc<CMenuBar>(mpWindow, mpTheme);
 	mpMenuBar->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pFileMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("File", pFileMenu);
-	mpNewMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	mpNewMenu->AddItem("Empty Scene")->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
-	mpNewMenu->AddSeparator();
-	for (i = 0; i < NumStartingMaterials(); i++)
-	{
-		mpNewMenu->AddItem(GetStartingMaterialName(i))->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
-	}
-	pFileMenu->AddItem("New", NULL, mpNewMenu);
+	pFileMenu->AddItem(mpCommands->Find("File.New"));
 	pFileMenu->AddItem(mpCommands->Find("File.Open"));
 	mpRecentMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	pFileMenu->AddItem("Open Recent", NULL, mpRecentMenu);
@@ -387,13 +378,11 @@ void CSculptApp::Class(void)
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpFiles);
-	M_Pointer(mpNewMenu);
 	M_Pointer(mpRecentMenu);
 	M_Pointer(mpUndoItem);
 	M_Pointer(mpRedoItem);
 	M_Pointer(mpUndoStepItem);
 	M_Pointer(mpRedoStepItem);
-	U_Size(muiNewMaterial);
 	U_Size(muiRecent);
 	U_String(mszTitle);
 	M_Pointer(mpPage);
@@ -458,10 +447,6 @@ bool CSculptApp::Run(void)
 
 	if (mbInputs)
 	{
-		for (i = 0; i < mpNewMenu->NumItems(); i++)
-		{
-			mpNewMenu->GetItem(i)->GetClickEvent()->Remove(this);
-		}
 		for (i = 0; i < mpRecentMenu->NumItems(); i++)
 		{
 			mpRecentMenu->GetItem(i)->GetClickEvent()->Remove(this);
@@ -501,7 +486,7 @@ void CSculptApp::Tick(Ptr<CWindow> pWindow)
 // must; the recent files may have changed after each.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptApp::NewPosted(void) { mpFiles->New(muiNewMaterial); ShowRecentMenu(); }
+void CSculptApp::NewCommand(void) { mpFiles->New(); ShowRecentMenu(); }
 void CSculptApp::OpenCommand(void) { mpFiles->Open(); ShowRecentMenu(); }
 void CSculptApp::OpenRecentPosted(void) { mpFiles->OpenRecent(muiRecent); ShowRecentMenu(); }
 void CSculptApp::SaveCommand(void) { mpFiles->Save(); ShowRecentMenu(); }
@@ -796,28 +781,6 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 		mbExit = mbExit || (getenv(SCULPT_EXIT_VARIABLE) != NULL);
 	}
 	miSnapshotTicks--;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// One of File's New's items was clicked: Empty Scene, the first, or a
-// material, in the list's order after it.  The new scene is made at the
-// next tick, as it may ask first.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::NewMenuItemClicked(CMenuItem* pcItem)
-{
-	size	i;
-
-	for (i = 0; i < mpNewMenu->NumItems(); i++)
-	{
-		if (&mpNewMenu->GetItem(i) == pcItem)
-		{
-			muiNewMaterial = (i == 0) ? SCULPT_EMPTY_SCENE : i - 1;
-			mpWindow->Post(this, &CSculptApp::NewPosted);
-		}
-	}
 }
 
 

@@ -212,7 +212,7 @@ void TestSculptFilesNew(void)
 		pScene = pPage->GetScene();
 		pFirst = pPage->GetCurrent();
 		pFiles->Answer(SAN_DontSave);
-		AssertTrue(pFiles->New(1));
+		AssertTrue(pFiles->New());
 		AssertInt(1, pFiles->miAsked);
 		AssertInt(0, pFiles->miChosen);
 		AssertTrue(pPage->GetCurrent() != pFirst);
@@ -222,13 +222,12 @@ void TestSculptFilesNew(void)
 		AssertString(SCULPT_SCENE_NAME, pPage->GetScene()->GetName());
 		pScene = NULL;
 		pFirst = NULL;
-		AssertSize(1, pPage->GetScene()->NumObjects());
-		AssertSize(1, pPage->GetScene()->NumMaterials());
-		AssertString("Sphere01", pPage->GetCurrent()->mszName.Text());
-		AssertString("Wood01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
-		AssertInt(SS_Sphere, pPage->GetPanel()->GetShape());
-		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());
+		AssertSize(0, pPage->GetScene()->NumObjects());
+		AssertSize(0, pPage->GetScene()->NumMaterials());
+		AssertSize(0, pPage->GetBuilder()->NumPlaced());
+		AssertTrue(pPage->GetCurrent().IsNull());
+		AssertTrue(pPage->GetMaterial().IsNull());
+		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
 		AssertInt(SSH_Baked, pPage->GetPanel()->GetShow());
 		AssertInt(MESH_BAKE_SAMPLES, pPage->GetPanel()->GetSamples());
 		AssertFloat(1.0f, pPage->GetPanel()->GetRelief(), 6);
@@ -237,11 +236,11 @@ void TestSculptFilesNew(void)
 		TestSculptFilesTitle(pFiles, "Untitled - HCP65 Sculpt");
 
 		//No unsaved work: nothing is asked.
-		AssertTrue(pFiles->New(0));
-		AssertInt(1, pFiles->miAsked);
-		AssertString("Marble01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
-		AssertTrue(pPage->GetBuilder()->FindPlaced(pPage->GetCurrent()).IsNotNull());
+		SculptTestAddSphere(pPage, 0);
 		AssertSize(1, pPage->GetBuilder()->NumPlaced());
+		AssertTrue(pFiles->New());
+		AssertInt(1, pFiles->miAsked);
+		AssertSize(0, pPage->GetBuilder()->NumPlaced());
 
 		pFiles = NULL;
 		pPage = NULL;
@@ -440,7 +439,7 @@ void TestSculptFilesAsk(void)
 
 				if (uiPlace == 0)
 				{
-					bWent = pFiles->New(0);
+					bWent = pFiles->New();
 				}
 				else if (uiPlace == 1)
 				{
@@ -466,7 +465,7 @@ void TestSculptFilesAsk(void)
 					AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 					AssertTrue(pPage->GetCurrent() == pFirst);
 					pFirst = NULL;
-					pPage->NewScene(0);
+					SculptTestNewScene(pPage, 0);
 					pFiles->Choose(szFile.Text());
 					AssertTrue(pFiles->SaveAs());
 					continue;
@@ -494,7 +493,7 @@ void TestSculptFilesAsk(void)
 				pFirst = NULL;
 
 				//The file is marble again, and the latest recent file.
-				pPage->NewScene(0);
+				SculptTestNewScene(pPage, 0);
 				pFiles->Choose(szFile.Text());
 				AssertTrue(pFiles->SaveAs());
 			}
@@ -504,29 +503,30 @@ void TestSculptFilesAsk(void)
 		AssertInt(SOP_Opened, pFiles->OpenFile(szFile.Text()));
 		SculptTestSelectFirst(pPage);
 		iAsked = pFiles->miAsked;
-		AssertTrue(pFiles->New(1));
+		AssertTrue(pFiles->New());
 		AssertTrue(pFiles->Open());
 		AssertTrue(pFiles->OpenRecent(0));
 		AssertTrue(pFiles->CanClose());
 		AssertInt(iAsked, pFiles->miAsked);
 
 		//Save with no file is Save As: cancelled, it cancels New; chosen, New goes on.
-		AssertTrue(pFiles->New(0));
+		AssertTrue(pFiles->New());
+		SculptTestAddSphere(pPage, 0);
 		pPage->WeatherMaterial();
 		pFirst = pPage->GetCurrent();
 		pFiles->Answer(SAN_Save);
 		pFiles->Choose("");
-		AssertFalse(pFiles->New(1));
+		AssertFalse(pFiles->New());
 		AssertTrue(pPage->GetCurrent() == pFirst);
 		AssertTrue(pPage->IsChanged());
 		AssertFalse(cFileUtil.Exists(szOther.Text()));
 		pFiles->Choose(szOther.Text());
-		AssertTrue(pFiles->New(1));
+		AssertTrue(pFiles->New());
 		AssertTrue(pPage->GetCurrent() != pFirst);
 		pFirst = NULL;
 		AssertTrue(cFileUtil.Exists(szOther.Text()));
 		AssertString("", pFiles->GetFile());
-		AssertString("Wood01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
+		AssertSize(0, pPage->GetScene()->NumObjects());
 
 		pGraph = NULL;
 		pFiles = NULL;
@@ -590,11 +590,11 @@ void TestSculptFilesOpen(void)
 		pWindow->Layout();
 		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, (const char*)NULL);
 
-		AssertTrue(pFiles->New(1));
+		SculptTestNewScene(pPage, 1);
 		uiWoodNodes = pPage->GetNodes()->GetGraph()->NumNodes();
 		pFiles->Choose(szMaterial.Text());
 		AssertTrue(pFiles->ExportMaterial());
-		AssertTrue(pFiles->New(0));
+		SculptTestNewScene(pPage, 0);
 		pFiles->Choose(szSculpt.Text());
 		AssertTrue(pFiles->SaveAs());
 		pScene = OTMalloc<CScene>();

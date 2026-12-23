@@ -117,8 +117,35 @@ Ptr<CSculptPage> SculptTestPage(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<C
 	Ptr<CSculptPage>	pPage;
 
 	pPage = OTMalloc<CSculptPage>(pWindow, psLook, pFontColours, bVulkan);
-	pPage->NewScene(0);
+	SculptTestAddSphere(pPage, 0);
 	return pPage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SculptTestNewScene(Ptr<CSculptPage> pPage, size uiMaterial)
+{
+	pPage->NewScene();
+	SculptTestAddSphere(pPage, uiMaterial);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SculptTestAddSphere(Ptr<CSculptPage> pPage, size uiMaterial)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSculptInstance>	pSphere;
+
+	pMaterial = pPage->NewMaterial(uiMaterial);
+	pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+	pPage->GetHistory()->Clear();
+	pPage->SetCurrent(pSphere);  //Now, as the history keeps the graph shown.
 }
 
 

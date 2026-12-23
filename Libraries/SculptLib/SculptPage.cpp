@@ -209,7 +209,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 	mpHistory = OTMalloc<CSculptHistory>(SCULPT_UNDO_LEVELS);
 	MakeDrawnScene();
-	NewScene(SCULPT_EMPTY_SCENE);
+	NewScene();
 
 	PostInit();
 }
@@ -351,20 +351,17 @@ void CSculptPage::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's New: a scene, held by the root, of nothing for
-// SCULPT_EMPTY_SCENE, as Sculpt starts, or of one object, Sphere01, a
-// sphere with no modifiers, whose material is the starting material
-// uiMaterial (SculptStartingMaterials.h), named for it (Marble01).  The
+// File's New: a scene of nothing, held by the root, as Sculpt starts.  The
 // panel's Show, Samples, Relief and light are as Sculpt starts with (the
 // stack's bake's, CMeshBake::Init); the view stays where it is, as Max's
-// New leaves the viewports.  The object is the current one.  The history
-// starts again, and there's no unsaved work.  One page an object system:
-// the name is the scene's, so a new scene takes the place of the one
-// there was, as one read does (CObjects::AllocateReplacingNamed): the
-// page's pointer and the root's are to it then.
+// New leaves the viewports.  The history starts again, and there's no
+// unsaved work.  One page an object system: the name is the scene's, so a
+// new scene takes the place of the one there was, as one read does
+// (CObjects::AllocateReplacingNamed): the page's pointer and the root's are
+// to it then.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::NewScene(size uiMaterial)
+void CSculptPage::NewScene(void)
 {
 	bool	bView;
 
@@ -380,10 +377,6 @@ void CSculptPage::NewScene(size uiMaterial)
 		mpScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
 		ORoot()->Add(mpScene);
 	}
-	if (uiMaterial != SCULPT_EMPTY_SCENE)
-	{
-		AddStartingSphere(uiMaterial);
-	}
 
 	mpScene->miShow = SSH_Baked;
 	mpScene->miSamples = MESH_BAKE_SAMPLES;
@@ -391,41 +384,20 @@ void CSculptPage::NewScene(size uiMaterial)
 	mpScene->msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	mpScene->msLight.Normalize();
 	mpScene->msView = mpView->GetDraw()->GetView();
-	ShowScene(bView, uiMaterial != SCULPT_EMPTY_SCENE);
+	ShowScene(bView);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::AddStartingSphere(size uiMaterial)
-{
-	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSculptObject>		pObject;
-	CChars					szName;
-
-	mpScene->NewName(GetStartingMaterialName(uiMaterial), true, &szName);
-	pMaterial = AddMaterial(szName.Text(), OPMalloc<CSculptGraph>(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED)));
-	szName.Kill();
-	pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial);
-	mpScene->NewName(pObject->mpBase->GetKindName(), false, &szName);
-	mpScene->mpObjects->Add(OPMalloc<CSculptInstance>(szName.Text(), pObject, Ptr<CSculptInstance>()));
-	szName.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The scene, new or read, is shown: nothing is selected, or with bSelect
-// its first object is, and every object is drawn,
-// once made; the scene's settings are the panel's, and with bView its
+// The scene, new or read, is shown: nothing is selected, and every object
+// is drawn, once made; the scene's settings are the panel's, and with bView its
 // view the view's (a change Shift+Z undoes, as any other of the view's).
 // The history starts again, as Blender's does, and there's no unsaved
 // work.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowScene(bool bView, bool bSelect)
+void CSculptPage::ShowScene(bool bView)
 {
 	SetTool(NULL);  //What it's part way through making is of the scene that was.
 	mpCurrent = NULL;
@@ -435,7 +407,7 @@ void CSculptPage::ShowScene(bool bView, bool bSelect)
 	mpMaterialList->Changed(true);
 	mbMaterialChosen = false;
 	ShowMaterial(Ptr<CSculptMaterial>());  //So that a graph of the scene's own is framed.
-	SetCurrent(bSelect ? mpScene->GetObjectAt(0) : Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
+	SetCurrent(Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
 	mpPanel->SetShow((ESculptShow)mpScene->miShow);
 	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
 	if (bView)
@@ -1728,7 +1700,7 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 			pObject->mpModifiers = OPMalloc<CSculptModifiers>();
 		}
 	}
-	ShowScene(true, false);
+	ShowScene(true);
 	return true;
 }
 

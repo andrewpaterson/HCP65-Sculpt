@@ -86,7 +86,6 @@ enum ESculptOpen
 };
 
 
-#define SCULPT_EMPTY_SCENE	((size)-1)	//In place of a starting material: CSculptPage::NewScene makes a scene of nothing.
 
 
 //One of an object's flags, set for several at once (CSculptPage::SetObjectsFlag).
@@ -130,8 +129,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //greys (the panel's Show), baked again whenever the graph or the panel changes it.  Lit Bumps bakes the height as
 //normals (the material's bump image) for the renderer to light each pixel by, with the view's light, which turns with
 //it, where Baked shades the colour by the panel's light and relief.  Normals bakes them as the colour, x, y and z in the
-//shape's space as red, green and blue, drawn unlit so they look the same as the view turns.  The material starts as
-//marble and the shape as a sphere.
+//shape's space as red, green and blue, drawn unlit so they look the same as the view turns.
 //
 //The material's Output node has a Displacement (CSculptNode), how many times the material's height the shape is moved
 //before it's meshed (CShapeDisplaced, averaged over the smallest cell), so its relief is in the mesh, and the bake's
@@ -177,7 +175,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //What's edited is the scene (CSculptScene), the database objects themselves: the page keeps it from Init on, and the
 //root holds it, as it holds every program's database objects; the page's own objects are transient, and never saved.
 //Some of the scene's objects are selected (CSculptSelection), as in Max, and the page works on the one selected last, the current
-//one.  A scene opens with nothing selected, and a new one with the object it starts with, if it has one.  Selecting is a step of the history that
+//one.  A scene opens with nothing selected.  Selecting is a step of the history that
 //only selects (Select, SelectAll, SelectNone, SelectInvert), which Undo passes over and Undo Step doesn't; a hidden or a frozen
 //object can't be selected.  An object deleted, hidden or frozen isn't selected any more, and is again once that's undone.
 //Create's buttons choose the tool that makes a primitive with the mouse (CSculptCreateTool): it's drawn while it's made (DrawMaking) and
@@ -194,7 +192,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
 //PickObject is the object drawn at a point of the view, or with bSelectable the nearest there that may be selected.  What the
 //left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes an empty scene, as
-//Sculpt starts, or one of a sphere with a starting material.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
+//Sculpt starts.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
 //with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial adds a material's file's
 //material to the scene's, as a step undone, and ExportMaterial writes the one shown alone, as another program reads it
@@ -349,7 +347,7 @@ public:
 	void						ModifiersChanged(void);
 	void						SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement = 0.0f);
 	void						WeatherMaterial(void);
-	void						NewScene(size uiMaterial);
+	void						NewScene(void);
 	bool						Save(const char* szFilename);
 	bool						Open(const char* szFilename, ESculptOpen* peResult = NULL);
 	bool						ImportMaterial(const char* szFilename, bool* pbOld = NULL);
@@ -473,7 +471,7 @@ protected:
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);
 	bool						IsTransforming(ETransformGizmo eKind);
-	void						ShowScene(bool bView, bool bSelect);
+	void						ShowScene(bool bView);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
 	void						ShowSphereButtons(void);
 	void						ShowNames(void);
@@ -481,7 +479,6 @@ protected:
 	void						ClearFlag(ESculptObjectFlag eFlag);
 	void						ShowSelection(void);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
-	void						AddStartingSphere(size uiMaterial);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
 	void						ShowStacks(void);

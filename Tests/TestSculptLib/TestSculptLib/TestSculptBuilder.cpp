@@ -1141,7 +1141,7 @@ void TestSculptBuilderInViewFirst(void)
 			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
 			AssertTrue(apJobs[i].IsNotNull());
 		}
-		pPage->NewScene(0);
+		SculptTestNewScene(pPage, 0);
 		AssertTrue(TestSculptJobWait(pBusy));
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{

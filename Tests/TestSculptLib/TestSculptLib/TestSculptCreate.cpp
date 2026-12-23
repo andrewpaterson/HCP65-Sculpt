@@ -111,7 +111,7 @@ void TestSculptCreateEmpty(void)
 		AssertTrue(pPage->Save(szFile));
 
 		//Of one with something in it.
-		pPage->NewScene(1);
+		SculptTestNewScene(pPage, 1);
 		AssertSize(1, pPage->GetScene()->NumObjects());
 		AssertTrue(pPage->GetCurrent() == pPage->GetScene()->GetObjectAt(0));
 		eOpen = SOP_None;
@@ -120,7 +120,7 @@ void TestSculptCreateEmpty(void)
 		AssertSize(0, pPage->GetScene()->NumObjects());
 		TestSculptCreateBox(pPage, NULL, 0, 0, 0);
 		AssertTrue(pPage->IsChanged());
-		pPage->NewScene(SCULPT_EMPTY_SCENE);
+		pPage->NewScene();
 		AssertSize(0, pPage->GetScene()->NumObjects());
 		AssertSize(0, pPage->GetBuilder()->NumPlaced());
 		AssertFalse(pPage->IsChanged());
@@ -574,7 +574,7 @@ void TestSculptCreateKinds(void)
 			psKind = &asKinds[i];
 			psPrimitive = GetSculptPrimitive(psKind->eKind);
 			AssertInt(psKind->iClicks + 1, psPrimitive->iNumSteps);
-			pPage->NewScene(SCULPT_EMPTY_SCENE);
+			pPage->NewScene();
 			pPanel->GetKindButton(psKind->eKind)->Click();
 			AssertTrue(pPanel->GetKindButton(psKind->eKind)->IsHighlighted());
 
@@ -625,7 +625,7 @@ void TestSculptCreateKinds(void)
 		//A picture of them all: SCULPT_KINDS_PICTURE=file.
 		if (getenv("SCULPT_KINDS_PICTURE") != NULL)
 		{
-			pPage->NewScene(SCULPT_EMPTY_SCENE);
+			pPage->NewScene();
 			pPanel->GetKindButton(SP_Capsule)->Click();
 			pPanel->SetTyping(true);
 			for (k = 0; k < SP_NumPrimitives; k++)
@@ -738,7 +738,7 @@ void TestSculptCreateAutoGrid(void)
 		AssertFloat(1, sWorld.y.z, 4);
 
 		//A sphere's side: out from its middle.
-		pPage->NewScene(SCULPT_EMPTY_SCENE);
+		pPage->NewScene();
 		pPanel->GetKindButton(SP_Sphere)->Click();
 		TestSculptCreateDrag(pPage, 0, 0, 2, 0);
 		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
@@ -957,7 +957,7 @@ void TestSculptCreateCancelled(void)
 				pPage->GetTabs()->Select((size)1);
 				break;
 			case 2:
-				pPage->NewScene(SCULPT_EMPTY_SCENE);
+				pPage->NewScene();
 				break;
 			}
 			AssertSize(0, pPage->GetBuilder()->NumPlaced());

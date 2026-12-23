@@ -328,7 +328,7 @@ What is the user's rather than a scene's is kept in Sculpt's settings file besid
 Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from them,
 so the menus show the user's keys. The commands are:
 
-- File's Open, Save, Save As, Import Material, Export Material, Weather and Exit (Control+O, Control+S,
+- File's New, Open, Save, Save As, Import Material, Export Material, Weather and Exit (Control+N, Control+O, Control+S,
   Control+Shift+S and Control+Q, as Blender's);
 - Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
 - the page's Select Object, Move, Rotate and Scale (Q, W, E and R, as Max's, over the view alone);
@@ -340,7 +340,7 @@ so the menus show the user's keys. The commands are:
 - the page's Shape.Clear, Clear Spheres, which has no keys unless the keymap gives it some
   ([`CSculptPage::AddCommands`]).
 
-New's, Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection is in the Tools menu, as
+Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection is in the Tools menu, as
 Max's is.
 
 A command of the page's with nothing to act on is greyed, and its keys do nothing: Unlink Selection when nothing
@@ -450,7 +450,7 @@ the object does nothing.
 An object may have no material ([Objects with no material](#objects-with-no-material)). The node editor is empty while
 it's current.
 
-A page starts with an empty scene ([`SCULPT_EMPTY_SCENE`]), as Max does. A new object is named for its kind with two
+A page starts with an empty scene ([`CSculptPage::NewScene`]), as Max does. A new object is named for its kind with two
 digits, one more than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
@@ -812,9 +812,8 @@ reads the input itself. It asks through three functions a test's class answers i
 chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFiles::AskToSave`]) and what went wrong
 ([`CSculptFiles::Report`]).
 
-- New is a menu of Empty Scene and ProceduralLib's six materials ([`MakeStartingMaterial`]). A material makes a scene of
-  one object, Sphere01, a sphere with the material chosen, named for it (Marble01). Either has the panel's settings as
-  Sculpt starts with ([`CSculptPage::NewScene`]). The view stays where it is, as Max's New leaves the viewports. The new
+- New makes an empty scene, with the panel's settings as Sculpt starts with ([`CSculptPage::NewScene`]). The view stays
+  where it is, as Max's New leaves the viewports. The new
   scene takes the old one's place by its name, as a scene read does.
 - Open reads Sculpt files alone, as Max's does ([`CSculptPage::Open`], [`ESculptOpen`]). It refuses a material's
   file, saying Import Material reads it; a scene file of SupportLib's, saying Sculpt doesn't read those yet; and an old
@@ -884,7 +883,7 @@ The bake is given ProceduralLib's [`CShapeDisplaced`] over the panel's shape ([`
 samples the height over the smallest cell, so the octree makes the relief and the shape's normals follow it. The
 bake's relief and Lit Bumps still shade what's finer.
 
-A Displacement of 0, as a material starts and as File's New gives one, is the bump alone, and the shape itself is
+A Displacement of 0, as a material starts, is the bump alone, and the shape itself is
 meshed. So is a shape that the material's height moves nowhere (marble), so a primitive is still its own mesh.
 
 The heights are in world units, and the materials' heights are a thousandth or so, so the field runs from 0 to
@@ -1205,7 +1204,7 @@ the files of the time brought over to both.
 | 13-15: enums, colours, ramps | combo boxes; [`CColourField`] and [`CColourPicker`], [`CSculptValue`]; [`CColourRampBar`], [`CSculptRamp`] |
 | 16-18: add, remove, copy; Separate and Combine; undo | the Add menu, [`SolidCopy`]; [`CSolidChannel`], [`CSolidCombine`]; graph copies |
 | 19: the panel | shape, show and bake settings. Not the normals |
-| 20-22: materials and files | File's New and Weather; the file (now the scene's, [`CSculptScene`]); [`WriteSolidMaterial`] and [`ReadSolidMaterial`] |
+| 20-22: materials and files | New Material and Weather; the file (now the scene's, [`CSculptScene`]); [`WriteSolidMaterial`] and [`ReadSolidMaterial`] |
 | 23: tune the materials | not done as written: each was looked at in Sculpt, which found the view looking from above and the all-mortar box, both mended; the numbers are unchanged |
 | 24: clean up | done |
 

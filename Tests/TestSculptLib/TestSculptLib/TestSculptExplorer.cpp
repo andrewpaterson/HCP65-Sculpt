@@ -232,7 +232,7 @@ void TestSculptExplorerTree(void)
 		TestSculptExplorerClick(pWindow, pPage, pLeg, 80);
 		pWindow->InputCommand(CIC_Delete, true);
 		TestSculptExplorerIs(pWindow, pPage, "Foot Table ");
-		pPage->NewScene(SCULPT_EMPTY_SCENE);
+		pPage->NewScene();
 		TestSculptExplorerIs(pWindow, pPage, "");
 
 		pTable = NULL;

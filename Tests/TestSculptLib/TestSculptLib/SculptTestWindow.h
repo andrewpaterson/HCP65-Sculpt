@@ -52,11 +52,14 @@ public:
 
 //A window with no screen (WinRefLib's), as Sculpt's is, and Sculpt's look: its font, colours and theme.  The window is
 //added to the root; SculptTestWindowDone takes it out.  Between the two the objects aren't validated at each change.  The look's theme is held by pTheme, so that goes first.
-//SculptTestPage is a page of one sphere of marble (CSculptPage::NewScene), as most tests start with.
+//SculptTestPage is a page of one sphere of marble, as most tests start with; SculptTestNewScene a new scene of one of a starting
+//material (SculptStartingMaterials.h), Marble01 on Sphere01, selected, with no history.  SculptTestAddSphere adds that to an empty one.
 Ptr<CWindow>	SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth, int32 iHeight, SculptTestTickFunc fTick, void* pvData);
 Ptr<CSculptPage>	SculptTestPage(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan);
 bool			SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>& pFontColours, Ptr<CWindowTheme>& pTheme);
 void			SculptTestViewFront(Ptr<CSculptPage> pPage);
+void			SculptTestNewScene(Ptr<CSculptPage> pPage, size uiMaterial);
+void			SculptTestAddSphere(Ptr<CSculptPage> pPage, size uiMaterial);
 void			SculptTestSelectFirst(Ptr<CSculptPage> pPage);
 void			SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pFactory);
 

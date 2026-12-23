@@ -1894,7 +1894,7 @@ void TestSculptPageNone(void)
 
 		//A scene of no object, saved and opened.
 		AssertTrue(pPage->Save(szFile));
-		pPage->NewScene(0);
+		SculptTestNewScene(pPage, 0);
 		AssertTrue(pPage->GetCurrent().IsNotNull());
 		eOpen = SOP_None;
 		AssertTrue(pPage->Open(szFile, &eOpen));
