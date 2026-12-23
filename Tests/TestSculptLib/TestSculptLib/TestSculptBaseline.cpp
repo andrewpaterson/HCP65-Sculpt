@@ -174,7 +174,7 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 // iOnly not less than 0, only the material of that index.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, CChars* pszDest)
+static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32 iOnlyShape, CChars* pszDest)
 {
 	bool	bDropped;
 
@@ -222,6 +222,10 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, CChar
 			}
 			for (uiShape = 0; uiShape < uiShapes; uiShape++)
 			{
+				if ((iOnlyShape >= 0) && (uiShape != (size)iOnlyShape))
+				{
+					continue;
+				}
 				for (uiDisplaced = 0; uiDisplaced < uiDisplacements; uiDisplaced++)
 				{
 					fDisplacement = (uiDisplaced == 0) ? 0.0f : TEST_SCULPT_BASELINE_DISPLACEMENT;
@@ -263,10 +267,11 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, CChar
 //////////////////////////////////////////////////////////////////////////
 //
 // The baseline's lines for the material of index iOnly, which start with
-// its name; all of them if iOnly is less than 0.
+// its name, and of those the shape of index iOnlyShape's; all of them if
+// iOnly is less than 0, and every shape's if iOnlyShape is.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, CChars* pszDest)
+static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, int32 iOnlyShape, CChars* pszDest)
 {
 	CChars		szStart;
 	const char*	szEnd;
@@ -278,6 +283,11 @@ static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, CCha
 	}
 	szStart.Init(GetStartingMaterialName((size)iOnly));
 	szStart.Append('/');
+	if (iOnlyShape >= 0)
+	{
+		szStart.Append(gaszSculptShapes[iOnlyShape]);
+		szStart.Append('/');
+	}
 	szStart.Replace(' ', '_');
 	while (*szBaseline != 0)
 	{
@@ -308,8 +318,9 @@ static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, CCha
 // bakes' rows are shared among a pool of threads, which bakes the same
 // bytes (TestSculptJobRows).  It takes minutes, so
 // SCULPT_BASELINE_MATERIAL=index makes one material's cases and compares
-// them with the file's lines for it, for several runs side by side; it
-// writes no file.
+// them with the file's lines for it, for several runs side by side, and
+// SCULPT_BASELINE_SHAPE=index with it one of its shapes'; neither writes a
+// file.
 //
 // Unset, one case is made, so the code stays working.
 //
@@ -322,6 +333,7 @@ void TestSculptBaselineCompare(void)
 	CChars				szLines;
 	CChars				szExpected;
 	int32				iOnly;
+	int32				iOnlyShape;
 	CTextFile			cFile;
 	CFileUtil			cFileUtil;
 
@@ -329,7 +341,7 @@ void TestSculptBaselineCompare(void)
 	szLines.Init();
 	if (szFile == NULL)
 	{
-		AssertTrue(TestSculptBaselineLines(NULL, true, -1, &szLines));
+		AssertTrue(TestSculptBaselineLines(NULL, true, -1, -1, &szLines));
 		AssertTrue(szLines.StartsWith("Marble/Sphere/plain/coarse "));
 		szLines.Kill();
 		return;
@@ -337,8 +349,10 @@ void TestSculptBaselineCompare(void)
 
 	szOnly = getenv("SCULPT_BASELINE_MATERIAL");
 	iOnly = (szOnly == NULL) ? -1 : atoi(szOnly);
+	szOnly = getenv("SCULPT_BASELINE_SHAPE");
+	iOnlyShape = ((szOnly == NULL) || (iOnly < 0)) ? -1 : atoi(szOnly);
 	cJobs.Init();
-	AssertTrue(TestSculptBaselineLines(&cJobs, false, iOnly, &szLines));
+	AssertTrue(TestSculptBaselineLines(&cJobs, false, iOnly, iOnlyShape, &szLines));
 	cJobs.Kill();
 	if ((iOnly < 0) && !cFileUtil.Exists(szFile))
 	{
@@ -352,7 +366,7 @@ void TestSculptBaselineCompare(void)
 		cFile.Init();
 		AssertTrue(cFile.Read(szFile));
 		szExpected.Init();
-		TestSculptBaselineExpected(cFile.Text(), iOnly, &szExpected);
+		TestSculptBaselineExpected(cFile.Text(), iOnly, iOnlyShape, &szExpected);
 		if (!szExpected.Equals(szLines))
 		{
 			printf("Not as the baseline in %s.  Made now:\n%s", szFile, szLines.Text());
