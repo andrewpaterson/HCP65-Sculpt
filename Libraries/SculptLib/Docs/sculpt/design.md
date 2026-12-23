@@ -580,7 +580,7 @@ The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SC
 system ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
-  database evolver's rule for the change is written with it ([The Evolver](../libraries/standardlib/evolver.md)).
+  database evolver's rule for the change is written with it ([Evolver](../libraries/standardlib/evolver.md)).
 - The minor version is Sculpt's own, raised when Sculpt does something else with the same classes. A file of
   another minor version still opens.
 
@@ -602,7 +602,7 @@ they refuse and evolve.
 ### Evolving a file
 
 SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evolver program (StandardLib's
-[The Evolver](../libraries/standardlib/evolver.md#making-an-evolver-program)).  It is given files, Sculpt files and
+[Evolver](../libraries/standardlib/evolver.md#making-an-evolver-program)).  It is given files, Sculpt files and
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
