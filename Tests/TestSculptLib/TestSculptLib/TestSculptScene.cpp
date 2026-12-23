@@ -305,6 +305,7 @@ void TestSculptSceneSaveOpen(void)
 			pPage->SetMaterial(MakeSolidRust(LT_Persistent, 3));
 			pPage->Clear();
 			AssertTrue(pPage->Open(szFirst));
+			SculptTestSelectFirst(pPage);
 			TestSculptSceneDescribe(pPage->GetScene(), &szAfter);
 			AssertString(szBefore.Text(), szAfter.Text());
 			AssertTrue(pPage->GetCurrent() == pPage->GetScene()->GetObjectAt(0));
@@ -434,6 +435,7 @@ void TestSculptSceneMeasures(void)
 			cTimer.Update();
 			fSave = cTimer.GetUpdateTimeInSeconds();
 			AssertTrue(pPage->Open(szFile));
+			SculptTestSelectFirst(pPage);
 			cTimer.Update();
 			fOpen = cTimer.GetUpdateTimeInSeconds();
 			cTimer.Kill();

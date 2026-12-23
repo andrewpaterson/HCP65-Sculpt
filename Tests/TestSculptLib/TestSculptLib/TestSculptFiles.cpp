@@ -345,6 +345,7 @@ void TestSculptFilesChanged(void)
 
 		//Opened, there's none.
 		AssertInt(SOP_Opened, pFiles->OpenFile(szFile.Text()));
+		SculptTestSelectFirst(pPage);
 		AssertFalse(pPage->IsChanged());
 		AssertInt(0, pFiles->miReported);
 
@@ -426,6 +427,7 @@ void TestSculptFilesAsk(void)
 			{
 				//The file is marble, the page weathered.
 				AssertInt(SOP_Opened, pFiles->OpenFile(szFile.Text()));
+				SculptTestSelectFirst(pPage);
 				AssertSize(uiMarbleNodes, pPage->GetNodes()->GetGraph()->NumNodes());
 				pPage->WeatherMaterial();
 				AssertTrue(pPage->IsChanged());
@@ -477,6 +479,8 @@ void TestSculptFilesAsk(void)
 				}
 				else if (uiPlace < 3)
 				{
+					SculptTestSelectFirst(pPage);
+
 					//The file opened is weathered if the answer saved it.
 					AssertSize((uiAnswer == SAN_Save) ? uiWeatheredNodes : uiMarbleNodes, pPage->GetNodes()->GetGraph()->NumNodes());
 					AssertFalse(pPage->IsChanged());
@@ -498,6 +502,7 @@ void TestSculptFilesAsk(void)
 
 		//No unsaved work: nothing is asked anywhere.
 		AssertInt(SOP_Opened, pFiles->OpenFile(szFile.Text()));
+		SculptTestSelectFirst(pPage);
 		iAsked = pFiles->miAsked;
 		AssertTrue(pFiles->New(1));
 		AssertTrue(pFiles->Open());

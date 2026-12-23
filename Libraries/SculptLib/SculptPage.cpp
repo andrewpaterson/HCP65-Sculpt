@@ -140,6 +140,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpEditorUndo);
 	M_Pointer(mpEditorRedo);
 	M_Pointer(mpScene);
+	M_Pointer(mpSelection);
 	M_Pointer(mpCurrent);
 	U_Bool(mbShowing);
 	U_Bool(mbCoarse);
@@ -238,26 +239,26 @@ void CSculptPage::NewScene(size uiMaterial)
 	mpScene->msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	mpScene->msLight.Normalize();
 	mpScene->msView = mpView->GetDraw()->GetView();
-	ShowScene(bView);
+	ShowScene(bView, true);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The scene, new or read, is shown: its first object is the current one
-// (SetCurrent), none in a scene with none, and every object is drawn,
+// The scene, new or read, is shown: nothing is selected, or with bSelect
+// its first object is, and every object is drawn,
 // once made; the scene's settings are the panel's, and with bView its
 // view the view's (a change Shift+Z undoes, as any other of the view's).
 // The history starts again, as Blender's does, and there's no unsaved
 // work.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowScene(bool bView)
+void CSculptPage::ShowScene(bool bView, bool bSelect)
 {
 	mpCurrent = NULL;
 	mpBuilder->Reset(mpScene);
 	mpNodes->SetGraph(NULL);  //So that a graph of the scene's own is framed.
-	SetCurrent(mpScene->GetObjectAt(0));  //First, so that the panel's change events find its Shape the base's.
+	SetCurrent(bSelect ? mpScene->GetObjectAt(0) : Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
 	mpPanel->SetShow((ESculptShow)mpScene->miShow);
 	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
 	if (bView)
@@ -272,6 +273,135 @@ void CSculptPage::ShowScene(bool bView)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Only pObject is selected, or nothing for NULL, and it's the current
+// object.  Not a step: what a scene is shown with.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetCurrent(Ptr<CSculptInstance> pObject)
+{
+	mpSelection = OLMalloc<CSculptSelection>(Lifetime());
+	if (pObject.IsNotNull())
+	{
+		mpSelection->AddNew(pObject);
+	}
+	ShowCurrent(pObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pSelection is what's selected, and its last object the current one.
+// Not a step: a step's doing, undoing or redoing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ApplySelection(Ptr<CSculptSelection> pSelection)
+{
+	Ptr<CSculptInstance>	pLast;
+
+	mpSelection = pSelection;
+	pLast = mpSelection->GetLast();
+	if (pLast != mpCurrent)
+	{
+		ShowCurrent(pLast);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pSelection is what's selected now, as a step that only selects.  False,
+// and no step, if that's what was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::Select(Ptr<CSculptSelection> pSelection)
+{
+	Ptr<CSculptStep>	pStep;
+
+	if (mpSelection->IsSame(pSelection))
+	{
+		return false;
+	}
+	pStep = OLMalloc<CSculptStep>(Lifetime(), "Select", false, true);
+	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pSelection));
+	Do(pStep);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every object that can be selected is, or none, or those that weren't
+// (Edit's Select All, Select None and Select Invert, as Max's).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SelectAll(void)
+{
+	Ptr<CSculptSelection>	pSelection;
+	Ptr<CSculptInstance>	pObject;
+	size					i;
+
+	pSelection = OLMalloc<CSculptSelection>(Lifetime());
+	for (i = 0; i < mpScene->NumObjects(); i++)
+	{
+		pObject = mpScene->GetObjectAt(i);
+		if (IsSelectable(pObject))
+		{
+			pSelection->AddNew(pObject);
+		}
+	}
+	Select(pSelection);
+}
+
+
+void CSculptPage::SelectNone(void)
+{
+	Select(OLMalloc<CSculptSelection>(Lifetime()));
+}
+
+
+void CSculptPage::SelectInvert(void)
+{
+	Ptr<CSculptSelection>	pSelection;
+	Ptr<CSculptInstance>	pObject;
+	size					i;
+
+	pSelection = OLMalloc<CSculptSelection>(Lifetime());
+	for (i = 0; i < mpScene->NumObjects(); i++)
+	{
+		pObject = mpScene->GetObjectAt(i);
+		if (IsSelectable(pObject) && !mpSelection->Has(pObject))
+		{
+			pSelection->AddNew(pObject);
+		}
+	}
+	Select(pSelection);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// If pObject is selected, pStep has it not be, before what else the step
+// does: undone, it's selected again last.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject)
+{
+	Ptr<CSculptSelection>	pAfter;
+
+	pAfter = OLMalloc<CSculptSelection>(Lifetime(), mpSelection);
+	if (pAfter->Remove(pObject))
+	{
+		pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
+	}
+}
+
+
+bool CSculptPage::IsSelectable(Ptr<CSculptInstance> pObject) { return !pObject->mbHidden && !pObject->mbFrozen; }
+Ptr<CSculptSelection> CSculptPage::GetSelection(void) const { return mpSelection; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The Modify tab shows pObject's stack, the node editor its material's
 // graph, moved to only if it's another, and the panel its shape; NULL,
 // or an object with no material, leaves empty what there's none of.  Not
@@ -280,7 +410,7 @@ void CSculptPage::ShowScene(bool bView)
 // again.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::SetCurrent(Ptr<CSculptInstance> pObject)
+void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 {
 	CArray<CMeshEditor>		apEditors;
 	Ptr<CMeshEditor>		pEditor;
@@ -486,8 +616,8 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 // height, and pSurface baked as the panel says at the coarse density or
 // the whole one.  Only the baked show has relief, as a channel's greys
 // and the colour alone are the texture's own.  A light of no length
-// leaves the bake's as it was.  The shape is meshed as pEditor's base row
-// says, the CSculptObject's editor's.
+// leaves pEditor's bake's as it was.  The shape is meshed as pEditor's
+// base row says, the CSculptObject's editor's.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse)
@@ -497,7 +627,7 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture>
 
 	if (!mpPanel->GetUnitLight(&sLight))
 	{
-		sLight = GetBake()->msLight;
+		sLight = CSculptJob::GetBake(&pEditor)->msLight;
 	}
 	pBake = OTMalloc<CSculptJob>(DisplaceShape(pShape, pSurface, fDisplacement, pEditor), GetShown(pSurface),
 			mfTexelsPerUnit * (bCoarse ? SCULPT_COARSE_SHARE : 1.0f),
@@ -1096,7 +1226,7 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 			pObject->mpModifiers = OPMalloc<CSculptModifiers>();
 		}
 	}
-	ShowScene(true);
+	ShowScene(true, false);
 	return true;
 }
 
@@ -1549,6 +1679,10 @@ void CSculptPage::SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, boo
 	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
 	pEdit->Add(pObject, pAfter);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Object Properties");
+	if (bHidden || bFrozen)
+	{
+		AddDeselect(pStep, pObject);
+	}
 	pStep->Add(pEdit);
 	Do(pStep);
 }
@@ -1672,6 +1806,7 @@ bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 	}
 
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Delete");
+	AddDeselect(pStep, pObject);
 	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
 	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
 	for (i = 0; i < mpScene->NumObjects(); i++)
@@ -1746,12 +1881,12 @@ void CSculptPage::Do(Ptr<CSculptStep> pStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Edit's Undo and Redo: the last step done undone, or the last undone
-// done again.  False if there's none.
+// Edit's Undo and Redo, and with bStep its Undo Step and Redo Step
+// (CSculptHistory).  False if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::Undo(void) { return mpHistory->Undo(this); }
-bool CSculptPage::Redo(void) { return mpHistory->Redo(this); }
+bool CSculptPage::Undo(bool bStep) { return mpHistory->Undo(this, bStep); }
+bool CSculptPage::Redo(bool bStep) { return mpHistory->Redo(this, bStep); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1882,7 +2017,7 @@ void CSculptPage::ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptPrope
 //
 // pObject put in the scene's list at uiIndex, and drawn once made: the
 // queue is asked for its CSculptObject if no other object has it yet.
-// It's the current one if there was none.  Not a step.
+// Not a step.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex)
@@ -1898,10 +2033,6 @@ void CSculptPage::ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex)
 		mpScene->mpObjects->Insert(uiIndex, pObject);
 	}
 	mpBuilder->Added(pObject);
-	if (mpCurrent.IsNull())
-	{
-		SetCurrent(pObject);
-	}
 	pBuilt = mpBuilder->FindBuilt(pObject->mpObject);
 	if (pBuilt.IsNotNull() && (pBuilt->muiAsked == 0))
 	{
@@ -1914,8 +2045,8 @@ void CSculptPage::ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex)
 //
 // pObject taken out of the scene, and out of what's drawn; its
 // CSculptObject goes from the builder if no other object has it.  Its
-// children are its step's to move first.  There's no current object once
-// it's that one.  Nothing for one not in the scene.  Not a step.
+// children are its step's to move first, and it's its step's to have it
+// selected no more.  Nothing for one not in the scene.  Not a step.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyRemove(Ptr<CSculptInstance> pObject)
@@ -1926,10 +2057,6 @@ void CSculptPage::ApplyRemove(Ptr<CSculptInstance> pObject)
 	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return;
-	}
-	if (pObject == mpCurrent)
-	{
-		SetCurrent(Ptr<CSculptInstance>());
 	}
 	mpScene->mpObjects->RemoveAt(uiIndex);
 	mpBuilder->Removed(pObject);
@@ -2021,7 +2148,8 @@ void CSculptPage::Clicked(CSceneView* pcView)
 //
 // The page's commands and its view's (CSceneView::AddCommands) are added
 // to pCommands: Shape.Clear takes the spheres away (Delete or X, as
-// Blender's, over the view).  Bind the set's keys after, in a component
+// Blender's, over the view), and Edit's Select All, Select None and
+// Select Invert have Max's keys over the view too.  Bind the set's keys after, in a component
 // input with the view's contexts (CSceneView::AddContexts).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2034,6 +2162,9 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pClear->SetContext(SCENE_VIEW_CONTEXT);
 	pClear->AddDefaultKeys("Delete");
 	pClear->AddDefaultKeys("X");
+	pCommands->Add("Edit.SelectAll", "Select All", "Control+A", Ptr<CImageCel>(), this, &CSculptPage::SelectAll)->SetContext(SCENE_VIEW_CONTEXT);
+	pCommands->Add("Edit.SelectNone", "Select None", "Control+D", Ptr<CImageCel>(), this, &CSculptPage::SelectNone)->SetContext(SCENE_VIEW_CONTEXT);
+	pCommands->Add("Edit.SelectInvert", "Select Invert", "Control+I", Ptr<CImageCel>(), this, &CSculptPage::SelectInvert)->SetContext(SCENE_VIEW_CONTEXT);
 	mwCommands = pCommands;
 }
 

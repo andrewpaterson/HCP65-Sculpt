@@ -55,6 +55,7 @@ public:
 Ptr<CWindow>	SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth, int32 iHeight, SculptTestTickFunc fTick, void* pvData);
 bool			SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>& pFontColours, Ptr<CWindowTheme>& pTheme);
 void			SculptTestViewFront(Ptr<CSculptPage> pPage);
+void			SculptTestSelectFirst(Ptr<CSculptPage> pPage);
 void			SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pFactory);
 
 //The B, G and R of pImage's pixel, for an image a view drew.

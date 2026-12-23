@@ -227,6 +227,7 @@ void TestSculptDisplacementFile(void)
 		//Something else, then each opened.
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertTrue(pPage->Open(szFile));
+		SculptTestSelectFirst(pPage);
 		AssertFloat(12.5f, pNodes->GetDisplacement(), 6);
 		AssertDouble(12.5, pNodes->GetDisplacementField()->GetValue(), 6);
 		AssertFalse(pPage->GetHistory()->CanUndo());
@@ -244,6 +245,7 @@ void TestSculptDisplacementFile(void)
 		AssertTrue(pPage->Save(szFile));
 		pNodes->SetDisplacement(5.0f);
 		AssertTrue(pPage->Open(szFile));
+		SculptTestSelectFirst(pPage);
 		AssertFloat(0.0f, pNodes->GetDisplacement(), 6);
 		pShape = TestSculptDisplacementMeshed(pPage);
 		AssertTrue(dynamic_cast<CShapeDisplaced*>(&pShape) == NULL);

@@ -368,6 +368,7 @@ void TestSculptPageSpheres(void)
 		AssertTrue(pCommands->Run("Shape.Clear"));
 		AssertInt(0, pPage->NumSpheres());
 		AssertTrue(pPage->Open(szFile));
+		SculptTestSelectFirst(pPage);
 		AssertInt(3, pPage->NumSpheres());
 		TestSculptPageSpheresKept(pPage);
 		AssertTrue(pCommands->Run("Shape.Clear"));
@@ -652,6 +653,7 @@ void TestSculptPageFile(void)
 		AssertTrue(ObjectsLocking(true));  //As the app opens it, with a queue's thread.
 		eOpen = SOP_None;
 		AssertTrue(pPage->Open(szFile, &eOpen));
+		SculptTestSelectFirst(pPage);
 		AssertInt(SOP_Opened, eOpen);
 		AssertTrue(ObjectsLocking(false));
 		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
@@ -808,6 +810,7 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);
 		eOpen = SOP_None;
 		AssertTrue(pPage->Open(szMinorSculpt, &eOpen));
+		SculptTestSelectFirst(pPage);
 		AssertInt(SOP_Opened, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() != pGraph);
 
@@ -1712,6 +1715,7 @@ void TestSculptPageScene(void)
 		pScene = NULL;
 		pObject = NULL;
 		AssertTrue(pPage->Open(szFile));
+		SculptTestSelectFirst(pPage);
 		pScene = pPage->GetScene();
 		AssertTrue(pNodes->GetGraph() != pGraph);
 		AssertTrue(pPage->GetCurrent() == pScene->GetObjectAt(0));
@@ -1780,7 +1784,7 @@ static void TestSculptPageNothingCurrent(Ptr<CSculptPage> pPage)
 
 	szStatus.Init();
 	pPage->MakeStatus(&szStatus, false);
-	AssertTrue(StringStartsWith(szStatus.Text(), "Sculpt: 0 objects"));
+	AssertTrue(StringStartsWith(szStatus.Text(), (pPage->GetScene()->NumObjects() == 1) ? "Sculpt: 1 object" : "Sculpt: 0 objects"));
 	szStatus.Kill();
 }
 
@@ -1789,7 +1793,7 @@ static void TestSculptPageNothingCurrent(Ptr<CSculptPage> pPage)
 //
 // The current object deleted leaves none, undone it's current again with
 // its stack and graph, and the page works with none (above).  A scene of
-// no object is saved and opened, and the first object added is current.
+// no object is saved and opened, and an object added isn't selected.
 // One with no material shows no graph, and is made; given one it has its
 // graph.
 //
@@ -1861,15 +1865,17 @@ void TestSculptPageNone(void)
 		AssertTrue(pPage->GetCurrent().IsNotNull());
 		eOpen = SOP_None;
 		AssertTrue(pPage->Open(szFile, &eOpen));
+		SculptTestSelectFirst(pPage);
 		AssertInt(SOP_Opened, eOpen);
 		AssertSize(0, pPage->GetScene()->NumObjects());
 		TestSculptPageNothingCurrent(pPage);
 
-		//One with no material, the first added: current, made, with no graph.
+		//One with no material, the first added: made, and with no graph once it's current.
 		pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
 		pBare = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
 		AssertString("Box01", pBare->mszName.Text());
-		AssertTrue(pPage->GetCurrent() == pBare);
+		TestSculptPageNothingCurrent(pPage);
+		pPage->SetCurrent(pBare);
 		AssertTrue(pPage->GetCurrentMaterial().IsNull());
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
 		AssertInt(SS_Box, pPage->GetPanel()->GetShape());
@@ -1883,6 +1889,7 @@ void TestSculptPageNone(void)
 		pBare = NULL;
 		pObject = NULL;
 		AssertTrue(pPage->Open(szFile));
+		SculptTestSelectFirst(pPage);
 		AssertTrue(pPage->GetCurrentObject().IsNotNull());
 		AssertTrue(pPage->GetCurrentMaterial().IsNull());
 

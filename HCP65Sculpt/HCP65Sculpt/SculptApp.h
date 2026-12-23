@@ -87,6 +87,8 @@ protected:
 	CChars						mszTitle;  //The window's title as last set.
 	Ptr<CMenuItem>				mpUndoItem;  //Edit's Undo and Redo, which say the step's name.
 	Ptr<CMenuItem>				mpRedoItem;
+	Ptr<CMenuItem>				mpUndoStepItem;  //And its Undo Step and Redo Step, which step through what was selected too.
+	Ptr<CMenuItem>				mpRedoStepItem;
 	Ptr<CSculptPage>			mpPage;
 	Ptr<CSculptQueue>			mpQueue;  //Whose thread bakes for the page; NULL if the page's own, not started, does.
 	SDialogLook					msDialogLook;
@@ -122,6 +124,8 @@ public:
 	void	ExitCommand(void);
 	void	UndoCommand(void);
 	void	RedoCommand(void);
+	void	UndoStepCommand(void);
+	void	RedoStepCommand(void);
 	void	PreferencesCommand(void);
 
 protected:
@@ -133,9 +137,12 @@ protected:
 	void	ShowRecentMenu(void);
 	void	ShowTitle(void);
 	void	ShowUndoNames(void);
+	void	ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const char* szStep);
 	bool	CanUndo(void);
 	bool	HasMaterial(void);
 	bool	CanRedo(void);
+	bool	CanUndoStep(void);
+	bool	CanRedoStep(void);
 	void	AskToClose(void);
 	void	Snapshot(Ptr<CWindow> pWindow);
 	void	Report(const char* szMessage, const char* szFilename);

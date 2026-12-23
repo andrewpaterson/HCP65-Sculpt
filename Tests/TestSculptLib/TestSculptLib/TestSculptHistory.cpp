@@ -638,6 +638,207 @@ void TestSculptHistoryMany(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+static const char* TestSculptHistoryStepName(Ptr<CSculptPage> pPage, bool bRedo)
+{
+	const char*	szName;
+
+	szName = bRedo ? pPage->GetHistory()->GetRedoName(true) : pPage->GetHistory()->GetUndoName(true);
+	return (szName == NULL) ? "" : szName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names of the objects selected, in order.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptSelected(Ptr<CSculptPage> pPage, CChars* psz)
+{
+	Ptr<CSculptSelection>	pSelection;
+	size					i;
+
+	psz->Clear();
+	pSelection = pPage->GetSelection();
+	for (i = 0; i < pSelection->NumObjects(); i++)
+	{
+		psz->Append(pSelection->GetObjectAt(i)->mszName);
+		psz->Append(' ');
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Selecting is a step Undo passes over and Undo Step doesn't, as
+// LogiCim's: a run of selections and edits undone and redone both ways,
+// what's selected and what's shown put back each time.  It's never
+// unsaved work, nor counted by the limit.  An object deleted, hidden or
+// frozen isn't selected, and is again when that's undone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptHistorySelect(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptHistory>			pHistory;
+		Ptr<CSculptSelection>		pSelection;
+		Ptr<CSculptInstance>		apObjects[3];
+		SDialogLook					sLook;
+		SFloat32Vec3				sPosition;
+		CChars						szSelected;
+		size						i;
+
+		szSelected.Init();
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptHistoryNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(4.0f);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pHistory = pPage->GetHistory();
+
+		//New's sphere is selected, with no step.  Two more made aren't.
+		apObjects[0] = pPage->GetCurrent();
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 ", szSelected.Text());
+		AssertFalse(pHistory->CanUndo(true));
+		apObjects[1] = pPage->AddObject("B", OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), apObjects[0]->mpObject->mpMaterial), Ptr<CSculptInstance>());
+		apObjects[2] = pPage->AddObject("C", OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 ", szSelected.Text());
+		pHistory->Saved();
+		AssertFalse(pPage->IsChanged());
+
+		//Selecting the same again is no step; adding one selects it last, so it's the current one.
+		pSelection = OTMalloc<CSculptSelection>(pPage->GetSelection());
+		AssertFalse(pPage->Select(pSelection));
+		pSelection->Add(apObjects[1]);
+		AssertTrue(pPage->Select(pSelection));
+		AssertTrue(pPage->GetCurrent() == apObjects[1]);
+		pPage->SelectAll();
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 B C ", szSelected.Text());
+		AssertTrue(pPage->GetCurrent() == apObjects[2]);
+		AssertTrue(pPage->GetCurrentMaterial().IsNull());
+		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
+		pPage->SelectNone();
+		AssertTrue(pPage->GetCurrent().IsNull());
+		AssertTrue(pPage->GetMeshEditor().IsNull());
+		pPage->SelectInvert();
+		AssertSize(3, pPage->GetSelection()->NumObjects());
+		pPage->SelectInvert();
+		AssertSize(0, pPage->GetSelection()->NumObjects());
+		AssertFalse(pPage->IsChanged());
+		AssertString("Select", TestSculptHistoryStepName(pPage, false));
+		AssertString("Create", TestSculptHistoryUndoName(pPage));
+
+		//Selections (5 steps), a move, and two selections: Undo goes back to before the move, Redo to just after it.
+		pSelection = OTMalloc<CSculptSelection>();
+		pSelection->Add(apObjects[0]);
+		AssertTrue(pPage->Select(pSelection));
+		sPosition.Init(3.0f, 0.0f, 0.0f);
+		pPage->PlaceObject(apObjects[0], &sPosition, NULL, NULL);
+		AssertTrue(pPage->IsChanged());
+		pPage->SelectAll();
+		pPage->SelectNone();
+		AssertSize(11, pHistory->NumDone());
+		AssertTrue(pPage->Undo());
+		AssertSize(8, pHistory->NumDone());
+		AssertFloat(0.0f, apObjects[0]->msPosition.x, 5);
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 ", szSelected.Text());
+		AssertFalse(pPage->IsChanged());
+		AssertTrue(pPage->Redo());
+		AssertSize(9, pHistory->NumDone());
+		AssertFloat(3.0f, apObjects[0]->msPosition.x, 5);
+		AssertTrue(pPage->IsChanged());
+
+		//Undo Step and Redo Step go one by one, the selecting too; Redo with only selecting left does it all.
+		AssertString("Select", TestSculptHistoryStepName(pPage, true));
+		AssertTrue(pPage->Redo(true));
+		AssertSize(3, pPage->GetSelection()->NumObjects());
+		AssertTrue(pPage->Undo(true));
+		AssertSize(1, pPage->GetSelection()->NumObjects());
+		AssertTrue(pPage->Redo());
+		AssertSize(11, pHistory->NumDone());
+		AssertSize(0, pPage->GetSelection()->NumObjects());
+		AssertFalse(pPage->Redo(true));
+
+		//The step after an undo forgets what was undone, though it only selects.
+		AssertTrue(pPage->Undo());
+		pPage->SelectAll();
+		AssertFalse(pHistory->CanRedo(true));
+
+		//Hidden, it's selected no more, and can't be; undone it is again.  Frozen the same, and deleted.
+		pPage->SetObjectFlags(apObjects[2], true, false, true, true);
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 B ", szSelected.Text());
+		pPage->SelectNone();
+		pPage->SelectAll();
+		AssertSize(2, pPage->GetSelection()->NumObjects());
+		AssertTrue(pPage->Undo());
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 B C ", szSelected.Text());
+		pPage->SetObjectFlags(apObjects[1], false, true, true, true);
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 C ", szSelected.Text());
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->RemoveObject(apObjects[2]));
+		AssertTrue(pPage->GetCurrent() == apObjects[1]);
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->GetCurrent() == apObjects[2]);
+		TestSculptSelected(pPage, &szSelected);
+		AssertString("Sphere01 B C ", szSelected.Text());
+
+		//The limit counts changes: two are kept, however many selections come after.  With only selecting left there's no Undo.
+		pPage->PlaceObject(apObjects[1], &sPosition, NULL, NULL);
+		pPage->PlaceObject(apObjects[2], &sPosition, NULL, NULL);
+		pHistory->SetLimit(2);
+		for (i = 0; i < 10; i++)
+		{
+			pPage->SelectNone();
+			pPage->SelectAll();
+		}
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->Undo());
+		AssertFalse(pPage->Undo());
+
+		//Selections past their own limit let the oldest go, and Undo Step still puts back what was before each left.
+		pPage->SelectNone();
+		for (i = 0; i < SCULPT_SELECT_STEPS + 5; i++)
+		{
+			pPage->SelectInvert();
+		}
+		AssertSize(SCULPT_SELECT_STEPS, pHistory->NumSteps());
+		AssertSize(SCULPT_SELECT_STEPS, pHistory->NumDone());
+		AssertSize(3, pPage->GetSelection()->NumObjects());
+		AssertTrue(pPage->Undo(true));
+		AssertSize(0, pPage->GetSelection()->NumObjects());
+
+		for (i = 0; i < 3; i++)
+		{
+			apObjects[i] = NULL;
+		}
+		pSelection = NULL;
+		pHistory = NULL;
+		pPage = NULL;
+		szSelected.Kill();
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
 void TestSculptHistory(void)
 {
 	BeginTests();
@@ -645,6 +846,7 @@ void TestSculptHistory(void)
 	TestSculptHistoryGraph();
 	TestSculptHistoryKinds();
 	TestSculptHistoryLimit();
+	TestSculptHistorySelect();
 	TestSculptHistoryMany();
 
 	TestStatistics();

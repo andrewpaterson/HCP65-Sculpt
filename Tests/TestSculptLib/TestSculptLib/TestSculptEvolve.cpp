@@ -327,6 +327,7 @@ void TestSculptEvolveFile(void)
 		//The evolved file does, all of it as it was written, the one object's things in it.
 		eOpen = SOP_None;
 		AssertTrue(pPage->Open(szFile, &eOpen));
+		SculptTestSelectFirst(pPage);
 		AssertInt(SOP_Opened, eOpen);
 		pGraph = pPage->GetNodes()->GetGraph();
 		AssertSize(2, pGraph->NumNodes());
@@ -387,6 +388,7 @@ void TestSculptEvolveFile(void)
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertFloat(0.0f, pPage->GetNodes()->GetDisplacement(), 6);
 		AssertTrue(pPage->Open(szSaved));
+		SculptTestSelectFirst(pPage);
 		AssertFloat(12.5f, pPage->GetNodes()->GetDisplacement(), 6);
 
 		pGraph = NULL;

@@ -182,6 +182,17 @@ what it changed, so a move of one object in a scene of a thousand holds that obj
 ([`CSculptStep`]) has a name and its edits, undone last to first and redone first to last. Edit's Undo and Redo say
 the step's name, as Max's do: Undo Drop Sphere, Undo Displacement.
 
+Selecting is a step too, marked as one that only selects ([`CSculptStep::mbSelectionOnly`]), and there are two undos, as
+LogiCim has:
+
+- Undo goes back to before the last change, passing over the steps that only select, which are undone on the way. It
+  has nothing to undo when only those are left. Redo goes on to the next change.
+- Undo Step and Redo Step (Control+Alt+Z, Control+Alt+Shift+Z) go one step, whatever it was, so what was selected can
+  be stepped back through.
+
+A step made after an undo forgets what was undone, though it only selects. Selecting is never unsaved work
+([`CSculptHistory::IsChanged`]).
+
 An edit ([`CSculptEdit`]) is one thing changed, which it puts back and puts again through the page's Apply functions
 ([`CSculptPage::ApplyGraph`] and the rest). They change the database objects and what's drawn, and record nothing.
 The kinds:
@@ -191,7 +202,8 @@ The kinds:
 - a CSculptObject's base, before and after ([`CSculptBaseEdit`]);
 - some objects' positions, rotations and scales, before and after, one edit for all of them ([`CSculptPlaceEdit`]);
 - some objects' names, parents and flags, before and after ([`CSculptPropertiesEdit`]);
-- an object added or removed, with where it was in the scene's list ([`CSculptObjectEdit`]).
+- an object added or removed, with where it was in the scene's list ([`CSculptObjectEdit`]);
+- what was selected, before and after ([`CSculptSelectEdit`]).
 
 A base is never changed once made, nor are the modifiers' values: a drop, a clear or a Shape makes another base, a
 change in the Modify tab new values. So an edit holds them rather than copying them. The bases, their spheres and the
@@ -246,8 +258,9 @@ hides this. The page, the node editor in it, or the window's content when nothin
 history ([`CSculptPage::UndoCommand`]). The Edit menu's items are greyed with nothing to undo or redo.
 
 How many steps are kept is Preferences' General page, Scene Undo's Levels, as Max's: 100 to start with
-([`SCULPT_UNDO_LEVELS`]), from 1 to [`SCULPT_UNDO_LEVELS_MOST`] ([`CSculptGeneralPage`]). Past them the oldest steps
-go, and a number made smaller forgets the oldest at once ([`CSculptHistory::SetLimit`]). OK writes it to the settings
+([`SCULPT_UNDO_LEVELS`]), from 1 to [`SCULPT_UNDO_LEVELS_MOST`] ([`CSculptGeneralPage`]). The number counts changes
+only, so selecting never pushes an edit out; of the steps that only select [`SCULPT_SELECT_STEPS`] are kept. Past them
+the oldest go, and a number made smaller forgets the oldest at once ([`CSculptHistory::SetLimit`]). OK writes it to the settings
 file.
 
 ## Settings
@@ -266,7 +279,8 @@ so the menus show the user's keys. The commands are:
 
 - File's Open, Save, Save As, Import Material, Export Material, Weather and Exit (Control+O, Control+S,
   Control+Shift+S and Control+Q, as Blender's);
-- Edit's Undo, Redo and Preferences;
+- Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
+- the page's Select All, Select None and Select Invert (Control+A, Control+D and Control+I, as Max's, over the view);
 - the view's (View.* and Walk.*, SceneViewLib's);
 - the page's Shape.Clear (Delete and X in the 3D View context, [`CSculptPage::AddCommands`]).
 
@@ -325,14 +339,28 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
   light and the view, until they have homes of their own.
 
-The page works on one object, the current one ([`CSculptPage::GetCurrent`]): a sphere dropped gives its CSculptObject
-another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its material's
-graph, and the Shape says which shape its base is. [`CSculptPage::SetCurrent`] says which it is:
+### What is selected
 
-- The scene's first object, when a scene is made or opened.
-- An object added when there's none, as undoing the current object's Delete adds it.
-- None, once the current object is deleted, or in a scene of no objects. The Modify tab and the node editor are empty
-  then, and what would change the object does nothing.
+Any of the scene's objects can be selected, as in Max, but for a hidden or a frozen one
+([`CSculptPage::IsSelectable`]). The selection ([`CSculptSelection`]) is the page's and not the scene's: a scene opens
+with nothing selected, and a new one starts with its object selected. It has a level, of which only the object level is
+built.
+
+A selection the page has been given isn't changed after. Another takes its place, as a step ([`CSculptPage::Select`]),
+so the step's edit holds the one before and the one after rather than copying them.
+
+An object that is deleted, hidden or frozen isn't selected any more. That is part of the same step, so undoing it
+selects the object again.
+
+The page works on one object, the current one ([`CSculptPage::GetCurrent`]), which is the one selected last:
+
+- a sphere dropped gives its CSculptObject another base;
+- a change in the Modify tab puts the stack's new values in it;
+- the node editor changes its material's graph;
+- the Shape says which shape its base is.
+
+With nothing selected there is no current object: the Modify tab and the node editor are empty, and what would change
+the object does nothing.
 
 An object may have no material. It's made with none, and the node editor is empty while it's current.
 
@@ -401,7 +429,7 @@ Objects with enums saved before 2026-11-17 don't load, and nothing reads them: S
 The page keeps its scene from the start, persistent and held by the root, as a program's database objects are,
 while the page and everything else on it are transient. Save sets the panel's settings and the view in it and writes
 it. A file opened takes the scene's place, in the root and the page, as a named object read takes the place of the one
-of its name, and its first object is the current one.
+of its name, and nothing in it is selected.
 
 The scene is written as the named object of a chunk file of objects, which holds its schema
 ([`WriteNamedObjectFile`]; DRG, as every object file; StandardLib's objects.md, "Files hold their schema"). Its two
@@ -873,8 +901,7 @@ the files of the time brought over to both.
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and
   any sculpting beyond dropping spheres.
-- The current object can't be removed: it is the first until S2's selection. An object with no material isn't drawn
-  until S5a gives it a look of its own.
+- An object with no material isn't drawn until S5a gives it a look of its own.
 - What the title marks as unsaved, an asterisk before the file's name, is taken from Windows programs such as
   Notepad; neither Max's nor Blender's help that was read says how theirs marks it.
 - Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.

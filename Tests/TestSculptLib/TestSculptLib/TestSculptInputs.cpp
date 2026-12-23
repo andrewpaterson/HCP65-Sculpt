@@ -250,6 +250,7 @@ void TestSculptInputsPage(void)
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		AssertTrue(TestSculptInputsNode(pNodes->GetGraph(), "CSolidValue").IsNull());
 		AssertTrue(pPage->Open(szFile));
+		SculptTestSelectFirst(pPage);
 		pNode = TestSculptInputsNode(pNodes->GetGraph(), "CSolidValue");
 		AssertTrue(pNode.IsNotNull());
 		AssertFloat(1.0f, ((CSolidValue*)&pNode->mpTexture)->mfValue, 6);

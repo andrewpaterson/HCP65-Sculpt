@@ -240,6 +240,10 @@ void CSculptApp::MakeCommands(void)
 	pCommand->SetStandardCommand(CIC_Redo);
 	pCommand->SetGivesStandard(true);
 	pCommand->SetEnabledCheck(this, &CSculptApp::CanRedo);
+	pCommand = mpCommands->Add("Edit.UndoStep", "Undo Step", "Control+Alt+Z", Ptr<CImageCel>(), this, &CSculptApp::UndoStepCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::CanUndoStep);
+	pCommand = mpCommands->Add("Edit.RedoStep", "Redo Step", "Control+Alt+Shift+Z", Ptr<CImageCel>(), this, &CSculptApp::RedoStepCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::CanRedoStep);
 	mpCommands->AddPosted("Edit.Preferences", "Preferences...", NULL, Ptr<CImageCel>(), this, &CSculptApp::PreferencesCommand);
 
 	mpPage->AddCommands(mpCommands);
@@ -276,8 +280,9 @@ void CSculptApp::BindKeys(void)
 // Open, Open Recent, Save and Save As (a Sculpt file), Import Material
 // and Export Material (the material alone, as another program reads
 // it), Weather (the material there is, weathered on the shape shown) and
-// Exit, in Max's order; Edit has Undo and Redo, each saying the step's
-// name (ShowUndoNames), and Preferences; Views, as Max's, has the view's
+// Exit, in Max's order; Edit has Undo and Redo, and Undo Step and Redo
+// Step, each saying the step's name (ShowUndoNames), Select All, None and
+// Invert, and Preferences; Views, as Max's, has the view's
 // commands that aren't walking's; and Add the nodes that can be added to it (the page's
 // nodes make it and take its clicks).  Its items are the commands'
 // (MakeCommands), but New's, Open Recent's and Add's.  New's items each
@@ -318,6 +323,12 @@ void CSculptApp::MakeMenus(void)
 	mpMenuBar->AddMenu("Edit", pEditMenu);
 	mpUndoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Undo"));
 	mpRedoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
+	mpUndoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.UndoStep"));
+	mpRedoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.RedoStep"));
+	pEditMenu->AddSeparator();
+	pEditMenu->AddItem(mpCommands->Find("Edit.SelectAll"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.SelectNone"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.SelectInvert"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
 	pViewsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
@@ -357,6 +368,8 @@ void CSculptApp::Class(void)
 	M_Pointer(mpRecentMenu);
 	M_Pointer(mpUndoItem);
 	M_Pointer(mpRedoItem);
+	M_Pointer(mpUndoStepItem);
+	M_Pointer(mpRedoStepItem);
 	U_Size(muiNewMaterial);
 	U_Size(muiRecent);
 	U_String(mszTitle);
@@ -525,9 +538,13 @@ void CSculptApp::AskToClose(void)
 void CSculptApp::WeatherCommand(void) { mpPage->WeatherMaterial(); }
 void CSculptApp::UndoCommand(void) { mpPage->Undo(); }
 void CSculptApp::RedoCommand(void) { mpPage->Redo(); }
+void CSculptApp::UndoStepCommand(void) { mpPage->Undo(true); }
+void CSculptApp::RedoStepCommand(void) { mpPage->Redo(true); }
 bool CSculptApp::HasMaterial(void) { return mpPage->GetCurrentMaterial().IsNotNull(); }
 bool CSculptApp::CanUndo(void) { return mpPage->GetHistory()->CanUndo(); }
 bool CSculptApp::CanRedo(void) { return mpPage->GetHistory()->CanRedo(); }
+bool CSculptApp::CanUndoStep(void) { return mpPage->GetHistory()->CanUndo(true); }
+bool CSculptApp::CanRedoStep(void) { return mpPage->GetHistory()->CanRedo(true); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -669,32 +686,35 @@ void CSculptApp::ShowTitle(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::ShowUndoNames(void)
 {
-	CChars		szText;
-	const char*	szName;
+	Ptr<CSculptHistory>	pHistory;
 
-	szText.Init();
-	szName = mpPage->GetHistory()->GetUndoName();
-	szText.Append("Undo");
-	if (szName != NULL)
+	pHistory = mpPage->GetHistory();
+	ShowUndoName(mpUndoItem, "Undo", pHistory->GetUndoName());
+	ShowUndoName(mpRedoItem, "Redo", pHistory->GetRedoName());
+	ShowUndoName(mpUndoStepItem, "Undo Step", pHistory->GetUndoName(true));
+	ShowUndoName(mpRedoStepItem, "Redo Step", pHistory->GetRedoName(true));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The item's text: szCommand and what it would undo or redo, NULL for
+// nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const char* szStep)
+{
+	CChars	szText;
+
+	szText.Init(szCommand);
+	if (szStep != NULL)
 	{
-		szText.Append(" ");
-		szText.Append(szName);
+		szText.Append((StringCompare(szCommand, "Undo") == 0) || (StringCompare(szCommand, "Redo") == 0) ? " " : ": ");
+		szText.Append(szStep);
 	}
-	if (StringCompare(mpUndoItem->GetText(), szText.Text()) != 0)
+	if (StringCompare(pItem->GetText(), szText.Text()) != 0)
 	{
-		mpUndoItem->SetText(szText.Text());
-	}
-	szText.Clear();
-	szName = mpPage->GetHistory()->GetRedoName();
-	szText.Append("Redo");
-	if (szName != NULL)
-	{
-		szText.Append(" ");
-		szText.Append(szName);
-	}
-	if (StringCompare(mpRedoItem->GetText(), szText.Text()) != 0)
-	{
-		mpRedoItem->SetText(szText.Text());
+		pItem->SetText(szText.Text());
 	}
 	szText.Kill();
 }

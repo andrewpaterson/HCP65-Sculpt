@@ -78,6 +78,9 @@
     <ClCompile Include="SculptScene.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
+    <ClCompile Include="SculptSelection.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
     <ClCompile Include="SculptBase.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
@@ -138,6 +141,9 @@
       <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="SculptScene.h">
+      <Filter>Source\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptSelection.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="SculptBase.h">

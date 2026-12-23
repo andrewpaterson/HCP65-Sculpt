@@ -26,9 +26,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
 #include "SculptScene.h"
+#include "SculptSelection.h"
 
 
 #define SCULPT_UNDO_LEVELS		100		//Steps kept to start with, as Max's Scene Undo Levels: Preferences, General.
+#define SCULPT_SELECT_STEPS		1000	//The most steps kept that only select: past them the oldest goes, wherever it is.
 #define SCULPT_UNDO_PAUSE		500		//Milliseconds: a setting's edits of one thing closer together than this are one step.
 
 
@@ -197,9 +199,29 @@ public:
 };
 
 
+//What was selected before and after, held: a selection is never changed once the page has it.  A step that only selects has this
+//edit alone, and one that takes a selected object away, or hides it, has it beside its others.
+class CSculptSelectEdit : public CSculptEdit
+{
+CONSTRUCTABLE(CSculptSelectEdit);
+DESTRUCTABLE(CSculptSelectEdit);
+public:
+	Ptr<CSculptSelection>	mpBefore;
+	Ptr<CSculptSelection>	mpAfter;
+
+	void	Init(Ptr<CSculptSelection> pBefore, Ptr<CSculptSelection> pAfter);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void	Undo(CSculptPage* pcPage) override;
+	void	Redo(CSculptPage* pcPage) override;
+};
+
+
 //A step of the history: a name, which Edit's Undo and Redo say (Undo Drop Sphere, as Max's Undo Move), and its edits,
 //undone last to first and redone first to last.  A setting's step (mbSetting) of one edit takes the place of the last
-//if that's of the same kind and thing and close enough in time (CSculptHistory::Add).
+//if that's of the same kind and thing and close enough in time (CSculptHistory::Add).  One that only selects
+//(mbSelectionOnly) changes nothing a file has.
 class CSculptStep : public CObject
 {
 CONSTRUCTABLE(CSculptStep);
@@ -208,8 +230,9 @@ public:
 	CChars				mszName;
 	CArray<CSculptEdit>	mapEdits;
 	bool				mbSetting;
+	bool				mbSelectionOnly;
 
-	void		Init(const char* szName, bool bSetting = false);
+	void		Init(const char* szName, bool bSetting = false, bool bSelectionOnly = false);
 	void		Class(void) override;
 	void		Free(void) override;
 
@@ -220,8 +243,14 @@ public:
 
 
 //The scene's one history (EditorPlan.txt F5): its steps and how many of them are done, the rest undone.  Undo and Redo;
-//a step added after an undo forgets what was undone; past the limit (Max's Scene Undo Levels) the oldest go.  It says
-//whether the scene is at the step it was saved at (IsChanged).  It keeps, for each material, its graph as the history
+//a step added after an undo forgets what was undone; past the limit (Max's Scene Undo Levels) the oldest go.
+//
+//There are two undos, as LogiCim has (BaseLib's CUndoStack).  Undo goes back to before the last change that wasn't only to what's
+//selected, the selecting since undone with it, and there's none when only selecting is left.  Undo Step (bStep) goes back one
+//step, whatever it was.  Redo goes on to the next change, or with none to the last step, and Redo Step one step.  The limit
+//counts only the changes, so selecting never pushes one out.
+//
+//It says whether the scene is as it was saved (IsChanged), which selecting never makes it not.  It keeps, for each material, its graph as the history
 //last has it, which is the "before" of the next change to it.  The view's own undo (Shift+Z) stays apart, as Max's.
 //Design page: Docs/sculpt/design.md
 class CSculptHistory : public CObject
@@ -233,7 +262,7 @@ protected:
 	size					muiDone;  //The first muiDone steps are done, the rest undone.
 	size					muiLimit;
 	int64					miSettingTime;  //When the last step, a setting's, was handled; 0 if it wasn't one.
-	Ptr<CSculptStep>		mpSaved;  //The last step done when the scene was saved, NULL for none.
+	Ptr<CSculptStep>		mpSaved;  //The last change done when the scene was saved, NULL for none.
 	bool					mbSavedLost;  //The step saved at was forgotten, or changed since: unsaved until the next save.
 	CArray<CSculptMaterial>	mapKeptMaterials;
 	CArray<CSculptGraph>	mapKeptGraphs;  //Each material's graph as the history last has it.
@@ -246,12 +275,12 @@ public:
 	void				Clear(bool bChanged = false);
 	void				Add(Ptr<CSculptStep> pStep);
 	void				SettingHandled(void);
-	bool				Undo(CSculptPage* pcPage);
-	bool				Redo(CSculptPage* pcPage);
-	bool				CanUndo(void);
-	bool				CanRedo(void);
-	const char*			GetUndoName(void);
-	const char*			GetRedoName(void);
+	bool				Undo(CSculptPage* pcPage, bool bStep = false);
+	bool				Redo(CSculptPage* pcPage, bool bStep = false);
+	bool				CanUndo(bool bStep = false);
+	bool				CanRedo(bool bStep = false);
+	const char*			GetUndoName(bool bStep = false);
+	const char*			GetRedoName(bool bStep = false);
 	size				NumSteps(void);
 	size				NumDone(void) const;
 	Ptr<CSculptStep>	GetStep(size uiIndex);
@@ -266,6 +295,10 @@ public:
 
 protected:
 	Ptr<CSculptStep>	GetLastDone(void);
+	Ptr<CSculptStep>	GetLastChange(void);
+	size				FindUndo(bool bStep);
+	size				FindRedo(bool bStep);
+	size				NumOf(bool bSelectionOnly);
 	void				Forget(void);
 };
 

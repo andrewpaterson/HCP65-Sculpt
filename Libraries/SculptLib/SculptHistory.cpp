@@ -407,12 +407,40 @@ void CSculptObjectEdit::Redo(CSculptPage* pcPage)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptStep::Init(const char* szName, bool bSetting)
+void CSculptSelectEdit::Init(Ptr<CSculptSelection> pBefore, Ptr<CSculptSelection> pAfter)
+{
+	PreInit();
+	CSculptEdit::Init();
+	mpBefore = pBefore;
+	mpAfter = pAfter;
+	PostInit();
+}
+
+
+void CSculptSelectEdit::Class(void)
+{
+	CSculptEdit::Class();
+	M_Pointer(mpBefore);
+	M_Pointer(mpAfter);
+}
+
+
+void CSculptSelectEdit::Free(void) { CSculptEdit::Free(); }
+void CSculptSelectEdit::Undo(CSculptPage* pcPage) { pcPage->ApplySelection(mpBefore); }
+void CSculptSelectEdit::Redo(CSculptPage* pcPage) { pcPage->ApplySelection(mpAfter); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptStep::Init(const char* szName, bool bSetting, bool bSelectionOnly)
 {
 	PreInit();
 	mszName.Init(szName);
 	mapEdits.Init();
 	mbSetting = bSetting;
+	mbSelectionOnly = bSelectionOnly;
 	PostInit();
 }
 
@@ -423,6 +451,7 @@ void CSculptStep::Class(void)
 	U_String(mszName);
 	M_Embedded(mapEdits);
 	U_Bool(mbSetting);
+	U_Bool(mbSelectionOnly);
 }
 
 
@@ -525,7 +554,7 @@ void CSculptHistory::Clear(bool bChanged)
 // edit takes the place of the last, if that's a setting's handled less
 // than SCULPT_UNDO_PAUSE ago and its one edit is of the same kind and
 // thing (CSculptEdit::Merge), so a drag is one step.  Past the limit the
-// oldest steps go.
+// oldest changes go, and past theirs the oldest steps that only select.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptHistory::Add(Ptr<CSculptStep> pStep)
@@ -567,15 +596,23 @@ void CSculptHistory::Add(Ptr<CSculptStep> pStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The oldest steps past the limit are forgotten.  If the scene was saved
-// at one, or before them, it can't be got back to by undoing.
+// The oldest steps go until no more than the limit are changes: the steps
+// that only select, before the oldest of those left, go with them.  Then
+// the oldest that only select, one by one, past SCULPT_SELECT_STEPS: each
+// says all that was selected before and after it, so one can go from
+// between two others.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptHistory::Forget(void)
 {
-	while ((mapSteps.NumElements() > muiLimit) && (mapSteps.NumElements() > 0))
+	Ptr<CSculptStep>	pStep;
+	size				uiNum;
+	size				i;
+
+	for (uiNum = NumOf(false); uiNum > muiLimit; uiNum -= pStep->mbSelectionOnly ? 0 : 1)
 	{
-		if (mpSaved.IsNull() || (mapSteps.Get(0) == mpSaved))
+		pStep = mapSteps.Get(0);
+		if (!pStep->mbSelectionOnly && (mpSaved.IsNull() || (pStep == mpSaved)))
 		{
 			mbSavedLost = true;
 		}
@@ -585,6 +622,41 @@ void CSculptHistory::Forget(void)
 			muiDone--;
 		}
 	}
+
+	uiNum = NumOf(true);
+	for (i = 0; (uiNum > SCULPT_SELECT_STEPS) && (i < mapSteps.NumElements());)
+	{
+		if (!mapSteps.Get(i)->mbSelectionOnly)
+		{
+			i++;
+			continue;
+		}
+		mapSteps.RemoveAt(i);
+		uiNum--;
+		if (i < muiDone)
+		{
+			muiDone--;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many steps only select, or how many are changes.
+//
+//////////////////////////////////////////////////////////////////////////
+size CSculptHistory::NumOf(bool bSelectionOnly)
+{
+	size	i;
+	size	uiNum;
+
+	uiNum = 0;
+	for (i = 0; i < mapSteps.NumElements(); i++)
+	{
+		uiNum += (mapSteps.Get(i)->mbSelectionOnly == bSelectionOnly) ? 1 : 0;
+	}
+	return uiNum;
 }
 
 
@@ -607,43 +679,101 @@ void CSculptHistory::SettingHandled(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The last step done, undone.  False if there's none.
+// How many steps are done once it's undone, ARRAY_ELEMENT_NOT_FOUND if
+// there's nothing to: one fewer with bStep, else those before the last
+// change done.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptHistory::Undo(CSculptPage* pcPage)
+size CSculptHistory::FindUndo(bool bStep)
+{
+	size	i;
+
+	for (i = muiDone; i > 0; i--)
+	{
+		if (bStep || !mapSteps.Get(i - 1)->mbSelectionOnly)
+		{
+			return i - 1;
+		}
+	}
+	return ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many steps are done once it's redone, ARRAY_ELEMENT_NOT_FOUND if
+// there's nothing to: one more with bStep, else those up to the next
+// change undone, or all of them if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CSculptHistory::FindRedo(bool bStep)
+{
+	size	i;
+
+	if (muiDone >= mapSteps.NumElements())
+	{
+		return ARRAY_ELEMENT_NOT_FOUND;
+	}
+	for (i = muiDone; i < mapSteps.NumElements(); i++)
+	{
+		if (bStep || !mapSteps.Get(i)->mbSelectionOnly)
+		{
+			return i + 1;
+		}
+	}
+	return mapSteps.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Undone as far as FindUndo says.  False if there's nothing to undo.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptHistory::Undo(CSculptPage* pcPage, bool bStep)
 {
 	Ptr<CSculptStep>	pStep;
+	size				uiDone;
 
-	if (!CanUndo())
+	uiDone = FindUndo(bStep);
+	if (uiDone == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return false;
 	}
 	miSettingTime = 0;
-	muiDone--;
-	pStep = mapSteps.Get(muiDone);
-	pStep->Undo(pcPage);
+	while (muiDone > uiDone)
+	{
+		muiDone--;
+		pStep = mapSteps.Get(muiDone);
+		pStep->Undo(pcPage);
+	}
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The step last undone, again.  False if nothing was undone since the
-// last step.
+// What was undone is done again as far as FindRedo says.  False if nothing
+// was undone since the last step.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptHistory::Redo(CSculptPage* pcPage)
+bool CSculptHistory::Redo(CSculptPage* pcPage, bool bStep)
 {
 	Ptr<CSculptStep>	pStep;
+	size				uiDone;
 
-	if (!CanRedo())
+	uiDone = FindRedo(bStep);
+	if (uiDone == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return false;
 	}
 	miSettingTime = 0;
-	pStep = mapSteps.Get(muiDone);
-	muiDone++;
-	pStep->Redo(pcPage);
+	while (muiDone < uiDone)
+	{
+		pStep = mapSteps.Get(muiDone);
+		muiDone++;
+		pStep->Redo(pcPage);
+	}
 	return true;
 }
 
@@ -655,20 +785,20 @@ bool CSculptHistory::Redo(CSculptPage* pcPage)
 //////////////////////////////////////////////////////////////////////////
 void CSculptHistory::Saved(void)
 {
-	mpSaved = GetLastDone();
+	mpSaved = GetLastChange();
 	mbSavedLost = false;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the steps done aren't those the scene was saved, opened or
-// made new at: undoing back to them leaves none.
+// Whether the changes done aren't those the scene was saved, opened or
+// made new at: undoing back to them leaves none.  Selecting isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptHistory::IsChanged(void)
 {
-	return mbSavedLost || (GetLastDone() != mpSaved);
+	return mbSavedLost || (GetLastChange() != mpSaved);
 }
 
 
@@ -723,24 +853,45 @@ void CSculptHistory::SetKept(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The names Edit's Undo and Redo say, NULL for none to undo or redo.
+// The names Edit's Undo and Redo say, NULL for none to undo or redo: the
+// change's, or with bStep the step's.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CSculptHistory::GetUndoName(void)
+const char* CSculptHistory::GetUndoName(bool bStep)
 {
-	return CanUndo() ? mapSteps.Get(muiDone - 1)->mszName.Text() : NULL;
+	size	uiDone;
+
+	uiDone = FindUndo(bStep);
+	return (uiDone == ARRAY_ELEMENT_NOT_FOUND) ? NULL : mapSteps.Get(uiDone)->mszName.Text();
 }
 
 
-const char* CSculptHistory::GetRedoName(void)
+const char* CSculptHistory::GetRedoName(bool bStep)
 {
-	return CanRedo() ? mapSteps.Get(muiDone)->mszName.Text() : NULL;
+	size	uiDone;
+
+	uiDone = FindRedo(bStep);
+	return (uiDone == ARRAY_ELEMENT_NOT_FOUND) ? NULL : mapSteps.Get(uiDone - 1)->mszName.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last step done that isn't only selecting, NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptStep> CSculptHistory::GetLastChange(void)
+{
+	size	uiDone;
+
+	uiDone = FindUndo(false);
+	return (uiDone == ARRAY_ELEMENT_NOT_FOUND) ? Ptr<CSculptStep>() : mapSteps.Get(uiDone);
 }
 
 
 Ptr<CSculptStep> CSculptHistory::GetLastDone(void) { return (muiDone > 0) ? mapSteps.Get(muiDone - 1) : Ptr<CSculptStep>(); }
-bool CSculptHistory::CanUndo(void) { return muiDone > 0; }
-bool CSculptHistory::CanRedo(void) { return muiDone < mapSteps.NumElements(); }
+bool CSculptHistory::CanUndo(bool bStep) { return FindUndo(bStep) != ARRAY_ELEMENT_NOT_FOUND; }
+bool CSculptHistory::CanRedo(bool bStep) { return FindRedo(bStep) != ARRAY_ELEMENT_NOT_FOUND; }
 size CSculptHistory::NumSteps(void) { return mapSteps.NumElements(); }
 size CSculptHistory::NumDone(void) const { return muiDone; }
 Ptr<CSculptStep> CSculptHistory::GetStep(size uiIndex) { return mapSteps.Get(uiIndex); }

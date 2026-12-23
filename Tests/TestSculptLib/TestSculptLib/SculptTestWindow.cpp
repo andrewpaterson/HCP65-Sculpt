@@ -28,6 +28,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ClearCanvasDraw.h"
 #include "WindowLib/JewelColours.h"
 #include "WindowLib/JewelTheme.h"
+#include "TestLib/Assert.h"
 #include "SculptTestWindow.h"
 
 
@@ -124,6 +125,20 @@ void SculptTestViewFront(Ptr<CSculptPage> pPage)
 	sView.fYaw = 0.0f;
 	sView.fPitch = 0.0f;
 	pPage->GetView()->GetDraw()->SetView(&sView);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A scene just opened has nothing selected.  Its first object is made
+// the current one, for a test of what that's shown and changed by.
+//
+//////////////////////////////////////////////////////////////////////////
+void SculptTestSelectFirst(Ptr<CSculptPage> pPage)
+{
+	AssertSize(0, pPage->GetSelection()->NumObjects());
+	AssertTrue(pPage->GetCurrent().IsNull());
+	pPage->SetCurrent(pPage->GetScene()->GetObjectAt(0));
 }
 
 

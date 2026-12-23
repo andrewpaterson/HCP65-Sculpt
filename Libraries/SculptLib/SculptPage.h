@@ -138,8 +138,11 @@ enum ESculptOpen
 //
 //What's edited is the scene (CSculptScene), the database objects themselves: the page keeps it from Init on, and the
 //root holds it, as it holds every program's database objects; the page's own objects are transient, and never saved.
-//The page works on one object, the current one (SetCurrent), which is the scene's first when it's shown (EditorPlan.txt
-//F2a), one added while there's none, and none once it's removed.  With none the Modify tab and the node editor are empty,
+//Some of the scene's objects are selected (CSculptSelection), as in Max, and the page works on the one selected last, the current
+//one.  A scene opens with nothing selected, and a new one with the object it starts with.  Selecting is a step of the history that
+//only selects (Select, SelectAll, SelectNone, SelectInvert), which Undo passes over and Undo Step doesn't; a hidden or a frozen
+//object can't be selected.  An object deleted, hidden or frozen isn't selected any more, and is again once that's undone.
+//SetCurrent selects one object and is no step.  With none current the Modify tab and the node editor are empty,
 //and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
 //have no object at all.  A sphere dropped gives its
 //CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
@@ -175,7 +178,8 @@ protected:
 	Ptr<CInputAction>			mpEditorUndo;  //The node editor's undo and redo commands, which are the page's.
 	Ptr<CInputAction>			mpEditorRedo;
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
-	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show; NULL for none.
+	Ptr<CSculptSelection>		mpSelection;  //Never NULL, and never changed: another takes its place (ApplySelection).
+	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show, the one selected last; NULL for none.
 	bool						mbShowing;  //The Modify tab is being given the current object's editor, which it takes for a change.
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	STurntable					msPrioritised;  //The view the waiting jobs' priorities were found for.
@@ -198,6 +202,12 @@ public:
 	Ptr<CSculptObject>			GetCurrentObject(void);
 	Ptr<CSculptMaterial>		GetCurrentMaterial(void);
 	void						SetCurrent(Ptr<CSculptInstance> pObject);
+	Ptr<CSculptSelection>		GetSelection(void) const;
+	bool						Select(Ptr<CSculptSelection> pSelection);
+	bool						IsSelectable(Ptr<CSculptInstance> pObject);
+	void						SelectAll(void);
+	void						SelectNone(void);
+	void						SelectInvert(void);
 	Ptr<CSculptBuilder>			GetBuilder(void) const;
 	void						SetTexelsPerUnit(float32 fTexelsPerUnit);
 	Ptr<CMeshBake>				GetBake(void);  //The current object's stack's, which has its last bake's settings; NULL for none.
@@ -237,10 +247,12 @@ public:
 	void						NodesEdited(void);
 	Ptr<CSculptHistory>			GetHistory(void) const;
 	void						Do(Ptr<CSculptStep> pStep);
-	bool						Undo(void);
-	bool						Redo(void);
+	bool						Undo(bool bStep = false);
+	bool						Redo(bool bStep = false);
 	void						UndoCommand(void);
 	void						RedoCommand(void);
+
+	void						ApplySelection(Ptr<CSculptSelection> pSelection);
 
 	void						ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> pGraph);
 	void						ApplyModifiers(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pModifiers);
@@ -257,7 +269,9 @@ public:
 
 protected:
 	void						MakeDrawnScene(void);
-	void						ShowScene(bool bView);
+	void						ShowScene(bool bView, bool bSelect);
+	void						ShowCurrent(Ptr<CSculptInstance> pObject);
+	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
 	void						RebakeObject(Ptr<CSculptObject> pObject);
