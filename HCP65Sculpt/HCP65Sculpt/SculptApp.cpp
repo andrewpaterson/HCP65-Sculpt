@@ -220,9 +220,12 @@ void CSculptApp::MakeCommands(void)
 	mpCommands->AddPosted("File.Open", "Open...", "Control+O", mpFileIcon, this, &CSculptApp::OpenCommand);
 	mpCommands->AddPosted("File.Save", "Save", "Control+S", Ptr<CImageCel>(), this, &CSculptApp::SaveCommand);
 	mpCommands->AddPosted("File.SaveAs", "Save As...", "Control+Shift+S", Ptr<CImageCel>(), this, &CSculptApp::SaveAsCommand);
-	mpCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ImportCommand);
-	mpCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportCommand);
-	mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
+	pCommand = mpCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ImportCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
+	pCommand = mpCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
+	pCommand = mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
 	mpCommands->AddPosted("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
 
 	//Undo and Redo's keys give the standard commands, which the page takes (the node editor and a field their own).
@@ -493,13 +496,15 @@ void CSculptApp::AskToClose(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Weather, and Edit's Undo and Redo of the scene's history, each
-// enabled while there's a step to undo or redo.
+// File's Weather, enabled as Import and Export Material are while the
+// current object has a material, and Edit's Undo and Redo of the scene's
+// history, each enabled while there's a step to undo or redo.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::WeatherCommand(void) { mpPage->WeatherMaterial(); }
 void CSculptApp::UndoCommand(void) { mpPage->Undo(); }
 void CSculptApp::RedoCommand(void) { mpPage->Redo(); }
+bool CSculptApp::HasMaterial(void) { return mpPage->GetCurrentMaterial().IsNotNull(); }
 bool CSculptApp::CanUndo(void) { return mpPage->GetHistory()->CanUndo(); }
 bool CSculptApp::CanRedo(void) { return mpPage->GetHistory()->CanRedo(); }
 

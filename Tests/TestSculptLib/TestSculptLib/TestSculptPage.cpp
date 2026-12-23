@@ -1737,6 +1737,186 @@ void TestSculptPageScene(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing current: the Modify tab and the node editor are empty, and
+// what would change the current object does nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptPageNothingCurrent(Ptr<CSculptPage> pPage)
+{
+	CChars	szStatus;
+	size	uiDone;
+
+	AssertTrue(pPage->GetCurrent().IsNull());
+	AssertTrue(pPage->GetCurrentObject().IsNull());
+	AssertTrue(pPage->GetCurrentMaterial().IsNull());
+	AssertTrue(pPage->GetMeshEditor().IsNull());
+	AssertTrue(pPage->GetBake().IsNull());
+	AssertTrue(pPage->GetShape().IsNull());
+	AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
+	AssertSize(0, pPage->GetNodes()->GetEditor()->NumNodes());
+	AssertInt(0, pPage->GetModifierPanel()->NumModifiers());
+	AssertTrue(pPage->GetModifierPanel()->GetParameterField(0).IsNull());
+
+	uiDone = pPage->GetHistory()->NumDone();
+	AssertFalse(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+	pPage->GetModifierPanel()->SetShowEndResult(false);
+	pPage->GetModifierPanel()->SetShowEndResult(true);
+	pPage->GetPanel()->SetShape(SS_Box);
+	pPage->PanelChanged();
+	pPage->GetPanel()->SetShape(SS_Sphere);
+	pPage->PanelChanged();
+	pPage->GetNodes()->SetDisplacement(0.1f);
+	pPage->WeatherMaterial();
+	pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
+	pPage->Clear();
+	AssertFalse(pPage->DropSphere(100, 100));
+	AssertInt(0, pPage->NumSpheres());
+	AssertFalse(pPage->ExportMaterial("Output" _FS_ "TestSculptPageNone" _FS_ "Material"));
+	AssertFalse(pPage->ImportMaterial("Output" _FS_ "TestSculptPageNone" _FS_ "Material"));
+	AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
+	AssertSize(uiDone, pPage->GetHistory()->NumDone());
+	pPage->BakeFine();
+
+	szStatus.Init();
+	pPage->MakeStatus(&szStatus, false);
+	AssertTrue(StringStartsWith(szStatus.Text(), "Sculpt: 0 objects"));
+	szStatus.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object deleted leaves none, undone it's current again with
+// its stack and graph, and the page works with none (above).  A scene of
+// no object is saved and opened, and the first object added is current.
+// One with no material shows no graph, and is made; given one it has its
+// graph.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPageNone(void)
+{
+	char		szDirectory[] = "Output" _FS_ "TestSculptPageNone";
+	char		szFile[] = "Output" _FS_ "TestSculptPageNone" _FS_ "Empty";
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptInstance>		pFirst;
+		Ptr<CSculptInstance>		pBare;
+		Ptr<CSculptObject>			pObject;
+		Ptr<CSculptGraph>			pGraph;
+		SDialogLook					sLook;
+		ESculptOpen					eOpen;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+
+		//Deleted, undone, redone.
+		pFirst = pPage->GetCurrent();
+		pGraph = pPage->GetNodes()->GetGraph();
+		AssertTrue(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+		AssertTrue(pPage->RemoveObject(pFirst));
+		AssertSize(0, pPage->GetScene()->NumObjects());
+		TestSculptPageNothingCurrent(pPage);
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->GetCurrent() == pFirst);
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertInt(1, pPage->GetModifierPanel()->NumModifiers());
+		AssertTrue(pPage->GetMeshEditor().IsNotNull());
+		AssertTrue(pFirst->mpObject->mpModifiers->Same(&pPage->GetMeshEditor()));
+		AssertTrue(pPage->Undo());  //The modifier, of the editor there is now.
+		AssertInt(0, pPage->GetModifierPanel()->NumModifiers());
+		AssertTrue(pPage->Redo());
+		AssertTrue(pPage->Redo());
+		TestSculptPageNothingCurrent(pPage);
+
+		//None current, with the object still in the scene: its whole stack is drawn, though only part of it was shown.
+		AssertTrue(pPage->Undo());
+		pPage->GetModifierPanel()->Select(-1);
+		pPage->GetModifierPanel()->SetShowEndResult(false);
+		AssertTrue(pPage->GetMeshEditor()->mcModifiers.GetShown() != MESH_MODIFIER_STACK_ALL);
+		pPage->SetCurrent(Ptr<CSculptInstance>());
+		AssertTrue(pPage->GetBuilder()->FindBuilt(pFirst->mpObject)->mpEditor->mcModifiers.GetShown() == MESH_MODIFIER_STACK_ALL);
+		AssertTrue(pPage->GetMeshEditor().IsNull());
+		pPage->SetCurrent(pFirst);
+		AssertInt(1, pPage->GetModifierPanel()->NumModifiers());
+		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
+		AssertTrue(pPage->RemoveObject(pFirst));
+
+		//A scene of no object, saved and opened.
+		AssertTrue(pPage->Save(szFile));
+		pPage->NewScene(0);
+		AssertTrue(pPage->GetCurrent().IsNotNull());
+		eOpen = SOP_None;
+		AssertTrue(pPage->Open(szFile, &eOpen));
+		AssertInt(SOP_Opened, eOpen);
+		AssertSize(0, pPage->GetScene()->NumObjects());
+		TestSculptPageNothingCurrent(pPage);
+
+		//One with no material, the first added: current, made, with no graph.
+		pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		pBare = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
+		AssertString("Box01", pBare->mszName.Text());
+		AssertTrue(pPage->GetCurrent() == pBare);
+		AssertTrue(pPage->GetCurrentMaterial().IsNull());
+		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
+		AssertInt(SS_Box, pPage->GetPanel()->GetShape());
+		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
+		pPage->WeatherMaterial();
+		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
+		AssertTrue(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+		AssertTrue(pPage->Undo());
+		pPage->BakeFine();
+		AssertTrue(pPage->Save(szFile));
+		pBare = NULL;
+		pObject = NULL;
+		AssertTrue(pPage->Open(szFile));
+		AssertTrue(pPage->GetCurrentObject().IsNotNull());
+		AssertTrue(pPage->GetCurrentMaterial().IsNull());
+
+		//Given one.
+		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4));
+		AssertTrue(pPage->GetCurrentMaterial().IsNotNull());
+		AssertTrue(pPage->GetCurrentMaterial()->mpGraph == pPage->GetNodes()->GetGraph());
+		pPage->WeatherMaterial();
+		AssertTrue(pPage->Undo());
+		pPage->BakeFine();
+
+		//Added with one current: that one still is.
+		pBare = pPage->GetCurrent();
+		pPage->AddObject(NULL, pBare->mpObject, Ptr<CSculptInstance>());
+		AssertTrue(pPage->GetCurrent() == pBare);
+
+		pFirst = NULL;
+		pBare = NULL;
+		pGraph = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPage(void)
@@ -1749,6 +1929,7 @@ void TestSculptPage(void)
 	TestSculptPageModifyBaked();
 	TestSculptPageFile();
 	TestSculptPageScene();
+	TestSculptPageNone();
 	TestSculptPageRebaked(false, false);
 	TestSculptPageRebaked(false, true);
 	TestSculptPageNormals(false);

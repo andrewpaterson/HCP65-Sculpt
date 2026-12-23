@@ -376,6 +376,7 @@ void TestSculptPageModifyFile(void)
 		AssertTrue(pModifiers->RemoveSelected());
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertTrue(pPage->Open(szFile));
+		pEditor = pPage->GetMeshEditor();  //The read object's.
 		AssertFalse(pPage->GetHistory()->CanUndo());
 		AssertInt(2, pModifiers->NumModifiers());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 2, pEditor->mcModifiers.NumModifiers());
@@ -399,6 +400,7 @@ void TestSculptPageModifyFile(void)
 		AssertTrue(WriteNamedObjectFile(&pScene, szNone));
 		pScene = NULL;
 		AssertTrue(pPage->Open(szNone));
+		pEditor = pPage->GetMeshEditor();
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pEditor->mcModifiers.NumModifiers());
 
@@ -498,6 +500,7 @@ void TestSculptPageModifyMeshing(void)
 		AssertTrue(pPage->Save(szFile));
 		CSculptJob::DefaultMeshing(&pEditor);
 		AssertTrue(pPage->Open(szFile));
+		pEditor = pPage->GetMeshEditor();  //The read object's.
 		AssertFloat(0.025f, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest, 6);
 		AssertFalse(pPage->GetHistory()->CanUndo());
 

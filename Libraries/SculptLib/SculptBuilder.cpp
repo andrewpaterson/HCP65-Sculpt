@@ -163,8 +163,6 @@ void CSculptBuilder::Class(void)
 	M_Embedded(mapBuilt);
 	M_Embedded(mapPlaced);
 	M_Embedded(mapJobs);
-	M_Pointer(mpCurrent);
-	M_Pointer(mpCurrentEditor);
 	U_Size(muiRevision);
 	U_Int64(miLastShown);
 	U_Bool(mbDepthsStale);
@@ -179,20 +177,6 @@ Ptr<CSculptBuilt> CSculptBuilder::GetBuilt(size uiIndex) { return mapBuilt.Get(u
 size CSculptBuilder::NumPlaced(void) { return mapPlaced.NumElements(); }
 Ptr<CSculptPlaced> CSculptBuilder::GetPlaced(size uiIndex) { return mapPlaced.Get(uiIndex); }
 bool CSculptBuilder::IsMaking(void) { return mapJobs.NumElements() > 0; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pObject's editor is pEditor, the Modify tab's, whose stack the page
-// keeps as pObject's itself, so Sync leaves it.  Before Reset, or Added
-// of pObject's first object.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptBuilder::SetCurrent(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
-{
-	mpCurrent = pObject;
-	mpCurrentEditor = pEditor;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -281,17 +265,10 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 		pBuilt = FindBuilt(pObject);
 		if (pBuilt.IsNull())
 		{
-			if (pObject == mpCurrent)
+			pEditor = CSculptJob::MakeEditor(LT_Transient);
+			if (pObject->mpModifiers.IsNotNull())
 			{
-				pEditor = mpCurrentEditor;
-			}
-			else
-			{
-				pEditor = CSculptJob::MakeEditor(LT_Transient);
-				if (pObject->mpModifiers.IsNotNull())
-				{
-					pObject->mpModifiers->Give(&pEditor);
-				}
+				pObject->mpModifiers->Give(&pEditor);
 			}
 			FindReadsAgain(pObject);
 			pBuilt = OTMalloc<CSculptBuilt>(pObject, pEditor);
@@ -483,8 +460,8 @@ Ptr<CSculptInstance> CSculptBuilder::FindObject(Ptr<CInstanceMesh> pMesh)
 //////////////////////////////////////////////////////////////////////////
 //
 // pBuilt's editor's stack has its CSculptObject's modifiers and meshing,
-// before a job is described from it: the current object's is the page's
-// to keep.  The mesh drawn is kept until the queue makes the next, as
+// before a job is described from it, as the current object's has already
+// after a change in the Modify tab.  The mesh drawn is kept until the queue makes the next, as
 // the renderer would otherwise make the stack's output now.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -493,7 +470,7 @@ void CSculptBuilder::Sync(Ptr<CSculptBuilt> pBuilt)
 	Ptr<CSculptModifiers>	pModifiers;
 
 	pModifiers = pBuilt->mpObject->mpModifiers;
-	if ((pBuilt->mpEditor == mpCurrentEditor) || pModifiers.IsNull() || pModifiers->Same(&pBuilt->mpEditor))
+	if (pModifiers.IsNull() || pModifiers->Same(&pBuilt->mpEditor))
 	{
 		return;
 	}
@@ -955,6 +932,61 @@ void CSculptBuilder::WorldMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest)
 	}
 	WorldMatrix(&pcInstance->mpParent, &sParent);
 	Float4x4Multiply(psDest, &sLocal, &sParent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a matrix in the world, psWorld, is from a parent's, psParent.
+// The parent's is made about a unit in size before it's inverted, and
+// the other with it, as SFloat4x4::Inverse refuses a determinant under
+// SMALL_NUMBER, which a parent a fiftieth its size has.  False for a
+// parent that flattens its children.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::LocalFromWorld(SFloat4x4* psWorld, SFloat4x4* psParent, SFloat4x4* psDest)
+{
+	SFloat4x4	sParent;
+	SFloat4x4	sInverse;
+	SFloat4x4	sWorld;
+	float32		fLargest;
+	float32		fScale;
+	float32*	pfRow;
+	int			i;
+	int			j;
+
+	fLargest = 0.0f;
+	for (i = 0; i < 3; i++)
+	{
+		pfRow = (float32*)(&psParent->x + i);
+		for (j = 0; j < 3; j++)
+		{
+			fLargest = fmaxf(fLargest, fabsf(pfRow[j]));
+		}
+	}
+	if (fLargest == 0.0f)
+	{
+		return false;
+	}
+	fScale = 1.0f / fLargest;
+	sParent = *psParent;
+	sParent.x *= fScale;
+	sParent.y *= fScale;
+	sParent.z *= fScale;
+	sParent.pos *= fScale;
+	sParent.pos.w = 1.0f;
+	if (!sParent.Inverse(&sInverse, NULL))
+	{
+		return false;
+	}
+	sWorld = *psWorld;
+	sWorld.x *= fScale;
+	sWorld.y *= fScale;
+	sWorld.z *= fScale;
+	sWorld.pos *= fScale;
+	sWorld.pos.w = 1.0f;
+	Float4x4Multiply(psDest, &sWorld, &sInverse);
+	return true;
 }
 
 

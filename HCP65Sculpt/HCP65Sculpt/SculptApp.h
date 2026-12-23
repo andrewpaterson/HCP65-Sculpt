@@ -132,6 +132,7 @@ protected:
 	void	ShowTitle(void);
 	void	ShowUndoNames(void);
 	bool	CanUndo(void);
+	bool	HasMaterial(void);
 	bool	CanRedo(void);
 	void	AskToClose(void);
 	void	Snapshot(Ptr<CWindow> pWindow);

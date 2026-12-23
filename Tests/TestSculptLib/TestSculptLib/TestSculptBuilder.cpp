@@ -346,8 +346,7 @@ void TestSculptBuilderObjects(int32 iObjects)
 //
 // An object removed leaves the scene and what's drawn; its children stay
 // where they were in the world, hung from it no longer; its CSculptObject
-// goes from the builder with its last object.  The current object isn't
-// removed.
+// goes from the builder with its last object, the current object's too.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBuilderRemove(void)
@@ -390,9 +389,6 @@ void TestSculptBuilderRemove(void)
 		}
 		AssertSize(4, pBuilder->NumPlaced());
 		AssertSize(2, pBuilder->NumBuilt());
-		AssertFalse(pPage->RemoveObject(pPage->GetCurrent()));
-		AssertSize(4, pPage->GetScene()->NumObjects());
-
 		CSculptBuilder::WorldMatrix(&apObjects[2], &sBefore);
 		pDrawn = pBuilder->FindPlaced(apObjects[1])->mpDrawn;
 		AssertTrue(pPage->RemoveObject(apObjects[1]));
@@ -412,6 +408,10 @@ void TestSculptBuilderRemove(void)
 		AssertSize(1, pBuilder->NumPlaced());
 		AssertSize(1, pBuilder->NumBuilt());  //The box's last object went.
 		AssertSize(1, pBuilder->GetDrawn()->mapInstances.NumElements());
+		AssertTrue(pPage->RemoveObject(pPage->GetCurrent()));
+		AssertSize(0, pBuilder->NumPlaced());
+		AssertSize(0, pBuilder->NumBuilt());
+		AssertSize(0, pBuilder->GetDrawn()->mapInstances.NumElements());
 
 		pPage = NULL;
 		sLook.Kill();

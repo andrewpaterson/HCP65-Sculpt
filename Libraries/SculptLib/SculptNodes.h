@@ -70,7 +70,7 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //the Displacement), which the history makes one step of while one is dragged.  The change event is called when the
 //material is another, to be baked again: not for nodes moved, or a node added or copied, which feed nothing.  The
 //editor keeps no history of its own: ShowGraph gives it a graph as an undo does, telling no one, ChangeGraph another as
-//an edit, and SetGraph one to show from the start, framed.
+//an edit, and SetGraph one to show from the start, framed; NULL for none, with which the editor is empty and adds nothing.
 //
 //The Output node has the material's Displacement, as Blender's material has "Displacement and Bump" (SculptPlan.txt M4):
 //how many times its height the surface is moved (CShapeDisplaced), 0 for its bump alone.  It's a field of the output

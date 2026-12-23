@@ -118,7 +118,7 @@ enum ESculptOpen
 //modifiers.  Which CSculptObjects a change makes again is the change's (ESculptRebake): the current object's for its
 //base or its modifiers, those of its material for the graph, and all of them for the panel's show or bake settings.
 //The builder (CSculptBuilder) keeps the drawn scene: a CInstance for each object, and a mesh editor for each
-//CSculptObject, the current object's being the page's own, the Modify tab's.  No editor's stack is ever meshed: each
+//CSculptObject, the current object's being the one the Modify tab works on.  No editor's stack is ever meshed: each
 //holds its CSculptObject's modifiers and its last bake's settings, and is given each mesh made as its output
 //(CMeshEditor::SetOutput), which the view draws.  Not started, the queue makes a job at once, on the window's thread.
 //Started (SetQueue), it makes it on its own thread, given a copy of the material too so that the page may go on
@@ -139,7 +139,10 @@ enum ESculptOpen
 //
 //What's edited is the scene (CSculptScene), the database objects themselves: the page keeps it from Init on, and the
 //root holds it, as it holds every program's database objects; the page's own objects are transient, and never saved.
-//The page works on the scene's first object, the current one (EditorPlan.txt F2a): a sphere dropped gives its
+//The page works on one object, the current one (SetCurrent), which is the scene's first when it's shown (EditorPlan.txt
+//F2a), one added while there's none, and none once it's removed.  With none the Modify tab and the node editor are empty,
+//and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
+//have no object at all.  A sphere dropped gives its
 //CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
 //material's graph, and the Shape sets which shape its base is.  The other objects, which only the editing functions
 //make (AddObject, PlaceObject, SetObjectFlags, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
@@ -167,14 +170,14 @@ protected:
 	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CSculptBuilder>			mpBuilder;  //SupportLib's scene, what the view draws, kept in step with mpScene.
-	Ptr<CMeshEditor>			mpMesh;  //The current object's editor, the Modify tab's (CSculptJob::MakeEditor).
 	Ptr<CSculptQueue>			mpQueue;  //What makes the bakes: one of the page's own, not started, until SetQueue.
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the page's commands in, whose keys the help says.
 	Ptr<CSculptHistory>			mpHistory;  //The scene's undo history.
 	Ptr<CInputAction>			mpEditorUndo;  //The node editor's undo and redo commands, which are the page's.
 	Ptr<CInputAction>			mpEditorRedo;
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
-	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show: its first.
+	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show; NULL for none.
+	bool						mbShowing;  //The Modify tab is being given the current object's editor, which it takes for a change.
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	STurntable					msPrioritised;  //The view the waiting jobs' priorities were found for.
 	size						muiMakingShown;  //How many CSculptObjects the status said were still to make.
@@ -190,12 +193,15 @@ public:
 	Ptr<CSculptPanel>			GetPanel(void) const;
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
-	Ptr<CMeshEditor>			GetMeshEditor(void) const;
+	Ptr<CMeshEditor>			GetMeshEditor(void);  //The current object's, the builder's; NULL for none.
 	Ptr<CSculptScene>			GetScene(void) const;
 	Ptr<CSculptInstance>		GetCurrent(void) const;
+	Ptr<CSculptObject>			GetCurrentObject(void);
+	Ptr<CSculptMaterial>		GetCurrentMaterial(void);
+	void						SetCurrent(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptBuilder>			GetBuilder(void) const;
 	void						SetTexelsPerUnit(float32 fTexelsPerUnit);
-	Ptr<CMeshBake>				GetBake(void);  //The stack's, which has the last bake's settings.
+	Ptr<CMeshBake>				GetBake(void);  //The current object's stack's, which has its last bake's settings; NULL for none.
 	void						SetJobs(CJobs* pcJobs);  //Threads to bake rows on (CMeshBake::SetJobs), the queue's.  They outlive the page.
 	void						SetQueue(Ptr<CSculptQueue> pQueue);  //What makes the bakes, a thread's, in place of the page's own.
 	Ptr<CSculptQueue>			GetQueue(void) const;
@@ -257,6 +263,8 @@ protected:
 	void						RebakeObject(Ptr<CSculptObject> pObject);
 	size						FindObject(Ptr<CSculptInstance> pObject);
 	void						ShowBaseInPanel(void);
+	void						KeepGraph(void);
+	void						AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent, Ptr<CSculptPlaceEdit> pPlace, Ptr<CSculptPropertiesEdit> pLinks);
 	void						Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly = Ptr<CSculptBuilt>());
 	bool						IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly);
 	void						AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);

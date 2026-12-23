@@ -219,7 +219,8 @@ that were selected aren't after it. Weather and Import Material give the editor 
   base row's meshing.
 - The editing functions: Create ([`CSculptPage::AddObject`]), Move, Rotate, Scale or Transform
   ([`CSculptPage::PlaceObject`], and [`CSculptPage::PlaceObjects`] for many objects in one step), Object Properties
-  ([`CSculptPage::SetObjectFlags`]) and Delete ([`CSculptPage::RemoveObject`]). Delete's step places the children in
+  ([`CSculptPage::SetObjectFlags`]) and Delete
+  ([`CSculptPage::RemoveObject`]). Delete's step places the children in
   the world and links them to it, then removes the object, so its undo puts all three back.
 
 A setting dragged is one step. A setting's step of one edit takes the last one's place if that was a setting's too,
@@ -302,15 +303,24 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
   light and the view, until they have homes of their own.
 
-The page works on the scene's first object, the current one ([`CSculptPage::GetCurrent`]): a sphere dropped gives its
-CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
-material's graph, and the Shape says which shape its base is. A page starts with one object, Sphere01, of a material,
+The page works on one object, the current one ([`CSculptPage::GetCurrent`]): a sphere dropped gives its CSculptObject
+another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its material's
+graph, and the Shape says which shape its base is. [`CSculptPage::SetCurrent`] says which it is:
+
+- The scene's first object, when a scene is made or opened.
+- An object added when there's none, as undoing the current object's Delete adds it.
+- None, once the current object is deleted, or in a scene of no objects. The Modify tab and the node editor are empty
+  then, and what would change the object does nothing.
+
+An object may have no material. It's made with none, and the node editor is empty while it's current.
+
+A page starts with one object, Sphere01, of a material,
 Marble01, as File's New makes it with its first material; a new object is named for its kind with two digits, one more
 than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
-[`CSculptPage::SetObjectFlags`], [`CSculptPage::RemoveObject`]) change the other objects, which only the tests make so
-far. Their changes are steps of the history, all but adding a material.
+[`CSculptPage::SetObjectFlags`], [`CSculptPage::RemoveObject`]) change the scene's objects; only
+the tests call them so far. Their changes are steps of the history, all but adding a material.
 
 ### The drawn scene
 
@@ -323,16 +333,16 @@ of each change its editing functions make. It keeps two lists:
   of 0 is left out, so an object unturned at scale 1 is exactly where it was: with floats compiled fast, `cosf(0)` is
   a little under 1. A hidden object's CInstance stays in the scene, hidden, so the renderers keep what they made of it.
 - For each CSculptObject whose base makes a mesh, a mesh editor ([`CSculptBuilt`]), which its objects share, as Max's
-  instances share their object. The current object's is the page's own, the Modify tab's. Every other one is made by
-  [`CSculptJob::MakeEditor`], transient, as nothing saves it, and given its CSculptObject's modifiers before a job is
-  described from it ([`CSculptBuilder::Sync`]).
+  instances share their object. It is made by [`CSculptJob::MakeEditor`], transient, as nothing saves it, and given its
+  CSculptObject's modifiers before a job is described from it ([`CSculptBuilder::Sync`]). The Modify tab works on the
+  current object's.
 
 An object's CInstance goes into the drawn scene with its CSculptObject's first mesh made. Until then nothing in the
 drawn scene has an editor without a mesh, which the renderer would make on the window's thread.
 
 An object removed takes its CInstance out, and its CSculptObject's editor goes with its last object. Its children stay
-where they are, linked to the world, as Max's Unlink leaves them: each one's position, rotation and scale are taken
-from its matrix in the world ([`CSculptBuilder::SetPlace`]), which loses a shear a parent scaled unevenly gave it. The
+where they are, linked to the world, as Max's Unlink leaves them. An object linked has its position, rotation and scale
+taken from its matrix ([`CSculptBuilder::SetPlace`]), which loses a shear a parent scaled unevenly gave it. The
 turn about y is found with `atan2`, as `asin` near a quarter turn is out by a thousandth of a radian.
 
 A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through

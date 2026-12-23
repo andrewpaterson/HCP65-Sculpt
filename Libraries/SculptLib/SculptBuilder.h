@@ -96,9 +96,9 @@ public:
 //Keeps SupportLib's scene, the drawn scene, in step with Sculpt's (EditorPlan.txt F2b): for each object a CInstance
 //(CSculptPlaced), placed where its position, rotation and scale put it from its parent's, hidden when the object is;
 //and for each CSculptObject whose base makes a mesh, a mesh editor (CSculptBuilt), which two objects of one
-//CSculptObject share, as Max's instances share their object.  The current object's CSculptObject has the page's
-//editor, the Modify tab's (SetCurrent); every other one has an editor of its own, made by CSculptJob::MakeEditor,
-//transient, as nothing saves it, and given its CSculptObject's modifiers (Sync) before a job is described from it.
+//CSculptObject share, as Max's instances share their object.  An editor is made by CSculptJob::MakeEditor, transient,
+//as nothing saves it, and given its CSculptObject's modifiers (Sync) before a job is described from it; the Modify tab
+//works on the current object's.
 //
 //The page tells it of every change it makes to the scene (Added, Removed, Placed, FlagsChanged, Reset), describes a
 //job for a CSculptBuilt and gives it here (Asked) before the queue: each job's revision is one more than the last
@@ -142,8 +142,6 @@ protected:
 	CArray<CSculptBuilt>	mapBuilt;
 	CArray<CSculptPlaced>	mapPlaced;  //In the scene's order.
 	CArray<CSculptJob>		mapJobs;  //Asked for and not yet shown, let go of or dropped, the oldest first.
-	Ptr<CSculptObject>		mpCurrent;  //Whose editor is mpCurrentEditor.
-	Ptr<CMeshEditor>		mpCurrentEditor;
 	size					muiRevision;  //The newest job's revision.
 	int64					miLastShown;  //When ShowMade last looked, in milliseconds (GetDebugTickCount); 0 before.
 	bool					mbDepthsStale;  //A CSculptBuilt was let go of since FindReads: the depths are found again.
@@ -155,7 +153,6 @@ public:
 	void					Free(void) override;
 
 	Ptr<CScene>				GetDrawn(void) const;
-	void					SetCurrent(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor);
 	void					Reset(Ptr<CSculptScene> pScene);
 	Ptr<CSculptBuilt>		Added(Ptr<CSculptInstance> pInstance);  //Its CSculptBuilt if it's new, and so has nothing asked for yet.
 	void					Removed(Ptr<CSculptInstance> pInstance);
@@ -192,6 +189,7 @@ public:
 
 	static void				LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static void				WorldMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
+	static bool				LocalFromWorld(SFloat4x4* psWorld, SFloat4x4* psParent, SFloat4x4* psDest);
 	static void				SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal);
 
 protected:

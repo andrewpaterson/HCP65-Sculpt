@@ -142,11 +142,15 @@ float32 CSculptNodes::GetDisplacement(void)
 //
 // The Output node's Displacement, as its field sets it: a setting of
 // the graph's, so a change to undo as any other, and the material
-// changed.
+// changed.  Nothing with no graph.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::SetDisplacement(float32 fDisplacement)
 {
+	if (mpGraph.IsNull())
+	{
+		return;
+	}
 	mpGraph->GetOutput()->mfDisplacement = fDisplacement;
 	if (mpDisplacement.IsNotNull())
 	{
@@ -211,6 +215,7 @@ void CSculptNodes::Rebuild(void)
 	mapFields.RemoveAll();
 	mapValues.RemoveAll();
 	mapRamps.RemoveAll();
+	mpDisplacement = NULL;
 	if (mpGraph.IsNull())
 	{
 		return;
