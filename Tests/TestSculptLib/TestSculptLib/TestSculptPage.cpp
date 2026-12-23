@@ -146,9 +146,9 @@ void TestSculptPageSpheresKept(Ptr<CSculptPage> pPage)
 //
 // A sphere can't be dropped before the view's drawn (there's no plane
 // of the screen yet).  Dropped in the middle it's drawn there, with the
-// background at the view's corners.  A click on the view drops another,
-// and Delete (Shape.Clear, a command of the page's, over the view, with
-// the view's commands) takes them away.  The page's material is marble, its graph
+// background at the view's corners.  With Drop Spheres chosen a click on
+// the view drops another, and Clear Spheres (or its command, Shape.Clear)
+// takes them away.  The page's material is marble, its graph
 // in the node editor under the view, until it's given another.  The
 // spheres are the scene's object's, persistent, after an undo and a save
 // and an open too.
@@ -290,7 +290,21 @@ void TestSculptPageSpheres(void)
 		pPage->BakeFine();
 		AssertFalse(pPage->IsCoarse());
 
-		//A click on the view drops another; a press that turns into a drag doesn't.
+		//With no tool chosen a click selects, and drops nothing.
+		sEvent = TestSculptPageEvent(40, 30);
+		pView->PressAction(&sEvent);
+		pView->ReleaseAction(&sEvent);
+		AssertTrue(pPage->GetCurrent().IsNull());
+		AssertTrue(pPage->Undo(true));
+		AssertInt(1, pPage->NumSpheres());
+		AssertTrue(pPage->GetCurrent().IsNotNull());
+		AssertString("Click or drag selects, with Control adds, with Alt removes.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.", pPage->GetHelp());
+
+		//Drop Spheres, a button of the base's rollout: a click on the view drops another; a press that turns into a drag doesn't.
+		AssertTrue(pPage->GetClearSpheresButton()->GetParent()->GetParent().IsNotNull());
+		pPage->GetDropSpheresButton()->Click();
+		AssertTrue(pPage->IsDroppingSpheres());
+		AssertTrue(pPage->GetDropSpheresButton()->IsHighlighted());
 		sEvent = TestSculptPageEvent(40, 30);
 		pView->PressAction(&sEvent);
 		pView->ReleaseAction(&sEvent);
@@ -305,15 +319,15 @@ void TestSculptPageSpheres(void)
 		pView->ReleaseAction(&sEvent);
 		AssertInt(2, pPage->NumSpheres());
 
-		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Sculpted: click drops a sphere.", pPage->GetHelp());
+		AssertString("Click drops a sphere, right click ends.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.", pPage->GetHelp());
 		pCommands = OTMalloc<CCommandSet>();
 		pPage->AddCommands(pCommands);
 		pPage->KeysChanged();
-		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks, R switches the renderer.  Sculpted: click drops a sphere, Delete or X clears.", pPage->GetHelp());
+		AssertString("Click drops a sphere, right click ends.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks, R switches the renderer.", pPage->GetHelp());
 		AssertTrue(pCommands->Find("Walk.Forward").IsNotNull());
-		AssertString("Shape.Clear", pCommands->FindKeys("X", SCENE_VIEW_CONTEXT)->GetName());
-		AssertString("Shape.Clear", pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT)->GetName());
-		AssertTrue(pCommands->Run("Shape.Clear"));
+		AssertTrue(pCommands->FindKeys("X", SCENE_VIEW_CONTEXT).IsNull());
+		AssertTrue(pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT).IsNull());
+		pPage->GetClearSpheresButton()->Click();
 		AssertInt(0, pPage->NumSpheres());
 		AssertTrue(pPage->GetShapeBase()->mpSculpted.IsNull());
 
@@ -336,6 +350,8 @@ void TestSculptPageSpheres(void)
 		AssertInt(SS_Both, pPage->GetPanel()->GetShape());
 		AssertInt(SS_Both, pPage->GetShapeBase()->GetShape());
 		AssertFalse(pPage->DropSphere(10, 10));
+		AssertFalse(pPage->IsDroppingSpheres());  //Another base has no spheres to drop, so the tool ended.
+		AssertFalse(pPage->GetDropSpheresButton()->IsHighlighted());
 		AssertTrue(pPage->Redo());
 		AssertInt(SS_Sculpted, pPage->GetPanel()->GetShape());
 		AssertTrue(pPage->Redo());
@@ -351,10 +367,22 @@ void TestSculptPageSpheres(void)
 		AssertSize(6, pPage->GetHistory()->NumDone());
 		AssertTrue(pPage->Undo());
 		AssertInt(2, pPage->NumSpheres());
+		pPage->GetDropSpheresButton()->Click();
 		sEvent = TestSculptPageEvent(40, 30);
 		pView->PressAction(&sEvent);
 		pView->ReleaseAction(&sEvent);
 		AssertInt(3, pPage->NumSpheres());
+
+		//A right click ends it.  One that cancels a press drops nothing, and doesn't.
+		pView->PressAction(&sEvent);
+		pView->RightPressAction(&sEvent);
+		pView->ReleaseAction(&sEvent);
+		pView->RightReleaseAction(&sEvent);
+		AssertInt(3, pPage->NumSpheres());
+		AssertTrue(pPage->IsDroppingSpheres());
+		pView->RightPressAction(&sEvent);
+		pView->RightReleaseAction(&sEvent);
+		AssertFalse(pPage->IsDroppingSpheres());
 		AssertSize(6, pPage->GetHistory()->NumDone());
 		AssertFalse(pPage->GetHistory()->CanRedo());
 		AssertTrue(pPage->Undo());

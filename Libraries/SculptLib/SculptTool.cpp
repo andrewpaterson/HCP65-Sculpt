@@ -1,0 +1,158 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "StandardLib/ClassDefines.h"
+#include "SceneViewLib/SceneGuides.h"
+#include "SculptPage.h"
+#include "SculptTool.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptTool::Init(void)
+{
+	PreInit();
+	PostInit();
+}
+
+
+void CSculptTool::Class(void)
+{
+	Transient();
+}
+
+
+void CSculptTool::Free(void) {}
+void CSculptTool::AddLines(CRenderLines* pcLines, SRenderLinesView* psView) {}
+bool CSculptTool::CanBeUsed(CSculptPage* pcPage) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSelectTool::Init(void)
+{
+	PreInit();
+	CSculptTool::Init();
+	msFrom.Init(0, 0);
+	msTo.Init(0, 0);
+	mbDragging = false;
+	PostInit();
+}
+
+
+void CSculptSelectTool::Class(void)
+{
+	CSculptTool::Class();
+	U_2Int32(msFrom);
+	U_2Int32(msTo);
+	U_Bool(mbDragging);
+}
+
+
+void CSculptSelectTool::Free(void) { CSculptTool::Free(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rectangle is drawn from the first movement that's a drag until the
+// button is let go, when what it meets is selected, or the drag is
+// cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSelectTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
+{
+	msFrom = psLeft->sPressed;
+	msTo = psLeft->sPointer;
+	mbDragging = psLeft->bDragged && (psLeft->ePhase == SVL_Moved);
+	if (psLeft->bDragged)
+	{
+		pcPage->GetView()->GetDraw()->LinesChanged();
+	}
+	if (psLeft->ePhase == SVL_Released)
+	{
+		if (psLeft->bDragged)
+		{
+			pcPage->SelectInside(&msFrom, &msTo, psLeft->bControl, psLeft->bAlt);
+		}
+		else
+		{
+			pcPage->SelectAt(msFrom.x, msFrom.y, psLeft->bControl, psLeft->bAlt);
+		}
+	}
+}
+
+
+void CSculptSelectTool::AddLines(CRenderLines* pcLines, SRenderLinesView* psView)
+{
+	if (mbDragging)
+	{
+		MakePictureRectangle(pcLines, psView, &msFrom, &msTo, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
+	}
+}
+
+
+const char* CSculptSelectTool::GetHelp(void) { return "Click or drag selects, with Control adds, with Alt removes."; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSphereTool::Init(void)
+{
+	PreInit();
+	CSculptTool::Init();
+	PostInit();
+}
+
+
+void CSculptSphereTool::Class(void)
+{
+	CSculptTool::Class();
+}
+
+
+void CSculptSphereTool::Free(void) { CSculptTool::Free(); }
+
+
+void CSculptSphereTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
+{
+	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
+	{
+		pcPage->DropSphere(psLeft->sPressed.x, psLeft->sPressed.y);
+	}
+}
+
+
+bool CSculptSphereTool::CanBeUsed(CSculptPage* pcPage)
+{
+	Ptr<CSculptShapeBase>	pBase;
+
+	pBase = pcPage->GetShapeBase();
+	return pBase.IsNotNull() && (pBase->GetShape() == SS_Sculpted);
+}
+
+
+const char* CSculptSphereTool::GetHelp(void) { return "Click drops a sphere, right click ends."; }
+

@@ -49,7 +49,7 @@ What is looked at is a stack of mesh modifiers ([`CSculptJob::MakeEditor`]):
   Virtual Textures](../libraries/supportlib/unwrapping.md)).
 
 The shapes are SupportLib's ([Shapes](../libraries/supportlib/shapes.md)): a sphere, a box, the two met, or the
-spheres dropped by clicking, joined by a smooth union ([`CShapeSmoothUnion`]).
+spheres dropped with the Drop Spheres tool, joined by a smooth union ([`CShapeSmoothUnion`]).
 
 The Modify tab is SceneViewLib's [`CModifierStackPanel`]. What it adds between the shape and the unwrap is from
 SupportLib's Modifier list, is undone with the rest and is kept in the Sculpt file. Its bottom row, the shape, has the

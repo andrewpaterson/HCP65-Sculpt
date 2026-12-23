@@ -1,0 +1,94 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __SCULPT_TOOL_H__
+#define __SCULPT_TOOL_H__
+#include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "RenderLib/RenderLines.h"
+#include "SceneViewLib/SceneView.h"
+
+
+class CSculptPage;
+
+
+//What the left button does in the view: the page has one at a time (CSculptPage::SetTool), told of the button's press, movement
+//and release, or its cancelling (CSceneView::GetLeftEvent).  A right click ends it, and the page goes back to selecting.  A new
+//tool, of the ones that move, turn or make things, is another class here.
+//
+//AddLines is called before each frame, for what it draws over everything.  CanBeUsed is asked whenever what's selected or its
+//base changes: a tool that can't be any more is ended.  GetHelp is what the page's line of help says of it.
+//Design page: Docs/sculpt/design.md
+class CSculptTool : public CObject
+{
+DESTRUCTABLE(CSculptTool);
+public:
+	void					Init(void);
+	void					Class(void) override;
+	void					Free(void) override;
+
+	virtual void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) =0;
+	virtual void			AddLines(CRenderLines* pcLines, SRenderLinesView* psView);
+	virtual bool			CanBeUsed(CSculptPage* pcPage);
+	virtual const char*		GetHelp(void) =0;
+};
+
+
+//Selects as Max's Select Object does, the tool there is when no other is chosen: a click the object under it, or none; a rectangle
+//dragged those it meets.  With Control held they are added to what's selected, a click on a selected one taking it out; with Alt
+//they are taken out.
+class CSculptSelectTool : public CSculptTool
+{
+CONSTRUCTABLE(CSculptSelectTool);
+DESTRUCTABLE(CSculptSelectTool);
+protected:
+	SInt32Vec2	msFrom;  //The rectangle being dragged,
+	SInt32Vec2	msTo;
+	bool		mbDragging;  //if one is.
+
+public:
+	void			Init(void);
+	void			Class(void) override;
+	void			Free(void) override;
+
+	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
+	void			AddLines(CRenderLines* pcLines, SRenderLinesView* psView) override;
+	const char*		GetHelp(void) override;
+};
+
+
+//A click drops a sphere on the current object, while it's a Sculpted one (CSculptPage::DropSphere).
+class CSculptSphereTool : public CSculptTool
+{
+CONSTRUCTABLE(CSculptSphereTool);
+DESTRUCTABLE(CSculptSphereTool);
+public:
+	void			Init(void);
+	void			Class(void) override;
+	void			Free(void) override;
+
+	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
+	bool			CanBeUsed(CSculptPage* pcPage) override;
+	const char*		GetHelp(void) override;
+};
+
+
+#endif // __SCULPT_TOOL_H__
+

@@ -30,11 +30,16 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneViewLib/Turntable.h"
 #include "SculptJob.h"
 #include "SculptScene.h"
+#include "SculptSelection.h"
 
 
 #define SCULPT_SHOW_PAUSE	4	//The fewest milliseconds of a tick ShowMade may spend giving the view meshes, once it has given one;
 #define SCULPT_SHOW_SHARE	4	//a quarter of the time since it last looked, if more, as a long frame draws many objects;
 #define SCULPT_SHOW_MOST	50	//and at most this.
+
+
+#define SCULPT_BRACKET_SHARE	0.2f	//Of a box's side, each of the lines at its corners that says an object is selected.
+#define SCULPT_BRACKET_GAP		0.01f	//Of a box's longest side, how far they're outside it, so that they aren't in a box's own faces.
 
 
 //What a CSculptBuilder keeps for one CSculptObject whose base makes a mesh: its editor, whose stack is the object's
@@ -84,6 +89,7 @@ public:
 	Ptr<CSculptBuilt>		mpBuilt;
 	Ptr<CInstance>			mpDrawn;
 	bool					mbInScene;  //mpDrawn is in the drawn scene: from its CSculptBuilt's first mesh shown.
+	bool					mbSelected;  //It's in the selection last given (CSculptBuilder::SetSelected).
 
 	void				Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuilt);
 	void				Class(void) override;
@@ -130,6 +136,10 @@ public:
 //makes jobs in (EditorPlan.txt F6b); IsHidden whether every object of it is hidden.  FindInView says both of every
 //CSculptBuilt at once, in one pass over the objects (mbInView, mbAllHidden), as a change to a thousand would take a
 //million looks one by one.
+//
+//SetSelected is told of each new selection.  AddBrackets makes the lines at the corners of each selected object's box, its shape's
+//bounds as it's placed, for those in the view; FindInside finds the objects whose box a rectangle of the picture meets, by the
+//rectangle round the box as the eye sees it (GetPictureBounds).
 //Design page: Docs/sculpt/design.md
 class CSculptBuilder : public CObject
 {
@@ -176,6 +186,9 @@ public:
 	void					FindInView(STurntable* psView, int32 iWidth, int32 iHeight);
 	bool					IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight);
 	bool					IsHidden(Ptr<CSculptBuilt> pBuilt);
+	void					SetSelected(Ptr<CSculptSelection> pSelection);
+	void					AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView);
+	void					FindInside(CArray<CSculptInstance>* papInside, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo);
 	Ptr<CSculptJob>			FindAsked(Ptr<CSculptBuilt> pBuilt);
 	void					TakeOutOfScene(void);
 
@@ -193,6 +206,8 @@ public:
 	static void				SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal);
 
 protected:
+	static bool				GetCorners(Ptr<CSculptPlaced> pPlaced, SFloat32Vec3* asCorners);
+	static bool				GetPictureBounds(SFloat32Vec3* asCorners, SRenderLinesView* psView, SFloat32Vec3* psMinimum, SFloat32Vec3* psMaximum);
 	Ptr<CSculptPlaced>		AddPlaced(Ptr<CSculptInstance> pInstance);
 	void					Hang(Ptr<CSculptPlaced> pPlaced);
 	void					Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);

@@ -40,6 +40,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
+#include "SculptTool.h"
 
 
 #define SCULPT_COARSE_SHARE		0.25f	//How much of the density (SCULPT_TEXELS_PER_UNIT) a change is first shown at: a sixteenth of the texels, one sample each.
@@ -148,7 +149,8 @@ enum ESculptOpen
 //CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
 //material's graph, and the Shape sets which shape its base is.  The other objects, which only the editing functions
 //make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
-//PickObject is the object drawn at a point of the view.  NewScene makes a scene of one sphere with a starting
+//PickObject is the object drawn at a point of the view, or with bSelectable the nearest there that may be selected.  What the
+//left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes a scene of one sphere with a starting
 //material, as Sculpt starts.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
 //with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial gives the current object's material the graph
@@ -180,6 +182,12 @@ protected:
 	Ptr<CSculptScene>			mpScene;  //What Save writes, persistent and held by the root too.
 	Ptr<CSculptSelection>		mpSelection;  //Never NULL, and never changed: another takes its place (ApplySelection).
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show, the one selected last; NULL for none.
+	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
+	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
+	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
+	Ptr<CGridContainer>			mpSphereButtons;  //In the Modify tab's base row's rollout, while the current object is a Sculpted one.
+	Ptr<CButton>				mpDropSpheres;
+	Ptr<CButton>				mpClearSpheres;
 	bool						mbShowing;  //The Modify tab is being given the current object's editor, which it takes for a change.
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	STurntable					msPrioritised;  //The view the waiting jobs' priorities were found for.
@@ -208,6 +216,13 @@ public:
 	void						SelectAll(void);
 	void						SelectNone(void);
 	void						SelectInvert(void);
+	void						SelectAt(int32 x, int32 y, bool bAdd, bool bRemove);
+	void						SelectInside(SInt32Vec2* psFrom, SInt32Vec2* psTo, bool bAdd, bool bRemove);
+	void						SetTool(Ptr<CSculptTool> pTool);
+	Ptr<CSculptTool>			GetTool(void) const;
+	bool						IsDroppingSpheres(void);
+	Ptr<CButton>				GetDropSpheresButton(void) const;
+	Ptr<CButton>				GetClearSpheresButton(void) const;
 	Ptr<CSculptBuilder>			GetBuilder(void) const;
 	void						SetTexelsPerUnit(float32 fTexelsPerUnit);
 	Ptr<CMeshBake>				GetBake(void);  //The current object's stack's, which has its last bake's settings; NULL for none.
@@ -242,7 +257,7 @@ public:
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
 	bool						Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
-	Ptr<CSculptInstance>		PickObject(int32 x, int32 y);
+	Ptr<CSculptInstance>		PickObject(int32 x, int32 y, bool bSelectable = false);
 	void						PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName);
 	void						NodesEdited(void);
 	Ptr<CSculptHistory>			GetHistory(void) const;
@@ -262,7 +277,10 @@ public:
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
 
-	void						Clicked(CSceneView* pcView);
+	void						LeftButton(CSceneView* pcView);
+	void						EndTool(void);
+	void						MakeLines(CSceneCanvasDraw* pcDraw);
+	void						DropSpheresClicked(void);
 	void						AddCommands(Ptr<CCommandSet> pCommands);
 	void						KeysChanged(void);
 	const char*					GetHelp(void);
@@ -271,6 +289,7 @@ protected:
 	void						MakeDrawnScene(void);
 	void						ShowScene(bool bView, bool bSelect);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
+	void						ShowSphereButtons(void);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);

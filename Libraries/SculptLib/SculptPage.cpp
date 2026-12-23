@@ -73,7 +73,14 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpView = OTMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatus, SVB_Max);
 	mpView->GetDraw()->UseVulkan(bVulkan);
 	mpView->GetDraw()->SetTripodShown(true);
-	mpView->GetClickEvent()->Add(this, &CSculptPage::Clicked);
+	mpView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
+	mpView->GetRightEvent()->Add(this, &CSculptPage::EndTool);
+	mpView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
+	mpBrackets = OTMalloc<CRenderLines>(false);
+	mpToolLines = OTMalloc<CRenderLines>(true);
+	mpView->GetDraw()->AddLines(mpBrackets);
+	mpView->GetDraw()->AddLines(mpToolLines);
+	mpTool = OTMalloc<CSculptSelectTool>();
 	KeysChanged();
 
 	mpEditor = OTMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
@@ -96,6 +103,17 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
 	mpModifiers->SetCountsShown(false);  //They'd make the mesh with the page's stack, which the queue makes.
 	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);
+	mpDropSpheres = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Drop Spheres");
+	mpDropSpheres->SetAlignment(CSH_Stretch, CSV_Center);
+	mpDropSpheres->GetClickEvent()->Add(this, &CSculptPage::DropSpheresClicked);
+	mpClearSpheres = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Clear Spheres");
+	mpClearSpheres->SetAlignment(CSH_Stretch, CSV_Center);
+	mpClearSpheres->GetClickEvent()->Add(this, &CSculptPage::Clear);
+	mpSphereButtons = OTMalloc<CGridContainer>(pWindow);
+	mpSphereButtons->SetAlignment(CSH_Stretch, CSV_Center);
+	mpSphereButtons->AddComponent(mpDropSpheres, 0, 0, 1, 1, 1, 0);
+	mpSphereButtons->AddGap(1, 0, psLook->pcTheme->GetMetric(TM_DialogRowGap), 1);
+	mpSphereButtons->AddComponent(mpClearSpheres, 2, 0, 1, 1, 1, 0);
 	mpTabs = OTMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
 	mpTabs->AddTab("Modify", mpModifiers);
 	mpTabs->AddTab("Settings", mpPanel);
@@ -142,6 +160,12 @@ void CSculptPage::Class(void)
 	M_Pointer(mpScene);
 	M_Pointer(mpSelection);
 	M_Pointer(mpCurrent);
+	M_Pointer(mpTool);
+	M_Pointer(mpBrackets);
+	M_Pointer(mpToolLines);
+	M_Pointer(mpSphereButtons);
+	M_Pointer(mpDropSpheres);
+	M_Pointer(mpClearSpheres);
 	U_Bool(mbShowing);
 	U_Bool(mbCoarse);
 	U_Unknown(STurntable, msPrioritised);
@@ -166,7 +190,14 @@ void CSculptPage::Free(void)
 	}
 	if (mpView.IsNotNull())
 	{
-		mpView->GetClickEvent()->Remove(this);
+		mpView->GetLeftEvent()->Remove(this);
+		mpView->GetRightEvent()->Remove(this);
+		mpView->GetDraw()->GetDrawingEvent()->Remove(this);
+	}
+	if (mpDropSpheres.IsNotNull())
+	{
+		mpDropSpheres->GetClickEvent()->Remove(this);
+		mpClearSpheres->GetClickEvent()->Remove(this);
 	}
 	if (mpNodes.IsNotNull())
 	{
@@ -284,6 +315,8 @@ void CSculptPage::SetCurrent(Ptr<CSculptInstance> pObject)
 	{
 		mpSelection->AddNew(pObject);
 	}
+	mpBuilder->SetSelected(mpSelection);
+	mpView->GetDraw()->LinesChanged();
 	ShowCurrent(pObject);
 }
 
@@ -299,6 +332,8 @@ void CSculptPage::ApplySelection(Ptr<CSculptSelection> pSelection)
 	Ptr<CSculptInstance>	pLast;
 
 	mpSelection = pSelection;
+	mpBuilder->SetSelected(mpSelection);
+	mpView->GetDraw()->LinesChanged();
 	pLast = mpSelection->GetLast();
 	if (pLast != mpCurrent)
 	{
@@ -374,6 +409,92 @@ void CSculptPage::SelectInvert(void)
 			pSelection->AddNew(pObject);
 		}
 	}
+	Select(pSelection);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The left button was clicked at the view's x, y: the object there that
+// may be selected is, alone, or nothing if there's none.  bAdd adds it to
+// what's selected, or takes it out if it is, as Max's Control does;
+// bRemove takes it out.  A click on nothing with either changes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SelectAt(int32 x, int32 y, bool bAdd, bool bRemove)
+{
+	Ptr<CSculptSelection>	pSelection;
+	Ptr<CSculptInstance>	pObject;
+
+	pObject = PickObject(x, y, true);
+	if (!bAdd && !bRemove)
+	{
+		pSelection = OLMalloc<CSculptSelection>(Lifetime());
+		if (pObject.IsNotNull())
+		{
+			pSelection->AddNew(pObject);
+		}
+	}
+	else
+	{
+		if (pObject.IsNull())
+		{
+			return;
+		}
+		pSelection = OLMalloc<CSculptSelection>(Lifetime(), mpSelection);
+		if (!pSelection->Remove(pObject) && !bRemove)
+		{
+			pSelection->AddNew(pObject);
+		}
+	}
+	Select(pSelection);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A rectangle was dragged from psFrom to psTo: the objects it meets that
+// may be selected are, in the scene's order, alone, or added to what is
+// selected, or taken out of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SelectInside(SInt32Vec2* psFrom, SInt32Vec2* psTo, bool bAdd, bool bRemove)
+{
+	SRenderLinesView			sView;
+	CArray<CSculptInstance>		apInside;
+	Ptr<CSculptSelection>		pInside;
+	Ptr<CSculptSelection>		pSelection;
+	Ptr<CSculptInstance>		pObject;
+	size						i;
+
+	if (!mpView->GetDraw()->GetLinesView(&sView))
+	{
+		return;
+	}
+	apInside.Init();
+	mpBuilder->FindInside(&apInside, &sView, psFrom, psTo);
+	pSelection = (bAdd || bRemove) ? OLMalloc<CSculptSelection>(Lifetime(), mpSelection) : OLMalloc<CSculptSelection>(Lifetime());
+	for (i = 0; i < apInside.NumElements(); i++)
+	{
+		pObject = apInside.Get(i);
+		if (!IsSelectable(pObject))
+		{
+			continue;
+		}
+		if (bRemove)
+		{
+			pSelection->Remove(pObject);
+		}
+		else if (bAdd)
+		{
+			pSelection->Add(pObject);
+		}
+		else
+		{
+			pSelection->AddNew(pObject);
+		}
+	}
+	apInside.Kill();
 	Select(pSelection);
 }
 
@@ -574,6 +695,7 @@ void CSculptPage::ShowBaseInPanel(void)
 	{
 		mpPanel->SetShape(pBase->GetShape());
 	}
+	ShowSphereButtons();
 }
 
 
@@ -1830,13 +1952,30 @@ bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an object that's drawn may not be selected (CScenePick::Pick),
+// pvPage the page: a click goes through it to what's behind.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SculptPassOver(CInstanceMesh* pcInstanceMesh, void* pvPage)
+{
+	CSculptPage*			pcPage;
+	Ptr<CSculptInstance>	pObject;
+
+	pcPage = (CSculptPage*)pvPage;
+	pObject = pcPage->GetBuilder()->FindObject(Ptr<CInstanceMesh>(pcInstanceMesh));
+	return pObject.IsNull() || !pcPage->IsSelectable(pObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The object drawn at the view's point x, y (CSceneCanvasDraw::PickAt);
 // NULL for none, or before the view has been drawn.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptInstance> CSculptPage::PickObject(int32 x, int32 y)
+Ptr<CSculptInstance> CSculptPage::PickObject(int32 x, int32 y, bool bSelectable)
 {
-	return mpBuilder->FindObject(mpView->GetDraw()->PickAt(x, y));
+	return mpBuilder->FindObject(mpView->GetDraw()->PickAt(x, y, NULL, bSelectable ? SculptPassOver : NULL, this));
 }
 
 
@@ -2132,36 +2271,118 @@ void CSculptPage::ShowModifiers(Ptr<CSculptModifiers> pModifiers)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The view was clicked: a sphere is dropped where.
+// The left button did something in the view: what, is for the tool.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::Clicked(CSceneView* pcView)
+void CSculptPage::LeftButton(CSceneView* pcView)
 {
-	SInt32Vec2	sWhere;
+	Ptr<CSculptTool>	pTool;
 
-	sWhere = pcView->GetClick();
-	DropSphere(sWhere.x, sWhere.y);
+	pTool = mpTool;  //Held, as what it does may end it.
+	pTool->Left(this, pcView->GetLeft());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pTool is what the left button does from now, NULL for selecting.  The
+// one there was is let go of with whatever it was in the middle of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
+{
+	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
+	mpDropSpheres->SetHighlighted(IsDroppingSpheres());
+	mpView->GetDraw()->LinesChanged();
+	KeysChanged();
+}
+
+
+Ptr<CSculptTool> CSculptPage::GetTool(void) const { return mpTool; }
+bool CSculptPage::IsDroppingSpheres(void) { return dynamic_cast<CSculptSphereTool*>(&mpTool) != NULL; }
+Ptr<CButton> CSculptPage::GetDropSpheresButton(void) const { return mpDropSpheres; }
+Ptr<CButton> CSculptPage::GetClearSpheresButton(void) const { return mpClearSpheres; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A right click in the view: back to selecting.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::EndTool(void)
+{
+	if (dynamic_cast<CSculptSelectTool*>(&mpTool) == NULL)
+	{
+		SetTool(NULL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view is about to draw a frame: the brackets of what's selected and
+// the tool's lines are made for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeLines(CSceneCanvasDraw* pcDraw)
+{
+	SRenderLinesView	sView;
+
+	mpBrackets->Clear();
+	mpToolLines->Clear();
+	if (pcDraw->GetLinesView(&sView))
+	{
+		mpBuilder->AddBrackets(&mpBrackets, &sView);
+		mpTool->AddLines(&mpToolLines, &sView);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Modify tab's Drop Spheres: the tool is chosen, or ended if it's
+// the one there is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::DropSpheresClicked(void)
+{
+	SetTool(IsDroppingSpheres() ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptSphereTool>(Lifetime())));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object, or its base, is another: Drop Spheres and Clear
+// Spheres are in the Modify tab while it's a Sculpted one, and a tool
+// that can't be used on it is ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowSphereButtons(void)
+{
+	Ptr<CSculptShapeBase>	pBase;
+
+	pBase = GetShapeBase();
+	mpModifiers->SetBaseComponent((pBase.IsNotNull() && (pBase->GetShape() == SS_Sculpted)) ? Ptr<CComponent>(mpSphereButtons) : Ptr<CComponent>());
+	if (!mpTool->CanBeUsed(this))
+	{
+		SetTool(NULL);
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The page's commands and its view's (CSceneView::AddCommands) are added
-// to pCommands: Shape.Clear takes the spheres away (Delete or X, as
-// Blender's, over the view), and Edit's Select All, Select None and
-// Select Invert have Max's keys over the view too.  Bind the set's keys after, in a component
-// input with the view's contexts (CSceneView::AddContexts).
+// to pCommands: Shape.Clear takes the spheres away, with no keys unless
+// a keymap gives it some, and Edit's Select All, Select None and Select
+// Invert have Max's keys over the view.  Bind the set's keys after, in a
+// component input with the view's contexts (CSceneView::AddContexts).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	Ptr<CCommand>	pClear;
-
 	mpView->AddCommands(pCommands);
-	pClear = pCommands->Add("Shape.Clear", "Clear Spheres", NULL, Ptr<CImageCel>(), this, &CSculptPage::Clear);
-	pClear->SetContext(SCENE_VIEW_CONTEXT);
-	pClear->AddDefaultKeys("Delete");
-	pClear->AddDefaultKeys("X");
+	pCommands->Add("Shape.Clear", "Clear Spheres", NULL, Ptr<CImageCel>(), this, &CSculptPage::Clear)->SetContext(SCENE_VIEW_CONTEXT);
 	pCommands->Add("Edit.SelectAll", "Select All", "Control+A", Ptr<CImageCel>(), this, &CSculptPage::SelectAll)->SetContext(SCENE_VIEW_CONTEXT);
 	pCommands->Add("Edit.SelectNone", "Select None", "Control+D", Ptr<CImageCel>(), this, &CSculptPage::SelectNone)->SetContext(SCENE_VIEW_CONTEXT);
 	pCommands->Add("Edit.SelectInvert", "Select Invert", "Control+I", Ptr<CImageCel>(), this, &CSculptPage::SelectInvert)->SetContext(SCENE_VIEW_CONTEXT);
@@ -2171,39 +2392,19 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The line of help says the keys the commands (AddCommands) have now,
-// and so does the view's status while it walks: call it once they're
+// The line of help says the keys the commands (AddCommands) have now and
+// what the tool's left button does, and so does the view's status while it walks: call it once they're
 // bound, and again whenever a keymap changes them.  Without commands it
 // says only the mouse.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeysChanged(void)
 {
-	CChars				szHelp;
-	Ptr<CCommandSet>	pCommands;
-	Ptr<CCommand>		pClear;
+	CChars	szHelp;
 
-	szHelp.Init();
+	szHelp.Init(mpTool->GetHelp());
+	szHelp.Append("  ");
 	mpView->AppendHelp(&szHelp);
-	szHelp.Append("  Sculpted: click drops a sphere");
-	if (mwCommands.IsNotNull())
-	{
-		pCommands = mwCommands.Get();
-		pClear = pCommands->Find("Shape.Clear");
-		if (pClear.IsNotNull())
-		{
-			szHelp.Append(", ");
-			if (pClear->AppendAllKeysText(&szHelp, " or "))
-			{
-				szHelp.Append(" clears");
-			}
-			else
-			{
-				szHelp.RemoveFromEnd(2);
-			}
-		}
-	}
-	szHelp.Append('.');
 	mpHelp->SetText(szHelp.Text());
 	szHelp.Kill();
 	mpView->KeysChanged();

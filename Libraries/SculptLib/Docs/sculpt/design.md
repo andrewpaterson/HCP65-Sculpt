@@ -69,10 +69,16 @@ These keys are the view's commands, read in its contexts, "3D View" and "Walking
 has the focus, or while the pointer is over it and what has the focus doesn't take typing. The right button is one
 of Fall's keys while walking, so it too can be moved or taken away. The keys can be changed (see [Keys](#keys)).
 
-Otherwise the left button is for what is being worked on, not for the view. A click drops a sphere a unit in radius
-where the pointer is, on the plane of the screen through what the view turns about ([`CSculptPage::Clicked`]). The
-spheres dropped are joined by a smooth union ([`CShapeSmoothUnion`], blending half a unit), and Delete or X takes
-them all away.
+Otherwise the left button is for what is being worked on, not for the view. What it does is a tool's
+([`CSculptTool`]), and the page has one at a time ([`CSculptPage::SetTool`]). The view tells it of the button's press,
+movement and release ([`CSceneView::GetLeftEvent`]), and it can draw lines over the scene. The line of help says what
+it does. A right click ends it, and the page goes back to selecting.
+
+- Selecting ([`CSculptSelectTool`]) is the tool when no other is chosen ([What is selected](#what-is-selected)).
+- Drop Spheres ([`CSculptSphereTool`]) is a button in the Modify tab, in the rollout of a Sculpted object's base. Each
+  click drops a sphere a unit in radius where the pointer is, on the plane of the screen through what the view turns
+  about ([`CSculptPage::DropSphere`]). The spheres dropped are joined by a smooth union ([`CShapeSmoothUnion`],
+  blending half a unit). Clear Spheres, beside it, takes them all away.
 
 The Settings panel chooses what the material is looked at on, what of it is shown and how it is baked:
 
@@ -282,7 +288,8 @@ so the menus show the user's keys. The commands are:
 - Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
 - the page's Select All, Select None and Select Invert (Control+A, Control+D and Control+I, as Max's, over the view);
 - the view's (View.* and Walk.*, SceneViewLib's);
-- the page's Shape.Clear (Delete and X in the 3D View context, [`CSculptPage::AddCommands`]).
+- the page's Shape.Clear, Clear Spheres, which has no keys unless the keymap gives it some
+  ([`CSculptPage::AddCommands`]).
 
 New's, Open Recent's and Add's menu items aren't commands.
 
@@ -349,6 +356,21 @@ built.
 A selection the page has been given isn't changed after. Another takes its place, as a step ([`CSculptPage::Select`]),
 so the step's edit holds the one before and the one after rather than copying them.
 
+In the view, as in Max:
+
+- A click selects the object under it, alone, or nothing if there's none ([`CSculptPage::SelectAt`]). It goes through a
+  frozen object to what is behind.
+- A rectangle dragged selects every object it meets, those partly in it too, as Max's Crossing does
+  ([`CSculptPage::SelectInside`]). It goes by the rectangle round each object's box as the eye sees it
+  ([`CSculptBuilder::FindInside`]), so one near an object's outline can take it.
+- With Control held either adds to what's selected, and a click on a selected object takes it out. With Alt held either
+  takes out.
+
+Each selected object in the view has white lines at the corners of its box ([`CSculptBuilder::AddBrackets`]), made
+again for each frame. The box is of the object's shape, before its modifiers. With 1,024 objects in the view and all of
+them selected a frame takes 57 ms with the rasteriser, against 53 with none, and 19 ms with Vulkan, against 16
+(Release x64, 2026-12-23).
+
 An object that is deleted, hidden or frozen isn't selected any more. That is part of the same step, so undoing it
 selects the object again.
 
@@ -400,7 +422,7 @@ taken from its matrix ([`CSculptBuilder::SetPlace`]), which loses a shear a pare
 turn about y is found with `atan2`, as `asin` near a quarter turn is out by a thousandth of a radian.
 
 A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through
-[`CSceneCanvasDraw::PickAt`]), which S2's click will need. A pick, Zoom Extents and walking never ask a drawn object's
+[`CSceneCanvasDraw::PickAt`]), or the nearest there that may be selected, for a click. A pick, Zoom Extents and walking never ask a drawn object's
 stack for its mesh, which the window's thread would have to make again, bake and all. The maker makes each mesh's tree
 of faces and its bounds with the mesh ([`CScenePickMade`], [`CSculptJob`]'s mpPick), and the builder gives them to the
 view when it gives it the mesh ([`CSceneCanvasDraw::SetMade`]). So what is picked is what is drawn, a mesh about to be

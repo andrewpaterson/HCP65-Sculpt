@@ -27,6 +27,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptBuilder.h"
 
 
+//An object's CSculptPlaced, by the object.
+typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapSculptPlaced;
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -100,6 +104,7 @@ void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuil
 	mpInstance = pInstance;
 	mpBuilt = pBuilt;
 	mbInScene = false;
+	mbSelected = false;
 
 	pConnection = OTMalloc<CConnection>();
 	pConnection->msLocalMatrix.Identity();
@@ -127,6 +132,7 @@ void CSculptPlaced::Class(void)
 	M_Pointer(mpBuilt);
 	M_Pointer(mpDrawn);
 	U_Bool(mbInScene);
+	U_Bool(mbSelected);
 }
 
 
@@ -738,6 +744,222 @@ bool CSculptBuilder::IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* 
 	return (fAhead > -fRadius) &&
 		(fabsf(fAcross) - fAhead * fTanAcross <= fRadius * sqrtf(1.0f + fTanAcross * fTanAcross)) &&
 		(fabsf(fUpward) - fAhead * fTanUpward <= fRadius * sqrtf(1.0f + fTanUpward * fTanUpward));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pSelection is what's selected now: each of its objects is found by its
+// address, as looking down the list for each of a thousand would take a
+// million looks.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::SetSelected(Ptr<CSculptSelection> pSelection)
+{
+	CHashMapSculptPlaced	cPlaced;
+	CSculptPlaced*			pcPlaced;
+	CSculptPlaced**			ppcFound;
+	size					i;
+
+	cPlaced.Init();
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pcPlaced = &mapPlaced.Get(i);
+		pcPlaced->mbSelected = false;
+		cPlaced.Put(&pcPlaced->mpInstance, &pcPlaced);
+	}
+	for (i = 0; i < pSelection->NumObjects(); i++)
+	{
+		ppcFound = cPlaced.Get(&pSelection->GetObjectAt(i));
+		if (ppcFound != NULL)
+		{
+			(*ppcFound)->mbSelected = true;
+		}
+	}
+	cPlaced.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The corners in the world of the box pPlaced's shape is in as it's
+// placed, a little outside it: a corner's x is the greater one if its
+// number has a 1 in it, its y a 2 and its z a 4.  False for one with no
+// bounds, which has nothing to show.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::GetCorners(Ptr<CSculptPlaced> pPlaced, SFloat32Vec3* asCorners)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+	SFloat4x4			sMatrix;
+	SFloat32Vec3		sCorner;
+	SFloat32Vec3		sSize;
+	float32				fGap;
+	int32				i;
+
+	pBuilt = pPlaced->mpBuilt;
+	if (pBuilt.IsNull() || (pBuilt->msMinimum.x > pBuilt->msMaximum.x))
+	{
+		return false;
+	}
+	sSize.Init(pBuilt->msMaximum.x - pBuilt->msMinimum.x, pBuilt->msMaximum.y - pBuilt->msMinimum.y, pBuilt->msMaximum.z - pBuilt->msMinimum.z);
+	fGap = (sSize.x > sSize.y) ? sSize.x : sSize.y;
+	fGap = ((sSize.z > fGap) ? sSize.z : fGap) * SCULPT_BRACKET_GAP;
+	WorldMatrix(&pPlaced->mpInstance, &sMatrix);
+	for (i = 0; i < 8; i++)
+	{
+		sCorner.x = (i & 1) ? pBuilt->msMaximum.x + fGap : pBuilt->msMinimum.x - fGap;
+		sCorner.y = (i & 2) ? pBuilt->msMaximum.y + fGap : pBuilt->msMinimum.y - fGap;
+		sCorner.z = (i & 4) ? pBuilt->msMaximum.z + fGap : pBuilt->msMinimum.z - fGap;
+		asCorners[i].x = sCorner.x * sMatrix.x.x + sCorner.y * sMatrix.y.x + sCorner.z * sMatrix.z.x + sMatrix.pos.x;
+		asCorners[i].y = sCorner.x * sMatrix.x.y + sCorner.y * sMatrix.y.y + sCorner.z * sMatrix.z.y + sMatrix.pos.y;
+		asCorners[i].z = sCorner.x * sMatrix.x.z + sCorner.y * sMatrix.y.z + sCorner.z * sMatrix.z.z + sMatrix.pos.z;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rectangle, in pixels, round a box's corners (GetCorners) as the
+// eye sees them.  What of the box is nearer than the near plane isn't
+// seen: each of its sides that crosses the plane is cut there.  False if
+// that is all of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::GetPictureBounds(SFloat32Vec3* asCorners, SRenderLinesView* psView, SFloat32Vec3* psMinimum, SFloat32Vec3* psMaximum)
+{
+	SFloat32Vec3	asView[8];
+	SFloat32Vec3	sCut;
+	float32			fX;
+	float32			fY;
+	float32			fShare;
+	int32			i;
+	int32			j;
+	int32			iOther;
+	bool			bAny;
+
+	for (i = 0; i < 8; i++)
+	{
+		psView->ToView(&asView[i], &asCorners[i]);
+	}
+
+	bAny = false;
+	for (i = 0; i < 8; i++)
+	{
+		if (asView[i].z < psView->fNear)
+		{
+			continue;
+		}
+		for (j = -1; j < 3; j++)  //The corner itself, then where the three sides from it cross the near plane.
+		{
+			sCut = asView[i];
+			if (j >= 0)
+			{
+				iOther = i ^ (1 << j);
+				if (asView[iOther].z >= psView->fNear)
+				{
+					continue;
+				}
+				fShare = (asView[i].z - psView->fNear) / (asView[i].z - asView[iOther].z);
+				sCut.Init(asView[i].x + (asView[iOther].x - asView[i].x) * fShare, asView[i].y + (asView[iOther].y - asView[i].y) * fShare, psView->fNear);
+			}
+			psView->Screen(&fX, &fY, &sCut);
+			if (!bAny)
+			{
+				psMinimum->Init(fX, fY, 0.0f);
+				psMaximum->Init(fX, fY, 0.0f);
+				bAny = true;
+			}
+			psMinimum->x = (fX < psMinimum->x) ? fX : psMinimum->x;
+			psMinimum->y = (fY < psMinimum->y) ? fY : psMinimum->y;
+			psMaximum->x = (fX > psMaximum->x) ? fX : psMaximum->x;
+			psMaximum->y = (fY > psMaximum->y) ? fY : psMaximum->y;
+		}
+	}
+	return bAny;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// White lines at the corners of each selected object's box, along its
+// three sides there, as Max's: 24 an object.  None for one that's hidden
+// or out of the view.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	SFloat32Vec3		asCorners[8];
+	SFloat32Vec3		sMinimum;
+	SFloat32Vec3		sMaximum;
+	SFloat32Vec3		sEnd;
+	SFloat32Vec3*		psOther;
+	ARGB32				uiWhite;
+	size				i;
+	int32				j;
+	int32				k;
+
+	uiWhite = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		if (!pPlaced->mbSelected || pPlaced->mpInstance->mbHidden || !GetCorners(pPlaced, asCorners) || !GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum))
+		{
+			continue;
+		}
+		if ((sMaximum.x < 0.0f) || (sMaximum.y < 0.0f) || (sMinimum.x > (float32)psView->iWidth) || (sMinimum.y > (float32)psView->iHeight))
+		{
+			continue;
+		}
+		for (j = 0; j < 8; j++)
+		{
+			for (k = 0; k < 3; k++)
+			{
+				psOther = &asCorners[j ^ (1 << k)];
+				sEnd.x = asCorners[j].x + (psOther->x - asCorners[j].x) * SCULPT_BRACKET_SHARE;
+				sEnd.y = asCorners[j].y + (psOther->y - asCorners[j].y) * SCULPT_BRACKET_SHARE;
+				sEnd.z = asCorners[j].z + (psOther->z - asCorners[j].z) * SCULPT_BRACKET_SHARE;
+				pcLines->AddLine(&asCorners[j], &sEnd, uiWhite, 1.0f);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shown objects, in the scene's order, whose boxes the rectangle
+// psFrom, psTo of the picture meets, any two of its corners.  As in Max
+// by default (Crossing), one that's partly in it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::FindInside(CArray<CSculptInstance>* papInside, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	SFloat32Vec3		asCorners[8];
+	SFloat32Vec3		sMinimum;
+	SFloat32Vec3		sMaximum;
+	float32				fLeft;
+	float32				fTop;
+	float32				fRight;
+	float32				fBottom;
+	size				i;
+
+	fLeft = (float32)((psFrom->x < psTo->x) ? psFrom->x : psTo->x);
+	fRight = (float32)((psFrom->x < psTo->x) ? psTo->x : psFrom->x) + 1.0f;
+	fTop = (float32)((psFrom->y < psTo->y) ? psFrom->y : psTo->y);
+	fBottom = (float32)((psFrom->y < psTo->y) ? psTo->y : psFrom->y) + 1.0f;
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		pPlaced = mapPlaced.Get(i);
+		if (!pPlaced->mpInstance->mbHidden && GetCorners(pPlaced, asCorners) && GetPictureBounds(asCorners, psView, &sMinimum, &sMaximum) &&
+			(sMinimum.x < fRight) && (sMaximum.x > fLeft) && (sMinimum.y < fBottom) && (sMaximum.y > fTop))
+		{
+			papInside->Add(pPlaced->mpInstance);
+		}
+	}
 }
 
 
