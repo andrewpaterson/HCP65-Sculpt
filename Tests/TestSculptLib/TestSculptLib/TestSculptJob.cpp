@@ -41,6 +41,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define TEST_SCULPT_BAKE_MATERIALS	6
+#define TEST_SCULPT_JOB_RADIUS		1.0f	//The spheres'.
 
 
 //A texture that takes a Ptr to its input at every sample, and so counts on it there: what a texture mustn't do under
@@ -121,7 +122,7 @@ static Ptr<CImage> TestSculptJobTimes(Ptr<CSolidTexture> pTexture, float32 fTexe
 	int64					iStart;
 
 	sCentre.Init(0, 0, 0);
-	pSphere = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pSphere = OPMalloc<CSphere>(&sCentre, TEST_SCULPT_JOB_RADIUS);
 	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pShape = pEditor->AddModifier<CMeshShapeEditor>(pSphere, SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL);
 	pNormals = pEditor->AddModifier<CMeshShapeNormals>(pSphere);
@@ -257,7 +258,7 @@ Ptr<CSculptJob> TestSculptJobDescribed(Ptr<CSolidTexture> pTexture, float32 fTex
 	SFloat32Vec3	sLight;
 
 	sCentre.Init(0, 0, 0);
-	pSphere = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pSphere = OPMalloc<CSphere>(&sCentre, TEST_SCULPT_JOB_RADIUS);
 	sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	sLight.Normalize();
 	return OPMalloc<CSculptJob>(pSphere, pTexture, fTexelsPerUnit, 2, fRelief, &sLight, false, eNormals);
@@ -298,7 +299,7 @@ Ptr<CSculptJob> TestSculptJobUnion(Ptr<CSolidTexture> pTexture)
 	pBake = TestSculptJobDescribed(pTexture, 16.0f);
 	pUnion = OPMalloc<CShapeUnion>();
 	sCentre.Init(-0.5f, 0.0f, 0.0f);
-	pUnion->Add(OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS));
+	pUnion->Add(OPMalloc<CSphere>(&sCentre, TEST_SCULPT_JOB_RADIUS));
 	sCentre.Init(0.6f, 0.1f, 0.0f);
 	pUnion->Add(OPMalloc<CSphere>(&sCentre, 0.8f));
 	pBake->mpShape = pUnion;
@@ -323,7 +324,7 @@ static int64 TestSculptJobMeshTime(Ptr<CSolidTexture> pTexture, float32 fAmount,
 	int64					iStart;
 
 	sCentre.Init(0, 0, 0);
-	pShape = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
+	pShape = OPMalloc<CSphere>(&sCentre, TEST_SCULPT_JOB_RADIUS);
 	if (fAmount != 0.0f)
 	{
 		pDisplaced = OPMalloc<CShapeDisplaced>(pShape, pTexture, fAmount, SCULPT_SMALLEST_CELL);
@@ -422,7 +423,7 @@ void TestSculptJobModifiers(void)
 
 	pEditor = CSculptJob::MakeEditor();
 	AssertInt(0, CSculptJob::NumUserModifiers(&pEditor));
-	pCollapse = TestSculptJobListed("CMeshEdgeCollapse", SCULPT_SPHERE_RADIUS);
+	pCollapse = TestSculptJobListed("CMeshEdgeCollapse", TEST_SCULPT_JOB_RADIUS);
 	pCollapse->SetParameterValue(0, 0.1);
 	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), pCollapse));
 	AssertInt(1, CSculptJob::NumUserModifiers(&pEditor));
@@ -460,7 +461,7 @@ void TestSculptJobModifiers(void)
 	pEditor->mcModifiers.SetShown(MESH_MODIFIER_STACK_ALL);
 
 	//The user's own unwrap, under Sculpt's: Sculpt's is still the one given the bake's density.
-	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(1), TestSculptJobListed("CMeshUnwrap", SCULPT_SPHERE_RADIUS)));
+	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(1), TestSculptJobListed("CMeshUnwrap", TEST_SCULPT_JOB_RADIUS)));
 	pBake = TestSculptJobDescribed(pMaterial, 24.0f);
 	pBake->Apply(&pEditor);
 	AssertFloat(24.0f, CSculptJob::GetUnwrap(&pEditor)->mfTexelsPerUnit, 3);
@@ -520,7 +521,7 @@ void TestSculptJobReport(void)
 	for (k = 0; k < 2; k++)
 	{
 		pcJobs = (k == 0) ? NULL : &cJobs;
-		printf("A sphere of radius %.1f on %d thread%s: milliseconds to mesh, unwrap and bake (whole), and to bake alone (bake)\n", SCULPT_SPHERE_RADIUS, (k == 0) ? 1 : cJobs.NumThreads(), (k == 0) ? "" : "s");
+		printf("A sphere of radius %.1f on %d thread%s: milliseconds to mesh, unwrap and bake (whole), and to bake alone (bake)\n", TEST_SCULPT_JOB_RADIUS, (k == 0) ? 1 : cJobs.NumThreads(), (k == 0) ? "" : "s");
 		printf("%-8s", "");
 		for (j = 0; j < 4; j++)
 		{
@@ -565,7 +566,7 @@ void TestSculptJobReport(void)
 	ORoot()->RemoveAll();
 
 	//Meshing displaced: a sphere's isosurface plain, and moved by each material's height (SculptPlan.txt M4).
-	printf("A sphere of radius %.1f meshed with its normals: milliseconds and faces, plain and displaced\n", SCULPT_SPHERE_RADIUS);
+	printf("A sphere of radius %.1f meshed with its normals: milliseconds and faces, plain and displaced\n", TEST_SCULPT_JOB_RADIUS);
 	for (i = 0; i < TEST_SCULPT_BAKE_MATERIALS; i++)
 	{
 		pMaterial = TestSculptJobMaterial(i, &szName);
@@ -661,7 +662,7 @@ void TestSculptJobNormals(void)
 	x = (x >= (int)pImage->GetWidth()) ? (int)pImage->GetWidth() - 1 : x;
 	y = (y >= (int)pImage->GetHeight()) ? (int)pImage->GetHeight() - 1 : y;
 	puiTop = (uint8*)pImage->GetData() + ((size)y * pImage->GetWidth() + (size)x) * 3;
-	AssertTrue(fTop > SCULPT_SPHERE_RADIUS * 0.95f);
+	AssertTrue(fTop > TEST_SCULPT_JOB_RADIUS * 0.95f);
 	AssertTrue(puiTop[1] >= 250);
 	AssertTrue(abs((int)puiTop[0] - 128) <= 8);
 	AssertTrue(abs((int)puiTop[2] - 128) <= 8);

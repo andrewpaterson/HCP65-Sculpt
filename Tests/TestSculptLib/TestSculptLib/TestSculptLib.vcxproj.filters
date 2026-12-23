@@ -33,6 +33,9 @@
     <ClCompile Include="SculptTestWindow.cpp">
       <Filter>Source\Harness</Filter>
     </ClCompile>
+    <ClCompile Include="SculptTestShape.cpp">
+      <Filter>Source\Harness</Filter>
+    </ClCompile>
     <ClCompile Include="TestSculptPage.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -111,6 +114,9 @@
       <Filter>Source\Bake</Filter>
     </ClInclude>
     <ClInclude Include="SculptTestWindow.h">
+      <Filter>Source\Harness</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptTestShape.h">
       <Filter>Source\Harness</Filter>
     </ClInclude>
   </ItemGroup>

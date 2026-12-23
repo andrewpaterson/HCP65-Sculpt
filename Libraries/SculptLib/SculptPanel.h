@@ -28,7 +28,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NumberField.h"
 #include "WindowLib/WindowTheme.h"
 #include "SceneViewLib/ModifierStackPanel.h"
-#include "SculptBase.h"
 
 
 #define SCULPT_PANEL_WIDTH			MODIFIER_STACK_PANEL_WIDTH	//As wide as the Modify tab's, beside it in the page's tabs.
@@ -52,7 +51,7 @@ enum ESculptShow
 };
 
 
-//The settings beside Sculpt's view that aren't the material's: the shape it's looked at on, what of it is shown, and
+//The settings beside Sculpt's view that aren't the materials' or the objects': what of a material is shown, and
 //how it's baked (the most samples each way in a texel, how strongly its height shades it, and where the light that
 //shades it is).  Its change event is called when any of those is changed with it.  Under View is how fast looking
 //about turns while walking (CSceneView::SetLookSpeed), whose change calls the view change event instead: it bakes
@@ -62,7 +61,6 @@ class CSculptPanel : public CGridContainer
 CONSTRUCTABLE(CSculptPanel);
 DESTRUCTABLE(CSculptPanel);
 protected:
-	Ptr<CComboBox>					mpShape;
 	Ptr<CComboBox>					mpShow;
 	Ptr<CNumberField>				mpSamples;
 	Ptr<CNumberField>				mpRelief;
@@ -77,8 +75,6 @@ public:
 	void							Class(void) override;
 	void							Free(void) override;
 
-	ESculptShape					GetShape(void);
-	void							SetShape(ESculptShape eShape);
 	ESculptShow						GetShow(void);
 	void							SetShow(ESculptShow eShow);
 	int32							GetSamples(void);

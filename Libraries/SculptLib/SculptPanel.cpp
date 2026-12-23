@@ -35,7 +35,7 @@ const char* gaszSculptLight[3] = { "Light X", "Light Y", "Light Z" };
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A sphere, baked, with the settings a CMeshBake starts with.
+// What is baked shown, with the settings a CMeshBake starts with.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
@@ -49,16 +49,6 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	miNumRows = 0;
 	mcChanged.Init();
 	mcViewChanged.Init();
-
-	AddHeading(pTheme, "Shape");
-	mpShape = OTMalloc<CComboBox>(pWindow, pTheme);
-	for (i = 0; i < SS_NumShapes; i++)
-	{
-		mpShape->AddItem(gaszSculptShapes[i]);
-	}
-	mpShape->Select(SS_Sphere);
-	mpShape->GetSelectionEvent()->Add(this, &CSculptPanel::Chosen);
-	AddRow(mpShape);
 
 	AddHeading(pTheme, "Show");
 	mpShow = OTMalloc<CComboBox>(pWindow, pTheme);
@@ -104,7 +94,6 @@ void CSculptPanel::Class(void)
 {
 	CGridContainer::Class();
 
-	M_Pointer(mpShape);
 	M_Pointer(mpShow);
 	M_Pointer(mpSamples);
 	M_Pointer(mpRelief);
@@ -169,8 +158,6 @@ Ptr<CNumberField> CSculptPanel::AddNumber(Ptr<CWindowTheme> pTheme, const char* 
 }
 
 
-ESculptShape CSculptPanel::GetShape(void) { return (ESculptShape)mpShape->GetSelected(); }
-void CSculptPanel::SetShape(ESculptShape eShape) { mpShape->Select(eShape); }
 ESculptShow CSculptPanel::GetShow(void) { return (ESculptShow)mpShow->GetSelected(); }
 void CSculptPanel::SetShow(ESculptShow eShow) { mpShow->Select(eShow); }
 int32 CSculptPanel::GetSamples(void) { return (int32)mpSamples->GetValue(); }

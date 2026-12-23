@@ -38,26 +38,43 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define TEST_SCULPT_BASELINE_DISPLACEMENT	1.0f	//The Output node's Displacement of a displaced case.
-#define TEST_SCULPT_BASELINE_SPHERES		3		//Dropped for the Sculpted shape.
+#define TEST_SCULPT_BASELINE_SPHERES		3		//The Sculpted shape's.
+#define TEST_SCULPT_BASELINE_BLEND			0.5f	//The radius of the smooth unions that join them.
 #define TEST_SCULPT_BASELINE_WINDOW_HEIGHT	524	//Whatever gives the view the size below: change it when the page's layout changes.
 #define TEST_SCULPT_BASELINE_VIEW_WIDTH		320
 #define TEST_SCULPT_BASELINE_VIEW_HEIGHT	254
 
 
-//The page whose window ticks, and whether its spheres were dropped.
+//The page whose window ticks, and where its spheres are, once it's known.
 struct STestSculptBaseline
 {
 	CSculptPage*	pcPage;  //Held by the test.
-	bool			bDropped;
+	bool			bPlaced;
+	SFloat32Vec3	asCentres[TEST_SCULPT_BASELINE_SPHERES];
 };
+
+
+//The cases' shapes, each made as Sculpt makes it now, a compound.  The names are the baseline's.
+enum ETestSculptBaselineShape
+{
+	TSB_Sphere,
+	TSB_Box,
+	TSB_Both,		//A sphere and a box, met: where they meet is a hollow.
+	TSB_Spheres,	//Joined by smooth unions.
+
+	TSB_NumShapes,
+};
+
+
+static const char* gaszTestSculptBaselineShapes[TSB_NumShapes] = { "Sphere", "Box", "Sphere and Box", "Sculpted" };
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// At the third tick, once the view has been drawn, three spheres are
-// dropped (for the Sculpted shape, which the panel shows, as a sphere is
-// dropped only then): in the middle of the view, to its left and above
-// it.  Two ticks on the window closes.
+// At the third tick, once the view has been drawn, it's known where the
+// three spheres are: in the middle of the view, to its left and above it,
+// as when the baseline was made of spheres dropped there.  Two ticks on
+// the window closes.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool TestSculptBaselineTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
@@ -76,10 +93,10 @@ static bool TestSculptBaselineTick(Ptr<CWindow> pWindow, int32 iTick, void* pvDa
 		asAt[0].Init(sSize.x / 2, sSize.y / 2);
 		asAt[1].Init(sSize.x / 2 - sSize.x / 8, sSize.y / 2);
 		asAt[2].Init(sSize.x / 2, sSize.y / 2 - sSize.y / 8);
-		psTest->bDropped = true;
+		psTest->bPlaced = true;
 		for (i = 0; i < TEST_SCULPT_BASELINE_SPHERES; i++)
 		{
-			psTest->bDropped &= psTest->pcPage->DropSphere(asAt[i].x, asAt[i].y);
+			psTest->bPlaced &= psTest->pcPage->GetView()->GetDraw()->ScreenToPlane(asAt[i].x, asAt[i].y, &psTest->asCentres[i]);
 		}
 	}
 	return iTick < 5;
@@ -168,17 +185,82 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A primitive placed at x, y, z and turned by fTurn about y is pBase's
+// next operand.  fSize is a sphere's radius, or a box's length and width,
+// whose height is fHeight.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptBaselineAdd(Ptr<CSculptCompoundBase> pBase, Ptr<CSculptInstance> pCompound, float64 fSize, float64 fHeight, float32 x, float32 y, float32 z, float32 fTurn, ESculptOperation eOperation)
+{
+	ESculptPrimitive		ePrimitive;
+	Ptr<CMeshModifier>		pSettings;
+	Ptr<CSculptInstance>	pOperand;
+
+	ePrimitive = (fHeight == 0.0) ? SP_Sphere : SP_Box;
+	pSettings = GetSculptPrimitive(ePrimitive)->fMakeSource(LT_Transient);
+	pSettings->SetParameterValue(0, fSize);
+	if (ePrimitive == SP_Box)
+	{
+		pSettings->SetParameterValue(1, fSize);
+		pSettings->SetParameterValue(2, fHeight);
+	}
+	pOperand = OPMalloc<CSculptInstance>("Operand", OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(ePrimitive, &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), pCompound);
+	pOperand->msPosition.Init(x, y, z);
+	pOperand->msRotation.Init(0.0f, fTurn, 0.0f);
+	pBase->Add(pOperand, eOperation, TEST_SCULPT_BASELINE_BLEND);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The case's shape, pCompound's operands: a sphere a unit in radius; a
+// box about the middle, whose top and bottom are kept off the tenths of a
+// unit, where bricks' courses meet; the two met, the box turned so its
+// sides aren't square to the texture's axes; or the spheres.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptBase> TestSculptBaselineBase(ETestSculptBaselineShape eShape, Ptr<CSculptInstance> pCompound, SFloat32Vec3* pasCentres)
+{
+	Ptr<CSculptCompoundBase>	pBase;
+	size						i;
+
+	pBase = OPMalloc<CSculptCompoundBase>();
+	switch (eShape)
+	{
+	case TSB_Sphere:
+		TestSculptBaselineAdd(pBase, pCompound, 1.0, 0.0, 0.0f, 0.0f, 0.0f, 0.0f, SOO_Union);
+		break;
+	case TSB_Box:
+		TestSculptBaselineAdd(pBase, pCompound, 1.6, 1.5, 0.0f, -0.75f, 0.0f, 0.0f, SOO_Union);
+		break;
+	case TSB_Both:
+		TestSculptBaselineAdd(pBase, pCompound, 1.0, 0.0, -1.05f, 0.0f, 0.0f, 0.0f, SOO_Union);
+		TestSculptBaselineAdd(pBase, pCompound, 1.6, 1.6, 1.0f, -1.05f, 0.0f, (float32)(N_PI / 3.0), SOO_Union);
+		break;
+	default:
+		for (i = 0; i < TEST_SCULPT_BASELINE_SPHERES; i++)
+		{
+			TestSculptBaselineAdd(pBase, pCompound, 1.0, 0.0, pasCentres[i].x, pasCentres[i].y, pasCentres[i].z, 0.0f, SOO_SmoothUnion);
+		}
+		break;
+	}
+	return pBase;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The lines of every case into pszDest: each of the six materials on
-// each of the panel's four shapes, plain and displaced, coarse and
+// each of the four shapes, plain and displaced, coarse and
 // whole.  With bOne, only marble on the sphere, plain and coarse; with
 // iOnly not less than 0, only the material of that index.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32 iOnlyShape, CChars* pszDest)
 {
-	bool	bDropped;
+	bool	bPlaced;
 
-	bDropped = false;
+	bPlaced = false;
 	ObjectsInit();
 	{
 		Ptr<CWinRefWindowFactory>	pFactory;
@@ -202,17 +284,15 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetJobs(pcJobs);
-		SculptTestViewFront(pPage);  //As when the baseline was made: a sphere is dropped on the plane that faces the view.
+		SculptTestViewFront(pPage);  //As when the baseline was made: the spheres are on the plane that faces the view.
 		sTest.pcPage = &pPage;
-		sTest.bDropped = false;
-		pPage->GetPanel()->SetShape(SS_Sculpted);
-		pPage->PanelChanged();
+		sTest.bPlaced = false;
 		pWindow->SetContainer(pPage);
 		pWindow->Show();
-		bDropped = sTest.bDropped;
+		bPlaced = sTest.bPlaced;
 
 		uiMaterials = bOne ? 1 : NumStartingMaterials();
-		uiShapes = bOne ? 1 : SS_NumShapes;
+		uiShapes = bOne ? 1 : TSB_NumShapes;
 		uiDisplacements = bOne ? 1 : 2;
 		for (uiMaterial = 0; uiMaterial < uiMaterials; uiMaterial++)
 		{
@@ -229,8 +309,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 				for (uiDisplaced = 0; uiDisplaced < uiDisplacements; uiDisplaced++)
 				{
 					fDisplacement = (uiDisplaced == 0) ? 0.0f : TEST_SCULPT_BASELINE_DISPLACEMENT;
-					pPage->GetPanel()->SetShape((ESculptShape)uiShape);
-					pPage->PanelChanged();
+					pPage->ApplyBase(pPage->GetCurrent()->mpObject, TestSculptBaselineBase((ETestSculptBaselineShape)uiShape, pPage->GetCurrent(), sTest.asCentres));
 					pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED), fDisplacement);
 					for (uiWhole = 0; uiWhole < (bOne ? 1u : 2u); uiWhole++)
 					{
@@ -240,7 +319,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 						}
 						szName.Init(GetStartingMaterialName(uiMaterial));
 						szName.Append('/');
-						szName.Append(gaszSculptShapes[uiShape]);
+						szName.Append(gaszTestSculptBaselineShapes[uiShape]);
 						szName.Append((uiDisplaced == 0) ? "/plain" : "/displaced");
 						szName.Append((uiWhole == 0) ? "/coarse" : "/whole");
 						szName.Replace(' ', '_');
@@ -260,7 +339,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();
 	ObjectsKill();
-	return bDropped;
+	return bPlaced;
 }
 
 
@@ -285,7 +364,7 @@ static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, int3
 	szStart.Append('/');
 	if (iOnlyShape >= 0)
 	{
-		szStart.Append(gaszSculptShapes[iOnlyShape]);
+		szStart.Append(gaszTestSculptBaselineShapes[iOnlyShape]);
 		szStart.Append('/');
 	}
 	szStart.Replace(' ', '_');

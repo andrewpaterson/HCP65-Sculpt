@@ -26,25 +26,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Shape.h"
 
 
-#define SCULPT_SPHERE_RADIUS	1.0f	//Of each sphere dropped, and of the Sphere shape.
-#define SCULPT_BLEND_RADIUS		0.5f	//How far the smooth union fills the seams between spheres.
-
-
-//The shapes a CSculptShapeBase is: the Settings tab's Shape.
-enum ESculptShape
-{
-	SS_Sphere,
-	SS_Box,
-	SS_Both,		//A sphere and a box, met: the box's faces are square to bricks, and where they meet is a hollow.
-	SS_Sculpted,	//The spheres dropped by clicking in the view.
-
-	SS_NumShapes,
-};
-
-
-extern const char* gaszSculptShapes[SS_NumShapes];  //Their names, as the Shape box, the Modify tab's bottom row and a new object's name say them.
-
-
 //What a base reads of another CSculptObject (EditorPlan.txt F6c).
 enum ESculptRead
 {
@@ -92,29 +73,6 @@ public:
 	virtual Ptr<CShape>				MakeShapeFrom(CSculptJob* pcJob);  //On a maker's thread: what it reads is made.
 	bool							ReadsMade(void);
 	size							NumReadsMade(void);
-};
-
-
-//One of the panel's four shapes: a sphere a unit in radius, a box, the two met as the gallery has them, or the spheres
-//dropped (mpSculpted, joined by smooth unions, miSpheres of them; NULL for none).
-class CSculptShapeBase : public CSculptBase
-{
-CONSTRUCTABLE(CSculptShapeBase);
-DESTRUCTABLE(CSculptShapeBase);
-public:
-	int32			miShape;  //An ESculptShape.
-	Ptr<CShape>		mpSculpted;
-	int32			miSpheres;
-
-	void			Init(void);
-	void			Init(ESculptShape eShape, Ptr<CShape> pSculpted, int32 iSpheres);
-	void			Class(void) override;
-	void			Free(void) override;
-
-	bool			MakesMesh(void) override;
-	Ptr<CShape>		MakeShape(void) override;
-	const char*		GetKindName(void) override;
-	ESculptShape	GetShape(void);
 };
 
 

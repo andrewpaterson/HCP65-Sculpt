@@ -29,6 +29,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelColours.h"
 #include "WindowLib/JewelTheme.h"
 #include "TestLib/Assert.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 
 
@@ -101,6 +102,7 @@ Ptr<CWindow> SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth,
 	Ptr<CWindow>	pWindow;
 
 	gcObjects.DisableValidation();
+	gcObjects.AddConstructor<CTestSculptShapeBase>();
 	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, (char*)NULL);
 	pWindow = OTMalloc<CWindow>("Sculpt Test", &pFactory, OTMalloc<CSculptTestTick>(fTick, pvData), OTMalloc<CClearCanvasDraw>(JEWEL_PANEL), CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 	ORoot()->Add(pWindow);
@@ -143,7 +145,7 @@ void SculptTestAddSphere(Ptr<CSculptPage> pPage, size uiMaterial)
 	Ptr<CSculptInstance>	pSphere;
 
 	pMaterial = pPage->NewMaterial(uiMaterial);
-	pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+	pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Sphere), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
 	pPage->GetHistory()->Clear();
 	pPage->SetCurrent(pSphere);  //Now, as the history keeps the graph shown.
 }

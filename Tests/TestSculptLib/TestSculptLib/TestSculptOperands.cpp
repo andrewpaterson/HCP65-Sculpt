@@ -966,6 +966,32 @@ static void TestSculptOperandsClick(Ptr<CSculptPage> pPage, float32 x, float32 y
 }
 
 
+//A right click on the point, which cancels a left press of it that's down if bPressed.
+static void TestSculptOperandsRightClick(Ptr<CSculptPage> pPage, float32 x, float32 y, float32 z, bool bPressed)
+{
+	SFloat32Vec3			sPoint;
+	SInt32Vec2				sWhere;
+	SComponentInputEvent	sEvent;
+
+	pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+	sPoint.Init(x, y, z);
+	sWhere = SculptTestWhere(pPage, &sPoint);
+	memset(&sEvent, 0, sizeof(sEvent));
+	sEvent.x = sWhere.x;
+	sEvent.y = sWhere.y;
+	if (bPressed)
+	{
+		pPage->GetView()->PressAction(&sEvent);
+	}
+	pPage->GetView()->RightPressAction(&sEvent);
+	if (bPressed)
+	{
+		pPage->GetView()->ReleaseAction(&sEvent);
+	}
+	pPage->GetView()->RightReleaseAction(&sEvent);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A click on a compound selects it, and one more the operand that's there,
@@ -1216,13 +1242,21 @@ void TestSculptOperandsTabs(void)
 		AssertTrue(pForm->IsRowShown(3));
 		AssertFalse(pCommands->Find("Edit.ExtractOperand")->IsEnabled());
 
-		//Add Operand, until it's clicked again; what's clicked with it on is an operand, or why it isn't is said.
+		//Add Operand, until it's clicked again; what's clicked with it on is an operand, or why it isn't is said.  A right
+		//click ends it too, but not one that cancels a press, which adds nothing.
 		pPlane = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Plane), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), NULL);
 		sPosition.Init(0.0f, 2.0f, 0.0f);
 		s.pPage->PlaceObject(pPlane, &sPosition, NULL, NULL);
 		TestSculptOperandsSelect(s.pPage, pCompound);
 		pForm->GetAddButton()->Click();
 		AssertTrue(s.pPage->IsAddingOperands());
+		TestSculptOperandsRightClick(s.pPage, -2.0f, 0.0f, 0.5f, true);
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");
+		AssertTrue(s.pPage->IsAddingOperands());
+		TestSculptOperandsRightClick(s.pPage, -2.0f, 0.0f, 0.5f, false);
+		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");
+		AssertFalse(s.pPage->IsAddingOperands());
+		pForm->GetAddButton()->Click();
 		TestSculptOperandsClick(s.pPage, -2.0f, 0.0f, 0.5f, pCompound);
 		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01 Sphere03");
 		AssertTrue(s.pPage->IsAddingOperands());

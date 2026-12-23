@@ -29,12 +29,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Camera.h"
 #include "SupportLib/Instance.h"
 #include "SupportLib/SceneFileGeneral.h"
-#include "SupportLib/ShapeSmoothUnion.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptScene.h"
 #include "SculptStartingMaterials.h"
-#include "SupportLib/Sphere.h"
 #include "ProceduralLib/SolidChannel.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/Window.h"
@@ -42,6 +40,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPage.h"
 
 
+#define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
 #define SCULPT_LEAST_PERCENT	0.01f	//The least an object can be scaled to by a number: at 0 it would be flat, with no way back.
 #define SCULPT_CAMERA_DISTANCE	10.0f	//From the origin, where the view starts,
 #define SCULPT_CAMERA_YAW		0.5235988f	//to one side of it and from above, as 3D Studio Max's Perspective does: 30 degrees
@@ -133,17 +132,6 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpModifiers->SetInstanced(false);  //Each CSculptObject keeps its own.
 	mpModifiers->SetCountsShown(false);  //They'd make the mesh with the page's stack, which the queue makes.
 	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);
-	mpDropSpheres = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Drop Spheres");
-	mpDropSpheres->SetAlignment(CSH_Stretch, CSV_Center);
-	mpDropSpheres->GetClickEvent()->Add(this, &CSculptPage::DropSpheresClicked);
-	mpClearSpheres = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Clear Spheres");
-	mpClearSpheres->SetAlignment(CSH_Stretch, CSV_Center);
-	mpClearSpheres->GetClickEvent()->Add(this, &CSculptPage::Clear);
-	mpSphereButtons = OTMalloc<CGridContainer>(pWindow);
-	mpSphereButtons->SetAlignment(CSH_Stretch, CSV_Center);
-	mpSphereButtons->AddComponent(mpDropSpheres, 0, 0, 1, 1, 1, 0);
-	mpSphereButtons->AddGap(1, 0, psLook->pcTheme->GetMetric(TM_DialogRowGap), 1);
-	mpSphereButtons->AddComponent(mpClearSpheres, 2, 0, 1, 1, 1, 0);
 	mpCreate = OTMalloc<CSculptCreatePanel>(pWindow, psLook);
 	mpCreate->GetKindEvent()->Add(this, &CSculptPage::CreateClicked);
 	mpCreate->GetSettingEvent()->Add(this, &CSculptPage::CreateSettingChanged);
@@ -270,9 +258,6 @@ void CSculptPage::Class(void)
 	M_Pointer(mpResetPivot);
 	M_Pointer(mpBrackets);
 	M_Pointer(mpToolLines);
-	M_Pointer(mpSphereButtons);
-	M_Pointer(mpDropSpheres);
-	M_Pointer(mpClearSpheres);
 	U_Bool(mbShowing);
 	U_Bool(mbApplying);
 	U_Bool(mbStacksApplied);
@@ -305,11 +290,6 @@ void CSculptPage::Free(void)
 		mpView->GetDraw()->GetDrawingEvent()->Remove(this);
 		mpView->GetDraw()->GetMeshesWantedEvent()->Remove(this);
 		mpView->GetDraw()->SetFocus(NULL, NULL);
-	}
-	if (mpDropSpheres.IsNotNull())
-	{
-		mpDropSpheres->GetClickEvent()->Remove(this);
-		mpClearSpheres->GetClickEvent()->Remove(this);
 	}
 	if (mpNodes.IsNotNull())
 	{
@@ -768,7 +748,8 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	{
 		ShowShapeInStack(GetShape());
 	}
-	ShowBaseInPanel();
+	ShowMade();
+	EndUnusableTool();
 
 	if (!mbMaterialChosen || (bOther && pObject.IsNotNull()))
 	{
@@ -849,7 +830,7 @@ void CSculptPage::ShowStacks(void)
 		apEditors.Add(mapModified.Get(i)->mpEditor);
 	}
 	mbShowing = true;
-	mpModifiers->SetEditors(&apEditors, SCULPT_SPHERE_RADIUS);
+	mpModifiers->SetEditors(&apEditors, SCULPT_STACK_SIZE);
 	mbShowing = false;
 	apEditors.Kill();
 }
@@ -943,24 +924,6 @@ Ptr<CShape> CSculptPage::GetShape(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The current object's base, if it's one of the panel's shapes.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptShapeBase> CSculptPage::GetShapeBase(void)
-{
-	Ptr<CSculptObject>	pObject;
-
-	pObject = GetCurrentObject();
-	if (pObject.IsNull())
-	{
-		return NULL;
-	}
-	return Ptr<CSculptShapeBase>(dynamic_cast<CSculptShapeBase*>(&pObject->mpBase));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The current object's base if it's a primitive.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -974,45 +937,6 @@ Ptr<CSculptPrimitiveBase> CSculptPage::GetPrimitiveBase(void)
 		return NULL;
 	}
 	return Ptr<CSculptPrimitiveBase>(dynamic_cast<CSculptPrimitiveBase*>(&pObject->mpBase));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The current object's CSculptObject has pBase as its base, as a step
-// named szName, and is made again.  There must be one.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ChangeBase(Ptr<CSculptBase> pBase, const char* szName)
-{
-	Ptr<CSculptObject>	pObject;
-	Ptr<CSculptStep>	pStep;
-
-	pObject = mpCurrent->mpObject;
-	pStep = OLMalloc<CSculptStep>(Lifetime(), szName);
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pObject->mpBase, pBase));
-	Do(pStep);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The panel's Shape says the current object's base's, if the panel's
-// shapes are what it is.  Not a change of the object's: the panel's
-// change event finds the two the same.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowBaseInPanel(void)
-{
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = GetShapeBase();
-	if (pBase.IsNotNull() && (mpPanel->GetShape() != pBase->GetShape()))
-	{
-		mpPanel->SetShape(pBase->GetShape());
-	}
-	ShowMade();
-	ShowSphereButtons();
 }
 
 
@@ -1469,18 +1393,9 @@ void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
 	{
 		pszName->Append(mpCurrent->mszName.Text());
 	}
-	else if (GetShapeBase().IsNull() || (GetShapeBase()->GetShape() != SS_Sculpted))
-	{
-		pszName->Append("a material");
-	}
-	else if (NumSpheres() == 0)
-	{
-		pszName->Append("no spheres");
-	}
 	else
 	{
-		pszName->Append(NumSpheres());
-		pszName->Append((NumSpheres() == 1) ? " sphere" : " spheres");
+		pszName->Append("a material");
 	}
 	if (bCoarse)
 	{
@@ -1717,7 +1632,7 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 		pObject = apAll.Get(i)->mpObject;
 		if (pObject.IsNotNull() && pObject->mpBase.IsNull())
 		{
-			pObject->mpBase = OPMalloc<CSculptShapeBase>();
+			pObject->mpBase = OPMalloc<CSculptPrimitiveBase>(SP_Sphere);
 		}
 		if (pObject.IsNotNull() && pObject->mpModifiers.IsNull())
 		{
@@ -1807,22 +1722,11 @@ void CSculptPage::MaterialChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The panel's shape, show or bake settings were changed.  A Shape other
-// than the current object's base's makes it another base, the spheres
-// dropped kept in it, and is a step of the history: that object is made
-// again.  The show or bake settings are every object's.
+// The panel's show or bake settings were changed: they're every object's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::PanelChanged(void)
 {
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = GetShapeBase();
-	if (pBase.IsNotNull() && (mpPanel->GetShape() != pBase->GetShape()))
-	{
-		ChangeBase(OPMalloc<CSculptShapeBase>(mpPanel->GetShape(), pBase->mpSculpted, pBase->miSpheres), "Shape");
-		return;
-	}
 	Rebake(true, SRB_All);
 }
 
@@ -2124,66 +2028,6 @@ void CSculptPage::BakeFine(void)
 	{
 		Rebake(false, SRB_Coarse);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A sphere where the view's point x, y is on the plane of the screen,
-// joined to the others by a smooth union: the current object's base is
-// another, of them.  False if the point isn't on the plane (the view
-// hasn't been drawn yet), or the shape shown isn't the sculpted one.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptPage::DropSphere(int32 x, int32 y)
-{
-	SFloat32Vec3			sCentre;
-	Ptr<CShape>				pSculpted;
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = GetShapeBase();
-	if (pBase.IsNull() || (pBase->GetShape() != SS_Sculpted) || !mpView->GetDraw()->ScreenToPlane(x, y, &sCentre))
-	{
-		return false;
-	}
-
-	pSculpted = OPMalloc<CSphere>(&sCentre, SCULPT_SPHERE_RADIUS);
-	if (pBase->mpSculpted.IsNotNull())
-	{
-		pSculpted = OPMalloc<CShapeSmoothUnion>(pBase->mpSculpted, pSculpted, SCULPT_BLEND_RADIUS);
-	}
-	ChangeBase(OPMalloc<CSculptShapeBase>(SS_Sculpted, pSculpted, pBase->miSpheres + 1), "Drop Sphere");
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::Clear(void)
-{
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = GetShapeBase();
-	if (pBase.IsNull() || pBase->mpSculpted.IsNull())
-	{
-		return;
-	}
-	ChangeBase(OPMalloc<CSculptShapeBase>(pBase->GetShape(), Ptr<CShape>(), 0), "Clear Spheres");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CSculptPage::NumSpheres(void)
-{
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = GetShapeBase();
-	return pBase.IsNull() ? 0 : pBase->miSpheres;
 }
 
 
@@ -3709,7 +3553,8 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 	}
 	if (pObject == GetCurrentObject())
 	{
-		ShowBaseInPanel();
+		ShowMade();
+		EndUnusableTool();
 	}
 	if (pBuilt.IsNotNull())
 	{
@@ -4054,7 +3899,6 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 	mpTool->Cancel(this);
 	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
 	mpView->SetHoverTold(mpTool->WantsHover());
-	mpDropSpheres->SetHighlighted(IsDroppingSpheres());
 	mpOperandForm->SetAdding(IsAddingOperands());
 	mpStatusBar->Changed();
 	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
@@ -4065,9 +3909,6 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 
 
 Ptr<CSculptTool> CSculptPage::GetTool(void) const { return mpTool; }
-bool CSculptPage::IsDroppingSpheres(void) { return dynamic_cast<CSculptSphereTool*>(&mpTool) != NULL; }
-Ptr<CButton> CSculptPage::GetDropSpheresButton(void) const { return mpDropSpheres; }
-Ptr<CButton> CSculptPage::GetClearSpheresButton(void) const { return mpClearSpheres; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -4435,18 +4276,6 @@ void CSculptPage::GiveMeshes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Modify tab's Drop Spheres: the tool is chosen, or ended if it's
-// the one there is.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::DropSpheresClicked(void)
-{
-	SetTool(IsDroppingSpheres() ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptSphereTool>(Lifetime())));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // One of the Create tab's buttons: its primitive is made with the mouse
 // from now, or no longer if it was already.  What was made last isn't
 // what the settings are of, as the next will be.
@@ -4588,17 +4417,12 @@ void CSculptPage::TabChosen(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The current object, or its base, is another: Drop Spheres and Clear
-// Spheres are in the Modify tab while it's a Sculpted one alone, and a tool
-// that can't be used on it is ended.
+// The current object, or its base, is another: a tool that can't be used
+// on it is ended.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowSphereButtons(void)
+void CSculptPage::EndUnusableTool(void)
 {
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = GetShapeBase();
-	mpModifiers->SetBaseComponent((pBase.IsNotNull() && (pBase->GetShape() == SS_Sculpted) && (mapModified.NumElements() == 1)) ? Ptr<CComponent>(mpSphereButtons) : Ptr<CComponent>());
 	if (!mpTool->CanBeUsed(this))
 	{
 		SetTool(NULL);
@@ -4627,11 +4451,10 @@ Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char
 //////////////////////////////////////////////////////////////////////////
 //
 // The page's commands and its view's (CSceneView::AddCommands) are added
-// to pCommands: Shape.Clear takes the spheres away, with no keys unless
-// a keymap gives it some, and Edit's Delete, Select All, Select None, Select
-// Invert, Selection Lock and Isolate Selection have Max's keys over the
-// view.  Bind the set's keys after, in a
-// component input with the view's contexts (CSceneView::AddContexts).
+// to pCommands: Edit's Delete, Select All, Select None, Select Invert,
+// Selection Lock and Isolate Selection have Max's keys over the view.
+// Bind the set's keys after, in a component input with the view's
+// contexts (CSceneView::AddContexts).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
@@ -4639,7 +4462,6 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	Ptr<CCommand>	pCommand;
 
 	mpView->AddCommands(pCommands);
-	AddViewCommand(pCommands, "Shape.Clear", "Clear Spheres", NULL, &CSculptPage::Clear);
 	pCommand = AddViewCommand(pCommands, "Edit.Delete", "Delete", "Delete", &CSculptPage::DeleteCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	pCommand = pCommands->AddPosted("Edit.Clone", "Clone...", NULL, Ptr<CImageCel>(), this, &CSculptPage::CloneCommand);

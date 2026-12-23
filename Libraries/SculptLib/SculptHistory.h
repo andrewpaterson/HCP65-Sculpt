@@ -323,7 +323,7 @@ public:
 };
 
 
-//A step of the history: a name, which Edit's Undo and Redo say (Undo Drop Sphere, as Max's Undo Move), and its edits,
+//A step of the history: a name, which Edit's Undo and Redo say (Undo Move, as Max's), and its edits,
 //undone last to first and redone first to last.  A setting's step (mbSetting) takes the place of the last if that
 //has the same edits, each of the same kind and thing, and is close enough in time (CSculptHistory::Add).  One that only selects
 //(mbSelectionOnly) changes nothing a file has.

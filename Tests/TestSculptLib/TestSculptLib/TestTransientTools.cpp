@@ -36,7 +36,7 @@ void TestTransientTools(void)
 	CheckTransientClass<CSculptTransform>("CSculptTransform", &szWrong);
 	CheckTransientClass<CSculptClones>("CSculptClones", &szWrong);
 	CheckTransientClass<CSculptCloneDialog>("CSculptCloneDialog", &szWrong);
-	CheckTransientClass<CSculptSphereTool>("CSculptSphereTool", &szWrong);
+	CheckTransientClass<CSculptOperandTool>("CSculptOperandTool", &szWrong);
 	AssertString("", szWrong.Text());
 	szWrong.Kill();
 

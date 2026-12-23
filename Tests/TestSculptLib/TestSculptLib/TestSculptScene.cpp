@@ -22,11 +22,11 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/ShapeSmoothUnion.h"
 #include "SupportLib/Sphere.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -106,7 +106,6 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 	Ptr<CSculptInstance>	pInstance;
 	Ptr<CSculptObject>		pObject;
 	Ptr<CSculptMaterial>	pMaterial;
-	CSculptShapeBase*		pcBase;
 	size					i;
 	size					j;
 
@@ -150,13 +149,7 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 		if (pObject.IsNotNull())
 		{
 			psz->Append(" base "); psz->Append(TestSculptSceneIndexOf(&apBases, pObject->mpBase.Object()));
-			pcBase = dynamic_cast<CSculptShapeBase*>(&pObject->mpBase);
-			if (pcBase != NULL)
-			{
-				psz->Append(" shape "); psz->Append(pcBase->miShape);
-				psz->Append(" spheres "); psz->Append(pcBase->miSpheres);
-				psz->Append(pcBase->mpSculpted.IsNull() ? " none" : " some");
-			}
+			psz->Append(" kind "); psz->Append(pObject->mpBase->GetKindName());
 			psz->Append(" modifiers "); psz->Append(pObject->mpModifiers.IsNull() ? -1 : pObject->mpModifiers->NumModifiers());
 			psz->Append(" material "); psz->Append(TestSculptSceneIndexOf(&apMaterials, pObject->mpMaterial.Object()));
 		}
@@ -191,7 +184,7 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 //
 // The page's scene given iObjects more objects through its editing
 // functions, 1,000 at most: a CSculptObject shared by each seventh, of
-// the four shapes in turn, three materials shared among them, each
+// three shapes and a cylinder in turn, three materials shared among them, each
 // fourth hung from the world and the three after it each from the one
 // before (three deep), each placed somewhere of its own, and the flags
 // in every combination.
@@ -203,8 +196,7 @@ void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects)
 	Ptr<CSculptObject>		pObject;
 	Ptr<CSculptInstance>	pInstance;
 	Ptr<CSculptInstance>	pParent;
-	Ptr<CShape>				pSculpted;
-	SFloat32Vec3			sCentre;
+	Ptr<CSculptBase>		pBase;
 	SFloat32Vec3			sPosition;
 	SFloat32Vec3			sRotation;
 	SFloat32Vec3			sScale;
@@ -213,14 +205,20 @@ void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects)
 	apMaterials[0] = pPage->AddMaterial(NULL, OPMalloc<CSculptGraph>(MakeSolidWood(LT_Persistent, 1)));
 	apMaterials[1] = pPage->AddMaterial("Bricks", OPMalloc<CSculptGraph>(MakeSolidBricks(LT_Persistent, 2)));
 	apMaterials[2] = pPage->GetCurrent()->mpObject->mpMaterial;
-	sCentre.Init(0.5f, 0, 0);
-	pSculpted = OPMalloc<CShapeSmoothUnion>(OPMalloc<CSphere>(&sCentre, 1.0f), OPMalloc<CSphere>(&sCentre, 0.5f), 0.5f);
 
 	for (i = 0; i < iObjects; i++)
 	{
 		if ((i % 7) == 0)
 		{
-			pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>((ESculptShape)((i / 7) % SS_NumShapes), pSculpted, 2), OPMalloc<CSculptModifiers>(), apMaterials[(i / 7) % 3]);
+			if (((i / 7) % 4) == 3)
+			{
+				pBase = OPMalloc<CSculptPrimitiveBase>(SP_Cylinder);
+			}
+			else
+			{
+				pBase = OPMalloc<CTestSculptShapeBase>((ESculptTestShape)((i / 7) % 4));
+			}
+			pObject = OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), apMaterials[(i / 7) % 3]);
 		}
 		pParent = ((i % 4) == 0) ? Ptr<CSculptInstance>() : pInstance;
 		pInstance = pPage->AddObject(((i % 5) == 0) ? "Same Name" : NULL, pObject, pParent);
@@ -303,7 +301,7 @@ void TestSculptSceneSaveOpen(void)
 			szMade.Init();
 			TestSculptBaselineLine(pPage, "Made", &szMade);
 			pPage->SetMaterial(MakeSolidRust(LT_Persistent, 3));
-			pPage->Clear();
+			SculptTestSetShape(pPage, STS_Box);
 			AssertTrue(pPage->Open(szFirst));
 			SculptTestSelectFirst(pPage);
 			TestSculptSceneDescribe(pPage->GetScene(), &szAfter);

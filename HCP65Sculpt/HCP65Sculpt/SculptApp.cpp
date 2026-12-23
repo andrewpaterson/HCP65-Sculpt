@@ -692,7 +692,7 @@ void CSculptApp::ShowTitle(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Edit's Undo and Redo say the step they'd undo or redo, as Max's do:
-// "Undo Drop Sphere"; "Undo" alone with none.
+// "Undo Move"; "Undo" alone with none.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::ShowUndoNames(void)

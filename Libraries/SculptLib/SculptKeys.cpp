@@ -28,7 +28,6 @@ static SKeymapGroup	gasSculptKeymapGroups[] =
 	{ "Edit", "Edit" },
 	{ "View", "3D View" },
 	{ "Walk", "Walking" },
-	{ "Shape", "Shape" },
 	{ "Material", "Materials" },
 };
 

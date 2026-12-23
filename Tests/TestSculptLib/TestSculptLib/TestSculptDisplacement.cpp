@@ -27,6 +27,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -95,8 +96,7 @@ void TestSculptDisplacementUndo(void)
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
 		pPage->SetMaterial(MakeSolidBricks(LT_Persistent, 1));
-		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();  //A step (EditorPlan.txt E53).
+		SculptTestSetShape(pPage, STS_Box);  //A step (EditorPlan.txt E53).
 
 		//None: the box itself.
 		AssertFloat(0.0f, pNodes->GetDisplacement(), 6);

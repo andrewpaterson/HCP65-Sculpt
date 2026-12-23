@@ -29,6 +29,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptQueue.h"
 #include "SculptTestJobs.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -265,7 +266,7 @@ static Ptr<CSculptPage> TestSculptReadsPage(Ptr<CWindow> pWindow, SDialogLook* p
 	pPage->GetNodes()->GetGraph()->GetOutput()->mfDisplacement = 0.0f;
 	pWindow->SetContainer(pPage);
 	pWindow->Layout();
-	pPage->ApplyBase(pPage->GetCurrent()->mpObject, OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0));
+	pPage->ApplyBase(pPage->GetCurrent()->mpObject, OPMalloc<CTestSculptShapeBase>(STS_Sphere));
 	return pPage;
 }
 
@@ -398,7 +399,7 @@ void TestSculptReadsChain(void)
 		AssertTrue(giTestSculptReadsMade >= 6);
 
 		//A change to the first runs down the chain: a box's longest side is 1.6.
-		pPage->ApplyBase(pFirst, OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0));
+		pPage->ApplyBase(pFirst, OPMalloc<CTestSculptShapeBase>(STS_Box));
 		AssertTrue(TestSculptReadsWait(pPage));
 		AssertTrue(TestSculptReadsIs(pPage, pFirst, 0.8f));
 		AssertTrue(TestSculptReadsIs(pPage, pSecond, 1.2f));
@@ -460,7 +461,7 @@ void TestSculptReadsSettings(void)
 		AssertTrue(pPage->GetBuilder()->FindBuilt(pSecond)->mpMade->mpBase.IsNull());
 		AssertInt(1, pPage->GetBuilder()->FindBuilt(pSecond)->miDepth);
 
-		pPage->ApplyBase(pFirst, OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0));
+		pPage->ApplyBase(pFirst, OPMalloc<CTestSculptShapeBase>(STS_Box));
 		AssertTrue(TestSculptReadsWait(pPage));
 		AssertTrue(TestSculptReadsIs(pPage, pSecond, 1.2f));
 		AssertInt(0, giTestSculptReadsMade);
@@ -513,7 +514,7 @@ void TestSculptReadsRing(void)
 		pFirst = pPage->GetCurrent()->mpObject;
 		pSecond = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptReadingBase>(pFirst, SR_Made), 3.0f);
 		pThird = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptReadingBase>(pSecond, SR_Made), 6.0f);
-		pOther = TestSculptReadsAdd(pPage, OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), -3.0f);
+		pOther = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptShapeBase>(STS_Box), -3.0f);
 		AssertTrue(TestSculptReadsWait(pPage));
 
 		AssertTrue(pBuilder->WouldRing(pFirst, OPMalloc<CTestSculptReadingBase>(pFirst, SR_Made)));
@@ -608,7 +609,7 @@ void TestSculptReadsReplaced(void)
 		pFourth = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptReadingBase>(pFirst, SR_Made), -3.0f);
 		for (i = 0; i < TEST_SCULPT_READS_CHANGES; i++)
 		{
-			pPage->ApplyBase(pFirst, OPMalloc<CSculptShapeBase>(((i % 2) == 0) ? SS_Box : SS_Sphere, Ptr<CShape>(), 0));
+			pPage->ApplyBase(pFirst, OPMalloc<CTestSculptShapeBase>(((i % 2) == 0) ? STS_Box : STS_Sphere));
 			if ((i % 3) == 2)
 			{
 				pPage->GetBuilder()->ShowMade(true);

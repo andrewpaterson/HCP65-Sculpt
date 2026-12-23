@@ -117,11 +117,11 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //(CSculptNodes), a sash between the two.  Under them all is the status bar (CSculptStatusBar).  To their right are
 //tabs, as 3ds Max's command panel has them: Create (CSculptCreatePanel), shown first; Modify, the current object's name
 //and colour (CSculptNameRow) and its modifier stack (SceneViewLib's CModifierStackPanel); Hierarchy, two buttons for
-//the pivots; and Settings, a panel (CSculptPanel) of what isn't the material's: the shape, what's shown, and the bake's
+//the pivots; and Settings, a panel (CSculptPanel) of what isn't the materials': what's shown, and the bake's
 //settings.  Which tab is shown isn't kept in a file.
 //
-//The stack's bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted), standing for the two
-//modifiers that mesh it, and the unwrap and bake at its top aren't listed (CModifierStackPanel::SetFixed): what the
+//The stack's bottom row is the base, named for its kind (Sphere, Compound), standing for the modifiers that make its
+//mesh, and the unwrap and bake at its top aren't listed (CModifierStackPanel::SetFixed): what the
 //user adds goes between them, and is baked onto as the shape is (CSculptJob::CopyModifiers).  Distances in the
 //rollout are shares of the shape's size, half its bounds' longest side.  "Show end result" off still unwraps and
 //bakes what it shows.
@@ -138,10 +138,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //relief and Lit Bumps still shade what's finer: Blender's "Displacement and Bump".  0, as a material starts, is the bump
 //alone and meshes as before.
 //
-//The shape is a sphere, a box, the two met, or sculpted: spheres dropped by clicking the left button where the pointer
-//is onto the plane of the screen, through what the view turns about.  The spheres are joined by a smooth union, so they
-//blend where they meet.  Delete, or X, takes them away (Shape.Clear, a command: AddCommands).  The line of help
-//says the commands' keys as they are (KeysChanged).  Clicks drop nothing while another shape is shown.
+//The line of help says what the left button does and the commands' keys as they are (KeysChanged).
 //
 //y is up, in the materials, the shape and the view, as in scenes and games (EditorPlan.txt F7): the view turns about y and
 //the shape's front, +z, faces it at the start.
@@ -193,9 +190,8 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //
 //SetCurrent selects one object and is no step.  With none current the Modify tab and the node editor are empty,
 //and with one that has no material the node editor is (GetCurrentObject and GetCurrentMaterial are NULL).  A scene may
-//have no object at all.  A sphere dropped gives its
-//CSculptObject another base, a change in the Modify tab puts the stack's new values in it, the node editor changes its
-//material's graph, and the Shape sets which shape its base is.  The other objects, which only the editing functions
+//have no object at all.  A primitive's setting changed gives its CSculptObject another base, a change in the Modify tab puts the
+//stack's new values in it, and the node editor changes its material's graph.  The other objects, which only the editing functions
 //make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
 //PickObject is the object drawn at a point of the view, or with bSelectable the nearest there that may be selected.  What the
 //left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes an empty scene, as
@@ -257,9 +253,6 @@ protected:
 	Ptr<CSculptOperandForm>		mpOperandForm;  //In the Modify tab while the current object is a compound or an operand.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
-	Ptr<CGridContainer>			mpSphereButtons;  //In the Modify tab's base row's rollout, while the current object is a Sculpted one.
-	Ptr<CButton>				mpDropSpheres;
-	Ptr<CButton>				mpClearSpheres;
 	bool						mbShowing;  //The Modify tab is being given the selected objects' editors, which it takes for a change.
 	bool						mbApplying;  //An undo or a redo is going on: what it changes is asked for, and the Modify tab told, once at its end.
 	bool						mbStacksApplied;  //It changed a stack the Modify tab shows,
@@ -313,7 +306,6 @@ public:
 	bool						GetFocus(SFloat32Vec3* psCentre, float32* pfRadius);
 	void						SetTool(Ptr<CSculptTool> pTool);
 	Ptr<CSculptTool>			GetTool(void) const;
-	bool						IsDroppingSpheres(void);
 	void						SelectCommand(void);
 	void						MoveCommand(void);
 	void						RotateCommand(void);
@@ -336,8 +328,6 @@ public:
 	bool						GetTransformNumbers(SFloat32Vec3* psNumbers);
 	void						SetTransformNumber(int32 iAxis, float32 fNumber);
 	bool						AreNumbersFurther(void);
-	Ptr<CButton>				GetDropSpheresButton(void) const;
-	Ptr<CButton>				GetClearSpheresButton(void) const;
 	Ptr<CSculptBuilder>			GetBuilder(void) const;
 	void						SetTexelsPerUnit(float32 fTexelsPerUnit);
 	Ptr<CMeshBake>				GetBake(void);  //The current object's stack's, which has its last bake's settings; NULL for none.
@@ -348,7 +338,6 @@ public:
 	void						ShowBaked(void);
 	void						MakeStatus(CChars* pszName, bool bNothing);
 	Ptr<CShape>					GetShape(void);
-	Ptr<CSculptShapeBase>		GetShapeBase(void);
 	Ptr<CSculptPrimitiveBase>	GetPrimitiveBase(void);
 	void						PanelChanged(void);
 	void						ViewChanged(void);
@@ -364,9 +353,6 @@ public:
 	void						MaterialChanged(void);
 	bool						IsCoarse(void) const;
 	void						BakeFine(void);
-	bool						DropSphere(int32 x, int32 y);
-	void						Clear(void);
-	int32						NumSpheres(void);
 
 	Ptr<CSculptMaterial>		AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph, const char* szStep = "New Material");
 	Ptr<CSculptMaterial>		NewMaterial(size uiStarting);
@@ -462,7 +448,6 @@ public:
 	void						FreezeCommand(void);
 	void						UnfreezeAllCommand(void);
 	void						ExplorerCommand(void);
-	void						DropSpheresClicked(void);
 	void						CreateClicked(CSculptCreatePanel* pcPanel);
 	void						CreateSettingChanged(CSculptCreatePanel* pcPanel);
 	void						CreateTyped(CSculptCreatePanel* pcPanel);
@@ -501,7 +486,7 @@ protected:
 	bool						IsTransforming(ETransformGizmo eKind);
 	void						ShowScene(bool bView);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
-	void						ShowSphereButtons(void);
+	void						EndUnusableTool(void);
 	void						ShowNames(void);
 	void						ShowMade(void);
 	void						ClearFlag(ESculptObjectFlag eFlag);
@@ -516,7 +501,6 @@ protected:
 	void						NameOperands(Ptr<CSculptInstance> pCompound);
 	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
 	void						KeepSettings(void);
-	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
 	void						ShowStacks(void);
 	void						AddModified(Ptr<CSculptInstance> pObject);
 	void						RebakeBuilt(Ptr<CSculptBuilt> pBuilt);
@@ -524,7 +508,6 @@ protected:
 	bool						Applied(bool bDone);
 	void						KeepPrimitives(void);
 	size						FindObject(Ptr<CSculptInstance> pObject);
-	void						ShowBaseInPanel(void);
 	void						KeepGraph(void);
 	void						AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent, Ptr<CSculptPlaceEdit> pPlace, Ptr<CSculptPropertiesEdit> pLinks);
 	void						Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly = Ptr<CSculptBuilt>());

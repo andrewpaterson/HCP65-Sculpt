@@ -409,7 +409,6 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptInstance>();
 	gcObjects.AddConstructor<CSculptObject>();
 	gcObjects.AddConstructor<CSculptBase>();
-	gcObjects.AddConstructor<CSculptShapeBase>();
 	gcObjects.AddConstructor<CSculptPrimitiveBase>();
 	gcObjects.AddConstructor<CSculptCompoundBase>();
 	gcObjects.AddConstructor<CSculptHalfSpaceBase>();

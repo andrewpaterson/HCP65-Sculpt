@@ -181,7 +181,7 @@ static void TestSculptQueueMade(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMa
 
 	//With a modifier of the user's: the thread runs a copy of its own, and makes the same mesh as this thread does.
 	pEditor = CSculptJob::MakeEditor();
-	pCollapse = TestSculptJobListed("CMeshEdgeCollapse", SCULPT_SPHERE_RADIUS);
+	pCollapse = TestSculptJobListed("CMeshEdgeCollapse", 1.0f);
 	pCollapse->SetParameterValue(0, 0.1);
 	pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), pCollapse);
 	pJob = TestSculptJobDescribed(pMaterial, 16.0f);

@@ -101,7 +101,6 @@ void TestSculptCreateEmpty(void)
 		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
 		pPage->GetView()->GetDraw()->ZoomExtents();
 		pPage->DeleteCommand();
-		pPage->Clear();
 		pPage->SelectAll();
 		AssertFalse(pPage->Undo(true));
 		szStatus.Init();

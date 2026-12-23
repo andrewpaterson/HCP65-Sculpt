@@ -22,7 +22,7 @@ answer, Max's is taken.
 |---|---|---|
 | The app | `HCP65Sculpt/HCP65Sculpt` | [`CSculptApp`]: the window, its menu bar (File, Edit, Views, Add) over the page, the thread pool and the queue; Windows', X11's and the reference screen's mains |
 | SculptEvolver | `HCP65Sculpt/SculptEvolver` | Sculpt's evolver program: brings Sculpt files and exported materials of the version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)) |
-| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the Create tab ([`CSculptCreatePanel`]), the Scene Explorer ([`CSculptExplorer`]), the status bar ([`CSculptStatusBar`]), the view's tools ([`CSculptTool`]) and what moves objects ([`CSculptTransform`]), the bake ([`CSculptJob`], [`CSculptQueue`], [`CSculptMaker`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptShapeBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
+| SculptLib | `Libraries/SculptLib` | the page ([`CSculptPage`]) and everything on it: the graph ([`CSculptGraph`]), its nodes ([`CSculptNodes`]), the panel ([`CSculptPanel`]), the Create tab ([`CSculptCreatePanel`]), the Scene Explorer ([`CSculptExplorer`]), the status bar ([`CSculptStatusBar`]), the view's tools ([`CSculptTool`]) and what moves objects ([`CSculptTransform`]), the bake ([`CSculptJob`], [`CSculptQueue`], [`CSculptMaker`]), the drawn scene ([`CSculptBuilder`]), File's commands ([`CSculptFiles`]), the history ([`CSculptHistory`]) and Preferences' General page ([`CSculptGeneralPage`]), the scene and its files ([`CSculptScene`], [`CSculptInstance`], [`CSculptObject`], [`CSculptBase`], [`CSculptMaterial`]), the user's modifiers as undo and the file keep them ([`CSculptModifiers`]) |
 | TestSculptLib | `Tests/TestSculptLib` | the graph, the nodes, the bake and the page, in windows drawn into memory with no screen |
 
 The page is SculptLib's rather than the app's so that it is tested without the app: SculptTestWindow
@@ -48,8 +48,8 @@ What is looked at is a stack of mesh modifiers ([`CSculptJob::MakeEditor`]):
 - SupportLib's [`CMeshUnwrap`] unwraps it, and [`CMeshBake`] bakes the material into its texels ([Unwrapping and
   Virtual Textures](../libraries/supportlib/unwrapping.md)).
 
-The shapes are SupportLib's ([Shapes](../libraries/supportlib/shapes.md)): a sphere, a box, the two met, or the
-spheres dropped with the Drop Spheres tool, joined by a smooth union ([`CShapeSmoothUnion`]).
+The shapes are SupportLib's ([Shapes](../libraries/supportlib/shapes.md)): a primitive's own, or a compound's, made of
+its operands' ([`CShapeUnion`], [`CShapeSmoothUnion`] and the rest).
 
 The Modify tab is SceneViewLib's [`CModifierStackPanel`]. What it adds between the shape and the unwrap is from
 SupportLib's Modifier list, is undone with the rest and is kept in the Sculpt file. Its bottom row, the shape, has the

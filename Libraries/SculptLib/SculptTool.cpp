@@ -124,48 +124,6 @@ const char* CSculptSelectTool::GetHelp(void) { return "Click or drag selects, wi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptSphereTool::Init(void)
-{
-	PreInit();
-	CSculptTool::Init();
-	PostInit();
-}
-
-
-void CSculptSphereTool::Class(void)
-{
-	CSculptTool::Class();
-}
-
-
-void CSculptSphereTool::Free(void) { CSculptTool::Free(); }
-
-
-void CSculptSphereTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
-{
-	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
-	{
-		pcPage->DropSphere(psLeft->sPressed.x, psLeft->sPressed.y);
-	}
-}
-
-
-bool CSculptSphereTool::CanBeUsed(CSculptPage* pcPage)
-{
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = pcPage->GetShapeBase();
-	return pBase.IsNotNull() && (pBase->GetShape() == SS_Sculpted);
-}
-
-
-const char* CSculptSphereTool::GetHelp(void) { return "Click drops a sphere, right click ends."; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CSculptOperandTool::Init(void)
 {
 	PreInit();

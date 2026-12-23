@@ -28,6 +28,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidWarp.h"
 #include "SculptLib/SculptGeneralPage.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -303,8 +304,7 @@ void TestSculptHistoryKinds(void)
 				szName = "Modifier Stack";
 				break;
 			case 2:
-				pPage->GetPanel()->SetShape(SS_Box);
-				pPage->PanelChanged();  //As the panel's change event calls it: Select alone doesn't.
+				SculptTestSetShape(pPage, STS_Box);  //As the panel's change event calls it: Select alone doesn't.
 				szName = "Shape";
 				break;
 			case 3:
@@ -710,8 +710,8 @@ void TestSculptHistorySelect(void)
 		TestSculptSelected(pPage, &szSelected);
 		AssertString("Sphere01 ", szSelected.Text());
 		AssertFalse(pHistory->CanUndo(true));
-		apObjects[1] = pPage->AddObject("B", OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), apObjects[0]->mpObject->mpMaterial), Ptr<CSculptInstance>());
-		apObjects[2] = pPage->AddObject("C", OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
+		apObjects[1] = pPage->AddObject("B", OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), apObjects[0]->mpObject->mpMaterial), Ptr<CSculptInstance>());
+		apObjects[2] = pPage->AddObject("C", OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
 		TestSculptSelected(pPage, &szSelected);
 		AssertString("Sphere01 ", szSelected.Text());
 		pHistory->Saved();

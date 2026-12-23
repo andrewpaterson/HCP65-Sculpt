@@ -27,8 +27,8 @@ bar](#status-bar).
 
 The Modify tab's stack is the current object's mesh editor's ([`CSculptPage::GetMeshEditor`]):
 
-- Its bottom row is the shape, named for it (Sphere, Box, Sphere and Box, Sculpted). The row stands for the two
-  modifiers that mesh the shape, as 3ds Max shows a base object.
+- Its bottom row is the base, named for its kind (Sphere, Box, Compound). It stands for the two modifiers that mesh
+  the base's shape, as 3ds Max shows a base object.
 - The unwrap and the bake at the top aren't listed ([`CModifierStackPanel::SetFixed`]).
 - What is added from the Modifier list goes between them, and is baked onto as the shape is.
 
@@ -101,16 +101,13 @@ tool, and the page goes back to selecting, but for the tools that stay ([`CSculp
 - Moving, rotating and scaling ([`CSculptTransformTool`]) are W, E and R, and Q goes back to selecting ([Moving,
   rotating and scaling](#moving-rotating-and-scaling)).
 - Creating ([`CSculptCreateTool`]) is a button in the Create tab for each kind of object ([Creating](#creating)).
-- Drop Spheres ([`CSculptSphereTool`]) is a button in the Modify tab, in the rollout of a Sculpted object's base. Each
-  click drops a sphere a unit in radius where the pointer is, on the plane of the screen through what the view turns
-  about ([`CSculptPage::DropSphere`]). The spheres dropped are joined by a smooth union ([`CShapeSmoothUnion`],
-  blending half a unit). Clear Spheres, beside it, takes them all away.
+- Adding operands ([`CSculptOperandTool`]) is a button in the Modify tab, while a compound is selected
+  ([Compounds](#compounds)).
 
-The Settings panel chooses what the material is looked at on, what of it is shown and how it is baked:
+The Settings panel chooses what is shown of the material and how it is baked:
 
 | Setting | Choices |
 |---|---|
-| Shape | a sphere (the start), a box, the two met (the box turned so its sides aren't square to the texture's axes), or the spheres dropped; clicks drop nothing on the others |
 | Show | the bake (colour shaded by its height's relief); the colour alone (no relief); the height, shine, gloss or glow as greys; Lit Bumps (the colour, its height's bumps lit by the renderer); or Normals (the height's normals as colours) |
 | Bake | the most samples each way in a texel, how strongly the height shades it, and the light's direction |
 | View | the look speed: how fast the left button's drag looks about while walking, 0.1 to 4 times what orbiting turns (1 to start); it bakes nothing and isn't kept in the file |
@@ -225,7 +222,7 @@ or putting channels from several textures together, is [`CSolidChannel`] and [`C
 The scene has one history ([`CSculptHistory`]), as Max's Edit menu undoes every kind of change. Each step holds only
 what it changed, so a move of one object in a scene of a thousand holds that object's two placements. A step
 ([`CSculptStep`]) has a name and its edits, undone last to first and redone first to last. Edit's Undo and Redo say
-the step's name, as Max's do: Undo Drop Sphere, Undo Displacement.
+the step's name, as Max's do: Undo Move, Undo Displacement.
 
 Selecting is a step too, marked as one that only selects ([`CSculptStep::mbSelectionOnly`]), and there are two undos, as
 LogiCim has:
@@ -275,7 +272,8 @@ that were selected aren't after it. Weather gives the editor another graph as an
   Displacement and Weather.
 - A material made, imported, copied, renamed or deleted, and one given to objects or taken off them
   ([Materials](#materials)).
-- The current object's base: Drop Sphere, Clear Spheres and the panel's Shape ([`CSculptPage::DropSphere`]).
+- A base's change: a primitive's dimensions and segments, and a compound's operands and what each does
+  ([Compounds](#compounds)).
 - Each change in the Modify tab: a modifier added, removed, moved, turned off or on, or a parameter changed, and the
   base row's meshing.
 - The editing functions: Create ([`CSculptPage::AddObject`]), Move, Rotate, Scale or Transform
@@ -289,7 +287,7 @@ that were selected aren't after it. Weather gives the editor another graph as an
 A setting dragged is one step. A setting's step takes the last one's place if that was a setting's too, its edits of
 the same kinds and things ([`CSculptStep::Merge`]), and handled less than half a second ago
 ([`SCULPT_UNDO_PAUSE`]). It keeps the first "before". A setting is a field of a node, a ramp's key, the Displacement
-or a modifier's parameter. Two spheres dropped quickly are two steps.
+or a modifier's parameter.
 
 These aren't steps:
 
@@ -336,9 +334,7 @@ so the menus show the user's keys. The commands are:
   Control+I, Space and Alt+Q, as Max's, over the view alone);
 - its Clone (Control+V, as Max's, over the view alone), Make Unique and Unlink Selection;
 - its Assign to Selection, Take Off Selection, Copy Material and Delete Material, which have no keys;
-- the view's (View.* and Walk.*, SceneViewLib's);
-- the page's Shape.Clear, Clear Spheres, which has no keys unless the keymap gives it some
-  ([`CSculptPage::AddCommands`]).
+- the view's (View.* and Walk.*, SceneViewLib's).
 
 Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection is in the Tools menu, as
 Max's is.
@@ -395,8 +391,8 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
   material. Two objects of one CSculptObject are Max's instances.
 - [`CSculptBase`] is what the stack starts from. The base class makes no mesh, for the lights, cameras and dummies to
   come. There are two kinds that do:
-  - [`CSculptShapeBase`] is one of the panel's four shapes, with the spheres dropped.
   - [`CSculptPrimitiveBase`] is one of 3ds Max's Standard Primitives ([Primitives](#primitives)).
+  - [`CSculptCompoundBase`] is made of other objects' shapes ([Compounds](#compounds)).
 - [`CSculptMaterial`] is a name, a graph, and how large the image baked of it is: a density and a largest size.
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
   light and the view, until they have homes of their own.
@@ -439,10 +435,8 @@ selects the object again.
 
 The page works on one object, the current one ([`CSculptPage::GetCurrent`]), which is the one selected last:
 
-- a sphere dropped gives its CSculptObject another base;
-- a change in the Modify tab puts the stack's new values in it;
-- the node editor changes its material's graph;
-- the Shape says which shape its base is.
+- a change in the Modify tab puts the stack's new values in it, or gives it another base;
+- the node editor changes its material's graph.
 
 With nothing selected there is no current object: the Modify tab and the node editor are empty, and what would change
 the object does nothing.
@@ -615,8 +609,8 @@ The menu bar's Materials and the right button's menu have:
 - New Material, of the six Sculpt has ([`CSculptPage::NewMaterial`]). It's named for its kind (Marble01), and no object
   has it yet.
 - Copy Material, the one shown with a graph of its own ([`CSculptPage::CopyMaterial`]).
-- Delete Material, or the Delete key ([`CSculptPage::DeleteMaterial`]). What had it is left with none, in its colour, all
-  one step.
+- Delete Material, or the Delete key ([`CSculptPage::DeleteMaterial`]). What had it is left with none, in its colour,
+  all one step.
 - Assign to Selection, the one shown given to every selected object, and Take Off Selection
   ([`CSculptPage::AssignMaterial`]). An object given one is unwrapped and baked.
 
@@ -804,11 +798,11 @@ lists are objects it points to, not embedded in it, so a scene the evolver makes
 any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
 read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 5.0
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 6.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
-2.0 until the scene's classes, 3.0 until objects had colours and pivots, and 4.0 until a cavity had no shape of its
-own. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save and Export Material write
-them and Open asks for them.
+2.0 until the scene's classes, 3.0 until objects had colours and pivots, 4.0 until a cavity had no shape of its own, and
+5.0 until every base was a primitive or a compound. The page's Init gives them to the object system
+([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([Evolver](../libraries/standardlib/evolver.md)).
@@ -837,7 +831,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v4`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v5`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -847,12 +841,21 @@ exported materials alike, and evolves each from the major version before Sculpt'
   for a raise before is built from the commit that made it.
 - An exported material holds none of Sculpt's own classes, but the rules are for the classes it does hold too.
 
-The row from 4 to 5 takes the shape out of every cavity: it was the shape the material was weathered on, and is now
-that of whatever the material is on.
+The rows from 5 to 6 take away the base each object had, one of four shapes with the spheres dropped on it:
 
-(The rows from 3 to 4, which gave objects colours and pivots and materials an image's size, are in HCP65-Sculpt's
-history at 8303f30, those from 2 to 3, which made the scene of a CSculptDocument, at 7af94a0, and those from 1 to 2,
-which moved the Displacement onto the Output node, at 2265cd7.)
+- A sphere is a Sphere, and a box a Box. Objects that shared one still do.
+- The sphere and box met is a compound of the two, and the spheres dropped a compound of Spheres, each after the first
+  a smooth union by the radius it was joined with. Objects that shared one are each given a compound of their own, as a
+  compound is one object's.
+- Every shape is where it was. The box was about its middle and a Box stands on its base, so its object is placed
+  lower by half its height, with its pivot and its children where they were. Its material's pattern moves by as much,
+  as that is in the object's own space.
+- Spheres dropped on an object that showed another shape when it was saved are lost.
+
+(The row from 4 to 5, which took the shape out of every cavity, is in HCP65-Sculpt's history at 4a43520, those from 3 to
+4, which gave objects colours and pivots and materials an image's size, at 8303f30, those from 2 to 3, which made the
+scene of a CSculptDocument, at 7af94a0, and those from 1 to 2, which moved the Displacement onto the Output node, at
+2265cd7.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,
@@ -1264,6 +1267,10 @@ the files of the time brought over to both.
 
 ## Not done
 
+- A compound of one box that has been moved, or two that don't meet, is meshed as an isosurface, thousands of faces
+  where a box's own mesh has twelve: [`CMeshShapeEditor`] knows a box alone by its own mesh and not one placed by a
+  [`CShapeTransform`]. The surface is right, only denser.
+- A half space has no bounds, so a compound cut by one is meshed in the bounds of what it was before the cut.
 - An object whose base reads what is made of others isn't weathered by its own shape but as something flat: the shape
   is made on the maker's thread, where the material's copy can't be given it. Nothing in Sculpt has such a base yet.
 - The Output node doesn't say that a plane, a disc and a ring can't be displaced, and a primitive's settings don't say
@@ -1281,14 +1288,15 @@ the files of the time brought over to both.
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and
-  any sculpting beyond dropping spheres.
+  any sculpting with brushes.
 - What the title marks as unsaved, an asterisk before the file's name, is taken from Windows programs such as
   Notepad; neither Max's nor Blender's help that was read says how theirs marks it.
 - Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.
 - The steps' names are Max's where Max has a name for the same edit (Move, Rotate, Scale, Create, Delete, Object
   Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
-  Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Shape, Drop Sphere, Clear Spheres, Rename,
-  Object Colour, Hide, Unhide, Freeze and Unfreeze.
+  Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Create Compound, Add Operand,
+  Extract Operand, Operation, Blend Radius, Order of Operands, Rename, Object Colour, Hide, Unhide, Freeze and
+  Unfreeze.
 - Which of several clones are left selected, all of them, and that Make Unique makes instances selected together
   unique of each other too, without asking, are Sculpt's own and not yet confirmed.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a

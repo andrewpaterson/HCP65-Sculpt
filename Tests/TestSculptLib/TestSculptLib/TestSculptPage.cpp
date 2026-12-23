@@ -44,6 +44,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptKeys.h"
 #include "SculptLib/SculptStartingMaterials.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -52,32 +53,14 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_PAGE_HEIGHT	700
 
 
-//What the page test's tick works on.
-struct STestSculptPage
-{
-	CSculptPage*	pcPage;  //Held by the test.
-	bool			bDropped;
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
-// The first tick is before anything's drawn; at the third a sphere is
-// dropped in the middle of the view, and two ticks on it's been meshed,
-// baked and drawn.
+// Five ticks: by the last what the page shows has been meshed, baked and
+// drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool TestSculptPageTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
 {
-	STestSculptPage*	psTest;
-	SInt32Vec2			sSize;
-
-	psTest = (STestSculptPage*)pvData;
-	if (iTick == 3)
-	{
-		sSize = psTest->pcPage->GetView()->GetActualSize();
-		psTest->bDropped = psTest->pcPage->DropSphere(sSize.x / 2, sSize.y / 2);
-	}
 	return iTick < 5;
 }
 
@@ -98,66 +81,20 @@ static SComponentInputEvent TestSculptPageEvent(int32 x, int32 y)
 }
 
 
+
 //////////////////////////////////////////////////////////////////////////
 //
-// pCopy is as far as pShape from each of a few points.
+// What the page shows of an object: what its bake is of for each Show,
+// the bake's settings, the view drawn with the object in the middle and
+// the background at its corners, and each change of its base a step,
+// undone, redone, saved and opened.  The page's material is marble, its
+// graph in the node editor under the view, until it's given another.
 //
 //////////////////////////////////////////////////////////////////////////
-bool TestSculptPageSameShape(Ptr<CShape> pShape, Ptr<CShape> pCopy)
+void TestSculptPageShapes(void)
 {
-	SFloat32Vec3	asPoints[3];
-	size			i;
-
-	asPoints[0].Init(0, 0, 0);
-	asPoints[1].Init(1.0f, 0.5f, -0.25f);
-	asPoints[2].Init(-2.0f, 1.0f, 3.0f);
-	for (i = 0; i < 3; i++)
-	{
-		if (pShape->Distance(&asPoints[i]) != pCopy->Distance(&asPoints[i]))
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The spheres are the current object's base's, persistent, as the
-// history's steps sharing them are, and GetShape's.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestSculptPageSpheresKept(Ptr<CSculptPage> pPage)
-{
-	Ptr<CSculptShapeBase>	pBase;
-
-	pBase = pPage->GetShapeBase();
-	AssertTrue(pBase == pPage->GetCurrent()->mpObject->mpBase);
-	AssertTrue(pPage->GetCurrent() == pPage->GetScene()->GetObjectAt(0));
-	AssertFalse(pBase->IsTransient());
-	AssertFalse(pBase->mpSculpted->IsTransient());
-	AssertTrue(pBase->mpSculpted == pPage->GetShape());
-	AssertInt(pPage->NumSpheres(), pBase->miSpheres);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A sphere can't be dropped before the view's drawn (there's no plane
-// of the screen yet).  Dropped in the middle it's drawn there, with the
-// background at the view's corners.  With Drop Spheres chosen a click on
-// the view drops another, and Clear Spheres (or its command, Shape.Clear)
-// takes them away.  The page's material is marble, its graph
-// in the node editor under the view, until it's given another.  The
-// spheres are the scene's object's, persistent, after an undo and a save
-// and an open too.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestSculptPageSpheres(void)
-{
-	char		szDirectory[] = "Output" _FS_ "TestSculptPageSpheres";
-	char		szFile[] = "Output" _FS_ "TestSculptPageSpheres" _FS_ "Spheres";
+	char		szDirectory[] = "Output" _FS_ "TestSculptPageShapes";
+	char		szFile[] = "Output" _FS_ "TestSculptPageShapes" _FS_ "Shapes";
 	CFileUtil	cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -175,29 +112,26 @@ void TestSculptPageSpheres(void)
 		Ptr<CCommandSet>			pCommands;
 		SFloat32Vec3				sLight;
 		SDialogLook					sLook;
-		STestSculptPage				sTest;
 		SComponentInputEvent		sEvent;
 		SInt32Vec2					sSize;
 		uint32						uiBackground;
 		size						uiNodes;
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, &sTest);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pView = pPage->GetView();
-		AssertInt(0, pPage->NumSpheres());
 
 		//It starts with a sphere, baked with relief by a CMeshBake's own settings.
-		AssertInt(SS_Sphere, pPage->GetPanel()->GetShape());
+		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertTrue(pPage->GetShape().IsNotNull());
 		AssertInt(SSH_Baked, pPage->GetPanel()->GetShow());
 		AssertInt(MESH_BAKE_SAMPLES, pPage->GetPanel()->GetSamples());
 		AssertInt(pPage->IsCoarse() ? 1 : MESH_BAKE_SAMPLES, pPage->GetBake()->miSamples);  //A coarse bake is one sample a texel.
 		AssertFloat(1.0f, pPage->GetBake()->mfRelief, 6);
 		AssertTrue(pPage->GetBake()->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
-		AssertFalse(pPage->DropSphere(10, 10));  //Nothing's dropped on a sphere.
 
 		//The panel's look speed is the view's.
 		AssertFloat(1.0f, pPage->GetPanel()->GetLookSpeed(), 6);
@@ -210,10 +144,9 @@ void TestSculptPageSpheres(void)
 
 		//A box, and a sphere and a box, are shapes; a channel shown is a grey of it, with no relief; the colour alone
 		//is the material with no relief.
-		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();
+		SculptTestSetShape(pPage, STS_Box);
 		AssertTrue(pPage->GetShape().IsNotNull());
-		pPage->GetPanel()->SetShape(SS_Both);
+		SculptTestSetShape(pPage, STS_SphereAndBox);
 		pPage->GetPanel()->SetShow(SSH_Height);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetShape().IsNotNull());
@@ -249,24 +182,19 @@ void TestSculptPageSpheres(void)
 		pPage->PanelChanged();
 		AssertFloat3(SFloat32Vec3(0, 0, 1), &pPage->GetBake()->msLight, 6);
 
-		//Sculpted, with nothing dropped, is no shape.
-		pPage->GetPanel()->SetShape(SS_Sculpted);
-		pPage->PanelChanged();
+		//No shape is nothing made, and undone.
+		SculptTestSetShape(pPage, STS_Nothing);
 		AssertTrue(pPage->GetShape().IsNull());
+		AssertTrue(pPage->Undo());
+		AssertInt(STS_SphereAndBox, SculptTestShape(pPage));
+		AssertTrue(pPage->GetShape().IsNotNull());
 
 		//It starts with marble: five nodes.
 		AssertSize(5, pPage->GetNodes()->GetEditor()->NumNodes());
 		AssertSize(4, pPage->GetNodes()->GetEditor()->NumLinks());
-		AssertFalse(pPage->DropSphere(10, 10));
-		AssertInt(0, pPage->NumSpheres());
 
-		sTest.pcPage = &pPage;
-		sTest.bDropped = false;
 		pWindow->SetContainer(pPage);
 		pWindow->Show();
-
-		AssertTrue(sTest.bDropped);
-		AssertInt(1, pPage->NumSpheres());
 
 		//SCULPT_PAGE_PICTURE=file saves the window as it now is, to look at.
 		if (getenv("SCULPT_PAGE_PICTURE") != NULL)
@@ -284,123 +212,49 @@ void TestSculptPageSpheres(void)
 		AssertInt(uiBackground, SculptTestViewPixel(pImage, sSize.x - 1, sSize.y - 1));
 		AssertTrue(SculptTestViewPixel(pImage, sSize.x / 2, sSize.y / 2) != uiBackground);
 
-		//The sphere was baked coarsely, the whole bake to come; with it done, nothing is.
+		//It was baked coarsely, the whole bake to come; with it done, nothing is.
 		pPage->BakeFine();
 		AssertFalse(pPage->IsCoarse());
 		pPage->BakeFine();
 		AssertFalse(pPage->IsCoarse());
 
-		//With no tool chosen a click selects, and drops nothing.
+		//With no tool chosen a click selects.
 		sEvent = TestSculptPageEvent(40, 30);
 		pView->PressAction(&sEvent);
 		pView->ReleaseAction(&sEvent);
 		AssertTrue(pPage->GetCurrent().IsNull());
 		AssertTrue(pPage->Undo(true));
-		AssertInt(1, pPage->NumSpheres());
 		AssertTrue(pPage->GetCurrent().IsNotNull());
 		AssertString("Click or drag selects, with Control adds, with Alt removes.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.", pPage->GetHelp());
 
-		//Drop Spheres, a button of the base's rollout: a click on the view drops another; a press that turns into a drag doesn't.
-		AssertTrue(pPage->GetClearSpheresButton()->GetParent()->GetParent().IsNotNull());
-		pPage->GetDropSpheresButton()->Click();
-		AssertTrue(pPage->IsDroppingSpheres());
-		AssertTrue(pPage->GetDropSpheresButton()->IsHighlighted());
-		sEvent = TestSculptPageEvent(40, 30);
-		pView->PressAction(&sEvent);
-		pView->ReleaseAction(&sEvent);
-		AssertInt(2, pPage->NumSpheres());
-		AssertTrue(pPage->IsCoarse());
-		AssertInt(2, pPage->GetShapeBase()->miSpheres);  //The scene's object holds the spheres shown.
-		TestSculptPageSpheresKept(pPage);
-
-		pView->PressAction(&sEvent);
-		sEvent = TestSculptPageEvent(80, 30);
-		pView->MovementAction(&sEvent);
-		pView->ReleaseAction(&sEvent);
-		AssertInt(2, pPage->NumSpheres());
-
-		AssertString("Click drops a sphere, right click ends.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.", pPage->GetHelp());
+		//The help says the commands' keys too, once there are any.
 		pCommands = OTMalloc<CCommandSet>();
 		pPage->AddCommands(pCommands);
 		pPage->KeysChanged();
-		AssertString("Click drops a sphere, right click ends.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks.", pPage->GetHelp());
+		AssertString("Click or drag selects, with Control adds, with Alt removes.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks.", pPage->GetHelp());
 		AssertTrue(pCommands->Find("Walk.Forward").IsNotNull());
 		AssertTrue(pCommands->FindKeys("X", SCENE_VIEW_CONTEXT).IsNull());
-		AssertTrue(pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT) == pCommands->Find("Edit.Delete"));  //Of objects, not of the spheres.
-		pPage->GetClearSpheresButton()->Click();
-		AssertInt(0, pPage->NumSpheres());
-		AssertTrue(pPage->GetShapeBase()->mpSculpted.IsNull());
+		AssertTrue(pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT) == pCommands->Find("Edit.Delete"));
 
-		//Each drop and the clear are undone, and redone, with the material's changes.  The Shape's three changes before
-		//them are steps too (EditorPlan.txt E53).
-		AssertSize(6, pPage->GetHistory()->NumDone());
+		//Each change of the base is a step, undone and redone, and what's made follows it.
+		AssertSize(2, pPage->GetHistory()->NumDone());
 		AssertTrue(pPage->Undo());
-		AssertInt(2, pPage->NumSpheres());
-		AssertTrue(pPage->GetShape().IsNotNull());
-		AssertInt(2, pPage->GetShapeBase()->miSpheres);
-		TestSculptPageSpheresKept(pPage);
+		AssertInt(STS_Box, SculptTestShape(pPage));
 		AssertTrue(pPage->IsCoarse());
 		AssertTrue(pPage->Undo());
-		AssertInt(1, pPage->NumSpheres());
-		AssertTrue(pPage->Undo());
-		AssertInt(0, pPage->NumSpheres());
-		AssertTrue(pPage->GetShape().IsNull());
-		AssertInt(SS_Sculpted, pPage->GetPanel()->GetShape());
-		AssertTrue(pPage->Undo());
-		AssertInt(SS_Both, pPage->GetPanel()->GetShape());
-		AssertInt(SS_Both, pPage->GetShapeBase()->GetShape());
-		AssertFalse(pPage->DropSphere(10, 10));
-		AssertFalse(pPage->IsDroppingSpheres());  //Another base has no spheres to drop, so the tool ended.
-		AssertFalse(pPage->GetDropSpheresButton()->IsHighlighted());
+		AssertInt(STS_Sphere, SculptTestShape(pPage));
+		AssertFalse(pPage->GetHistory()->CanUndo());
 		AssertTrue(pPage->Redo());
-		AssertInt(SS_Sculpted, pPage->GetPanel()->GetShape());
 		AssertTrue(pPage->Redo());
-		AssertInt(1, pPage->NumSpheres());
-		AssertTrue(pPage->Redo());
-		AssertInt(2, pPage->NumSpheres());
-		AssertTrue(pPage->Redo());
-		AssertInt(0, pPage->NumSpheres());
-		AssertFalse(pPage->GetHistory()->CanRedo());
+		AssertInt(STS_SphereAndBox, SculptTestShape(pPage));
 
-		//Clearing nothing is no step; a drop after an undo forgets what was undone.
-		pPage->Clear();
-		AssertSize(6, pPage->GetHistory()->NumDone());
-		AssertTrue(pPage->Undo());
-		AssertInt(2, pPage->NumSpheres());
-		pPage->GetDropSpheresButton()->Click();
-		sEvent = TestSculptPageEvent(40, 30);
-		pView->PressAction(&sEvent);
-		pView->ReleaseAction(&sEvent);
-		AssertInt(3, pPage->NumSpheres());
-
-		//A right click ends it.  One that cancels a press drops nothing, and doesn't.
-		pView->PressAction(&sEvent);
-		pView->RightPressAction(&sEvent);
-		pView->ReleaseAction(&sEvent);
-		pView->RightReleaseAction(&sEvent);
-		AssertInt(3, pPage->NumSpheres());
-		AssertTrue(pPage->IsDroppingSpheres());
-		pView->RightPressAction(&sEvent);
-		pView->RightReleaseAction(&sEvent);
-		AssertFalse(pPage->IsDroppingSpheres());
-		AssertSize(6, pPage->GetHistory()->NumDone());
-		AssertFalse(pPage->GetHistory()->CanRedo());
-		AssertTrue(pPage->Undo());
-		AssertInt(2, pPage->NumSpheres());
-		AssertTrue(pPage->Redo());
-		AssertInt(3, pPage->NumSpheres());
-		TestSculptPageSpheresKept(pPage);
-
-		//Saved and opened, the spheres read are the object's.
+		//Saved and opened, it's the object's.
 		AssertTrue(pPage->Save(szFile));
-		AssertTrue(pCommands->Run("Shape.Clear"));
-		AssertInt(0, pPage->NumSpheres());
+		SculptTestSetShape(pPage, STS_Sphere);
 		AssertTrue(pPage->Open(szFile));
 		SculptTestSelectFirst(pPage);
-		AssertInt(3, pPage->NumSpheres());
-		TestSculptPageSpheresKept(pPage);
-		AssertTrue(pCommands->Run("Shape.Clear"));
-		AssertInt(0, pPage->NumSpheres());
+		AssertInt(STS_SphereAndBox, SculptTestShape(pPage));
+		AssertFalse(pPage->GetCurrent()->mpObject->mpBase->IsTransient());
 
 		//Another material: its graph is in the editor.
 		pPage->SetMaterial(MakeSolidWood(LT_Persistent, 1));
@@ -421,8 +275,7 @@ void TestSculptPageSpheres(void)
 		}
 
 		//Weathered it's a larger graph round the same material, whatever it's on, and again on nothing.
-		pPage->GetPanel()->SetShape(SS_Sphere);
-		pPage->PanelChanged();
+		SculptTestSetShape(pPage, STS_Sphere);
 		pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, 0, 1));
 		uiNodes = pPage->GetNodes()->GetEditor()->NumNodes();
 		pPage->WeatherMaterial();
@@ -435,8 +288,7 @@ void TestSculptPageSpheres(void)
 		AssertTrue(pPage->Redo());
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
 		uiNodes = pPage->GetNodes()->GetEditor()->NumNodes();
-		pPage->GetPanel()->SetShape(SS_Sculpted);
-		pPage->PanelChanged();
+		SculptTestSetShape(pPage, STS_Nothing);
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
 
@@ -651,7 +503,7 @@ void TestSculptPageFile(void)
 		pGraph->Unlink(&pGraph->GetNode(1), 0);
 		fRed = TestSculptPageRed(pGraph->GetSurface());
 		sLight.Init(1, 0, 0);
-		pPage->GetPanel()->SetShape(SS_Box);
+		SculptTestSetShape(pPage, STS_Box);
 		pPage->GetPanel()->SetShow(SSH_Height);
 		pPage->GetPanel()->SetBake(2, 0.25f, &sLight);
 		pPage->PanelChanged();
@@ -671,7 +523,7 @@ void TestSculptPageFile(void)
 
 		//Something else, then the file opened: it's all back, in other objects.
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
-		pPage->GetPanel()->SetShape(SS_Sphere);
+		SculptTestSetShape(pPage, STS_Sphere);
 		pPage->GetPanel()->SetShow(SSH_Baked);
 		pPage->PanelChanged();
 		sView = sSaved;
@@ -693,7 +545,7 @@ void TestSculptPageFile(void)
 		AssertInt(-123, pPage->GetNodes()->GetEditor()->GetNode(2)->GetNodePosition().x);
 		AssertTrue(CSculptGraph::IsValue(pGraph->GetInput(&pGraph->GetNode(1), 0)));
 		AssertFloat(fRed, TestSculptPageRed(pGraph->GetSurface()), 6);
-		AssertInt(SS_Box, pPage->GetPanel()->GetShape());
+		AssertInt(STS_Box, SculptTestShape(pPage));
 		AssertInt(SSH_Height, pPage->GetPanel()->GetShow());
 		AssertInt(2, pPage->GetPanel()->GetSamples());
 		AssertFloat3(SFloat32Vec3(1, 0, 0), &pPage->GetBake()->msLight, 6);
@@ -712,7 +564,7 @@ void TestSculptPageFile(void)
 		AssertTrue(pRead.IsNotNull());
 		AssertFloat(fRed, TestSculptPageRed(pRead), 6);
 		pRead = NULL;
-		pPage->GetPanel()->SetShape(SS_Sphere);
+		SculptTestSetShape(pPage, STS_Sphere);
 		pGraph = pPage->GetNodes()->GetGraph();
 		eOpen = SOP_Opened;
 		AssertFalse(pPage->Open(szMaterial, &eOpen));
@@ -723,14 +575,14 @@ void TestSculptPageFile(void)
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() < uiNodes);  //Only what the surface is made of: not the nodes the link taken off left behind.
 		AssertTrue(pPage->GetNodes()->GetGraph()->NumNodes() > 1);
 		AssertFloat(fRed, TestSculptPageRed(pPage->GetNodes()->GetGraph()->GetSurface()), 6);
-		AssertInt(SS_Sphere, pPage->GetPanel()->GetShape());
+		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertTrue(pPage->GetNodes()->GetGraph()->GetNode(2)->msPosition.x != -123);  //Arranged afresh.
 
 		//SCULPT_MATERIAL_FILES=folder saves a Sculpt file of each material on the sphere and box there, to look at in
 		//Sculpt.
 		if (getenv("SCULPT_MATERIAL_FILES") != NULL)
 		{
-			pPage->GetPanel()->SetShape(SS_Both);
+			SculptTestSetShape(pPage, STS_SphereAndBox);
 			pPage->GetPanel()->SetShow(SSH_Baked);
 			sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 			pPage->GetPanel()->SetBake(MESH_BAKE_SAMPLES, 1.0f, &sLight);
@@ -812,7 +664,7 @@ void TestSculptPageFile(void)
 		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
 		//nothing changes.  One of another minor version opens.
 		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
-		AssertInt(5, SCULPT_SCHEMA_MAJOR);
+		AssertInt(6, SCULPT_SCHEMA_MAJOR);
 		gcObjects.SetSchemaIdentity("", 0, 0);
 		AssertTrue(pPage->Save(szUnnamedSculpt));
 		AssertTrue(pPage->ExportMaterial(szUnnamedMaterial));
@@ -1226,7 +1078,6 @@ void TestSculptPageKeymap(void)
 		STurntable					sBefore;
 		STurntable					sAfter;
 		SDialogLook					sLook;
-		STestSculptPage				sTest;
 		SKeymapGroup*				asGroups;
 		size						uiNumGroups;
 		size						uiUndos;
@@ -1238,7 +1089,7 @@ void TestSculptPageKeymap(void)
 		CChars						szPlace;
 		const char*					aszKeys[] = { "F", "Z", "X", "Delete" };
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, &sTest);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pView = pPage->GetView();
@@ -1273,7 +1124,7 @@ void TestSculptPageKeymap(void)
 
 		//Every command is in one of Sculpt's groups: the part of its name before the dot.
 		asGroups = GetSculptKeymapGroups(&uiNumGroups);
-		AssertSize(6, uiNumGroups);
+		AssertSize(5, uiNumGroups);
 		AssertTrue(pCommands->NumCommands() > 20);
 		for (i = 0; i < pCommands->NumCommands(); i++)
 		{
@@ -1478,16 +1329,14 @@ void TestSculptPageModify(void)
 
 		//A change in Settings bakes again, and names the bottom row for the shape.
 		pPage->BakeFine();
-		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();
+		SculptTestSetShape(pPage, STS_Box);
 		AssertTrue(pPage->IsCoarse());
 		AssertString("Box", pModifiers->GetBaseName());
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
 		AssertInt(0, pModifiers->GetSelected());  //Added above the shape, selected.
 		AssertDouble(0.008, pModifiers->GetModifier(0)->GetParameterValue(0), 6);  //A hundredth of the box's 0.8.
-		pPage->GetPanel()->SetShape(SS_Sculpted);
-		pPage->PanelChanged();
-		AssertString("Sculpted", pModifiers->GetBaseName());
+		SculptTestSetShape(pPage, STS_Nothing);
+		AssertString("Nothing", pModifiers->GetBaseName());
 
 		pTab = NULL;
 		pTabs = NULL;
@@ -1699,7 +1548,7 @@ void TestSculptPageScene(void)
 		AssertString("Marble01", pObject->mpMaterial->mszName.Text());
 		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
 		AssertFalse(pObject->mpMaterial->mpGraph->IsTransient());
-		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());
+		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertTrue(pObject->mpModifiers.IsNotNull());
 		AssertFalse(pObject->mpModifiers->IsTransient());
 		AssertTrue(pObject->mpModifiers->Same(&pPage->GetMeshEditor()));
@@ -1726,17 +1575,15 @@ void TestSculptPageScene(void)
 		AssertInt(1, pObject->mpModifiers->NumModifiers());
 		pKept = NULL;
 
-		//The Shape makes another base, a step undone with the rest; the spheres dropped are kept in it.
-		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();
-		AssertInt(SS_Box, pPage->GetShapeBase()->GetShape());
+		//Another base, a step undone with the rest.
+		SculptTestSetShape(pPage, STS_Box);
+		AssertInt(STS_Box, SculptTestShape(pPage));
 		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
 		AssertTrue(pPage->Undo());
-		AssertInt(SS_Sphere, pPage->GetShapeBase()->GetShape());
-		AssertInt(SS_Sphere, pPage->GetPanel()->GetShape());
+		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertString("Sphere", pPage->GetModifierPanel()->GetBaseName());
 		AssertTrue(pPage->Redo());
-		AssertInt(SS_Box, pPage->GetPanel()->GetShape());
+		AssertInt(STS_Box, SculptTestShape(pPage));
 		AssertTrue(pPage->Undo());
 
 		//Saved, another material, then opened: what's read takes the scene's place, and the root holds no more.
@@ -1799,16 +1646,9 @@ static void TestSculptPageNothingCurrent(Ptr<CSculptPage> pPage)
 	AssertFalse(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
 	pPage->GetModifierPanel()->SetShowEndResult(false);
 	pPage->GetModifierPanel()->SetShowEndResult(true);
-	pPage->GetPanel()->SetShape(SS_Box);
-	pPage->PanelChanged();
-	pPage->GetPanel()->SetShape(SS_Sphere);
-	pPage->PanelChanged();
 	pPage->GetNodes()->SetDisplacement(0.1f);
 	pPage->WeatherMaterial();
 	pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
-	pPage->Clear();
-	AssertFalse(pPage->DropSphere(100, 100));
-	AssertInt(0, pPage->NumSpheres());
 	AssertFalse(pPage->ExportMaterial("Output" _FS_ "TestSculptPageNone" _FS_ "Material"));
 	AssertFalse(pPage->ImportMaterial("Output" _FS_ "TestSculptPageNone" _FS_ "Material"));
 	AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
@@ -1904,14 +1744,14 @@ void TestSculptPageNone(void)
 		TestSculptPageNothingCurrent(pPage);
 
 		//One with no material, the first added: made, and with no graph once it's current.
-		pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		pObject = OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
 		pBare = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
 		AssertString("Box01", pBare->mszName.Text());
 		TestSculptPageNothingCurrent(pPage);
 		pPage->SetCurrent(pBare);
 		AssertTrue(pPage->GetCurrentMaterial().IsNull());
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
-		AssertInt(SS_Box, pPage->GetPanel()->GetShape());
+		AssertInt(STS_Box, SculptTestShape(pPage));
 		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
@@ -1964,7 +1804,7 @@ void TestSculptPage(void)
 {
 	BeginTests();
 
-	TestSculptPageSpheres();
+	TestSculptPageShapes();
 	TestSculptPageKeymap();
 	TestSculptPageModify();
 	TestSculptPageModifyBaked();

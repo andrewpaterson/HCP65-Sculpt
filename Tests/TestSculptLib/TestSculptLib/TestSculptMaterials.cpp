@@ -27,6 +27,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptPrimitive.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -251,13 +252,13 @@ static void TestSculptMaterialsMade(Ptr<CSculptPage> pPage, Ptr<CSculptInstance>
 // eShape: what's made of it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSculptMaterialsWeatheredOn(Ptr<CSculptPage> pPage, ESculptShape eShape, Ptr<CShape> pShape, CChars* pszDest)
+static void TestSculptMaterialsWeatheredOn(Ptr<CSculptPage> pPage, ESculptTestShape eShape, Ptr<CShape> pShape, CChars* pszDest)
 {
 	Ptr<CSculptMaterial>	pMaterial;
 	Ptr<CSculptInstance>	pInstance;
 
 	pMaterial = pPage->AddMaterial(NULL, OPMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, MakeSolidStone(LT_Persistent, 1), pShape, SCULPT_MATERIAL_SEED)));
-	pInstance = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(eShape, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+	pInstance = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(eShape), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
 	TestSculptMaterialsMade(pPage, pInstance, pszDest);
 }
 
@@ -284,7 +285,7 @@ void TestSculptMaterialsWeathered(void)
 		Ptr<CSculptInstance>		pSphere;
 		Ptr<CSculptInstance>		pBox;
 		Ptr<CSculptInstance>		pPlane;
-		Ptr<CSculptShapeBase>		pBase;
+		Ptr<CTestSculptShapeBase>	pBase;
 		SDialogLook					sLook;
 		CChars						szOnSphere;
 		CChars						szOnBox;
@@ -299,17 +300,17 @@ void TestSculptMaterialsWeathered(void)
 		pPage->SetTexelsPerUnit(TEST_SCULPT_MATERIALS_TEXELS);
 
 		//What each is weathered by its own shape, and the box by the sphere's.
-		pBase = OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0);
-		TestSculptMaterialsWeatheredOn(pPage, SS_Sphere, pBase->MakeShape(), &szOnSphere);
-		TestSculptMaterialsWeatheredOn(pPage, SS_Box, pBase->MakeShape(), &szBoxOfSphere);
-		pBase = OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0);
-		TestSculptMaterialsWeatheredOn(pPage, SS_Box, pBase->MakeShape(), &szOnBox);
+		pBase = OPMalloc<CTestSculptShapeBase>(STS_Sphere);
+		TestSculptMaterialsWeatheredOn(pPage, STS_Sphere, pBase->MakeShape(), &szOnSphere);
+		TestSculptMaterialsWeatheredOn(pPage, STS_Box, pBase->MakeShape(), &szBoxOfSphere);
+		pBase = OPMalloc<CTestSculptShapeBase>(STS_Box);
+		TestSculptMaterialsWeatheredOn(pPage, STS_Box, pBase->MakeShape(), &szOnBox);
 		AssertFalse(szOnBox.Equals(szBoxOfSphere));
 
 		//One material, weathered as File's Weather does it, on all three.
 		pMaterial = pPage->AddMaterial("Stone", OPMalloc<CSculptGraph>(MakeSolidStone(LT_Persistent, 1)));
-		pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
-		pBox = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+		pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Sphere), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+		pBox = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
 		pPlane = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Plane), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
 		pPage->SetCurrent(pSphere);
 		AssertFalse(pMaterial->mpGraph->NeedsShape());
@@ -327,12 +328,11 @@ void TestSculptMaterialsWeathered(void)
 
 		//The sphere made a box is weathered as one, and undone as a sphere again.
 		pPage->SetCurrent(pSphere);
-		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();
+		SculptTestSetShape(pPage, STS_Box);
 		TestSculptMaterialsMade(pPage, pSphere, &szMade);
 		AssertString(szOnBox.Text(), szMade.Text());
 		szMade.Kill();
-		while (pPage->GetShapeBase()->GetShape() != SS_Sphere)
+		while (SculptTestShape(pPage) != STS_Sphere)
 		{
 			AssertTrue(pPage->Undo());
 			pPage->SetCurrent(pSphere);

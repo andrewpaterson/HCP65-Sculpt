@@ -31,6 +31,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptModifiers.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptPrimitive.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -284,8 +285,7 @@ void TestSculptPageModifyUndo(void)
 		pModifiers->SetModifierEnabled(0, true);
 
 		//The Shape is a step, as it makes the object another base (EditorPlan.txt E53); moved and removed are.
-		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();
+		SculptTestSetShape(pPage, STS_Box);
 		AssertSize(5, pPage->GetHistory()->NumDone());
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Smooth faces")));
 		AssertInt(1, pModifiers->GetSelected());
@@ -464,8 +464,7 @@ void TestSculptPageModifyMeshing(void)
 		pModifiers = pPage->GetModifierPanel();
 		pEditor = pPage->GetMeshEditor();
 		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
-		pPage->GetPanel()->SetShape(SS_Both);
-		pPage->PanelChanged();  //A step (EditorPlan.txt E53).
+		SculptTestSetShape(pPage, STS_SphereAndBox);  //A step (EditorPlan.txt E53).
 		iFaces = pEditor->GetOutput()->NumFaces();
 		AssertTrue(CSculptJob::IsDefaultMeshing(&pEditor));
 

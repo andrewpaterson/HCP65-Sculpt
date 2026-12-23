@@ -24,6 +24,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptFiles.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptStartingMaterials.h"
+#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -202,8 +203,7 @@ void TestSculptFilesNew(void)
 		TestSculptFilesTitle(pFiles, "Untitled - HCP65 Sculpt");
 
 		//Work, and settings that aren't the start's, let go.
-		pPage->GetPanel()->SetShape(SS_Box);
-		pPage->PanelChanged();
+		SculptTestSetShape(pPage, STS_Box);
 		sLight.Init(1, 0, 0);
 		pPage->GetPanel()->SetBake(2, 0.5f, &sLight);
 		pPage->GetPanel()->SetShow(SSH_Height);

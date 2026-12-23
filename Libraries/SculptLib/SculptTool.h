@@ -100,21 +100,5 @@ public:
 };
 
 
-//A click drops a sphere on the current object, while it's a Sculpted one (CSculptPage::DropSphere).
-class CSculptSphereTool : public CSculptTool
-{
-CONSTRUCTABLE(CSculptSphereTool);
-DESTRUCTABLE(CSculptSphereTool);
-public:
-	void			Init(void);
-	void			Class(void) override;
-	void			Free(void) override;
-
-	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
-	bool			CanBeUsed(CSculptPage* pcPage) override;
-	const char*		GetHelp(void) override;
-};
-
-
 #endif // __SCULPT_TOOL_H__
 
