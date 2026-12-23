@@ -420,7 +420,7 @@ void TestSculptPageSpheres(void)
 			AssertFalse(pPage->GetHistory()->CanUndo());
 		}
 
-		//Weathered on a sphere it's a larger graph round the same material; with no shape nothing is.
+		//Weathered it's a larger graph round the same material, whatever it's on, and again on nothing.
 		pPage->GetPanel()->SetShape(SS_Sphere);
 		pPage->PanelChanged();
 		pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, 0, 1));
@@ -438,7 +438,7 @@ void TestSculptPageSpheres(void)
 		pPage->GetPanel()->SetShape(SS_Sculpted);
 		pPage->PanelChanged();
 		pPage->WeatherMaterial();
-		AssertSize(uiNodes, pPage->GetNodes()->GetEditor()->NumNodes());
+		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
 
 		//A setting changed in a node bakes coarsely again.
 		pPage->BakeFine();
@@ -811,7 +811,7 @@ void TestSculptPageFile(void)
 		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
 		//nothing changes.  One of another minor version opens.
 		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
-		AssertInt(4, SCULPT_SCHEMA_MAJOR);
+		AssertInt(5, SCULPT_SCHEMA_MAJOR);
 		gcObjects.SetSchemaIdentity("", 0, 0);
 		AssertTrue(pPage->Save(szUnnamedSculpt));
 		AssertTrue(pPage->ExportMaterial(szUnnamedMaterial));

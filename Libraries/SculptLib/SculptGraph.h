@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SCULPT_GRAPH_H__
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
+#include "SupportLib/Shape.h"
 #include "SupportLib/SolidTexture.h"
 
 
@@ -61,6 +62,9 @@ public:
 //
 //Copy is another graph of other textures that are as this one's and linked as they are, its nodes in the same order and
 //places: what undo keeps.  A texture of a class that can't be made new (SolidShow.h) is shared, not copied.
+//
+//A cavity (CSolidCavity) with no shape is of whatever the material is on.  A material on several things is one graph, so what
+//is baked is a copy whose cavities are given the shape (GiveShape), and the material's own are left with none.
 //Design page: Docs/sculpt/design.md
 class CSculptGraph : public CObject
 {
@@ -94,6 +98,8 @@ public:
 	bool				RemoveNode(Ptr<CSculptNode> pNode);
 	size				GetDepth(CSculptNode* pcNode);
 	Ptr<CSculptGraph>	Copy(ELifetime eLifetime);
+	bool				NeedsShape(void);
+	void				GiveShape(Ptr<CShape> pShape);
 
 	static bool			IsValue(Ptr<CSolidTexture> pTexture);
 

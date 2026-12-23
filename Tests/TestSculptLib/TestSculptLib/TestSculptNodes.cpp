@@ -699,8 +699,7 @@ void TestSculptNodesAddCopyRemove(void)
 		AssertInt(sPan.x, pEditor->GetPan().x);
 		AssertSize(0, pGraph->GetDepth(&pNode));
 
-		//A class that isn't made new, and one there isn't, add nothing.
-		AssertTrue(pNodes->AddNodeOf(TestSculptNodesShow("Cavity")).IsNull());
+		//A class there isn't adds nothing.
 		AssertTrue(pNodes->AddNodeOf(NumSolidNodeShows()).IsNull());
 		AssertSize(6, pGraph->NumNodes());
 
@@ -781,6 +780,13 @@ void TestSculptNodesAddCopyRemove(void)
 		pNodes->DuplicateSelected();
 		AssertSize(8, pGraph->NumNodes());
 		AssertInt(2, sChanges.iChanges);  //The two deletions.
+
+		//A Cavity added has no shape of its own: it's of whatever the material is on.
+		AssertFalse(pGraph->NeedsShape());
+		pNode = pNodes->AddNodeOf(TestSculptNodesShow("Cavity"));
+		AssertString("Cavity", pNodes->FindBox(&pNode)->GetTitle());
+		AssertSize(0, pGraph->NumInputs(&pNode));
+		AssertTrue(pGraph->NeedsShape());
 
 		pNodes->GetChangeEvent()->Remove(&sChanges);
 		pWarp = NULL;

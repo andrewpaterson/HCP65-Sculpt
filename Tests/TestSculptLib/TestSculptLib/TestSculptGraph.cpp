@@ -279,10 +279,10 @@ void TestSculptGraphLinks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A cavity is copied too, though a node can't make one new: the copy is
-// of the same shape with the same reach, and its reach changed leaves the
-// graph's as it was (which an undo, and a bake on another thread, are
-// kept copies for).
+// A cavity's copy is of the same shape with the same reach, and its reach
+// changed leaves the graph's as it was (which an undo, and a bake on
+// another thread, are kept copies for).  One with no shape is copied with
+// none, and only such a one is given another.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptGraphCopyCavity(void)
@@ -311,6 +311,20 @@ void TestSculptGraphCopyCavity(void)
 
 	pCavityCopy->mfReach = 0.5f;
 	AssertFloat(0.15f, pCavity->mfReach, 6);
+
+	AssertFalse(pGraph->NeedsShape());
+	pCopy->GiveShape(OPMalloc<CSphere>(&sCentre, 2.0f));
+	AssertTrue(pCavityCopy->mpShape == pSphere);
+	pCavity->mpShape = NULL;
+	AssertTrue(pGraph->NeedsShape());
+	pCopy = pGraph->Copy(LT_Persistent);
+	AssertTrue(pCopy->NeedsShape());
+	pCopy->GiveShape(pSphere);
+	AssertFalse(pCopy->NeedsShape());
+	pCavityCopy = pCopy->GetSurface();
+	AssertTrue(pCavityCopy->mpShape == pSphere);
+	AssertTrue(pGraph->NeedsShape());
+	AssertTrue(pCavity->mpShape.IsNull());
 }
 
 

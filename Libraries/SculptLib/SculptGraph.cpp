@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/PointerField.h"
 #include "ProceduralLib/SolidFlat.h"
 #include "SolidShow.h"
+#include "ProceduralLib/SolidCavity.h"
 #include "SculptGraph.h"
 
 
@@ -578,5 +579,48 @@ Ptr<CSculptGraph> CSculptGraph::Copy(ELifetime eLifetime)
 		}
 	}
 	return pCopy;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a node is a cavity with no shape of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptGraph::NeedsShape(void)
+{
+	CSolidCavity*	pcCavity;
+	size			i;
+
+	for (i = 1; i < mapNodes.NumElements(); i++)
+	{
+		pcCavity = dynamic_cast<CSolidCavity*>(&mapNodes.Get(i)->mpTexture);
+		if ((pcCavity != NULL) && pcCavity->mpShape.IsNull())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every cavity with no shape is of pShape.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptGraph::GiveShape(Ptr<CShape> pShape)
+{
+	CSolidCavity*	pcCavity;
+	size			i;
+
+	for (i = 1; i < mapNodes.NumElements(); i++)
+	{
+		pcCavity = dynamic_cast<CSolidCavity*>(&mapNodes.Get(i)->mpTexture);
+		if ((pcCavity != NULL) && pcCavity->mpShape.IsNull())
+		{
+			pcCavity->mpShape = pShape;
+		}
+	}
 }
 

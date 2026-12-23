@@ -30,6 +30,10 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define TEST_SCULPT_MATERIALS_DIRECTORY		"Output" _FS_ "TestSculptMaterials"
+#define TEST_SCULPT_MATERIALS_TEXELS		16.0f	//A unit, of the weathered.
+
+
+void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -225,6 +229,138 @@ void TestSculptMaterialsImageSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What's made of pInstance's CSculptObject, its mesh and its image, as
+// the baseline's line of it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptMaterialsMade(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pInstance, CChars* pszDest)
+{
+	pPage->SetCurrent(pInstance);
+	pPage->BakeFine();
+	pszDest->Init();
+	TestSculptBaselineLine(pPage, "Made", pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Stone weathered on pShape and of no other, on an object of a base of
+// eShape: what's made of it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptMaterialsWeatheredOn(Ptr<CSculptPage> pPage, ESculptShape eShape, Ptr<CShape> pShape, CChars* pszDest)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSculptInstance>	pInstance;
+
+	pMaterial = pPage->AddMaterial(NULL, OPMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, MakeSolidStone(LT_Persistent, 1), pShape, SCULPT_MATERIAL_SEED)));
+	pInstance = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(eShape, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+	TestSculptMaterialsMade(pPage, pInstance, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One weathered material on a sphere, a box and a plane.  The sphere and
+// the box are each weathered by their own shape, the same bytes as a
+// material weathered on that shape alone, and follow it when it changes;
+// the plane, which has no inside, is as with no shape.  The material's
+// own cavity never has one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptMaterialsWeathered(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CSculptMaterial>		pMaterial;
+		Ptr<CSculptInstance>		pSphere;
+		Ptr<CSculptInstance>		pBox;
+		Ptr<CSculptInstance>		pPlane;
+		Ptr<CSculptShapeBase>		pBase;
+		SDialogLook					sLook;
+		CChars						szOnSphere;
+		CChars						szOnBox;
+		CChars						szBoxOfSphere;
+		CChars						szMade;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptMaterialsNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pPage->SetTexelsPerUnit(TEST_SCULPT_MATERIALS_TEXELS);
+
+		//What each is weathered by its own shape, and the box by the sphere's.
+		pBase = OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0);
+		TestSculptMaterialsWeatheredOn(pPage, SS_Sphere, pBase->MakeShape(), &szOnSphere);
+		TestSculptMaterialsWeatheredOn(pPage, SS_Box, pBase->MakeShape(), &szBoxOfSphere);
+		pBase = OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0);
+		TestSculptMaterialsWeatheredOn(pPage, SS_Box, pBase->MakeShape(), &szOnBox);
+		AssertFalse(szOnBox.Equals(szBoxOfSphere));
+
+		//One material, weathered as File's Weather does it, on all three.
+		pMaterial = pPage->AddMaterial("Stone", OPMalloc<CSculptGraph>(MakeSolidStone(LT_Persistent, 1)));
+		pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+		pBox = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+		pPlane = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Plane), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+		pPage->SetCurrent(pSphere);
+		AssertFalse(pMaterial->mpGraph->NeedsShape());
+		pPage->WeatherMaterial();
+		AssertTrue(pMaterial->mpGraph->NeedsShape());
+		TestSculptMaterialsMade(pPage, pSphere, &szMade);
+		AssertString(szOnSphere.Text(), szMade.Text());
+		szMade.Kill();
+		TestSculptMaterialsMade(pPage, pBox, &szMade);
+		AssertString(szOnBox.Text(), szMade.Text());
+		szMade.Kill();
+		TestSculptMaterialsMade(pPage, pPlane, &szMade);
+		AssertFalse(szMade.Empty());
+		szMade.Kill();
+
+		//The sphere made a box is weathered as one, and undone as a sphere again.
+		pPage->SetCurrent(pSphere);
+		pPage->GetPanel()->SetShape(SS_Box);
+		pPage->PanelChanged();
+		TestSculptMaterialsMade(pPage, pSphere, &szMade);
+		AssertString(szOnBox.Text(), szMade.Text());
+		szMade.Kill();
+		while (pPage->GetShapeBase()->GetShape() != SS_Sphere)
+		{
+			AssertTrue(pPage->Undo());
+			pPage->SetCurrent(pSphere);
+		}
+		TestSculptMaterialsMade(pPage, pSphere, &szMade);
+		AssertString(szOnSphere.Text(), szMade.Text());
+		szMade.Kill();
+		AssertTrue(pMaterial->mpGraph->NeedsShape());
+
+		szOnSphere.Kill();
+		szOnBox.Kill();
+		szBoxOfSphere.Kill();
+		pBase = NULL;
+		pSphere = NULL;
+		pBox = NULL;
+		pPlane = NULL;
+		pMaterial = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptMaterials(void)
@@ -232,6 +368,7 @@ void TestSculptMaterials(void)
 	BeginTests();
 
 	TestSculptMaterialsImageSize();
+	TestSculptMaterialsWeathered();
 
 	TestStatistics();
 }

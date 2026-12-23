@@ -153,9 +153,22 @@ nothing. Nodes not linked through to the output are kept and do nothing, as Blen
 
 [`CSculptGraph::Copy`] is another graph of copied textures, linked as this one's, its nodes in the same order and
 places: what undo keeps. Textures are copied by [`SolidCopy`]: the class's new texture given the old one's plain
-fields, its inputs and, of a ramp, its keys. A cavity ([`CSolidCavity`]) can't be added from a menu (its shape is
-one a node can't give it) but is copied with its shape, so Duplicate copies a Cavity node and Undo puts back its
-reach.
+fields, its inputs, a cavity's shape and, of a ramp, its keys.
+
+### Cavities
+
+A Cavity node ([`CSolidCavity`]) says how hollowed or edged a surface is, which it asks a shape. In a material it has
+no shape of its own, which means the shape of whatever the material is on, so one weathered material suits every
+object it's given to:
+
+- An object is baked from a copy of its material's graph whose cavities are given its base's shape
+  ([`CSculptGraph::NeedsShape`], [`CSculptGraph::GiveShape`]). The copy is that object's alone; the objects of a
+  material with no such cavity share one. The base changed, the object is baked again from another copy.
+- The shape is the base's as it was made, before the material displaces it and the modifiers move it.
+- A base with no inside (a plane, a disc, a ring) gives none, and the cavity is a half everywhere, as on something
+  flat.
+
+An exported material's cavities have none either: a program that reads one gives them what it bakes.
 
 ## Nodes
 
@@ -706,10 +719,11 @@ lists are objects it points to, not embedded in it, so a scene the evolver makes
 any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
 read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 4.0
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 5.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
-2.0 until the scene's classes, and 3.0 until objects had colours and pivots. The page's Init gives them to the object
-system ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
+2.0 until the scene's classes, 3.0 until objects had colours and pivots, and 4.0 until a cavity had no shape of its
+own. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save and Export Material write
+them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([Evolver](../libraries/standardlib/evolver.md)).
@@ -738,7 +752,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v3`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v4`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -746,18 +760,14 @@ exported materials alike, and evolves each from the major version before Sculpt'
 - Its rows are SculptLib's ([`AddSculptEvolverRows`]), so the tests run the same ones.  An evolver program knows the
   classes only as they are now, so it takes a file one major version on.  Each raise replaces the rows; the program
   for a raise before is built from the commit that made it.
-- An exported material holds none of Sculpt's own classes, so the evolver brings it over with no rule run, its
-  version raised.
+- An exported material holds none of Sculpt's own classes, but the rules are for the classes it does hold too.
 
-The rows from 3 to 4 give the classes' new fields their values:
+The row from 4 to 5 takes the shape out of every cavity: it was the shape the material was weathered on, and is now
+that of whatever the material is on.
 
-- An object's pivot is at its origin, and its colour is the palette's for its place in the scene's list
-  ([`SculptObjectColour`]), as if the scene's objects had been made in that order now. Only the scene knows the
-  place, so its own rule sets the colours once every object is evolved.
-- A material's image is 128 texels a unit, as every image was, and at most 2,048 a side.
-
-(The rows from 2 to 3, which made the scene of a CSculptDocument, are in HCP65-Sculpt's history at 7af94a0, and those
-from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)
+(The rows from 3 to 4, which gave objects colours and pivots and materials an image's size, are in HCP65-Sculpt's
+history at 8303f30, those from 2 to 3, which made the scene of a CSculptDocument, at 7af94a0, and those from 1 to 2,
+which moved the Displacement onto the Output node, at 2265cd7.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,
@@ -782,8 +792,8 @@ chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFil
 - Export Material ([`CSculptPage::ExportMaterial`]) writes the material alone with ProceduralLib's
   [`WriteSolidMaterial`], which another program reads back with one call, the displacement with it
   ([`ReadSolidMaterial`]'s `pfDisplacement`); nodes not linked through to the output aren't in it.
-- Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is, on the shape shown, giving it Cavity
-  nodes of that shape.
+- Weather ([`CSculptPage::WeatherMaterial`]) weathers the material there is: dirt in the hollows and wear along the
+  edges of whatever it's on ([Cavities](#cavities)), and moss on what faces up.
 
 A Sculpt file and a material's are both DRG files, so neither is let to be written over by the other without being
 chosen. Save As starts at the Sculpt file, or else beside the material last imported or exported, as untitled.DRG, as
@@ -1169,6 +1179,8 @@ the files of the time brought over to both.
 
 ## Not done
 
+- An object whose base reads what is made of others isn't weathered by its own shape but as something flat: the shape
+  is made on the maker's thread, where the material's copy can't be given it. Nothing in Sculpt has such a base yet.
 - The Output node doesn't say that a plane, a disc and a ring can't be displaced, and a primitive's settings don't say
   why its segments aren't used while it is displaced.
 - AutoGrid shows nothing on the face under the pointer until the drag begins.

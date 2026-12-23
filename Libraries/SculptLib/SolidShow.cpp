@@ -61,6 +61,7 @@ static Ptr<CSolidTexture> SolidMakeChannel(ELifetime eLifetime) { return OLMallo
 static Ptr<CSolidTexture> SolidMakeCombine(ELifetime eLifetime) { return OLMalloc<CSolidCombine>(eLifetime, Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), Ptr<CSolidTexture>()); }
 static Ptr<CSolidTexture> SolidMakeWarp(ELifetime eLifetime) { return OLMalloc<CSolidWarp>(eLifetime, Ptr<CSolidTexture>(), Ptr<CSolidTexture>(), 0.5f); }
 static Ptr<CSolidTexture> SolidMakeValue(ELifetime eLifetime) { return OLMalloc<CSolidValue>(eLifetime, 0.5f); }
+static Ptr<CSolidTexture> SolidMakeCavity(ELifetime eLifetime) { return OLMalloc<CSolidCavity>(eLifetime, Ptr<CShape>(), 0.15f); }  //Of what the material is on (CSculptGraph::GiveShape).
 static Ptr<CSolidTexture> SolidMakeColour(ELifetime eLifetime) { return OLMalloc<CSolidColour>(eLifetime, 0.5f, 0.5f, 0.5f); }
 
 
@@ -85,7 +86,6 @@ static Ptr<CSolidTexture> SolidMakeRamp(ELifetime eLifetime)
 }
 
 
-//A cavity is of a shape, which a node has no way to give it: it's shown, not added.
 SSolidNodeShow gasSolidNodeShow[] =
 {
 	{ "CSolidValue",	"Value",				SNK_Input,		SolidMakeValue },
@@ -96,7 +96,7 @@ SSolidNodeShow gasSolidNodeShow[] =
 	{ "CSolidBricks",	"Brick Texture",		SNK_Texture,	SolidMakeBricks },
 	{ "CSolidChecker",	"Checker Texture",		SNK_Texture,	SolidMakeChecker },
 	{ "CSolidSlope",	"Slope",				SNK_Texture,	SolidMakeSlope },
-	{ "CSolidCavity",	"Cavity",				SNK_Texture,	NULL },
+	{ "CSolidCavity",	"Cavity",				SNK_Texture,	SolidMakeCavity },
 	{ "CSolidRamp",		"Color Ramp",			SNK_Converter,	SolidMakeRamp },
 	{ "CSolidChannel",	"Separate",				SNK_Converter,	SolidMakeChannel },
 	{ "CSolidCombine",	"Combine",				SNK_Converter,	SolidMakeCombine },
@@ -301,10 +301,9 @@ static bool SolidFieldIsPlain(CUnmanagedField* pcField)
 //////////////////////////////////////////////////////////////////////////
 //
 // Another texture, of eLifetime, as pcTexture is: its class's new texture given
-// pcTexture's plain fields, its inputs (which the two then share) and, of
-// a ramp, its keys.  A cavity, which a node can't make new for want of a
-// shape, is copied all the same: the copy's shape is pcTexture's.  NULL
-// for a class that isn't shown (SSolidNodeShow).
+// pcTexture's plain fields, its inputs (which the two then share), a
+// cavity's shape and, of a ramp, its keys.  NULL for a class that isn't
+// shown (SSolidNodeShow).
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSolidTexture> SolidCopy(ELifetime eLifetime, CSolidTexture* pcTexture)
@@ -318,22 +317,11 @@ Ptr<CSolidTexture> SolidCopy(ELifetime eLifetime, CSolidTexture* pcTexture)
 	size				i;
 
 	psShow = FindSolidNodeShow(pcTexture);
-	if (psShow == NULL)
+	if ((psShow == NULL) || (psShow->fMake == NULL))
 	{
 		return NULL;
 	}
-	if (psShow->fMake != NULL)
-	{
-		pCopy = psShow->fMake(eLifetime);
-	}
-	else if (dynamic_cast<CSolidCavity*>(pcTexture) != NULL)
-	{
-		pCopy = OLMalloc<CSolidCavity>(eLifetime, Ptr<CShape>(), 0.0f);
-	}
-	else
-	{
-		return NULL;
-	}
+	pCopy = psShow->fMake(eLifetime);
 
 	papcFields = pcTexture->GetClass()->GetUnmanagedFields();
 	for (i = 0; i < papcFields->NumElements(); i++)

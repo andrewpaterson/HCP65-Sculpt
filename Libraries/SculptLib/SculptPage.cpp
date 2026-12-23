@@ -903,8 +903,8 @@ void CSculptPage::MakeDrawnScene(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the material is looked at on: the current object's base's shape
-// (CSculptBase::MakeShape), persistent, as WeatherMaterial's graph may
-// keep it.  NULL for no spheres yet, or a base of no mesh.
+// (CSculptBase::MakeShape).  NULL for no spheres yet, or a base of no
+// mesh.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CShape> CSculptPage::GetShape(void)
@@ -1169,7 +1169,10 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
 // settings (Apply).  With a started queue the job has a copy of the
 // material's graph too, which nothing changes while it's read there:
 // pCopied and pCopy are the graph last copied and its copy, as the
-// objects of one material share one.  The current object's editor's
+// objects of one material share one.  A weathered material's is a copy of
+// the job's own, queue or not, given the base's shape
+// (CSculptGraph::GiveShape); a base with no inside gives none, and is
+// baked as something flat.  The current object's editor's
 // bottom row is named for its base.  With no shape, or no material,
 // there's nothing to make, and nothing asked for earlier is shown.  The
 // job's priority is its CSculptObject's now, and the shape's bounds are
@@ -1188,6 +1191,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	Ptr<CSculptObject>	pObject;
 	Ptr<CShape>			pShape;
 	Ptr<CSculptGraph>	pGraph;
+	Ptr<CSculptGraph>	pOwn;
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptJob>		pJob;
 	SFloat32Bounds		sBounds;
@@ -1223,7 +1227,13 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		pSurface = pGraph->GetSurface();
 		fDisplacement = pObject->mpBase->HasInside() ? pGraph->GetOutput()->mfDisplacement : 0.0f;
 	}
-	if (pGraph.IsNotNull() && mpQueue->IsStarted() && (pShape.IsNotNull() || bReader))
+	if (pGraph.IsNotNull() && pShape.IsNotNull() && pObject->mpBase->HasInside() && pGraph->NeedsShape())
+	{
+		pOwn = pGraph->Copy(Lifetime());
+		pOwn->GiveShape(pShape);
+		pSurface = pOwn->GetSurface();
+	}
+	else if (pGraph.IsNotNull() && mpQueue->IsStarted() && (pShape.IsNotNull() || bReader))
 	{
 		if (pCopied != pGraph)
 		{
@@ -1510,20 +1520,17 @@ void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The material as it would be after years outside on the shape now
-// shown (MakeSolidWeathered): dirt in the shape's hollows, wear along its
-// edges and moss on what faces up, round the material there is.  A
-// change to undo.  Nothing with no shape to weather, or no material.
+// The material as it would be after years outside (MakeSolidWeathered):
+// dirt in the hollows and wear along the edges of whatever it's on, and
+// moss on what faces up, round the material there is.  A change to undo.
+// Nothing with no material.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::WeatherMaterial(void)
 {
-	Ptr<CShape>		pShape;
-
-	pShape = GetShape();
-	if (pShape.IsNotNull() && mpNodes->GetGraph().IsNotNull())
+	if (mpNodes->GetGraph().IsNotNull())
 	{
-		mpNodes->ChangeGraph(OPMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, mpNodes->GetGraph()->GetSurface(), pShape, SCULPT_MATERIAL_SEED)), "Weather");
+		mpNodes->ChangeGraph(OPMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, mpNodes->GetGraph()->GetSurface(), Ptr<CShape>(), SCULPT_MATERIAL_SEED)), "Weather");
 	}
 }
 

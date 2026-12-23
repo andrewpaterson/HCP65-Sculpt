@@ -147,7 +147,7 @@ const char* CSculptShapeBase::GetKindName(void) { return gaszSculptShapes[GetSha
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The shape, persistent, as a weathered material's graph may hold it:
+// The shape:
 // a sphere a unit in radius, a box, the two met as the gallery has them
 // (the box turned about y, up, so its sides aren't square to the
 // texture's axes), or the spheres dropped, NULL for none.  A box's top

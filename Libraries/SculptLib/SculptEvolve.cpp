@@ -19,68 +19,28 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
-#include "StandardLib/EvolverFields.h"
+#include "BaseLib/MemoryFile.h"
 #include "StandardLib/EvolverFile.h"
 #include "StandardLib/Objects.h"
+#include "ProceduralLib/SolidCavity.h"
 #include "SculptScene.h"
 #include "SculptEvolve.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 3 to 4: an object has a pivot, at its origin, and a colour, which
-// SculptEvolveColours gives it once every object is evolved, as only the
-// scene knows its place.
+// 4 to 5: a cavity was of the shape its material was weathered on, and is
+// now of whatever the material is on, which having no shape says
+// (CSculptGraph::GiveShape).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveInstance(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+static bool SculptEvolveCavity(CBaseObject* pcObject, CEvolver* pcEvolver)
 {
-	CSculptInstance*	pcInstance;
+	CSolidCavity*	pcCavity;
 
-	pcInstance = (CSculptInstance*)pcObject;
-	pcInstance->muiColour = SculptObjectColour(0);
-	pcInstance->msPivotPosition.Init(0, 0, 0);
-	pcInstance->msPivotRotation.Init(0, 0, 0);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// 3 to 4: a material says how large the image baked of it is, as every
-// one was before but for the largest.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveMaterial(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
-{
-	CSculptMaterial*	pcMaterial;
-
-	pcMaterial = (CSculptMaterial*)pcObject;
-	pcMaterial->mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
-	pcMaterial->miLargestImage = SCULPT_LARGEST_IMAGE;
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// 3 to 4: each of the scene's objects has the palette's colour for its
-// place in the list, as if they had been made in that order now.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveColours(CBaseObject* pcObject, CEvolver* pcEvolver)
-{
-	CSculptScene*			pcScene;
-	Ptr<CSculptInstance>	pInstance;
-	size					i;
-
-	pcScene = (CSculptScene*)pcObject;
-	for (i = 0; i < pcScene->NumObjects(); i++)
-	{
-		pInstance = pcScene->GetObjectAt(i);
-		pInstance->muiColour = SculptObjectColour(i);
-		pInstance->SetDirty(true);
-	}
+	pcCavity = (CSolidCavity*)pcObject;
+	pcCavity->mpShape = NULL;
+	pcCavity->SetDirty(true);
 	return true;
 }
 
@@ -91,9 +51,7 @@ static bool SculptEvolveColours(CBaseObject* pcObject, CEvolver* pcEvolver)
 //////////////////////////////////////////////////////////////////////////
 void AddSculptEvolverRows(CEvolver* pcEvolver)
 {
-	pcEvolver->AddFieldChange("CSculptInstance", SculptEvolveInstance);
-	pcEvolver->AddFieldChange("CSculptMaterial", SculptEvolveMaterial);
-	pcEvolver->AddInstanceChange("CSculptScene", SculptEvolveColours);
+	pcEvolver->AddInstanceChange("CSolidCavity", SculptEvolveCavity);
 }
 
 

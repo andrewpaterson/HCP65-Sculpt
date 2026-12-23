@@ -39,7 +39,7 @@ void	AddSculptEvolverRows(CEvolver* pcEvolver);
 
 //Evolves the file szFilename, a Sculpt file or a material Sculpt exported, from the major version before
 //SCULPT_SCHEMA_MAJOR to it, in place.  Before anything is written the file is copied beside it as it was, its name and
-//".v" and the major version it was (Mine.DRG.v3), so a rule found wrong later loses nothing; a copy of that name there
+//".v" and the major version it was (Mine.DRG.v4), so a rule found wrong later loses nothing; a copy of that name there
 //already is left alone and the file isn't evolved.  pszMessage, initialised, says what was done or why nothing was.
 //It makes an object system of its own over the file, so it's called with none made (SculptEvolver's main does, and the
 //tests between theirs).  True if the file was evolved.
