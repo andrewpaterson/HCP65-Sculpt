@@ -103,7 +103,8 @@ public:
 //The page tells it of every change it makes to the scene (Added, Removed, Placed, FlagsChanged, Reset), describes a
 //job for a CSculptBuilt and gives it here (Asked) before the queue: each job's revision is one more than the last
 //asked for of any object.  ShowMade, at the window's ticks, shows what the queue has made: a job's mesh is its
-//editor's output (CMeshEditor::SetOutput) and the view is given it cooked (CSceneCanvasDraw::SetCooked), if it was
+//editor's output (CMeshEditor::SetOutput) and the view is given it cooked (CSceneCanvasDraw::SetCooked) and
+//ready to pick (SetMade, so that no click and no Zoom Extents asks a stack for it), if it was
 //asked for after the mesh shown; one asked for earlier is let go.  It gives the view a few a tick, as many as
 //its budget allows once one is given, as cooking is the makers' but giving the renderer a mesh is the window's thread's:
 //the rest wait for the next tick.  The budget is SCULPT_SHOW_PAUSE, or a share of the time since it last looked if

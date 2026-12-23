@@ -212,6 +212,7 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 	{
 		mapBuilt.Get(i)->mapReads.RemoveAll();
 		mapBuilt.Get(i)->mapReaders.RemoveAll();
+		mpDraw->SetMade(mapBuilt.Get(i)->mpEditor, NULL);
 	}
 	for (i = 0; i < mapJobs.NumElements(); i++)
 	{
@@ -360,6 +361,7 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 		}
 		Unlink(pBuilt);
 		pBuilt->mapReaders.RemoveAll();
+		mpDraw->SetMade(pBuilt->mpEditor, NULL);
 		mapBuilt.Remove(pBuilt);
 		mbDepthsStale = true;
 	}
@@ -532,6 +534,7 @@ void CSculptBuilder::NothingToMake(Ptr<CSculptBuilt> pBuilt)
 	pBuilt->muiShown = muiRevision;
 	pBuilt->mpAsked = NULL;
 	pBuilt->mpMade = NULL;
+	mpDraw->SetMade(pBuilt->mpEditor, NULL);
 	pBuilt->mbCoarseAsked = false;
 	pBuilt->mbCoarseShown = false;
 	pBuilt->mbMeshShown = false;
@@ -786,7 +789,7 @@ bool CSculptBuilder::IsHidden(Ptr<CSculptBuilt> pBuilt)
 //////////////////////////////////////////////////////////////////////////
 //
 // pJob's mesh is pBuilt's editor's output, as if its stack had made it,
-// and the view is given it cooked, as the queue cooked it; its objects go
+// and the view is given it cooked and ready to pick, as the queue made it; its objects go
 // into the drawn scene, if they aren't yet.  pJob is kept for what reads
 // pBuilt (mpMade).
 //
@@ -804,6 +807,7 @@ void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 	}
 	pBuilt->mpEditor->SetOutput(pJob->mpMesh);
 	mpDraw->SetCooked(pBuilt->mpEditor, pJob->mpCooked);
+	mpDraw->SetMade(pBuilt->mpEditor, pJob->mpPick);
 	pBuilt->mbMeshShown = true;
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{

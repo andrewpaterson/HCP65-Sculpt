@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshBake.h"
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/MeshUnwrap.h"
+#include "SupportLib/ScenePick.h"
 #include "SupportLib/Shape.h"
 #include "SupportLib/SolidTexture.h"
 #include "ProceduralLib/MeshShapeEditor.h"
@@ -87,7 +88,8 @@ enum ESculptBakeNormals
 //thread waiting.  For that the shape and the texture must be ones nothing changes while it's made: the page gives a
 //copy of its material's graph.  mpMesh is the mesh once the state is SJS_Baked, and mpCooked the mesh cooked as a
 //renderer wants it (RenderLib's CCookedMesh), which the queue's thread does too so that the thread which draws
-//needn't (CRenderScene::SetCooked).
+//needn't (CRenderScene::SetCooked).  mpPick is the mesh ready to be picked, with its bounds, made there too for the same
+//reason (CSceneCanvasDraw::SetMade).
 //
 //Stop, from another thread while it's made, has Make give up as soon as the mesher or the bake notices
 //(CMeshShapeEditor::SetStop and CMeshBake::SetStop, between them nearly all of a job's time): Make then returns
@@ -133,6 +135,7 @@ public:
 	float32					mfDisplacement;
 	Ptr<CMesh>				mpMesh;
 	Ptr<CCookedMesh>		mpCooked;
+	Ptr<CScenePickMade>		mpPick;
 
 protected:
 	int32					miState;

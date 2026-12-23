@@ -60,6 +60,7 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mfDisplacement = 0.0f;
 	mpMesh = NULL;
 	mpCooked = NULL;
+	mpPick = NULL;
 	miState = SJS_Described;
 	miStop = 0;
 	PostInit();
@@ -95,7 +96,8 @@ void CSculptJob::Class(void)
 	M_Pointer(mpDisplacing);
 	U_Float32(mfDisplacement);
 	M_Pointer(mpMesh);
-	M_TransientPointer(mpCooked);  //Not saved: after a load the draw cooks the mesh itself (CRenderSceneMesh::TakeCooked).
+	M_TransientPointer(mpCooked);  //Not saved: after a load the draw cooks the mesh itself (CRenderSceneMesh::GetCooked).
+	M_TransientPointer(mpPick);  //Nor this: the draw asks the editor.
 	U_Int32(miState);
 	U_Int32(miStop);
 }
@@ -317,7 +319,7 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 // go of, with copies of its own of the user's modifiers.  On a worker the stack and what it makes on the way are the
 // worker's objects, freed there; the mesh, with its material and images,
 // is adopted by the main object system before this, a main object, is
-// pointed at it, and so is the mesh cooked.  Stopped, what the stack made
+// pointed at it, and so are the mesh cooked and the one to pick.  Stopped, what the stack made
 // isn't whole and goes with the stack: false, and the state is the
 // caller's to set.
 //
@@ -328,6 +330,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	Ptr<CMeshBake>		pBake;
 	Ptr<CMesh>			pMesh;
 	Ptr<CCookedMesh>	pCooked;
+	Ptr<CScenePickMade>	pPick;
 	Ptr<CShape>			pShape;
 	size				i;
 
@@ -361,13 +364,16 @@ bool CSculptJob::Make(CJobs* pcJobs)
 
 	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
-	if ((ObjectsOwn() != NULL) && (!ObjectsAdopt(pMesh) || !ObjectsAdopt(pCooked)))
+	pPick = OTMalloc<CScenePickMade>(pMesh);
+	if ((ObjectsOwn() != NULL) && (!ObjectsAdopt(pMesh) || !ObjectsAdopt(pCooked) || !ObjectsAdopt(pPick)))
 	{
 		pMesh = NULL;  //Adopt has said why.  A main object can't point at a worker's.
 		pCooked = NULL;
+		pPick = NULL;
 	}
 	mpMesh = pMesh;
 	mpCooked = pCooked;
+	mpPick = pPick;
 	SetState(SJS_Baked);
 	return true;
 }

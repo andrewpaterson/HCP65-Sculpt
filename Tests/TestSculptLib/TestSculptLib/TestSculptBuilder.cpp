@@ -65,6 +65,8 @@ struct STestSculptBuilder
 	CSculptInstance*		pcNear;  //An object nearer the camera than the current one, in front of it.
 	CSculptInstance*		apcPicked[3];  //In the middle of the view, in the middle with pcNear hidden, and in a corner.
 	int32					iChanged;  //The thread test's tick at which the changes were made, 0 before.
+	int32					iPickedKept;  //The objects clicked on while the changed ones were being made,
+	int32					iPickedMade;  //and once they were (TestSculptBuilderLook).
 	bool					bMade;  //Nothing was left to make, and every object was in the drawn scene, at the end.
 };
 
@@ -506,6 +508,38 @@ void TestSculptBuilderPick(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What looks for the drawn meshes on the window's thread: a click all
+// over the view, Zoom Extents, and the size a walk's step is of; then the
+// view is put back.  How many of the clicks were on an object.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 TestSculptBuilderLook(CSculptPage* pcPage)
+{
+	Ptr<CSceneCanvasDraw>	pDraw;
+	SInt32Vec2				sSize;
+	int32					iPicked;
+	int32					x;
+	int32					y;
+
+	sSize = pcPage->GetView()->GetActualSize();
+	iPicked = 0;
+	for (y = 0; y < 8; y++)
+	{
+		for (x = 0; x < 8; x++)
+		{
+			iPicked += pcPage->PickObject(sSize.x * (2 * x + 1) / 16, sSize.y * (2 * y + 1) / 16).IsNotNull() ? 1 : 0;
+		}
+	}
+	pDraw = pcPage->GetView()->GetDraw();
+	pDraw->ZoomExtents();
+	pDraw->Walk(pDraw->GetRadius() * 0.01f, 0.0f, 0.0f);
+	pDraw->ResetView();
+	return iPicked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Once everything is made and drawn (the second tick on with nothing to
 // make), a CTestSculptCounted goes into each drawn editor's stack, its
 // CSculptObject's values made the stack's so the page leaves it there,
@@ -557,6 +591,7 @@ static bool TestSculptBuilderThreadTick(Ptr<CWindow> pWindow, int32 iTick, void*
 		pcPage->PlaceObject(pObject, &sPosition, NULL, NULL);
 		pcPage->SetObjectFlags(pObject, !pObject->mbHidden, false, true, true);
 		psTest->iChanged = iTick;
+		psTest->iPickedKept = TestSculptBuilderLook(pcPage);  //While the queue makes the next.
 		return true;
 	}
 	if (iTick < psTest->iChanged + 3)
@@ -568,6 +603,7 @@ static bool TestSculptBuilderThreadTick(Ptr<CWindow> pWindow, int32 iTick, void*
 	{
 		psTest->bMade &= pBuilder->GetPlaced(i)->mbInScene;
 	}
+	psTest->iPickedMade = TestSculptBuilderLook(pcPage);
 	return false;
 }
 
@@ -577,7 +613,8 @@ static bool TestSculptBuilderThreadTick(Ptr<CWindow> pWindow, int32 iTick, void*
 // With a queue's thread, as the app has it, nothing on the window's
 // thread asks a drawn editor for its output, which it would make there
 // and then: a CTestSculptCounted in each drawn stack never runs while
-// objects are changed, made again and drawn.
+// objects are changed, made again and drawn, clicked on, zoomed to and
+// walked among.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBuilderThread(void)
@@ -606,13 +643,15 @@ void TestSculptBuilderThread(void)
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start());
 		pPage->SetQueue(pQueue);
-		TestSculptBuilderFill(pPage, 40);
+		TestSculptBuilderFill(pPage, 100);
 		sTest.pcPage = &pPage;
 		giTestSculptCounted = 0;
 		pWindow->SetContainer(pPage);
 		pWindow->Show();
 		AssertTrue(sTest.iChanged > 0);
 		AssertTrue(sTest.bMade);
+		AssertTrue(sTest.iPickedKept > 0);
+		AssertTrue(sTest.iPickedMade > 0);
 		AssertInt(0, giTestSculptCounted);
 		AssertFalse(pPage->IsBaking());
 

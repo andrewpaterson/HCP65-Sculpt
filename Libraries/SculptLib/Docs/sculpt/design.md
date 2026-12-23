@@ -336,7 +336,11 @@ from its matrix in the world ([`CSculptBuilder::SetPlace`]), which loses a shear
 turn about y is found with `atan2`, as `asin` near a quarter turn is out by a thousandth of a radian.
 
 A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through
-[`CSceneCanvasDraw::PickAt`]), which S2's click will need.
+[`CSceneCanvasDraw::PickAt`]), which S2's click will need. A pick, Zoom Extents and walking never ask a drawn object's
+stack for its mesh, which the window's thread would have to make again, bake and all. The maker makes each mesh's tree
+of faces and its bounds with the mesh ([`CScenePickMade`], [`CSculptJob`]'s mpPick), and the builder gives them to the
+view when it gives it the mesh ([`CSceneCanvasDraw::SetMade`]). So what is picked is what is drawn, a mesh about to be
+replaced included.
 
 ## Files
 
@@ -564,7 +568,8 @@ Two kinds of threads make a bake, and both are the app's:
   from SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on
   changing its own, and leaves the view showing the last mesh. The maker copies the modifiers again, into its own
   object system, so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. It
-  makes the mesh and cooks it as the renderer wants it ([`CCookedMesh`]); both are adopted by the main object system
+  makes the mesh, cooks it as the renderer wants it ([`CCookedMesh`]) and makes it ready to pick
+  ([`CScenePickMade`]); all three are adopted by the main object system
   ([`ObjectsAdopt`]) before the job is said to be made. The page looks every 2 ms ([`CSculptPage::ShowBaked`]), as
   WindowLib has no way for another thread to wake a window, and none is to be built for this; it makes the newest
   mesh made its stack's output and gives the view the cooked mesh ([`CSceneCanvasDraw::SetCooked`]); with Vulkan only
@@ -842,10 +847,3 @@ the files of the time brought over to both.
   node added) can take its place later, a kind at a time, the history unchanged.
 - What becomes of a reader when what it reads is deleted is left to the first base that reads (S9a or G5): it keeps
   showing what it last made, and asks for nothing until it is changed.
-- A reader's stack has no shape, as its shape is made only by the maker. Once the renderer lets its mesh go, Zoom
-  Extents and walking, which make the stack's output, find nothing of it.
-- Zoom Extents (Z) and walking find the scene's bounds by posing each drawn mesh ([`CInstanceMesh::Pose`]), which
-  asks its editor for its output; once the renderer has made its mesh and let the output go, that makes the stack's
-  output again on the window's thread, bake and all, for every CSculptObject. The builder keeps each CSculptObject's
-  shape's bounds now ([`CSculptBuilt`]), for the order of the jobs, but the view's Zoom Extents is SceneViewLib's
-  and doesn't ask Sculpt for them.
