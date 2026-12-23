@@ -624,7 +624,7 @@ void CSculptPage::SelectAt(int32 x, int32 y, bool bAdd, bool bRemove)
 		pSelection = OLMalloc<CSculptSelection>(Lifetime());
 		if (pObject.IsNotNull())
 		{
-			pSelection->AddNew(pObject);
+			pSelection->AddNew(FindOperandAt(pObject, x, y));
 		}
 	}
 	else
@@ -4398,6 +4398,7 @@ void CSculptPage::MakeLines(CSceneCanvasDraw* pcDraw)
 	if (pcDraw->GetLinesView(&sView))
 	{
 		mpBuilder->AddBrackets(&mpBrackets, &sView);
+		mpBuilder->AddOutlines(&mpToolLines);
 		mpTool->AddLines(this, &mpToolLines, &sView);
 	}
 }

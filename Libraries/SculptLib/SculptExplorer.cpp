@@ -40,7 +40,8 @@ void CSculptExplorer::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPag
 	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTable->AddColumn("Name", SCULPT_EXPLORER_NAME_WIDTH, true);
 	mpTable->AddColumn("Hide", SCULPT_EXPLORER_HIDE_WIDTH);
-	mpTable->AddColumn("Freeze", SCULPT_EXPLORER_WIDTH - SCULPT_EXPLORER_NAME_WIDTH - SCULPT_EXPLORER_HIDE_WIDTH);
+	mpTable->AddColumn("Freeze", SCULPT_EXPLORER_FREEZE_WIDTH);
+	mpTable->AddColumn("Operation", SCULPT_EXPLORER_WIDTH - SCULPT_EXPLORER_NAME_WIDTH - SCULPT_EXPLORER_HIDE_WIDTH - SCULPT_EXPLORER_FREEZE_WIDTH);
 	mpTable->GetEditEvent()->Add(this, &CSculptExplorer::NameTyped);
 	mpTree = mpTable->GetTree();
 	mpTree->SetMultiSelect(true);
@@ -123,14 +124,62 @@ void CSculptExplorer::Refresh(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A node for each of the scene's objects, under its parent's.  Each
-// object's children are linked in the scene's order first, as a child may
-// come before its parent there.
+// The scene's objects and their operands: the operands first, so that each
+// compound's are before its children, each lot in its own order.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptExplorer::GetOrdered(CArray<CSculptInstance>* papAll)
+{
+	CArray<CSculptInstance>	apScene;
+	size					i;
+	int32					iOperands;
+
+	apScene.Init();
+	mpcPage->GetScene()->GetAll(&apScene);
+	for (iOperands = 1; iOperands >= 0; iOperands--)
+	{
+		for (i = 0; i < apScene.NumElements(); i++)
+		{
+			if (CSculptCompoundBase::Of(&apScene.Get(i)).IsNotNull() == (iOperands == 1))
+			{
+				papAll->Add(apScene.Get(i));
+			}
+		}
+	}
+	apScene.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an operand does; the first is what the rest are done to.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptExplorer::ShowOperation(int32 iNode, Ptr<CSculptInstance> pObject)
+{
+	Ptr<CSculptCompoundBase>	pCompound;
+	size						uiIndex;
+
+	pCompound = CSculptCompoundBase::Of(&pObject);
+	if (pCompound.IsNull())
+	{
+		return;
+	}
+	uiIndex = pCompound->FindOperand(&pObject);
+	mpTree->SetCellText(iNode, SCULPT_EXPLORER_OPERATION_COLUMN, (uiIndex == 0) ? "First" : gaszSculptOperations[pCompound->GetOperand(uiIndex)->GetOperation()]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A node for each of the scene's objects and operands, under its
+// parent's.  Each object's children are linked in order first, as a child
+// may come before its parent there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptExplorer::MakeNodes(void)
 {
-	Ptr<CSculptScene>		pScene;
+	CArray<CSculptInstance>	apAll;
 	Ptr<CSculptInstance>	pObject;
 	CHashMapSculptNodes		cIndices;
 	CHashMapSculptNodes		cClosed;
@@ -154,8 +203,9 @@ void CSculptExplorer::MakeNodes(void)
 		}
 	}
 
-	pScene = mpcPage->GetScene();
-	iNum = (int32)pScene->NumObjects();
+	apAll.Init();
+	GetOrdered(&apAll);
+	iNum = (int32)apAll.NumElements();
 	cIndices.Init();
 	aiFirst.Init();
 	aiLast.Init();
@@ -169,12 +219,12 @@ void CSculptExplorer::MakeNodes(void)
 		aiNode.Add(TREE_NO_NODE);
 		if (i < iNum)
 		{
-			*cIndices.Put(&pScene->GetObjectAt(i)) = i;
+			*cIndices.Put(&apAll.Get(i)) = i;
 		}
 	}
 	for (i = 0; i < iNum; i++)
 	{
-		pObject = pScene->GetObjectAt(i);
+		pObject = apAll.Get(i);
 		iParent = pObject->mpParent.IsNull() ? iNum : *cIndices.Get(&pObject->mpParent);
 		if (aiLast.GetValue(iParent) == -1)
 		{
@@ -194,11 +244,12 @@ void CSculptExplorer::MakeNodes(void)
 	iAt = aiFirst.GetValue(iNum);
 	while (iAt != -1)
 	{
-		pObject = pScene->GetObjectAt(iAt);
+		pObject = apAll.Get(iAt);
 		iParent = pObject->mpParent.IsNull() ? iNum : *cIndices.Get(&pObject->mpParent);
 		iNode = mpTree->AddNode(aiNode.GetValue(iParent), pObject->mszName.Text());
 		mpTree->SetCellChecked(iNode, SCULPT_EXPLORER_HIDE_COLUMN, pObject->mbHidden);
 		mpTree->SetCellChecked(iNode, SCULPT_EXPLORER_FREEZE_COLUMN, pObject->mbFrozen);
+		ShowOperation(iNode, pObject);
 		aiNode.SetValue(iAt, iNode);
 		mapObjects.Add(pObject);
 		*mcNodes.Put(&pObject) = iNode;
@@ -209,7 +260,7 @@ void CSculptExplorer::MakeNodes(void)
 		}
 		while ((iAt != iNum) && (aiNext.GetValue(iAt) == -1))
 		{
-			pObject = pScene->GetObjectAt(iAt);
+			pObject = apAll.Get(iAt);
 			iAt = pObject->mpParent.IsNull() ? iNum : *cIndices.Get(&pObject->mpParent);
 		}
 		iAt = aiNext.GetValue(iAt);
@@ -223,6 +274,7 @@ void CSculptExplorer::MakeNodes(void)
 			mpTree->SetExpanded(*mcNodes.Get(*cClosed.GetKey(i)), false);
 		}
 	}
+	apAll.Kill();
 	aiNode.Kill();
 	aiNext.Kill();
 	aiLast.Kill();
@@ -378,5 +430,29 @@ void CSculptExplorer::CellTicked(CTreeContainer* pcTree, int32 iNode)
 }
 
 
-void CSculptExplorer::RowsDropped(CTreeContainer* pcTree, int32 iNode) { mpcPage->Link(mpcPage->GetSelection(), GetObjectAt(iNode)); }
+//////////////////////////////////////////////////////////////////////////
+//
+// The rows selected were dropped on iNode's, TREE_NO_NODE for under them
+// all.  Link leaves operands as they are, and nothing can hang from one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptExplorer::RowsDropped(CTreeContainer* pcTree, int32 iNode)
+{
+	Ptr<CSculptInstance>		pOnto;
+	Ptr<CSculptInstance>		pDragged;
+	Ptr<CSculptCompoundBase>	pCompound;
+
+	pOnto = GetObjectAt(iNode);
+	pDragged = mpcPage->GetCurrent();
+	if (pOnto.IsNotNull() && pDragged.IsNotNull())
+	{
+		pCompound = CSculptCompoundBase::Of(&pOnto);
+		if (pCompound.IsNotNull() && (pCompound->FindOperand(&pDragged) != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			mpcPage->MoveOperand(pDragged, pCompound->FindOperand(&pOnto));
+			return;
+		}
+	}
+	mpcPage->Link(mpcPage->GetSelection(), pOnto);
+}
 

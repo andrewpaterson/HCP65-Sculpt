@@ -18,7 +18,9 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include <string.h>
+#include "BaseLib/Float4x4.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/HalfSpace.h"
 #include "SupportLib/ShapeIntersection.h"
@@ -437,4 +439,106 @@ bool HasSculptEnds(CShape* pcShape)
 	pcShape->GetBounds(&sBounds);
 	return (sBounds.sMinimum.x > -FLOAT32_BOUNDS_LARGEST) && (sBounds.sMinimum.y > -FLOAT32_BOUNDS_LARGEST) && (sBounds.sMinimum.z > -FLOAT32_BOUNDS_LARGEST) &&
 		(sBounds.sMaximum.x < FLOAT32_BOUNDS_LARGEST) && (sBounds.sMaximum.y < FLOAT32_BOUNDS_LARGEST) && (sBounds.sMaximum.z < FLOAT32_BOUNDS_LARGEST);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its operands' outlines, where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptCompoundBase::AddOutline(CArrayFloat32Vec3* pasEnds)
+{
+	CArrayFloat32Vec3	asEnds;
+	CSculptInstance*	pcInstance;
+	SFloat4x4			sLocal;
+	SFloat32Vec3		sEnd;
+	size				i;
+	size				j;
+
+	for (i = 0; i < mapOperands.NumElements(); i++)
+	{
+		pcInstance = &mapOperands.Get(i)->mpInstance;
+		asEnds.Init();
+		pcInstance->mpObject->mpBase->AddOutline(&asEnds);
+		CSculptBuilder::LocalMatrix(pcInstance, &sLocal);
+		for (j = 0; j < asEnds.NumElements(); j++)
+		{
+			Float32Vec3TransformCoord(&sEnd, asEnds.Get(j), &sLocal);
+			pasEnds->Add(&sEnd);
+		}
+		asEnds.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The operand whose surface is nearest a point of the world, of those
+// fMayBe allows; NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptCompoundBase::FindNearest(SFloat32Vec3* psPoint, bool (*fMayBe)(CSculptInstance* pcOperand, void* pvData), void* pvData)
+{
+	Ptr<CSculptInstance>	pInstance;
+	Ptr<CSculptInstance>	pNearest;
+	Ptr<CShape>				pShape;
+	SFloat4x4				sWorld;
+	float32					fDistance;
+	float32					fNearest;
+	size					i;
+
+	fNearest = 0.0f;
+	for (i = 0; i < mapOperands.NumElements(); i++)
+	{
+		pInstance = mapOperands.Get(i)->mpInstance;
+		pShape = fMayBe(&pInstance, pvData) ? pInstance->mpObject->mpBase->MakeShape() : Ptr<CShape>();
+		if (pShape.IsNull())
+		{
+			continue;
+		}
+		CSculptBuilder::WorldMatrix(&pInstance, &sWorld);
+		if (sWorld.Determinant() == 0.0f)
+		{
+			continue;
+		}
+		pShape = OPMalloc<CShapeTransform>(pShape, &sWorld);
+		fDistance = fabsf(pShape->Distance(psPoint));
+		if (pNearest.IsNull() || (fDistance < fNearest))
+		{
+			pNearest = pInstance;
+			fNearest = fDistance;
+		}
+	}
+	return pNearest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A square of two units a side in its plane, crossed, and a line half a unit
+// up from its middle, towards what it cuts away.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptHalfSpaceBase::AddOutline(CArrayFloat32Vec3* pasEnds)
+{
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sTo;
+	int32			i;
+
+	for (i = -1; i <= 1; i++)
+	{
+		sFrom.Init((float32)i, 0.0f, -1.0f);
+		sTo.Init((float32)i, 0.0f, 1.0f);
+		pasEnds->Add(&sFrom);
+		pasEnds->Add(&sTo);
+		sFrom.Init(-1.0f, 0.0f, (float32)i);
+		sTo.Init(1.0f, 0.0f, (float32)i);
+		pasEnds->Add(&sFrom);
+		pasEnds->Add(&sTo);
+	}
+	sFrom.Init(0.0f, 0.0f, 0.0f);
+	sTo.Init(0.0f, 0.5f, 0.0f);
+	pasEnds->Add(&sFrom);
+	pasEnds->Add(&sTo);
 }

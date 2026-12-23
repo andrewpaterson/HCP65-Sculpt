@@ -565,3 +565,79 @@ void CSculptPage::NameOperands(Ptr<CSculptInstance> pCompound)
 		NameOperands(pOperand);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SculptOperandSelectable(CSculptInstance* pcOperand, void* pvPage) { return ((CSculptPage*)pvPage)->IsSelectable(Ptr<CSculptInstance>(pcOperand)); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a click at the view's x, y selects, pObject being what's drawn there:
+// pObject, unless it alone is selected already and is a compound, when it's
+// the operand of it whose surface is there.  Each click more there goes one
+// compound further in; one on another operand goes no further in than the
+// selected one is.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptPage::FindOperandAt(Ptr<CSculptInstance> pObject, int32 x, int32 y)
+{
+	Ptr<CSculptInstance>	pAt;
+	Ptr<CSculptInstance>	pIn;
+	Ptr<CSculptInstance>	pAbove;
+	SScenePickHit			sHit;
+	int32					iDeep;
+
+	if ((mpSelection->NumObjects() != 1) || (CSculptCompoundBase::TopOf(mpCurrent) != pObject) || mpView->GetDraw()->PickAt(x, y, &sHit).IsNull())
+	{
+		return pObject;
+	}
+	iDeep = 0;
+	for (pAbove = mpCurrent; pAbove != pObject; pAbove = pAbove->mpParent)
+	{
+		iDeep++;
+	}
+	pAt = pObject;
+	for (;;)
+	{
+		if (pAt == mpCurrent)
+		{
+			iDeep++;
+		}
+		if (iDeep == 0)
+		{
+			return pAt;
+		}
+		iDeep--;
+		pIn = (GetCompoundBase(pAt) == NULL) ? Ptr<CSculptInstance>() : GetCompoundBase(pAt)->FindNearest(&sHit.sPoint, SculptOperandSelectable, this);
+		if (pIn.IsNull())
+		{
+			return pAt;
+		}
+		pAt = pIn;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObject is selected, or an operand in it is: a drag of it moves what's
+// selected.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::IsSelectedIn(Ptr<CSculptInstance> pObject)
+{
+	size	i;
+
+	for (i = 0; i < mpSelection->NumObjects(); i++)
+	{
+		if (CSculptCompoundBase::TopOf(mpSelection->GetObjectAt(i)) == pObject)
+		{
+			return true;
+		}
+	}
+	return false;
+}

@@ -18,6 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
+#include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Box.h"
@@ -41,6 +43,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPrimitive.h"
 
 
+#define SCULPT_OUTLINE_SEGMENTS		32		//Of a whole circle.
 #define SCULPT_PRIMITIVE_THICKNESS	0.0001f	//Of the shapes an open, flat mesh's normals are from.
 
 
@@ -373,3 +376,162 @@ bool CSculptPrimitiveBase::IsSame(CMeshModifier* pcSettings)
 	return true;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Part of a circle about sMiddle, from sFirst from it, fTurn round towards
+// sSecond.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddOutlineArc(CArrayFloat32Vec3* pasEnds, SFloat32Vec3 sMiddle, SFloat32Vec3 sFirst, SFloat32Vec3 sSecond, float32 fTurn)
+{
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sTo;
+	float32			fAngle;
+	int32			iSegments;
+	int32			i;
+
+	iSegments = (int32)(SCULPT_OUTLINE_SEGMENTS * fTurn / (2.0f * N_PI) + 0.5f);
+	sFrom = sMiddle + sFirst;
+	for (i = 1; i <= iSegments; i++)
+	{
+		fAngle = fTurn * i / iSegments;
+		sTo = sMiddle + sFirst * cosf(fAngle) + sSecond * sinf(fAngle);
+		pasEnds->Add(&sFrom);
+		pasEnds->Add(&sTo);
+		sFrom = sTo;
+	}
+}
+
+
+static void AddOutlineRing(CArrayFloat32Vec3* pasEnds, float32 fRadius, float32 fHeight)
+{
+	AddOutlineArc(pasEnds, SFloat32Vec3(0, fHeight, 0), SFloat32Vec3(fRadius, 0, 0), SFloat32Vec3(0, 0, fRadius), 2.0f * N_PI);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A wall between two rings: they, and a line down each of four sides.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddOutlineWall(CArrayFloat32Vec3* pasEnds, float32 fBottomRadius, float32 fBottom, float32 fTopRadius, float32 fTop)
+{
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sTo;
+	float32			x;
+	float32			z;
+	int32			i;
+
+	AddOutlineRing(pasEnds, fBottomRadius, fBottom);
+	AddOutlineRing(pasEnds, fTopRadius, fTop);
+	for (i = 0; i < 4; i++)
+	{
+		x = (i == 0) ? 1.0f : ((i == 1) ? -1.0f : 0.0f);
+		z = (i == 2) ? 1.0f : ((i == 3) ? -1.0f : 0.0f);
+		sFrom.Init(x * fBottomRadius, fBottom, z * fBottomRadius);
+		sTo.Init(x * fTopRadius, fTop, z * fTopRadius);
+		pasEnds->Add(&sFrom);
+		pasEnds->Add(&sTo);
+	}
+}
+
+
+static void AddOutlineBox(CArrayFloat32Vec3* pasEnds, float32 fLength, float32 fWidth, float32 fHeight)
+{
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sTo;
+	int32			i;
+	int32			j;
+
+	for (i = 0; i < 8; i++)
+	{
+		sFrom.Init(((i & 1) ? 0.5f : -0.5f) * fWidth, (i & 2) ? fHeight : 0.0f, ((i & 4) ? 0.5f : -0.5f) * fLength);
+		for (j = 1; j < 8; j <<= 1)
+		{
+			if ((i & j) == 0)
+			{
+				sTo.Init((((i | j) & 1) ? 0.5f : -0.5f) * fWidth, ((i | j) & 2) ? fHeight : 0.0f, (((i | j) & 4) ? 0.5f : -0.5f) * fLength);
+				pasEnds->Add(&sFrom);
+				pasEnds->Add(&sTo);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its edges, and circles round it where it has none.  The open kinds have
+// no outline, as they can't be operands.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPrimitiveBase::AddOutline(CArrayFloat32Vec3* pasEnds)
+{
+	SFloat32Vec3	sMiddle;
+	float32			afValues[3];
+	float32			x;
+	float32			z;
+	int32			i;
+
+	for (i = 0; i < 3; i++)
+	{
+		afValues[i] = SculptLength(mafValues[i]);
+	}
+	switch (GetPrimitive())
+	{
+	case SP_Box:
+		AddOutlineBox(pasEnds, afValues[0], afValues[1], afValues[2]);
+		break;
+
+	case SP_Sphere:
+	case SP_GeoSphere:
+		AddOutlineRing(pasEnds, afValues[0], 0.0f);
+		AddOutlineArc(pasEnds, SFloat32Vec3(0, 0, 0), SFloat32Vec3(afValues[0], 0, 0), SFloat32Vec3(0, afValues[0], 0), 2.0f * N_PI);
+		AddOutlineArc(pasEnds, SFloat32Vec3(0, 0, 0), SFloat32Vec3(0, 0, afValues[0]), SFloat32Vec3(0, afValues[0], 0), 2.0f * N_PI);
+		break;
+
+	case SP_Cylinder:
+		AddOutlineWall(pasEnds, afValues[0], 0.0f, afValues[0], afValues[1]);
+		break;
+
+	case SP_Cone:
+		AddOutlineWall(pasEnds, afValues[0], 0.0f, afValues[1], afValues[2]);
+		break;
+
+	case SP_Tube:
+		AddOutlineWall(pasEnds, afValues[0], 0.0f, afValues[0], afValues[2]);
+		AddOutlineWall(pasEnds, afValues[1], 0.0f, afValues[1], afValues[2]);
+		break;
+
+	case SP_Torus:
+		AddOutlineRing(pasEnds, afValues[0] + afValues[1], 0.0f);
+		AddOutlineRing(pasEnds, fabsf(afValues[0] - afValues[1]), 0.0f);
+		for (i = 0; i < 4; i++)
+		{
+			x = (i == 0) ? 1.0f : ((i == 1) ? -1.0f : 0.0f);
+			z = (i == 2) ? 1.0f : ((i == 3) ? -1.0f : 0.0f);
+			sMiddle.Init(x * afValues[0], 0.0f, z * afValues[0]);
+			AddOutlineArc(pasEnds, sMiddle, SFloat32Vec3(x * afValues[1], 0, z * afValues[1]), SFloat32Vec3(0, afValues[1], 0), 2.0f * N_PI);
+		}
+		break;
+
+	case SP_Capsule:
+		if (afValues[1] < 2.0f * afValues[0])
+		{
+			afValues[1] = 2.0f * afValues[0];
+		}
+		AddOutlineWall(pasEnds, afValues[0], afValues[0], afValues[0], afValues[1] - afValues[0]);
+		for (i = 0; i < 2; i++)
+		{
+			x = (i == 0) ? afValues[0] : 0.0f;
+			z = (i == 0) ? 0.0f : afValues[0];
+			AddOutlineArc(pasEnds, SFloat32Vec3(0, afValues[0], 0), SFloat32Vec3(x, 0, z), SFloat32Vec3(0, -afValues[0], 0), N_PI);
+			AddOutlineArc(pasEnds, SFloat32Vec3(0, afValues[1] - afValues[0], 0), SFloat32Vec3(x, 0, z), SFloat32Vec3(0, afValues[0], 0), N_PI);
+		}
+		break;
+
+	default:
+		break;
+	}
+}

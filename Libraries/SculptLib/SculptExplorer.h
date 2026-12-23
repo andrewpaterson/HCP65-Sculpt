@@ -31,12 +31,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptSelection.h"
 
 
-#define SCULPT_EXPLORER_WIDTH			240
+#define SCULPT_EXPLORER_WIDTH			320
 #define SCULPT_EXPLORER_NAME_WIDTH		132
 #define SCULPT_EXPLORER_HIDE_WIDTH		48
+#define SCULPT_EXPLORER_FREEZE_WIDTH	56
 
 #define SCULPT_EXPLORER_HIDE_COLUMN		0	//Of the tree's columns, after the name.
 #define SCULPT_EXPLORER_FREEZE_COLUMN	1
+#define SCULPT_EXPLORER_OPERATION_COLUMN	2
 
 
 class CSculptPage;
@@ -50,6 +52,8 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, int32>	CHashMapSculptNodes;
 //- Enter or a double click types a name in place.
 //- A tick hides or freezes the object, or all those selected if it's one of them.
 //- Rows dragged onto another are linked to it, and under the last to the world (CSculptPage::Link).
+//- A compound's operands (CSculptCompoundBase) come under it before its children, in their order, each saying what it does.  One dragged
+//  onto another of the same compound's takes its place in the order (CSculptPage::MoveOperand); no drag makes or ends an operand.
 //- Delete deletes what's selected, and the right button's menu has Hide, Freeze and the like.
 //
 //The page says when the scene or the selection has changed (Changed), and the tree is made again once, before the next frame,
@@ -89,6 +93,8 @@ public:
 
 protected:
 	void						MakeNodes(void);
+	void						GetOrdered(CArray<CSculptInstance>* papAll);
+	void						ShowOperation(int32 iNode, Ptr<CSculptInstance> pObject);
 	void						ShowSelection(void);
 	bool						IsSelectionShown(void);
 };

@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SCULPT_BASE_H__
 #include "StandardLib/Object.h"
 #include "SupportLib/MeshModifier.h"
+#include "BaseLib/Float32Vec3.h"
 #include "SupportLib/Shape.h"
 
 
@@ -84,6 +85,7 @@ public:
 	virtual bool			CanBeOperand(void);  //Of a compound (CSculptCompoundBase): its shape has an inside.
 	virtual Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime);  //NULL for one meshed from its shape.
 	virtual const char*		GetKindName(void);
+	virtual void			AddOutline(CArrayFloat32Vec3* pasEnds);  //Adds both ends of each line, in its own space, it's drawn with as an operand.
 	virtual size					NumReads(void);
 	virtual Ptr<CSculptObject>		GetRead(size uiRead);
 	virtual ESculptRead				GetReadKind(size uiRead);

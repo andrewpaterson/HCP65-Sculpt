@@ -406,6 +406,8 @@ public:
 	bool						SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation eOperation, float32 fBlend);
 	bool						MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo);
 	Ptr<CSculptInstance>		FindCompound(Ptr<CSculptInstance> pObject);
+	Ptr<CSculptInstance>		FindOperandAt(Ptr<CSculptInstance> pObject, int32 x, int32 y);
+	bool						IsSelectedIn(Ptr<CSculptInstance> pObject);
 	const char*					WhyNotOperand(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> pCompound);
 
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);

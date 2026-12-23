@@ -88,11 +88,13 @@ public:
 	bool						MakesMesh(void) override;
 	Ptr<CShape>					MakeShape(void) override;
 	const char*					GetKindName(void) override;
+	void						AddOutline(CArrayFloat32Vec3* pasEnds) override;
 	size						NumReads(void) override;
 	Ptr<CSculptObject>			GetRead(size uiRead) override;
 
 	size						NumOperands(void);
 	Ptr<CSculptOperand>			GetOperand(size uiIndex);
+	Ptr<CSculptInstance>		FindNearest(SFloat32Vec3* psPoint, bool (*fMayBe)(CSculptInstance* pcOperand, void* pvData), void* pvData);
 	size						FindOperand(CSculptInstance* pcInstance);  //ARRAY_ELEMENT_NOT_FOUND for one that isn't its.
 
 	//While it's being made, before it's any object's.
@@ -120,6 +122,7 @@ public:
 
 	Ptr<CShape>		MakeShape(void) override;
 	const char*		GetKindName(void) override;
+	void			AddOutline(CArrayFloat32Vec3* pasEnds) override;
 	bool			CanBeOperand(void) override;
 };
 

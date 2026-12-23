@@ -19,9 +19,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/PNGWriter.h"
 #include "WindowLib/Canvas.h"
 #include "SculptLib/SculptCloneDialog.h"
 #include "SculptLib/SculptCompound.h"
@@ -878,6 +880,293 @@ void TestSculptOperandsAutoGrid(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An operand's outline is on its surface, for every kind that can be one,
+// and a half space's in its plane but for the line towards what it cuts.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsOutlines(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CMeshModifier>		pSettings;
+		Ptr<CSculptBase>		pBase;
+		Ptr<CShape>				pShape;
+		CArrayFloat32Vec3		asEnds;
+		size					uiOff;
+		size					i;
+		int32					iPrimitive;
+
+		for (iPrimitive = 0; iPrimitive < SP_NumPrimitives; iPrimitive++)
+		{
+			pSettings = GetSculptPrimitive(iPrimitive)->fMakeSource(LT_Transient);
+			pSettings->SetParameterValue(0, 0.75);
+			pSettings->SetParameterValue(1, (iPrimitive == SP_Torus) ? 0.25 : 1.75);
+			pBase = OPMalloc<CSculptPrimitiveBase>((ESculptPrimitive)iPrimitive, &pSettings);
+			asEnds.Init();
+			pBase->AddOutline(&asEnds);
+			AssertTrue(pBase->CanBeOperand() == (asEnds.NumElements() > 0));
+			AssertSize(0, asEnds.NumElements() % 2);
+			pShape = pBase->MakeShape();
+			uiOff = 0;
+			for (i = 0; i < asEnds.NumElements(); i++)
+			{
+				uiOff += (fabsf(pShape->Distance(asEnds.Get(i))) > 0.0001f) ? 1 : 0;
+			}
+			AssertSize(0, uiOff);
+			asEnds.Kill();
+		}
+
+		pBase = OPMalloc<CSculptHalfSpaceBase>();
+		pShape = pBase->MakeShape();
+		asEnds.Init();
+		pBase->AddOutline(&asEnds);
+		AssertSize(14, asEnds.NumElements());
+		for (i = 0; i < 13; i++)
+		{
+			AssertFloat(0, pShape->Distance(asEnds.Get(i)), 4);
+		}
+		AssertFloat(0.5f, pShape->Distance(asEnds.Get(13)), 4);
+		asEnds.Kill();
+	}
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//How many lines are drawn for operands, and how many of those white, for the selected.
+static void TestSculptOperandsLines(Ptr<CSculptPage> pPage, size uiExpected, size uiWhite)
+{
+	Ptr<CRenderLines>	pLines;
+	size				uiFound;
+	size				i;
+
+	pLines = OTMalloc<CRenderLines>(true);
+	pPage->GetBuilder()->AddOutlines(&pLines);
+	AssertSize(uiExpected, pLines->NumLines());
+	uiFound = 0;
+	for (i = 0; i < pLines->NumLines(); i++)
+	{
+		uiFound += ((pLines->GetLine(i)->uiColour & 0xffffff) == 0xffffff) ? 1 : 0;
+	}
+	AssertSize(uiWhite, uiFound);
+}
+
+
+static void TestSculptOperandsClick(Ptr<CSculptPage> pPage, float32 x, float32 y, float32 z, Ptr<CSculptInstance> pExpected)
+{
+	SFloat32Vec3	sPoint;
+	SInt32Vec2		sWhere;
+
+	pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+	sPoint.Init(x, y, z);
+	sWhere = SculptTestWhere(pPage, &sPoint);
+	SculptTestDrag(pPage, sWhere, sWhere, false, false);
+	AssertSize(1, pPage->GetSelection()->NumObjects());
+	AssertPointer(&pExpected, &pPage->GetCurrent());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A click on a compound selects it, and one more the operand that's there,
+// one in for each compound in a compound.  A frozen one is passed over.
+// While any is selected its compound's operands are outlined, those
+// hidden aren't.  A drag moves the operand selected, not the compound.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsClicked(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pInner;
+		Ptr<CSculptInstance>		pOuter;
+		Ptr<CSculptInstance>		pFirst;
+		Ptr<CSculptInstance>		pSecond;
+		Ptr<CSculptInstance>		pOther;
+		size						uiSphere;
+
+		//Spheres at -0.5 and 0.5 and the small one over them in the inner; another to the right.
+		s.Init();
+		pInner = TestSculptOperandsThree(s.pPage);
+		pFirst = TestSculptOperandsBase(pInner)->GetOperand(0)->mpInstance;
+		pSecond = TestSculptOperandsBase(pInner)->GetOperand(1)->mpInstance;
+		pOther = TestSculptOperandsSphere(s.pPage, 0.75, 2.0f);
+		s.pPage->SelectNone();
+		uiSphere = 3 * 32;
+		TestSculptOperandsLines(s.pPage, 0, 0);
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pInner);
+		TestSculptOperandsLines(s.pPage, 3 * uiSphere, 0);
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pSecond);
+		TestSculptOperandsLines(s.pPage, 3 * uiSphere, uiSphere);
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pSecond);
+		TestSculptOperandsClick(s.pPage, -0.5f, 0.0f, 1.0f, pFirst);
+		TestSculptOperandsClick(s.pPage, 2.0f, 0.0f, 0.75f, pOther);
+		TestSculptOperandsLines(s.pPage, 0, 0);
+
+		TestSculptOperandsSelect(s.pPage, pInner, pOther);
+		AssertTrue(s.pPage->MakeCompound() == NULL);
+		pOuter = s.pPage->GetCurrent();
+		TestSculptOperandsLines(s.pPage, 4 * uiSphere, 0);
+		s.pPage->SelectNone();
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pOuter);
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pInner);
+		TestSculptOperandsLines(s.pPage, 4 * uiSphere, 3 * uiSphere);
+		TestSculptOperandsClick(s.pPage, 2.0f, 0.0f, 0.75f, pOther);  //As far in.
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pInner);
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pSecond);
+		TestSculptOperandsLines(s.pPage, 3 * uiSphere, uiSphere);
+
+		//Frozen, the next nearest is; hidden, it has no outline.
+		s.pPage->FreezeCommand();
+		TestSculptOperandsSelect(s.pPage, pInner);
+		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
+		TestSculptOperandsClick(s.pPage, 0.5f, 0.0f, 1.0f, pFirst);
+		s.pPage->UnfreezeAllCommand();
+		TestSculptOperandsSelect(s.pPage, pSecond);
+		s.pPage->HideCommand();
+		TestSculptOperandsSelect(s.pPage, pFirst);
+		TestSculptOperandsLines(s.pPage, 2 * uiSphere, uiSphere);
+		s.pPage->UnhideAllCommand();
+		TestSculptOperandsLines(s.pPage, 3 * uiSphere, uiSphere);
+
+		//Dragged from its own surface with Move.
+		TestSculptOperandsSelect(s.pPage, pSecond);
+		s.pPage->MoveCommand();
+		TestSculptOperandsAt(pSecond, 0.5f, 0.0f);
+		TestSculptOperandsDrag(s.pPage, 0.9f, -0.5f, 0.7f, 0.5f);
+		AssertPointer(&pSecond, &s.pPage->GetCurrent());
+		AssertTrue(pSecond->msPosition.x > 1.3f);
+		TestSculptOperandsAt(pFirst, -0.5f, 0.0f);
+		TestSculptOperandsAt(pOther, 2.0f, 0.0f);
+		s.pPage->SelectCommand();
+
+		if (getenv("SCULPT_OPERANDS_PICTURE") != NULL)  //Saves the window there, to look at.
+		{
+			s.pPage->SetExplorerShown(true);
+			s.pWindow->RunPosted();
+			s.pWindow->Show();
+			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_OPERANDS_PICTURE"));
+		}
+
+		pOther = NULL;
+		pSecond = NULL;
+		pFirst = NULL;
+		pOuter = NULL;
+		pInner = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The explorer has each row's name, a > before it for each it's deep and
+// after it what it does in brackets, if it's an operand; * if it's
+// selected.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptOperandsRows(STestSculptOperands* ps, const char* szExpected)
+{
+	Ptr<CTreeContainer>	pTree;
+	CChars				szRows;
+	const char*			szOperation;
+	int32				i;
+	int32				j;
+
+	ps->pWindow->RunPosted();
+	pTree = ps->pPage->GetExplorer()->GetTree();
+	szRows.Init();
+	for (i = 0; i < pTree->NumNodes(); i++)
+	{
+		for (j = 0; j < pTree->GetNodeDepth(i); j++)
+		{
+			szRows.Append(">");
+		}
+		pTree->GetNodeText(i, &szRows);
+		szOperation = pTree->GetCellText(i, SCULPT_EXPLORER_OPERATION_COLUMN);
+		if (szOperation[0] != 0)
+		{
+			szRows.Append("(");
+			szRows.Append(szOperation);
+			szRows.Append(")");
+		}
+		szRows.Append(pTree->IsNodeSelected(i) ? "* " : " ");
+	}
+	AssertString(szExpected, szRows.Text());
+	szRows.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Operands are under their compound, before its children, in their order.
+// One dragged onto another takes its place; no drag makes one an object or
+// an object one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptOperandsExplorer(void)
+{
+	ObjectsInit();
+	{
+		STestSculptOperands			s;
+		Ptr<CSculptInstance>		pCompound;
+		Ptr<CSculptInstance>		pSmall;
+		Ptr<CSculptInstance>		pChild;
+		Ptr<CSculptExplorer>		pExplorer;
+		size						uiSteps;
+
+		s.Init();
+		s.pPage->SetExplorerShown(true);
+		pExplorer = s.pPage->GetExplorer();
+		pChild = TestSculptOperandsSphere(s.pPage, 0.25, 4.0f);
+		pCompound = TestSculptOperandsThree(s.pPage);
+		AssertTrue(s.pPage->Link(pChild, pCompound));
+		pSmall = TestSculptOperandsBase(pCompound)->GetOperand(2)->mpInstance;
+		TestSculptOperandsRows(&s, "Compound01* >Sphere04(First) >Sphere02(Union) >Sphere03(Union) >Sphere01 ");
+		AssertTrue(s.pPage->SetOperation(pSmall, SOO_Subtraction, SCULPT_OPERAND_BLEND));
+		TestSculptOperandsRows(&s, "Compound01* >Sphere04(First) >Sphere02(Union) >Sphere03(Subtraction) >Sphere01 ");
+
+		//Selected by its row, and dragged.
+		pExplorer->GetTree()->SelectNode(pExplorer->FindNode(pSmall));
+		pExplorer->RowsSelected();
+		AssertPointer(&pSmall, &s.pPage->GetCurrent());
+		pExplorer->RowsDropped(&pExplorer->GetTree(), 1);
+		TestSculptOperandsNames(pCompound, "Sphere03 Sphere04 Sphere02");
+		TestSculptOperandsRows(&s, "Compound01 >Sphere03(First)* >Sphere04(Union) >Sphere02(Union) >Sphere01 ");
+		AssertTrue(s.pPage->Undo());
+		TestSculptOperandsRows(&s, "Compound01 >Sphere04(First) >Sphere02(Union) >Sphere03(Subtraction)* >Sphere01 ");
+
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		pExplorer->RowsDropped(&pExplorer->GetTree(), TREE_NO_NODE);
+		pExplorer->RowsDropped(&pExplorer->GetTree(), pExplorer->FindNode(pChild));
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
+		TestSculptOperandsSelect(s.pPage, pChild);
+		s.pWindow->RunPosted();
+		uiSteps = s.pPage->GetHistory()->NumDone();
+		pExplorer->RowsDropped(&pExplorer->GetTree(), pExplorer->FindNode(pSmall));
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
+		TestSculptOperandsNames(pCompound, "Sphere04 Sphere02 Sphere03");
+		pExplorer->RowsDropped(&pExplorer->GetTree(), TREE_NO_NODE);
+		AssertTrue(pChild->mpParent.IsNull());
+
+		pExplorer = NULL;
+		pChild = NULL;
+		pSmall = NULL;
+		pCompound = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptOperands(void)
@@ -890,6 +1179,9 @@ void TestSculptOperands(void)
 	TestSculptOperandsClone();
 	TestSculptOperandsDeep();
 	TestSculptOperandsAutoGrid();
+	TestSculptOperandsOutlines();
+	TestSculptOperandsClicked();
+	TestSculptOperandsExplorer();
 
 	TestStatistics();
 }

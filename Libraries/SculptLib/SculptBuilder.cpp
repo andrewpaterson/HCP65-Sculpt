@@ -1425,6 +1425,65 @@ void CSculptBuilder::AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The outlines of the operands of each compound that's selected or has one
+// selected: those selected are white.  Not one that is hidden, though it
+// cuts and joins as it did.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::AddOutlines(CRenderLines* pcLines)
+{
+	Ptr<CSculptSelection>	pDone;
+	Ptr<CSculptInstance>	pCompound;
+	Ptr<CSculptInstance>	pOperand;
+	CSculptCompoundBase*	pcBase;
+	CArrayFloat32Vec3		asEnds;
+	SFloat4x4				sWorld;
+	SFloat32Vec3			sFrom;
+	SFloat32Vec3			sTo;
+	ARGB32					uiColour;
+	size					i;
+	size					j;
+	size					k;
+
+	pDone = OTMalloc<CSculptSelection>();
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		if (!mapPlaced.Get(i)->mbSelected)
+		{
+			continue;
+		}
+		pCompound = mapPlaced.Get(i)->mbOperand ? mapPlaced.Get(i)->mpInstance->mpParent : mapPlaced.Get(i)->mpInstance;
+		pcBase = dynamic_cast<CSculptCompoundBase*>(&pCompound->mpObject->mpBase);
+		if ((pcBase == NULL) || pDone->Has(pCompound) || !FindPlaced(CSculptCompoundBase::TopOf(pCompound))->IsShown())
+		{
+			continue;
+		}
+		pDone->AddNew(pCompound);
+		for (j = 0; j < pcBase->NumOperands(); j++)
+		{
+			pOperand = pcBase->GetOperand(j)->mpInstance;
+			if (pOperand->mbHidden)
+			{
+				continue;
+			}
+			uiColour = FindPlaced(pOperand)->mbSelected ? Set32BitColour((uint8)255, (uint8)255, (uint8)255) : Set32BitColour((uint8)230, (uint8)150, (uint8)50);
+			WorldMatrix(&pOperand, &sWorld);
+			asEnds.Init();
+			pOperand->mpObject->mpBase->AddOutline(&asEnds);
+			for (k = 0; k + 1 < asEnds.NumElements(); k += 2)
+			{
+				Float32Vec3TransformCoord(&sFrom, asEnds.Get(k), &sWorld);
+				Float32Vec3TransformCoord(&sTo, asEnds.Get(k + 1), &sWorld);
+				pcLines->AddLine(&sFrom, &sTo, uiColour, 1.0f);
+			}
+			asEnds.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The shown objects, in the scene's order, whose boxes the rectangle
 // psFrom, psTo of the picture meets, any two of its corners.  As in Max
 // by default (Crossing), one that's partly in it is.  Operands aren't met.

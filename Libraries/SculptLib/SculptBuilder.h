@@ -223,6 +223,7 @@ public:
 	void					EndIsolate(void);
 	bool					IsIsolated(void) const;
 	void					AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView);
+	void					AddOutlines(CRenderLines* pcLines);
 	void					FindInside(CArray<CSculptInstance>* papInside, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo);
 	Ptr<CSculptJob>			FindAsked(Ptr<CSculptBuilt> pBuilt);
 	void					TakeOutOfScene(void);

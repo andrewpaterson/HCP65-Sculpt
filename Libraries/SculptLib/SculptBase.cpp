@@ -46,6 +46,7 @@ void CSculptBase::Free(void) {}
 bool CSculptBase::MakesMesh(void) { return false; }
 bool CSculptBase::HasInside(void) { return true; }
 bool CSculptBase::CanBeOperand(void) { return MakesMesh() && HasInside() && !ReadsMade(); }
+void CSculptBase::AddOutline(CArrayFloat32Vec3* pasEnds) {}
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
 Ptr<CMeshModifier> CSculptBase::MakeSource(ELifetime eLifetime) { return NULL; }
 const char* CSculptBase::GetKindName(void) { return "Object"; }

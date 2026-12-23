@@ -187,7 +187,7 @@ bool CSculptTransformTool::Begin(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 			{
 				return false;
 			}
-			if (!pcPage->GetSelection()->Has(pObject))
+			if (!pcPage->IsSelectedIn(pObject))
 			{
 				pcPage->SelectAt(psLeft->sPressed.x, psLeft->sPressed.y, false, false);
 			}
