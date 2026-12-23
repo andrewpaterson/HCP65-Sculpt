@@ -77,6 +77,10 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //node (CSculptNode), so a graph has it and each step of the history has it with the graph; its box's number field sets
 //it as a setting.
 //
+//It has too how large the image baked of the material is, its texels to a unit and the most a side (EditorPlan.txt S5a), which
+//are the material's (CSculptMaterial) and no part of the graph: the editor is told them (ShowImageSize), and calls the image
+//size event when one is set, for its owner to give the material.
+//
 //A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
 //CGraphLayout in columns by their longest path to the output, the output on the right, as Blender's graphs read.
 class CSculptNodes : public CObject, public CNodeEditorListener
@@ -90,6 +94,10 @@ protected:
 	CArray<CSculptValue>			mapValues;  //The inputs' own values.
 	CArray<CSculptRamp>				mapRamps;  //The ramps' keys.
 	Ptr<CNumberField>				mpDisplacement;  //The Output node's Displacement's field, in its box.
+	Ptr<CNumberField>				mpTexelsPerUnit;  //Under it, the material's image's texels to a unit
+	Ptr<CNumberField>				mpLargestImage;  //and most a side.
+	float32							mfTexelsPerUnit;
+	int32							miLargestImage;
 	CChars							mszEdit;  //The last edit's name,
 	bool							mbSettingEdit;  //and whether it was a setting's.
 	CArraySculptAddItem				masAddItems;  //Of every Add menu made.
@@ -98,6 +106,7 @@ protected:
 	bool							mbAddAtPointer;  //It's where Shift+A was pressed; otherwise the middle of the editor.
 	CComponentEvent<CSculptNodes>	mcChanged;
 	CComponentEvent<CSculptNodes>	mcEdited;
+	CComponentEvent<CSculptNodes>	mcImageSized;
 
 public:
 	void							Init(Ptr<CNodeEditor> pEditor);
@@ -108,12 +117,18 @@ public:
 	float32							GetDisplacement(void);  //The Output node's.
 	void							SetDisplacement(float32 fDisplacement);  //A change of the graph's to undo, as a setting's.
 	Ptr<CNumberField>				GetDisplacementField(void) const;
+	void							ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage);
+	float32							GetTexelsPerUnit(void) const;
+	int32							GetLargestImage(void) const;
+	Ptr<CNumberField>				GetTexelsPerUnitField(void) const;
+	Ptr<CNumberField>				GetLargestImageField(void) const;
 	void							ChangeGraph(Ptr<CSculptGraph> pGraph, const char* szName);
 	void							ShowGraph(Ptr<CSculptGraph> pGraph);
 	Ptr<CSculptGraph>				GetGraph(void) const;
 	Ptr<CNodeEditor>				GetEditor(void) const;
 	CComponentEvent<CSculptNodes>*	GetChangeEvent(void);
 	CComponentEvent<CSculptNodes>*	GetEditEvent(void);
+	CComponentEvent<CSculptNodes>*	GetImageSizeEvent(void);
 	const char*						GetEditName(void);
 	bool							IsSettingEdit(void) const;
 
@@ -127,6 +142,7 @@ public:
 	Ptr<CSculptNode>				AddNodeOf(size uiShow);
 	void							FieldChanged(void);
 	void							DisplacementChanged(CNumberField* pcField);
+	void							ImageSizeChanged(CNumberField* pcField);
 	size							NumFields(void);
 	Ptr<CSculptField>				GetField(size uiIndex);
 	Ptr<CSculptValue>				FindValue(CSculptNode* pcNode, size uiInput);

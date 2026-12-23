@@ -33,6 +33,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SCENE_NAME		"Sculpt"	//What the object a Sculpt file holds, the scene, is called.
 #define SCULPT_TEXELS_PER_UNIT	128.0f		//How dense a baked image is, a new material's too.
 #define SCULPT_LARGEST_IMAGE	2048		//A new material's largest image, texels a side.
+#define SCULPT_DENSITY_LEAST	0.01f		//The Output node's Texels per Unit is from this
+#define SCULPT_DENSITY_MOST		4096.0f		//to this,
+#define SCULPT_IMAGE_LEAST		128			//and its Largest Image from this: a page of an unwrap's layout, and a little.
+#define SCULPT_IMAGE_MOST		8192		//At most 716 MB, with its bump image and smaller sizes.
 #define SCULPT_OBJECT_COLOURS	12			//How many colours new objects are given in turn (SculptObjectColour).
 
 //The schema Sculpt's files, and the materials' files it exports, are of (StandardLib's objects.md, "Files hold their
@@ -46,8 +50,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A material: a name, its graph (its nodes where they were, its Displacement on its Output node), and how large the
-//image baked of it for an object is: so many texels a unit, but no more than so many a side.  Nothing reads the two yet:
-//EditorPlan.txt S5a bakes by them, and until then every image is at the page's density.
+//image baked of it for an object is: so many texels a unit, or as many as fit if that's more than so many a side.
 class CSculptMaterial : public CObject
 {
 CONSTRUCTABLE(CSculptMaterial);

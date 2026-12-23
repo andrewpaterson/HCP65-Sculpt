@@ -53,7 +53,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptTransformTool.h"
 
 
-#define SCULPT_COARSE_SHARE		0.25f	//How much of the density (SCULPT_TEXELS_PER_UNIT) a change is first shown at: a sixteenth of the texels, one sample each.
+#define SCULPT_COARSE_SHARE		0.25f	//How much of a material's density a change is first shown at: a sixteenth of the texels, one sample each.
 #define SCULPT_FINE_PAUSE		330		//Milliseconds after the last change before it's baked at the whole density.
 #define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether the queue has made what it was given.
 #define SCULPT_MATERIAL_SEED	1		//The material it starts with is marble of this seed.
@@ -243,7 +243,7 @@ protected:
 	bool						mbCoarse;  //The last bakes asked for are at the coarse density, and the whole ones are posted.
 	STurntable					msPrioritised;  //The view the waiting jobs' priorities were found for.
 	size						muiMakingShown;  //How many CSculptObjects the status said were still to make.
-	float32						mfTexelsPerUnit;  //The whole density: SCULPT_TEXELS_PER_UNIT, less in tests of many objects.
+	float32						mfTexelsPerUnit;  //A new material's density: SCULPT_TEXELS_PER_UNIT, less in tests of many objects.
 
 public:
 	void						Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan = true);
@@ -369,6 +369,7 @@ public:
 	bool						FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32Vec3* psNormal);
 	void						PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName);
 	void						NodesEdited(void);
+	void						ImageSized(void);
 	Ptr<CSculptHistory>			GetHistory(void) const;
 	void						Do(Ptr<CSculptStep> pStep);
 	bool						Undo(bool bStep = false);
@@ -383,6 +384,7 @@ public:
 	void						ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase);
 	void						ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace);
 	void						ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pProperties);
+	void						ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pProperties);
 	void						ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSculptObject>* papObjects);
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
@@ -455,7 +457,8 @@ protected:
 	bool						IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly);
 	void						AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
 	Ptr<CSculptGraph>			GetGraph(Ptr<CSculptObject> pObject);
-	Ptr<CSculptJob>				DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse);
+	void						RebakeMaterial(Ptr<CSculptMaterial> pMaterial);
+	Ptr<CSculptJob>				DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse);
 	Ptr<CShape>					DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor);
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
 	void						ShowStatus(bool bNothing);

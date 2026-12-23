@@ -113,6 +113,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpNodes = OTMalloc<CSculptNodes>(mpEditor);
 	mpNodes->GetChangeEvent()->Add(this, &CSculptPage::MaterialChanged);
 	mpNodes->GetEditEvent()->Add(this, &CSculptPage::NodesEdited);
+	mpNodes->GetImageSizeEvent()->Add(this, &CSculptPage::ImageSized);
 	AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);  //Wherever in the page the focus is, the node editor too.
 	AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
 	mpEditorUndo = mpEditor->AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);
@@ -299,6 +300,7 @@ void CSculptPage::Free(void)
 	{
 		mpNodes->GetChangeEvent()->Remove(this);
 		mpNodes->GetEditEvent()->Remove(this);
+		mpNodes->GetImageSizeEvent()->Remove(this);
 	}
 	if (mpEditor.IsNotNull())
 	{
@@ -783,6 +785,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	if (pMaterial.IsNotNull())
 	{
 		pGraph = pMaterial->mpGraph;
+		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
 	}
 	if (mpNodes->GetGraph() != pGraph)
 	{
@@ -1035,27 +1038,33 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 //
 // A bake of pShape, a CSculptObject's base's, displaced by pSurface, its
 // material's surface (the page's own or a copy), fDisplacement times its
-// height, and pSurface baked as the panel says at the coarse density or
-// the whole one.  Only the baked show has relief, as a channel's greys
-// and the colour alone are the texture's own.  A light of no length
-// leaves pEditor's bake's as it was.  The shape is meshed as pEditor's
-// base row says, the CSculptObject's editor's.
+// height, and pSurface baked as the panel says at pMaterial's density, or a
+// share of it for a coarse one, and no larger than its largest image.
+// pMaterial and pSurface are NULL for an object with none.  Only the
+// baked show has relief, as a channel's greys and the colour alone are
+// the texture's own.  A light of no length leaves pEditor's bake's as it
+// was.  The shape is meshed as pEditor's base row says, the
+// CSculptObject's editor's.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse)
+Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse)
 {
 	SFloat32Vec3	sLight;
+	float32			fShare;
 	Ptr<CSculptJob>	pBake;
 
 	if (!mpPanel->GetUnitLight(&sLight))
 	{
 		sLight = CSculptJob::GetBake(&pEditor)->msLight;
 	}
+	fShare = bCoarse ? SCULPT_COARSE_SHARE : 1.0f;
 	pBake = OTMalloc<CSculptJob>(DisplaceShape(pShape, pSurface, fDisplacement, pEditor), GetShown(pSurface),
-			mfTexelsPerUnit * (bCoarse ? SCULPT_COARSE_SHARE : 1.0f),
+			(pMaterial.IsNull() ? SCULPT_TEXELS_PER_UNIT : pMaterial->mfTexelsPerUnit) * fShare,
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
 			(mpPanel->GetShow() == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
 			(mpPanel->GetShow() == SSH_LitBumps) ? SBN_Bumps : ((mpPanel->GetShow() == SSH_Normals) ? SBN_Colours : SBN_None));
+	pBake->miLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
+	pBake->mfDensityShare = fShare;
 	pBake->CopyMeshing(&pEditor);
 	return pBake;
 }
@@ -1223,7 +1232,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		}
 		pSurface = pCopy->GetSurface();
 	}
-	pJob = DescribeBake(pShape, pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
+	pJob = DescribeBake(pShape, pObject->mpMaterial, pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
 	if ((pJob->mpShape == pShape) && CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull())
 	{
 		pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
@@ -1971,7 +1980,27 @@ Ptr<CButton> CSculptPage::GetResetPivotButton(void) const { return mpResetPivot;
 Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
 Ptr<CSculptInstance> CSculptPage::GetCurrent(void) const { return mpCurrent; }
 Ptr<CSculptBuilder> CSculptPage::GetBuilder(void) const { return mpBuilder; }
-void CSculptPage::SetTexelsPerUnit(float32 fTexelsPerUnit) { mfTexelsPerUnit = fTexelsPerUnit; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The density of every material there is, and of those made from now on.
+// Not a step: a test's, to be quick.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetTexelsPerUnit(float32 fTexelsPerUnit)
+{
+	size	i;
+
+	mfTexelsPerUnit = fTexelsPerUnit;
+	for (i = 0; i < mpScene->NumMaterials(); i++)
+	{
+		mpScene->GetMaterialAt(i)->mfTexelsPerUnit = fTexelsPerUnit;
+	}
+	mpNodes->ShowImageSize(fTexelsPerUnit, mpNodes->GetLargestImage());
+}
+
+
 void CSculptPage::SetJobs(CJobs* pcJobs) { mpQueue->SetJobs(pcJobs); }
 Ptr<CSculptQueue> CSculptPage::GetQueue(void) const { return mpQueue; }
 
@@ -2104,6 +2133,7 @@ Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGra
 	{
 		pMaterial = OPMalloc<CSculptMaterial>(szName, pGraph);
 	}
+	pMaterial->mfTexelsPerUnit = mfTexelsPerUnit;
 	mpScene->mpMaterials->Add(pMaterial);
 	return pMaterial;
 }
@@ -3004,6 +3034,33 @@ void CSculptPage::NodesEdited(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The Output node's Texels per Unit or Largest Image was set: the
+// material's, a setting's step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ImageSized(void)
+{
+	Ptr<CSculptMaterial>			pMaterial;
+	Ptr<CSculptMaterialProperties>	pAfter;
+	Ptr<CSculptStep>				pStep;
+
+	pMaterial = GetCurrentMaterial();
+	pAfter = OLMalloc<CSculptMaterialProperties>(Lifetime(), pMaterial);
+	pAfter->mfTexelsPerUnit = mpNodes->GetTexelsPerUnit();
+	pAfter->miLargestImage = mpNodes->GetLargestImage();
+	if ((pAfter->mfTexelsPerUnit == pMaterial->mfTexelsPerUnit) && (pAfter->miLargestImage == pMaterial->miLargestImage))
+	{
+		return;
+	}
+	pStep = OLMalloc<CSculptStep>(Lifetime(), (pAfter->miLargestImage != pMaterial->miLargestImage) ? "Largest Image" : "Texels per Unit", true);
+	pStep->Add(OLMalloc<CSculptMaterialEdit>(Lifetime(), pMaterial, pAfter));
+	Do(pStep);
+	mpHistory->SettingHandled();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pStep done, and added to the history: its edits made, first to last,
 // through the Apply functions.
 //
@@ -3094,14 +3151,53 @@ Ptr<CSculptHistory> CSculptPage::GetHistory(void) const { return mpHistory; }
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> pGraph)
 {
-	Ptr<CSculptBuilt>	pBuilt;
-	size				i;
-
 	pMaterial->mpGraph = pGraph->Copy(pMaterial->Lifetime());  //Persistent, as the graph it replaces.
 	mpHistory->SetKept(pMaterial, pGraph);
 	if (pMaterial == GetCurrentMaterial())
 	{
 		mpNodes->ShowGraph(pMaterial->mpGraph);
+	}
+	RebakeMaterial(pMaterial);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its name and its image's size are pProperties'.  What it's on is baked
+// again if the size is another.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pProperties)
+{
+	bool	bSized;
+
+	bSized = (pMaterial->mfTexelsPerUnit != pProperties->mfTexelsPerUnit) || (pMaterial->miLargestImage != pProperties->miLargestImage);
+	pMaterial->mszName.Set(pProperties->mszName.Text());
+	pMaterial->mfTexelsPerUnit = pProperties->mfTexelsPerUnit;
+	pMaterial->miLargestImage = pProperties->miLargestImage;
+	if (pMaterial == GetCurrentMaterial())
+	{
+		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
+	}
+	if (bSized)
+	{
+		RebakeMaterial(pMaterial);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Everything pMaterial is on is baked again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::RebakeMaterial(Ptr<CSculptMaterial> pMaterial)
+{
+	Ptr<CSculptBuilt>	pBuilt;
+	size				i;
+
+	if (pMaterial == GetCurrentMaterial())
+	{
 		Rebake(true, SRB_Material);
 		return;
 	}

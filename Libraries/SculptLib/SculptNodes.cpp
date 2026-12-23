@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/GraphLayout.h"
 #include "SolidShow.h"
 #include "SculptNodes.h"
+#include "SculptScene.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -45,6 +46,9 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	mbAddAtPointer = false;
 	mcChanged.Init();
 	mcEdited.Init();
+	mcImageSized.Init();
+	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
+	miLargestImage = SCULPT_LARGEST_IMAGE;
 	mpEditor->SetListener(this);
 	mpAddMenu = MakeAddMenu();
 	mpEditor->SetContextMenu(mpAddMenu);
@@ -66,6 +70,10 @@ void CSculptNodes::Class(void)
 	M_Embedded(mapValues);
 	M_Embedded(mapRamps);
 	M_Pointer(mpDisplacement);
+	M_Pointer(mpTexelsPerUnit);
+	M_Pointer(mpLargestImage);
+	U_Float32(mfTexelsPerUnit);
+	U_Int32(miLargestImage);
 	U_String(mszEdit);
 	U_Bool(mbSettingEdit);
 	U_Unknown(CArraySculptAddItem, masAddItems);
@@ -92,6 +100,7 @@ void CSculptNodes::Free(void)
 	masAddItems.Kill();
 	mcChanged.Kill();
 	mcEdited.Kill();
+	mcImageSized.Kill();
 	mszEdit.Kill();
 }
 
@@ -100,6 +109,7 @@ Ptr<CSculptGraph> CSculptNodes::GetGraph(void) const { return mpGraph; }
 Ptr<CNodeEditor> CSculptNodes::GetEditor(void) const { return mpEditor; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetChangeEvent(void) { return &mcChanged; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetEditEvent(void) { return &mcEdited; }
+CComponentEvent<CSculptNodes>* CSculptNodes::GetImageSizeEvent(void) { return &mcImageSized; }
 const char* CSculptNodes::GetEditName(void) { return mszEdit.Text(); }
 bool CSculptNodes::IsSettingEdit(void) const { return mbSettingEdit; }
 Ptr<CNumberField> CSculptNodes::GetDisplacementField(void) const { return mpDisplacement; }
@@ -173,6 +183,37 @@ void CSculptNodes::DisplacementChanged(CNumberField* pcField)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the Output node says of the material's image.  Not an edit.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage)
+{
+	mfTexelsPerUnit = fTexelsPerUnit;
+	miLargestImage = iLargestImage;
+	if (mpTexelsPerUnit.IsNotNull())
+	{
+		mpTexelsPerUnit->SetValue(fTexelsPerUnit);
+		mpLargestImage->SetValue(iLargestImage);
+	}
+}
+
+
+void CSculptNodes::ImageSizeChanged(CNumberField* pcField)
+{
+	mfTexelsPerUnit = (float32)mpTexelsPerUnit->GetValue();
+	miLargestImage = (int32)mpLargestImage->GetValue();
+	mcImageSized.Call(this);
+}
+
+
+float32 CSculptNodes::GetTexelsPerUnit(void) const { return mfTexelsPerUnit; }
+int32 CSculptNodes::GetLargestImage(void) const { return miLargestImage; }
+Ptr<CNumberField> CSculptNodes::GetTexelsPerUnitField(void) const { return mpTexelsPerUnit; }
+Ptr<CNumberField> CSculptNodes::GetLargestImageField(void) const { return mpLargestImage; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The editor shows pGraph in place of the graph it had, as an edit named
 // szName (SetGraph is none).  The view isn't moved.
 //
@@ -216,6 +257,8 @@ void CSculptNodes::Rebuild(void)
 	mapValues.RemoveAll();
 	mapRamps.RemoveAll();
 	mpDisplacement = NULL;
+	mpTexelsPerUnit = NULL;
+	mpLargestImage = NULL;
 	if (mpGraph.IsNull())
 	{
 		return;
@@ -232,8 +275,8 @@ void CSculptNodes::Rebuild(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A node's box: its title and kind's colour, its output (the output
-// node has none), its texture's settings (the output's Displacement) and
-// its inputs, each with its own value to show while nothing is linked to
+// node has none), its texture's settings (the output's Displacement and
+// its image's size) and its inputs, each with its own value to show while nothing is linked to
 // it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -271,6 +314,15 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 		mpDisplacement->SetRange(0.0, SCULPT_DISPLACEMENT_MAX);
 		mpDisplacement->GetChangeEvent()->Add(this, &CSculptNodes::DisplacementChanged);
 		pBox->AddRow(mpDisplacement);
+		mpTexelsPerUnit = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Texels per Unit", (float64)mfTexelsPerUnit);
+		mpTexelsPerUnit->SetRange(SCULPT_DENSITY_LEAST, SCULPT_DENSITY_MOST);
+		mpTexelsPerUnit->GetChangeEvent()->Add(this, &CSculptNodes::ImageSizeChanged);
+		pBox->AddRow(mpTexelsPerUnit);
+		mpLargestImage = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Largest Image", (float64)miLargestImage);
+		mpLargestImage->SetWhole(true);
+		mpLargestImage->SetRange(SCULPT_IMAGE_LEAST, SCULPT_IMAGE_MOST);
+		mpLargestImage->GetChangeEvent()->Add(this, &CSculptNodes::ImageSizeChanged);
+		pBox->AddRow(mpLargestImage);
 	}
 	for (i = 0; i < mpGraph->NumInputs(&pNode); i++)
 	{

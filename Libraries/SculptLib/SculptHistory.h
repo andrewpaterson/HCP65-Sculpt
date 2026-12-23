@@ -192,6 +192,43 @@ public:
 };
 
 
+//What a material is besides its graph: its name and how large its image is.
+class CSculptMaterialProperties : public CObject
+{
+CONSTRUCTABLE(CSculptMaterialProperties);
+DESTRUCTABLE(CSculptMaterialProperties);
+public:
+	CChars		mszName;
+	float32		mfTexelsPerUnit;
+	int32		miLargestImage;
+
+	void	Init(Ptr<CSculptMaterial> pMaterial);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A material's, before and after.
+class CSculptMaterialEdit : public CSculptEdit
+{
+CONSTRUCTABLE(CSculptMaterialEdit);
+DESTRUCTABLE(CSculptMaterialEdit);
+public:
+	Ptr<CSculptMaterial>			mpMaterial;
+	Ptr<CSculptMaterialProperties>	mpBefore;
+	Ptr<CSculptMaterialProperties>	mpAfter;
+
+	void	Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pAfter);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void	Undo(CSculptPage* pcPage) override;
+	void	Redo(CSculptPage* pcPage) override;
+	bool	CanMerge(CSculptEdit* pcLater) override;
+	void	Merge(CSculptEdit* pcLater) override;
+};
+
+
 //Which CSculptObjects some objects are of, before and after: Make Unique's.
 class CSculptObjectsEdit : public CSculptEdit
 {

@@ -120,6 +120,8 @@ public:
 	Ptr<CSculptBase>		mpSource;  //Whose own mesh it is, not meshed from mpShape; NULL if it is.
 	Ptr<CSolidTexture>		mpTexture;  //NULL for an object with no material.
 	float32					mfTexelsPerUnit;
+	int32					miLargestImage;  //Texels a side: an object too large for it is baked at fewer a unit.  0 for any size.
+	float32					mfDensityShare;  //How much of the whole density mfTexelsPerUnit is: a coarse job's is less than 1.
 	int						miSamples;  //CMeshBake's: the most each way in a texel.
 	float32					mfRelief;
 	SFloat32Vec3			msLight;  //A unit.

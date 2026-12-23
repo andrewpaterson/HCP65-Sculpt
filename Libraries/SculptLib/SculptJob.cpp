@@ -41,6 +41,8 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mpSource = NULL;
 	mpTexture = pTexture;
 	mfTexelsPerUnit = fTexelsPerUnit;
+	miLargestImage = 0;
+	mfDensityShare = 1.0f;
 	miSamples = iSamples;
 	mfRelief = fRelief;
 	msLight = *psLight;
@@ -79,6 +81,8 @@ void CSculptJob::Class(void)
 	M_Pointer(mpSource);
 	M_Pointer(mpTexture);
 	U_Float32(mfTexelsPerUnit);
+	U_Int32(miLargestImage);
+	U_Float32(mfDensityShare);
 	U_SInt(miSamples);
 	U_Float32(mfRelief);
 	U_3Float32(msLight);
@@ -397,6 +401,7 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 	pNormals = pcEditor->mcModifiers.GetModifier(1);
 	pNormals->mpShape = pShape;
 	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
+	GetUnwrap(pcEditor)->SetLargestLayout(miLargestImage, mfDensityShare);
 	pBake = GetBake(pcEditor);
 	pBake->mpTexture = mpTexture;
 	pBake->miSamples = miSamples;

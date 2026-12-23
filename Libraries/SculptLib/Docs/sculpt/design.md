@@ -235,6 +235,7 @@ The kinds:
 - some objects' positions, rotations and scales, before and after, one edit for all of them ([`CSculptPlaceEdit`]);
 - some objects' names, parents and flags, before and after ([`CSculptPropertiesEdit`]);
 - which CSculptObjects some objects are of, before and after ([`CSculptObjectsEdit`]);
+- a material's name and how large its image is, before and after ([`CSculptMaterialEdit`]);
 - an object added or removed, with where it was in the scene's list ([`CSculptObjectEdit`]);
 - what was selected, before and after ([`CSculptSelectEdit`]).
 
@@ -860,8 +861,20 @@ The material is baked into the mesh's texels on the processor, not worked out a 
 as Blender does.  A whole bake's size needn't be a power of two: its mip levels halve rounding down, as a GPU's do
 ([`CTextureLevels::Init`]); rounding up, Vulkan lost the device.
 
+How large an image is, is the material's, two numbers on its Output node under the Displacement:
+
+- Texels per Unit is its density, 128 in a new material, so a material is as sharp on everything it's on.
+- Largest Image is the most texels a side, 2,048 in a new one. An object too large for it at that density has as many
+  texels a unit as fit ([`CMeshUnwrap::SetLargestLayout`]), so one 100 units across isn't baked 12,800 a side.
+
+They are no part of the graph ([`CSculptMaterial`] has them), so the node editor is told them and says when one is set
+([`CSculptNodes::ShowImageSize`], [`CSculptNodes::GetImageSizeEvent`]). Its smaller sizes included, an image is
+22 MB at 2,048 a side and 358 MB at 8,192, the most that can be set, and as much again with a bump image. No sphere,
+box or panel's shape of a unit or so comes to 2,048 at 128 texels a unit: the largest of the baseline's images is 1,680
+by 1,800, rust displaced on the sculpted shape, and most are 840 by 960.
+
 A change of the shape, the material or the panel is baked at once at a quarter of the density (32 texels a unit, a
-sixteenth of the texels) with one sample a texel, and at the whole density (128 texels a unit, the panel's samples)
+sixteenth of the texels) with one sample a texel, and at the whole density (the material's, with the panel's samples)
 once nothing has changed for 330 ms ([`CSculptPage::Rebake`], posted with [`CWindow::PostAfter`]; a new change
 cancels the post). The status line says "coarse" while the coarse bake is shown.  The coarse and whole densities
 follow from the bake times under [Speed](#speed).
@@ -874,7 +887,7 @@ each mesh made as its output ([`CMeshEditor::SetOutput`]), which the view draws.
 Which CSculptObjects a change makes again depends on the change ([`ESculptRebake`]):
 
 - A base or the modifiers changed: the current object's alone.
-- The graph changed: every CSculptObject of the current object's material.
+- The graph or the image's size changed: every CSculptObject of the current object's material.
 - The panel's Show or bake settings changed, a file was opened, or the queue was given: all of them.
 - An object added whose CSculptObject is new: that one.
 - And every CSculptObject that reads one of those, and theirs ([Reading other objects](#reading-other-objects)).

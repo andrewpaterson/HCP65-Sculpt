@@ -420,6 +420,77 @@ void CSculptPropertiesEdit::Merge(CSculptEdit* pcLater)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pMaterial's as they are now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptMaterialProperties::Init(Ptr<CSculptMaterial> pMaterial)
+{
+	PreInit();
+	mszName.Init(pMaterial->mszName.Text());
+	mfTexelsPerUnit = pMaterial->mfTexelsPerUnit;
+	miLargestImage = pMaterial->miLargestImage;
+	PostInit();
+}
+
+
+void CSculptMaterialProperties::Class(void)
+{
+	Transient();  //A step of the history's: never saved.
+	U_String(mszName);
+	U_Float32(mfTexelsPerUnit);
+	U_Int32(miLargestImage);
+}
+
+
+void CSculptMaterialProperties::Free(void) { mszName.Kill(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMaterial's as they are now before, and pAfter after.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptMaterialEdit::Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pAfter)
+{
+	PreInit();
+	CSculptEdit::Init();
+	mpMaterial = pMaterial;
+	mpBefore = OTMalloc<CSculptMaterialProperties>(pMaterial);
+	mpAfter = pAfter;
+	PostInit();
+}
+
+
+void CSculptMaterialEdit::Class(void)
+{
+	CSculptEdit::Class();
+	M_Pointer(mpMaterial);
+	M_Pointer(mpBefore);
+	M_Pointer(mpAfter);
+}
+
+
+void CSculptMaterialEdit::Free(void) { CSculptEdit::Free(); }
+void CSculptMaterialEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyMaterial(mpMaterial, mpBefore); }
+void CSculptMaterialEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyMaterial(mpMaterial, mpAfter); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptMaterialEdit::CanMerge(CSculptEdit* pcLater)
+{
+	CSculptMaterialEdit*	pcMaterial;
+
+	pcMaterial = dynamic_cast<CSculptMaterialEdit*>(pcLater);
+	return (pcMaterial != NULL) && (pcMaterial->mpMaterial == mpMaterial);
+}
+void CSculptMaterialEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptMaterialEdit*>(pcLater)->mpAfter; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptObjectsEdit::Init(void)
