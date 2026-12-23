@@ -10,7 +10,7 @@ isosurface page was a tab there.  The view both draw with is SceneViewLib's, its
 tested without a window.  Two repositories can't share a source file, so what both want is in CommonLibraries, and
 the rest (the app's start, about 500 lines) is written again.
 
-## The page
+## Page
 
 The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
 (the view has 550 of 1000 of the height to start), and to their right three tabs, as 3ds Max's command panel has them:
@@ -131,7 +131,7 @@ view turns about y, and the shape's front, +z, faces it at the start.
 A box's top and bottom are kept off the tenths of a unit, where bricks' courses meet, as a face lying in the mortar
 between two courses is all mortar.
 
-## The graph
+## Graph
 
 [`CSculptGraph`] is a material as nodes: a [`CSculptNode`] for the output (no texture; its one input is what the
 material is) and one for each texture, each with where its box is in the editor. The textures are the material; the
@@ -154,7 +154,7 @@ fields, its inputs and, of a ramp, its keys. A cavity ([`CSolidCavity`]) can't b
 one a node can't give it) but is copied with its shape, so Duplicate copies a Cavity node and Undo puts back its
 reach.
 
-## The nodes
+## Nodes
 
 [`CSculptNodes`] shows the graph in WindowLib's [`CNodeEditor`] and is the editor's [`CNodeEditorListener`]: a link
 made, taken off or refused, and nodes moved, deleted, copied or added, are the graph's. The editor holds its boxes
@@ -352,7 +352,7 @@ and hides it, as does Views > Show Home Grid. The axis tripod is always shown, i
 are the view's own lines, no part of the scene. The Views menu has the view's commands that aren't walking's
 ([`CSculptApp::MakeMenus`]).
 
-## The scene
+## Scene
 
 What's edited is the scene ([`CSculptScene`]), the database objects themselves, which the root holds from the page's
 start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
@@ -511,7 +511,7 @@ own colour ([`CSculptInstance`]), as Max draws one:
   ([`CSculptBuilder::ColourChanged`]), so two instances of a CSculptObject can be of two colours.
 - A colour changed is a properties edit, and makes no mesh.
 
-### The drawn scene
+### Drawn scene
 
 The builder ([`CSculptBuilder`]) keeps SupportLib's scene, what the view draws, in step with Sculpt's. The page tells it
 of each change its editing functions make. It keeps two lists:
@@ -1001,7 +1001,7 @@ one race: CImage::Changed, in CommonLibraries' SupportLib, took each image's cha
 global, and the makers make their images at once. It takes the stamp by one atomic add now. The tests wait
 `TEST_SCULPT_WAIT_SCALE` times longer under the sanitizer, which runs the makers many times slower.
 
-## The plan's steps
+## Plan's steps
 
 SculptPlan.txt's 24 steps were built on 2026-11-17, each with a note of where it differs from what was proposed;
 the baker and cooking on its thread followed on 2026-11-19.  Its later steps, the modifier stack (the bake carrying
@@ -1030,7 +1030,7 @@ the files of the time brought over to both.
 - The materials aren't tuned: they are to be tried in Sculpt, and what comes of that becomes the starting materials
   in ProceduralLib's SolidMaterials.cpp, with the gallery made again.  Tuning is by eye on a
   screen.
-- The node editor doesn't zoom (for now: [The nodes](#the-nodes)).
+- The node editor doesn't zoom (for now: [Nodes](#nodes)).
 - 3ds Max's Displace as a modifier of the stack, moving a mesh's vertices along their normals by a texture's height
   for meshes that aren't shapes, is planned in `EditorPlan.txt`, in its third stage (select, see, move, create), and
   not built.
