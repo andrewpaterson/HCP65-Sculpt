@@ -203,7 +203,7 @@ void TestSculptInputsPage(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptInputsNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();

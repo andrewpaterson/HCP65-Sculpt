@@ -260,7 +260,7 @@ static Ptr<CSculptPage> TestSculptReadsPage(Ptr<CWindow> pWindow, SDialogLook* p
 {
 	Ptr<CSculptPage>	pPage;
 
-	pPage = OTMalloc<CSculptPage>(pWindow, psLook, pFontColours, false);
+	pPage = SculptTestPage(pWindow, psLook, pFontColours, false);
 	pPage->SetTexelsPerUnit(TEST_SCULPT_READS_TEXELS);
 	pPage->GetNodes()->GetGraph()->GetOutput()->mfDisplacement = 0.0f;
 	pWindow->SetContainer(pPage);

@@ -188,7 +188,7 @@ void TestSculptFilesNew(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -287,7 +287,7 @@ void TestSculptFilesChanged(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -407,7 +407,7 @@ void TestSculptFilesAsk(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -584,7 +584,7 @@ void TestSculptFilesOpen(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -687,7 +687,7 @@ void TestSculptFilesRecent(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();

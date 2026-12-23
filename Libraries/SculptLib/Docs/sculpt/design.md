@@ -355,7 +355,7 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 
 Any of the scene's objects can be selected, as in Max, but for a hidden or a frozen one
 ([`CSculptPage::IsSelectable`]). The selection ([`CSculptSelection`]) is the page's and not the scene's: a scene opens
-with nothing selected, and a new one starts with its object selected. It has a level, of which only the object level is
+with nothing selected, and a new one of a material starts with its object selected. It has a level, of which only the object level is
 built.
 
 A selection the page has been given isn't changed after. Another takes its place, as a step ([`CSculptPage::Select`]),
@@ -401,13 +401,14 @@ the object does nothing.
 An object may have no material ([Objects with no material](#objects-with-no-material)). The node editor is empty while
 it's current.
 
-A page starts with one object, Sphere01, of a material,
-Marble01, as File's New makes it with its first material; a new object is named for its kind with two digits, one more
-than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
+A page starts with an empty scene ([`SCULPT_EMPTY_SCENE`]), as Max does. A new object is named for its kind with two
+digits, one more than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
-[`CSculptPage::SetObjectFlags`], [`CSculptPage::Link`], [`CSculptPage::RemoveObject`]) change the scene's objects; only
-the tests call them so far. Their changes are steps of the history, all but adding a material.
+[`CSculptPage::SetObjectFlags`], [`CSculptPage::Link`], [`CSculptPage::RemoveObjects`]) change the scene's objects.
+Their changes are steps of the history, all but adding a material. Only Delete, Edit's entry and the Delete key over the
+view, has a command yet: it takes what is selected away as one step ([`CSculptPage::DeleteCommand`]). The rest are
+called by the tests.
 
 [`CSculptPage::Link`] hangs an object from another, as Max's Select and Link, or from the world, as its Unlink. The
 object stays where it is in the world: its position, rotation and scale become its world matrix from its new parent's.
@@ -566,9 +567,9 @@ reads the input itself. It asks through three functions a test's class answers i
 chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFiles::AskToSave`]) and what went wrong
 ([`CSculptFiles::Report`]).
 
-- New is a menu of ProceduralLib's six materials ([`MakeStartingMaterial`]). It makes a scene of one object,
-  Sphere01, a sphere with the material chosen, named for it (Marble01), and the panel's settings as Sculpt starts with
-  ([`CSculptPage::NewScene`]). The view stays where it is, as Max's New leaves the viewports. The new scene takes the
+- New is a menu of Empty Scene and ProceduralLib's six materials ([`MakeStartingMaterial`]). A material makes a scene
+  of one object, Sphere01, a sphere with the material chosen, named for it (Marble01). Either has the panel's settings
+  as Sculpt starts with ([`CSculptPage::NewScene`]). The view stays where it is, as Max's New leaves the viewports. The new scene takes the
   old one's place by its name, as a scene read does.
 - Open reads Sculpt files alone, as Max's does ([`CSculptPage::Open`], [`ESculptOpen`]). It refuses a material's
   file, saying Import Material reads it; a scene file of SupportLib's, saying Sculpt doesn't read those yet; and an old

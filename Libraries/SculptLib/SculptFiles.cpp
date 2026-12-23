@@ -93,8 +93,9 @@ void CSculptFiles::Free(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // File's New: a scene of one sphere with the starting material
-// uiMaterial (CSculptPage::NewScene), with no file, once any unsaved
-// work is saved or let go.  False if that was cancelled.
+// uiMaterial, or an empty one for SCULPT_EMPTY_SCENE
+// (CSculptPage::NewScene), with no file, once any unsaved work is saved
+// or let go.  False if that was cancelled.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptFiles::New(size uiMaterial)

@@ -143,7 +143,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 	mpHistory = OTMalloc<CSculptHistory>(SCULPT_UNDO_LEVELS);
 	MakeDrawnScene();
-	NewScene(0);  //Marble.
+	NewScene(SCULPT_EMPTY_SCENE);
 
 	PostInit();
 }
@@ -242,25 +242,22 @@ void CSculptPage::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's New: a scene, held by the root, of one object, Sphere01, a
+// File's New: a scene, held by the root, of nothing for
+// SCULPT_EMPTY_SCENE, as Sculpt starts, or of one object, Sphere01, a
 // sphere with no modifiers, whose material is the starting material
 // uiMaterial (SculptStartingMaterials.h), named for it (Marble01).  The
 // panel's Show, Samples, Relief and light are as Sculpt starts with (the
 // stack's bake's, CMeshBake::Init); the view stays where it is, as Max's
 // New leaves the viewports.  The object is the current one.  The history
-// starts again, and there's no unsaved work.  Sculpt starts with the
-// first material.  One page an object system: the name is the scene's,
-// so a new scene takes the place of the one there was, as one read does
-// (CObjects::AllocateReplacingNamed): the page's pointer and the root's
-// are to it then.
+// starts again, and there's no unsaved work.  One page an object system:
+// the name is the scene's, so a new scene takes the place of the one
+// there was, as one read does (CObjects::AllocateReplacingNamed): the
+// page's pointer and the root's are to it then.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::NewScene(size uiMaterial)
 {
-	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSculptObject>		pObject;
-	CChars					szName;
-	bool					bView;
+	bool	bView;
 
 	bView = mpScene.IsNotNull();
 	if (bView)
@@ -274,13 +271,10 @@ void CSculptPage::NewScene(size uiMaterial)
 		mpScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
 		ORoot()->Add(mpScene);
 	}
-	mpScene->NewName(GetStartingMaterialName(uiMaterial), true, &szName);
-	pMaterial = AddMaterial(szName.Text(), OPMalloc<CSculptGraph>(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED)));
-	szName.Kill();
-	pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial);
-	mpScene->NewName(pObject->mpBase->GetKindName(), false, &szName);
-	mpScene->mpObjects->Add(OPMalloc<CSculptInstance>(szName.Text(), pObject, Ptr<CSculptInstance>()));
-	szName.Kill();
+	if (uiMaterial != SCULPT_EMPTY_SCENE)
+	{
+		AddStartingSphere(uiMaterial);
+	}
 
 	mpScene->miShow = SSH_Baked;
 	mpScene->miSamples = MESH_BAKE_SAMPLES;
@@ -288,7 +282,27 @@ void CSculptPage::NewScene(size uiMaterial)
 	mpScene->msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	mpScene->msLight.Normalize();
 	mpScene->msView = mpView->GetDraw()->GetView();
-	ShowScene(bView, true);
+	ShowScene(bView, uiMaterial != SCULPT_EMPTY_SCENE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddStartingSphere(size uiMaterial)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSculptObject>		pObject;
+	CChars					szName;
+
+	mpScene->NewName(GetStartingMaterialName(uiMaterial), true, &szName);
+	pMaterial = AddMaterial(szName.Text(), OPMalloc<CSculptGraph>(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED)));
+	szName.Kill();
+	pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Sphere, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pMaterial);
+	mpScene->NewName(pObject->mpBase->GetKindName(), false, &szName);
+	mpScene->mpObjects->Add(OPMalloc<CSculptInstance>(szName.Text(), pObject, Ptr<CSculptInstance>()));
+	szName.Kill();
 }
 
 
@@ -601,12 +615,19 @@ void CSculptPage::SelectInside(SInt32Vec2* psFrom, SInt32Vec2* psTo, bool bAdd, 
 // does: undone, it's selected again last.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject)
+void CSculptPage::AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects)
 {
 	Ptr<CSculptSelection>	pAfter;
+	bool					bChanged;
+	size					i;
 
 	pAfter = OLMalloc<CSculptSelection>(Lifetime(), mpSelection);
-	if (pAfter->Remove(pObject))
+	bChanged = false;
+	for (i = 0; i < pObjects->NumObjects(); i++)
+	{
+		bChanged |= pAfter->Remove(pObjects->GetObjectAt(i));
+	}
+	if (bChanged)
 	{
 		pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
 	}
@@ -1977,6 +1998,7 @@ void CSculptPage::SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, boo
 	Ptr<CSculptProperties>		pAfter;
 	Ptr<CSculptPropertiesEdit>	pEdit;
 	Ptr<CSculptStep>			pStep;
+	Ptr<CSculptSelection>		pObjects;
 
 	pAfter = OLMalloc<CSculptProperties>(Lifetime(), pObject);
 	pAfter->mbHidden = bHidden;
@@ -1988,7 +2010,9 @@ void CSculptPage::SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, boo
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Object Properties");
 	if (bHidden || bFrozen)
 	{
-		AddDeselect(pStep, pObject);
+		pObjects = OLMalloc<CSculptSelection>(Lifetime());
+		pObjects->AddNew(pObject);
+		AddDeselect(pStep, pObjects);
 	}
 	pStep->Add(pEdit);
 	Do(pStep);
@@ -2089,49 +2113,87 @@ bool CSculptPage::Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pObject taken out of the scene, and out of what's drawn; its
-// CSculptObject goes from the builder if no other object has it.  Its
-// children stay where they are, linked to the world, as Max's Unlink
-// leaves them (EditorPlan.txt E54; AddLink).  False, with nothing
-// changed, for one not in the scene.  A step, Delete: the children
-// placed and linked to the world, then the object removed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 {
-	Ptr<CSculptInstance>		pChild;
-	Ptr<CSculptPlaceEdit>		pPlace;
-	Ptr<CSculptPropertiesEdit>	pLinks;
-	Ptr<CSculptStep>			pStep;
-	size						uiIndex;
-	size						i;
+	Ptr<CSculptSelection>	pObjects;
 
-	uiIndex = pObject.IsNull() ? ARRAY_ELEMENT_NOT_FOUND : FindObject(pObject);
-	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
+	if (pObject.IsNull())
 	{
 		return false;
 	}
+	pObjects = OLMalloc<CSculptSelection>(Lifetime());
+	pObjects->AddNew(pObject);
+	return RemoveObjects(pObjects);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObjects taken out of the scene, and out of what's drawn; a
+// CSculptObject goes from the builder if no other object has it.  Their
+// children that aren't among them stay where they are, linked to the
+// world, as Max's Unlink leaves them (EditorPlan.txt E54; AddLink).
+// False, with nothing changed, if none is in the scene.  A step, Delete:
+// they're deselected, the children placed and linked to the world, then
+// the objects removed from the last in the scene's list to the first, so
+// each goes back where it was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)
+{
+	Ptr<CSculptInstance>		pObject;
+	Ptr<CSculptPlaceEdit>		pPlace;
+	Ptr<CSculptPropertiesEdit>	pLinks;
+	Ptr<CSculptStep>			pStep;
+	size						uiRemoved;
+	size						i;
 
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Delete");
-	AddDeselect(pStep, pObject);
+	AddDeselect(pStep, pObjects);
 	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
 	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
 	for (i = 0; i < mpScene->NumObjects(); i++)
 	{
-		pChild = mpScene->GetObjectAt(i);
-		if (pChild->mpParent == pObject)
+		pObject = mpScene->GetObjectAt(i);
+		if (pObject->mpParent.IsNotNull() && pObjects->Has(pObject->mpParent) && !pObjects->Has(pObject))
 		{
-			AddLink(pChild, Ptr<CSculptInstance>(), pPlace, pLinks);
+			AddLink(pObject, Ptr<CSculptInstance>(), pPlace, pLinks);
 		}
 	}
-	if (pPlace->mapObjects.NumElements() > 0)
+	if (pLinks->mapObjects.NumElements() > 0)
 	{
 		pStep->Add(pPlace);
 		pStep->Add(pLinks);
 	}
-	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pObject, uiIndex, false));
+	uiRemoved = 0;
+	for (i = mpScene->NumObjects(); i > 0; i--)
+	{
+		pObject = mpScene->GetObjectAt(i - 1);
+		if (pObjects->Has(pObject))
+		{
+			pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pObject, i - 1, false));
+			uiRemoved++;
+		}
+	}
+	if (uiRemoved == 0)
+	{
+		return false;
+	}
 	Do(pStep);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Edit's Delete: what's selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::DeleteCommand(void)
+{
+	RemoveObjects(mpSelection);
 }
 
 
@@ -2603,7 +2665,7 @@ Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char
 //
 // The page's commands and its view's (CSceneView::AddCommands) are added
 // to pCommands: Shape.Clear takes the spheres away, with no keys unless
-// a keymap gives it some, and Edit's Select All, Select None, Select
+// a keymap gives it some, and Edit's Delete, Select All, Select None, Select
 // Invert, Selection Lock and Isolate Selection have Max's keys over the
 // view.  Bind the set's keys after, in a
 // component input with the view's contexts (CSceneView::AddContexts).
@@ -2615,6 +2677,7 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 
 	mpView->AddCommands(pCommands);
 	AddViewCommand(pCommands, "Shape.Clear", "Clear Spheres", NULL, &CSculptPage::Clear);
+	AddViewCommand(pCommands, "Edit.Delete", "Delete", "Delete", &CSculptPage::DeleteCommand);
 	AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
 	AddViewCommand(pCommands, "Edit.SelectNone", "Select None", "Control+D", &CSculptPage::SelectNone);
 	AddViewCommand(pCommands, "Edit.SelectInvert", "Select Invert", "Control+I", &CSculptPage::SelectInvert);

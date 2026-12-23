@@ -110,6 +110,20 @@ Ptr<CWindow> SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth,
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptPage> SculptTestPage(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan)
+{
+	Ptr<CSculptPage>	pPage;
+
+	pPage = OTMalloc<CSculptPage>(pWindow, psLook, pFontColours, bVulkan);
+	pPage->NewScene(0);
+	return pPage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The page's view level and along -z, ten units from the origin exactly:
 // a new page's looks from above and to one side, and its numbers, found
 // from a turned camera's matrix, are out in their last bits.

@@ -272,7 +272,7 @@ void TestSculptBuilderObjects(int32 iObjects)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -372,7 +372,7 @@ void TestSculptBuilderRemove(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -490,7 +490,7 @@ void TestSculptBuilderLink(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -618,7 +618,7 @@ void TestSculptBuilderPick(void)
 		memset(&sTest, 0, sizeof(sTest));
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptBuilderPickTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 		pNear = pPage->AddObject("Near", OPMalloc<CSculptObject>(OPMalloc<CSculptShapeBase>(SS_Box, Ptr<CShape>(), 0), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->mpMaterial), Ptr<CSculptInstance>());
 		sPosition.Init(0.0f, 0.0f, 3.0f);
@@ -775,7 +775,7 @@ void TestSculptBuilderThread(void)
 		uiThreadErrors = ObjectsNumThreadErrors();
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptBuilderThreadTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 		AssertTrue(ObjectsLocking(true));
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
@@ -920,7 +920,7 @@ static Ptr<CSculptPage> TestSculptBuilderGridPage(Ptr<CWindow> pWindow, SDialogL
 {
 	Ptr<CSculptPage>	pPage;
 
-	pPage = OTMalloc<CSculptPage>(pWindow, psLook, pFontColours, false);
+	pPage = SculptTestPage(pWindow, psLook, pFontColours, false);
 	pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 	pWindow->SetContainer(pPage);
 	pWindow->Layout();
@@ -1222,7 +1222,7 @@ void TestSculptBuilderReport(void)
 					memset(&sTest, 0, sizeof(sTest));
 					pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderFramesTick, &sTest);
 					AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-					pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, uiRenderer == 1);
+					pPage = SculptTestPage(pWindow, &sLook, pFontColours, uiRenderer == 1);
 					pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 					pWindow->SetContainer(pPage);
 					pWindow->Layout();
@@ -1374,7 +1374,7 @@ static void TestSculptBuilderMakersCase(CJobs* pcJobs, int32 iObjects, size uiMa
 		uiThreadErrors = ObjectsNumThreadErrors();
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderMakersTick, psTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		if (fTexelsPerUnit != 0.0f)
 		{
 			pPage->SetTexelsPerUnit(fTexelsPerUnit);

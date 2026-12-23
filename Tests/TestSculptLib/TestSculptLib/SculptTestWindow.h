@@ -52,7 +52,9 @@ public:
 
 //A window with no screen (WinRefLib's), as Sculpt's is, and Sculpt's look: its font, colours and theme.  The window is
 //added to the root; SculptTestWindowDone takes it out.  Between the two the objects aren't validated at each change.  The look's theme is held by pTheme, so that goes first.
+//SculptTestPage is a page of one sphere of marble (CSculptPage::NewScene), as most tests start with.
 Ptr<CWindow>	SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth, int32 iHeight, SculptTestTickFunc fTick, void* pvData);
+Ptr<CSculptPage>	SculptTestPage(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan);
 bool			SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>& pFontColours, Ptr<CWindowTheme>& pTheme);
 void			SculptTestViewFront(Ptr<CSculptPage> pPage);
 void			SculptTestSelectFirst(Ptr<CSculptPage> pPage);

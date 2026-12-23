@@ -151,7 +151,7 @@ void TestSculptPrimitiveMade(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPrimitiveNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
@@ -237,7 +237,7 @@ void TestSculptPrimitiveChanged(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPrimitiveNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pPanel = pPage->GetModifierPanel();
@@ -430,7 +430,7 @@ void TestSculptPrimitiveColours(bool bVulkan)
 
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPrimitiveColoursTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, bVulkan);
 		pWindow->SetContainer(pPage);
 		SculptTestViewFront(pPage);
 		pPage->SetTexelsPerUnit(4.0f);

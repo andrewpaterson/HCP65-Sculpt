@@ -276,7 +276,7 @@ void CSculptApp::BindKeys(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The menu bar along the top: File has New (a material to start from),
+// The menu bar along the top: File has New (an empty scene or a material to start from),
 // Open, Open Recent, Save and Save As (a Sculpt file), Import Material
 // and Export Material (the material alone, as another program reads
 // it), Weather (the material there is, weathered on the shape shown) and
@@ -302,6 +302,8 @@ void CSculptApp::MakeMenus(void)
 	pFileMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("File", pFileMenu);
 	mpNewMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
+	mpNewMenu->AddItem("Empty Scene")->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
+	mpNewMenu->AddSeparator();
 	for (i = 0; i < NumStartingMaterials(); i++)
 	{
 		mpNewMenu->AddItem(GetStartingMaterialName(i))->GetClickEvent()->Add(this, &CSculptApp::NewMenuItemClicked);
@@ -325,6 +327,8 @@ void CSculptApp::MakeMenus(void)
 	mpRedoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
 	mpUndoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.UndoStep"));
 	mpRedoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.RedoStep"));
+	pEditMenu->AddSeparator();
+	pEditMenu->AddItem(mpCommands->Find("Edit.Delete"));
 	pEditMenu->AddSeparator();
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectAll"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.SelectNone"));
@@ -437,7 +441,7 @@ bool CSculptApp::Run(void)
 
 	if (mbInputs)
 	{
-		for (i = 0; i < NumStartingMaterials(); i++)
+		for (i = 0; i < mpNewMenu->NumItems(); i++)
 		{
 			mpNewMenu->GetItem(i)->GetClickEvent()->Remove(this);
 		}
@@ -779,20 +783,20 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One of File's New's materials was clicked: a new scene of it is made
-// at the next tick (it may ask first), the item's place in the menu
-// being the material's in the list.
+// One of File's New's items was clicked: Empty Scene, the first, or a
+// material, in the list's order after it.  The new scene is made at the
+// next tick, as it may ask first.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::NewMenuItemClicked(CMenuItem* pcItem)
 {
 	size	i;
 
-	for (i = 0; i < NumStartingMaterials(); i++)
+	for (i = 0; i < mpNewMenu->NumItems(); i++)
 	{
 		if (&mpNewMenu->GetItem(i) == pcItem)
 		{
-			muiNewMaterial = i;
+			muiNewMaterial = (i == 0) ? SCULPT_EMPTY_SCENE : i - 1;
 			mpWindow->Post(this, &CSculptApp::NewPosted);
 		}
 	}

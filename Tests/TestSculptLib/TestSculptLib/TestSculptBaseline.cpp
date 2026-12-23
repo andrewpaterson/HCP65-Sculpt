@@ -195,7 +195,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, CChar
 
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptBaselineTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetJobs(pcJobs);
 		SculptTestViewFront(pPage);  //As when the baseline was made: a sphere is dropped on the plane that faces the view.
 		sTest.pcPage = &pPage;

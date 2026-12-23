@@ -271,7 +271,7 @@ void TestSculptSceneSaveOpen(void)
 
 			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSceneNoTick, NULL);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-			pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+			pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 			pPage->SetTexelsPerUnit(TEST_SCULPT_SCENE_TEXELS);
 			pWindow->SetContainer(pPage);
 			pWindow->Layout();
@@ -419,7 +419,7 @@ void TestSculptSceneMeasures(void)
 
 			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSceneNoTick, NULL);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-			pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+			pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 			pPage->SetTexelsPerUnit(TEST_SCULPT_SCENE_TEXELS);
 			AssertTrue(ObjectsLocking(true));
 			pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);

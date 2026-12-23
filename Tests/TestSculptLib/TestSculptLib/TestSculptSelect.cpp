@@ -190,7 +190,7 @@ void TestSculptSelectInView(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		TestSculptSelectGrid(pPage, TEST_SCULPT_SELECT_SIDE);
@@ -370,7 +370,7 @@ void TestSculptSelectWorkedOn(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		TestSculptSelectGrid(pPage, TEST_SCULPT_SELECT_SIDE);
@@ -575,7 +575,7 @@ void TestSculptSelectReport(void)
 			memset(&sTest, 0, sizeof(sTest));
 			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectFramesTick, &sTest);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-			pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, uiRenderer == 1);
+			pPage = SculptTestPage(pWindow, &sLook, pFontColours, uiRenderer == 1);
 			sTest.pcPage = &pPage;
 			pWindow->SetContainer(pPage);
 			pWindow->Layout();

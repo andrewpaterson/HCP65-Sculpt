@@ -185,7 +185,7 @@ void TestSculptPageSpheres(void)
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pView = pPage->GetView();
 		AssertInt(0, pPage->NumSpheres());
 
@@ -326,7 +326,7 @@ void TestSculptPageSpheres(void)
 		AssertString("Click drops a sphere, right click ends.  Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks, R switches the renderer.", pPage->GetHelp());
 		AssertTrue(pCommands->Find("Walk.Forward").IsNotNull());
 		AssertTrue(pCommands->FindKeys("X", SCENE_VIEW_CONTEXT).IsNull());
-		AssertTrue(pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT).IsNull());
+		AssertTrue(pCommands->FindKeys("Delete", SCENE_VIEW_CONTEXT) == pCommands->Find("Edit.Delete"));  //Of objects, not of the spheres.
 		pPage->GetClearSpheresButton()->Click();
 		AssertInt(0, pPage->NumSpheres());
 		AssertTrue(pPage->GetShapeBase()->mpSculpted.IsNull());
@@ -639,7 +639,7 @@ void TestSculptPageFile(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
@@ -991,7 +991,7 @@ void TestSculptPageRebaked(bool bVulkan, bool bThread)
 		uiThreadErrors = ObjectsNumThreadErrors();
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageRebakeTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, bVulkan);
 		pPage->SetJobs(pcJobs);
 		if (bThread)
 		{
@@ -1133,7 +1133,7 @@ void TestSculptPageNormals(bool bVulkan)
 
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageNormalsTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, bVulkan);
 		pPage->GetPanel()->SetShow(SSH_Normals);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetBake()->mbNormalColours);
@@ -1239,7 +1239,7 @@ void TestSculptPageKeymap(void)
 
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pView = pPage->GetView();
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
@@ -1408,7 +1408,7 @@ void TestSculptPageModify(void)
 
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pTabs = pPage->GetTabs();
@@ -1588,7 +1588,7 @@ void TestSculptPageModifyBaked(void)
 		uiThreadErrors = ObjectsNumThreadErrors();
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageModifyBakedTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		sSample.Init(Set32BitColour((uint8)255, (uint8)0, (uint8)0));
 		pPage->SetMaterial(OPMalloc<CSolidFlat>(&sSample));
 		AssertTrue(ObjectsLocking(true));
@@ -1669,7 +1669,7 @@ void TestSculptPageScene(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
@@ -1851,7 +1851,7 @@ void TestSculptPageNone(void)
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
-		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 

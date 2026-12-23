@@ -60,8 +60,9 @@ meshed ([`CShapeDisplaced`]): 0 is the bump alone, and tens show the materials' 
 
 The material is ProceduralLib's ([Texture Generators](../libraries/procedurallib/textures.md)): the generators and
 operators are the nodes, with a Value and an RGB node to link one number or colour to several inputs.  File's New
-starts from one of its materials ([`MakeSolidMarble`] and the rest), File's Weather is [`MakeSolidWeathered`], and
-Export Material writes the file another program reads with [`ReadSolidMaterial`].
+has an empty scene, as Sculpt starts, and a sphere of each of its materials ([`MakeSolidMarble`] and the rest), File's
+Weather is [`MakeSolidWeathered`], and Export Material writes the file another program reads with
+[`ReadSolidMaterial`].
 
 The view is SceneViewLib's, drawn by Vulkan or the rasteriser
 ([Scenes](../libraries/supportlib/scenes.md#viewing-a-scene)). Bakes are made on a thread with an object system of

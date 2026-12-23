@@ -74,6 +74,9 @@ enum ESculptOpen
 };
 
 
+#define SCULPT_EMPTY_SCENE	((size)-1)	//In place of a starting material: CSculptPage::NewScene makes a scene of nothing.
+
+
 //Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in a view above (SceneViewLib's CSceneView,
 //with 3D Studio Max's buttons and keys, SVB_Max: the middle button's drag pans, with Alt turns the view, with Control+Alt
 //zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, the
@@ -141,7 +144,7 @@ enum ESculptOpen
 //What's edited is the scene (CSculptScene), the database objects themselves: the page keeps it from Init on, and the
 //root holds it, as it holds every program's database objects; the page's own objects are transient, and never saved.
 //Some of the scene's objects are selected (CSculptSelection), as in Max, and the page works on the one selected last, the current
-//one.  A scene opens with nothing selected, and a new one with the object it starts with.  Selecting is a step of the history that
+//one.  A scene opens with nothing selected, and a new one with the object it starts with, if it has one.  Selecting is a step of the history that
 //only selects (Select, SelectAll, SelectNone, SelectInvert), which Undo passes over and Undo Step doesn't; a hidden or a frozen
 //object can't be selected.  An object deleted, hidden or frozen isn't selected any more, and is again once that's undone.
 //SetCurrent selects one object and is no step.  With none current the Modify tab and the node editor are empty,
@@ -151,8 +154,8 @@ enum ESculptOpen
 //material's graph, and the Shape sets which shape its base is.  The other objects, which only the editing functions
 //make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed (EditorPlan.txt F2b).
 //PickObject is the object drawn at a point of the view, or with bSelectable the nearest there that may be selected.  What the
-//left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes a scene of one sphere with a starting
-//material, as Sculpt starts.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
+//left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes an empty scene, as
+//Sculpt starts, or one of a sphere with a starting material.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
 //with it.  Open reads scenes alone (EditorPlan.txt F4): ImportMaterial gives the current object's material the graph
 //of a material's file, as a step undone, and ExportMaterial writes the material alone, as another program reads it
@@ -266,6 +269,8 @@ public:
 	void						SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows);
 	bool						Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
 	bool						RemoveObject(Ptr<CSculptInstance> pObject);
+	bool						RemoveObjects(Ptr<CSculptSelection> pObjects);
+	void						DeleteCommand(void);
 	Ptr<CSculptInstance>		PickObject(int32 x, int32 y, bool bSelectable = false);
 	void						PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName);
 	void						NodesEdited(void);
@@ -302,7 +307,8 @@ protected:
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
 	void						ShowSphereButtons(void);
 	void						ShowSelection(void);
-	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
+	void						AddDeselect(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
+	void						AddStartingSphere(size uiMaterial);
 	void						KeepSettings(void);
 	void						ChangeBase(Ptr<CSculptBase> pBase, const char* szName);
 	void						RebakeObject(Ptr<CSculptObject> pObject);
