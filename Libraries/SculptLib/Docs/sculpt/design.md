@@ -832,8 +832,6 @@ the files of the time brought over to both.
   any sculpting beyond dropping spheres.
 - The current object can't be removed: it is the first until S2's selection. An object with no material isn't drawn
   until S5a gives it a look of its own.
-- That a removed object's children stay where they are, linked to the world, is taken to be what Max does
-  (`EditorPlan.txt` question E54, not yet answered).
 - What the title marks as unsaved, an asterisk before the file's name, is taken from Windows programs such as
   Notepad; neither Max's nor Blender's help that was read says how theirs marks it.
 - Open refuses a scene file of SupportLib's: File's Import, Stage 3's R4, is to read one.
