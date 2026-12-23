@@ -951,10 +951,10 @@ The history makes settings changed within half a second of each other one step (
 change was shown, not from when it was made ([`CSculptHistory::SettingHandled`]): without the queue's thread a change
 is meshed and baked before the next one is read, which can take longer than that.
 
-The light is made a unit in the panel ([`CSculptPanel::GetUnitLight`]), not in the page. Floats are compiled fast
-(`/fp:fast`, CommonLibraries' `Common.props`), so the same sums in a function rewritten may round differently in the
-last bit: when the page's [`CSculptPage::DescribeBake`] was rewritten the light moved by one bit, and 1 texel in
-28,800 of a coarse marble sphere's image by one level. In the panel, whose code seldom changes, it keeps its bits.
+A new scene's light is a unit already, and [`CSculptPanel::GetUnitLight`] leaves such a light as it is. Made a unit a
+second time it may move by its last bit, or not: floats are compiled fast (`/fp:fast`, CommonLibraries' `Common.props`),
+so the squared length comes to 1 or to one bit under it as the compiler orders the sums, which changes with the code
+around them. A light moved by one bit changes 1 texel in 28,800 of a coarse marble sphere's image by one level.
 
 ### Reading other objects
 

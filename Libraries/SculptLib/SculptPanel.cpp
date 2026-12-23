@@ -18,10 +18,15 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshBake.h"
 #include "SculptPanel.h"
+
+
+//How far from 1 a light's length can be and it's a unit: a few of a float's last bits.
+#define SCULPT_UNIT_LIGHT	0.000001f
 
 
 const char* gaszSculptShows[SSH_NumShows] = { "Baked", "Colour", "Height", "Shine", "Gloss", "Glow", "Lit Bumps", "Normals" };
@@ -190,20 +195,26 @@ void CSculptPanel::GetLight(SFloat32Vec3* psLight)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The light made a unit, or false if its three numbers are all 0.  Made
-// here, where the code around it seldom changes: floats are compiled
-// fast (/fp:fast, Common.props), so the same sums in a function rewritten
-// may round differently in their last bit, and a bake's light with them.
+// The light made a unit, or false if its three numbers are all 0.  One
+// that's a unit already, as a new scene's is, is left as it is: made one
+// again it may move by its last bit, or not, as the compiler orders the
+// sums (/fp:fast, Common.props), and what's baked with it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPanel::GetUnitLight(SFloat32Vec3* psLight)
 {
+	float32		fLength;
+
 	GetLight(psLight);
-	if (psLight->Magnitude() <= 0.0f)
+	fLength = psLight->Magnitude();
+	if (fLength <= 0.0f)
 	{
 		return false;
 	}
-	psLight->Normalize();
+	if (fabsf(fLength - 1.0f) > SCULPT_UNIT_LIGHT)
+	{
+		psLight->Normalize();
+	}
 	return true;
 }
 
