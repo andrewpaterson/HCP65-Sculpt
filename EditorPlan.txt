@@ -1,6 +1,6 @@
-Status: in progress 2026-12-23 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), answered (a) 2026-12-23, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries 6c8f74aa6), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), answered (a) 2026-12-23, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels), and F6b (several makers, what is in view first: CSculptMaker, four of them, chosen by measuring; RenderLib's mesh lookup by a hash map, CommonLibraries efe00d7bd), which raised question E55 (E40 again, with the times measured), answered (a) 2026-12-23, and F6c (an object that reads what another made: a base's reads, the builder's links between objects, the queue waiting for what a job reads), so every step of Stage 2 is built; its measures taken 2026-12-23 and recorded on the design page (all but the memory besides images), so Stage 2 is done
-Next: Stage 3, when the user says to build it
-Waiting on the user: question E12 (which other generators), when the user raises it; the word to build Stage 3
+Status: in progress 2026-12-23 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), answered (a) 2026-12-23, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries 6c8f74aa6), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), answered (a) 2026-12-23, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels), and F6b (several makers, what is in view first: CSculptMaker, four of them, chosen by measuring; RenderLib's mesh lookup by a hash map, CommonLibraries efe00d7bd), which raised question E55 (E40 again, with the times measured), answered (a) 2026-12-23, and F6c (an object that reads what another made: a base's reads, the builder's links between objects, the queue waiting for what a job reads), so every step of Stage 2 is built; its measures taken 2026-12-23 and recorded on the design page (all but the memory besides images), so Stage 2 is done; Stage 3 read through twice against the code 2026-12-23 at the user's asking, and planned in full with the user the same day, a decision at a time (questions E56 to E66, all answered): its order (groundwork S0 first, Create early with Box and Sphere), each step's parts, tests and cost, and three version raises; nothing of it built
+Next: Stage 3's S0 (the groundwork), when the user says to build
+Waiting on the user: the word to build Stage 3; question E12 (which other generators), when the user raises it
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -8,8 +8,8 @@ Planned with the user 2026-12-19.  Stage 1 is built, and Stage 2's F1, F1b and F
 of Stage 2 from 2026-12-22, on the user's word.  SculptPlan.txt, beside it, is the record of what Sculpt is now and
 holds Stage 1's steps (the modifier stack, M1 to M5, M6 having moved to Stage 3, and the Value and RGB nodes, V1 to
 V3).  Its questions are E1 to E23, E24 to E36 from building Stage 1, E37 to E46 from reading it again on 2026-12-22, E47
-to E51 from planning Stage 2 the same day and reading that again, and E52 on from building Stage 2, SculptPlan.txt
-having its own 1 to 23.
+to E51 from planning Stage 2 the same day and reading that again, E52 to E55 from building Stage 2, and E56 to E66
+from planning Stage 3 on 2026-12-23, SculptPlan.txt having its own 1 to 23.
 
 CommonLibraries' SchemaPlan.txt, which this plan cites by its rulings and steps, was deleted on 2026-12-22, finished:
 its design is StandardLib's objects.md ("Files hold their schema") and evolver.md, and the plan itself is in its
@@ -179,7 +179,8 @@ The order it is built in:
 - Found 2026-12-22, on reading it again: Stage 2's two raises aren't the last. Stage 3 changes the same classes at
   S5a (an object's colour, an image's density and largest size) and S8 (a pivot) at the least, each a major
   version with its rule. They are counted when Stage 3 is planned. Each also leaves the exported materials to be
-  evolved (question E51, answered 2026-12-22: as ruled).
+  evolved (question E51, answered 2026-12-22: as ruled). (Counted 2026-12-23: three, at S0, S5a and S9a; Stage 3's
+  "What changes in the files".)
 
 The classes when Stage 2 is done:
 
@@ -384,7 +385,7 @@ The steps, in the order they are built:
     - Known, and not Stage 2's to mend: every object has an image until S5a. A sphere of radius 1 at 128 texels a unit
       is about a megabyte of it, so a thousand CSculptObjects are a gigabyte and more. The tests bake at a low
       density. S5a's object with no material, and its largest size for an image, are what lift it, and G3's virtual
-      texture.
+      texture. (Found 2026-12-23: it measured 43 MB, not a megabyte, at Stage 2's end; design.md, "Speed".)
     - Cost: about 700 lines and 500 of tests.
     - As built, 2026-12-22 (the user: "Build all of Stage 2"): SculptBuilder.h/.cpp, 881 lines (CSculptBuilder,
       CSculptBuilt for a CSculptObject, CSculptPlaced for an object), and about 330 changed in the page;
@@ -556,7 +557,7 @@ The steps, in the order they are built:
       Object Properties and Delete. PlaceObjects places many objects as one step of one edit.
     - Delete's step (E54) is three edits: the children placed in the world, linked to it, then the object removed,
       so its undo puts all three back.
-    - Adding a material isn't a step: no edit kind of Stage 2's is of the materials' list. S5a's Material Editor is
+    - Adding a material isn't a step: no edit kind of Stage 2's is of the materials' list. S5a's Materials list is
       to add one.
     - The node editor's Control+Z is the page's: the page puts its undo actions on the editor
       (CSculptPage::UndoCommand). Edit's Undo and Redo say the step's name and are greyed with none.
@@ -854,161 +855,430 @@ Built, kept as the record (2026-12-19 and 20; what the schema work of 2026-12-21
 Stage 3: select, see, move, create
 ----------------------------------
 
-- S1. Lines in the view, for both renderers, some hidden by what is in front (the grid) and some always on top (gizmos).
-  - Proposed: drawn as thin unlit ribbons facing the camera, as particles are drawn (made once, their corners moved when
-    the camera moves), so neither renderer needs a new primitive.
+Planned in full 2026-12-23 with the user, a decision at a time (questions E56 to E66, all answered), after two
+read-throughs against the code the same day ("Found on reading it again (2026-12-23)", below). Nothing of it is built
+until the user says. The steps keep their names; their order changed (question E56), and three are built in parts.
+
+What it ends as: Sculpt starts with an empty scene. Objects are made from the Create tab by Max's drags, selected by
+a click or a rectangle, listed in the Scene Explorer, moved, turned and scaled with Max's gizmo, cloned, linked,
+hidden, mirrored, aligned and arrayed. A new object has no material and is drawn in its own colour; materials are
+made in a Materials list and given to objects. Shapes are joined and cut in a Compound Shape, which is what the
+spheres dropped and the sphere and box met become. What is made is exported as a scene file or an OBJ. The four
+viewports, docking, the toolbar and the view's right-click menu are Stage 5's; lights, snaps and import Stage 6's.
+
+The order it is built in:
+
+    S0    groundwork, with nothing to see                                 Sculpt's major version 4
+    S1    lines in the view
+    S3    the home grid and the axis tripod
+    S2    selection; S11, Zoom to it
+    S9    Create, its first part: Box and Sphere, the object colour (S5a's), Delete (S10's)
+    S4    the Scene Explorer; S5, Modify for several objects
+    S6    the transform tools; S7, the gizmo; S8, coordinate systems, pivots, the status bar
+    S9    Create, the rest: nine more primitives, Keyboard Entry, AutoGrid
+    S10   Unlink, the menus, Clone; F3, Copy or Instance
+    S5a   the Materials list, an image's density and largest size, weathering   Sculpt's major version 5
+    S9a   Compound Shape                                                        Sculpt's major version 6
+    M6    Displace; S5's Collapse
+    S10a  Mirror, Align, Array, Object Properties, Reset XForm
+    S12   Export
+
+- Create comes early so that each later step is tried on a scene the user can make, but with a couple of basic
+  shapes only (question E56, the user 2026-12-23: "just a couple of basic shapes, leave anything complicated after
+  the transform tools"). Until S6 a new object stays where it was dragged out.
+- Each is a commit or a few, with its tests and its part of the design page, and Sculpt works after each.
+- Sculpt isn't used until the last stage is complete (the user 2026-12-23), so no scene made on the way has to be
+  kept. A class change still raises the major version and comes with its rule, as the house rule has it.
+- Much of it is CommonLibraries' (the lines and the gizmo in SceneViewLib, the pick and three modifiers in
+  SupportLib, an instance's materials and drawing on top in RenderLib and both renderers, weathering in
+  ProceduralLib): each such change is told to the other sessions first and has its tests in that library's suite.
+- The check against what Sculpt made before: Stage 2's baseline (TestSculptBaseline, SCULPT_BASELINE) is held
+  through Stage 3, compared after every step. At S9a its cases are made through the new classes and must come to the
+  same hashes; S5a's largest size is set so that it doesn't cap them. Any that differs is explained before the next
+  step is built.
+
+What changes in the files (question E57, the user 2026-12-23: (a), "but it doesn't really matter"). Three raises,
+where two were asked for, as weathering changes what a stored field means a step before compounds:
+
+- 3 to 4, at S0, the simple fields before any step uses them: a CSculptInstance's colour and its pivot (a position
+  and a rotation); a CSculptMaterial's image density and largest size. The rule: each object's colour is the
+  palette's by its place in the scene's list; no pivot; a density of 128 texels a unit and the largest size S5a
+  settles on. A field found wrong when its step is built is another raise.
+- 4 to 5, at S5a: ProceduralLib's CSolidCavity may have no shape, which means the shape of the object it is baked
+  on (question E65). The rule takes the shape out of every CSolidCavity a file holds.
+- 5 to 6, at S9a: CSculptShapeBase goes. The rule makes a sphere a Sphere primitive and a box a Box, the sphere and
+  box met a compound of the two, and the spheres dropped a compound of sphere operands joined as they are now.
+- New classes cost no raise (a base for the primitives, one for a compound, one for a collapsed mesh). The stack's
+  values keep a modifier's class and its numbers (CSculptModifiers), so the three new modifiers (XForm, Displace
+  and the one that divides faces) change no file either.
+- Each raise leaves the exported materials to be evolved (question E51).
+
+The classes when Stage 3 is done, beside Stage 2's:
+
+- CSculptInstance gains its colour and its pivot. An operand is a CSculptInstance too (S9a): held by its compound's
+  base and not in the scene's list, with the compound as its parent, so its place is the compound's own.
+- CSculptMaterial gains the image's density and largest size, shown on its Output node.
+- Bases: CSculptPrimitiveBase (which primitive, its dimensions and segments), CSculptCompoundBase (its operands in
+  order, each with its operation and blend radius) and CSculptMeshBase (a collapsed mesh, and the shape it was
+  collapsed from). CSculptShapeBase goes at S9a.
+- Transient: the page's selection (the objects selected and its level) and its edit; the tools (select, move,
+  rotate, scale, create); the Scene Explorer's and the Materials list's panels. In SceneViewLib, for any program:
+  the view's lines, the grid, the gizmo.
+
+The steps, in the order they are built:
+
+- S0. Groundwork: what the steps after it stand on, found by reading Stage 3 against the code (2026-12-23). Nothing
+  the user sees changes.
+  - A made mesh keeps its bounds and what a pick needs. Today a pick asks every drawn mesh's editor for its output
+    (SupportLib's ScenePick.cpp), which the renderer let go of once it had cooked it (RenderScene.cpp), so the
+    first click would mesh, unwrap and bake every CSculptObject again on the window's thread; Zoom Extents and
+    walking do so already (design.md, "Not done"). The job makes the mesh's bounds and its tree of faces on the
+    maker; CSculptBuilt keeps them; SupportLib's pick and SceneViewLib's Zoom Extents and walking take them from the
+    instance's mesh and never ask a drawn editor for its output. The test that nothing on the window's thread asks
+    one is widened to a click, a Zoom and a walk. A reader's mesh, which has no shape, is then found too.
+  - A pick gives what it hit, not only the object: the point and the face, which SupportLib's pick knows
+    (SScenePickHit) and CSceneCanvasDraw::PickAt drops. AutoGrid (S9), an operand's click (S9a) and "Kept open for
+    editing meshes by hand" need them.
+  - The page works with no object, and with one that has no material: the Modify tab and the node editor show
+    nothing then. Today 17 of the page's 19 uses of its current object take one for granted, and the current
+    object can't be removed.
+  - Link: an editing function of the page's, which refuses a parent that would close a ring (a ring never ends in
+    the builder's WorldMatrix today, as ApplyProperties sets any parent) and keeps the child where it is in the
+    world, a properties edit and a placement edit in one step, as Delete's step is made. Unlink with it.
+  - An instance's own materials are drawn (question E61). A CInstanceMesh keeps materials of its own, and a scene
+    file keeps them (Scene.cpp), but neither renderer reads them: a cooked mesh has its editor's mesh's. RenderLib
+    and both renderers are taught to. Not yet sized: to find out first how a cooked mesh is shared by instances.
+  - The file's fields of version 4, and their rule (above).
+  - Tests: a click, a Zoom and a walk in a scene of 100 make no stack's output; a pick's point and face; a page
+    with no object, then one added, then removed, and one with no material; a ring refused and a child linked
+    where it was, undone; two instances of one mesh drawn in two materials, in both renderers; a file of version 3
+    evolved.
+  - Cost: about 600 lines in SculptLib, 500 in CommonLibraries and 600 of tests.
+- S1. Lines in the view, for both renderers, some hidden by what is in front (the grid) and some always on top
+  (gizmos). In SceneViewLib and RenderLib.
+  - Drawn as thin unlit ribbons facing the camera, as particles are drawn (RenderLib's ParticleQuads: made once,
+    their corners moved when the camera moves; a material's mbUnlit), so neither renderer needs a new primitive.
+    A ribbon is as wide in pixels wherever it is.
   - Drawing on top is new to both renderers: a second set of meshes drawn after the scene with the depth cleared.
-  - Ribbons are a view's own: each viewport has its own (H6).
-  - They are for the editor's own lines, hundreds of them: grid, gizmos, brackets, icons, an operand's outline, a
-    spline. A whole mesh's wireframe is three ribbons a face moved at every camera move, which is too much: H7's
-    wireframe is done another way.
-  - Lines can be hit: the nearest within a few pixels of the mouse, which is how a gizmo's handle and a light's icon are
-    picked, before meshes are.
-- S2. Selection as Max's: click, Ctrl adds, Alt removes, a dragged rectangle (by each object's bounds on the screen),
-  Ctrl+A all, Ctrl+D none, Ctrl+I invert. Selected objects get white corner brackets.
-  - Taken from Max (question E45, the user 2026-12-22): Isolate Selection (Alt+Q), which hides all but the selection
-    until it is ended, and the selection lock (Space), under which a click selects nothing else. Space is Rise while
-    walking, in walking's own context.
-  - Found 2026-12-22: the left click drops a sphere today on the Sculpted shape, and Delete and X clear the spheres
-    (Shape.Clear), while S2 gives the click to selecting and S10 gives Delete to the selected objects; the spheres
-    dropped stay one object's base until S9a, several steps on. Proposed: from S2 the click selects and Delete is the
-    objects'; dropping a sphere is a tool, chosen from the Sculpted object's base rollout and ended by a right click,
-    with Clear Spheres a button beside it, until S9a makes the spheres operands and the tool goes.
-- S3. The home grid (G toggles), which is the ground: the plane of x and z through the origin, y being up. An axis
-  tripod in the view's corner.
-- S4. Scene Explorer: a tree of the objects by parent, with hide and freeze columns, rename, drag to re-parent,
-  selection in step with the view. Until docking (H1) it is a column at the window's left, which a key hides.
-- S5. Modify shows the selected object's stack (M2, widened to whatever is selected). The stack's right-click menu has
-  Collapse All and Collapse To, as Max's: the object's base becomes a plain mesh (question E5's "Collapse to Mesh").
-- S5a. Materials, as Max has them (question E39, the user 2026-12-22: (a); brought forward from G3).
-  - A new object has no material. It is drawn in an object colour of its own, as Max gives each object one, and is
-    neither unwrapped nor baked until it is given a material: a scene of a thousand boxes bakes nothing.
-  - Materials are named objects of the scene, shared by the objects they are given to. A Materials list, a second
-    tree in the Scene Explorer's column until docking (H1), is where one is made (the six that File's New offers
-    today), renamed, copied, deleted and given to the selection; taking a material off an object is there too.
-  - The node editor shows the material of the selected object (the last selected of several), or the one chosen in
-    the list; with neither it shows nothing.
-  - An object's image density, and the largest size its image stops at, are settings from the start (G3's, brought
-    forward with this), so a thing 100 units across isn't baked 12,800 texels a side.
-    With the largest size in, what a file keeps of an object is asked again (question E55).
-  - Instances share their material (F3, question E19): giving one of several instances another material offers to
-    make it a copy first.
-  - Until S5a is built (Stage 2, and Stage 3 up to here) the scene's one object keeps the one material, as now.
-  - Found 2026-12-22, on reading it again: File's Weather makes a material that keeps, in its graph, the shape it
-    was weathered on (MakeSolidWeathered: dirt in that shape's hollows, wear along its edges). Given to another
-    object it still weathers by the first one's shape, and it doesn't follow its own object's shape as that
-    changes, as today. To settle when Stage 3 is planned: whether a weathered material is one object's alone, or
-    the weathering reads the shape of whatever it is on.
-  - To find out when Stage 3 is planned: how each renderer draws a mesh in one colour with no image, and what an
-    object's colour is given by (Max picks from a palette at random).
-- S6. Transform tools with Max's keys: Q select, W move, E rotate, R scale. (R switches renderer today: that moves to a
-  menu. Walking's W, A, S, D, Q, E, C and Z are its own while walking and clash with none of this plan's keys: checked.)
-- S7. Max's transform gizmo: axis arrows and plane handles, rotate rings, scale handles. A drag is one undo step; a
+  - Lines take points too, and any colour and width ("Kept open for editing meshes by hand").
+  - They are a view's own, each viewport having its own (H6), and are marked as not of the scene, so they never
+    cast or receive a shadow ("Kept open for shadows") and Export doesn't write them.
+  - They are for the editor's own lines: grid, gizmos, brackets, icons, an operand's outline, a spline. A whole
+    mesh's wireframe is three ribbons a face moved at every camera move, which is too much: H7's wireframe is done
+    another way.
+  - Lines can be hit: the nearest within a few pixels of the mouse, which is how a gizmo's handle and a light's
+    icon are picked, before meshes are.
+  - Tests: a line's ribbon faces each of two cameras and is as wide in pixels near and far; a line behind a mesh is
+    hidden and one on top isn't, in both renderers; the nearest line to a point, and none beyond the pixels allowed.
+  - Measured: a frame with 100, 1,000 and 24,000 lines (the brackets of a thousand objects), still and with the
+    camera moving, in both renderers.
+  - Cost: about 700 lines in CommonLibraries and 400 of tests.
+- S3. The home grid (G toggles, and a Views menu entry), which is the ground: the plane of x and z through the
+  origin, y being up. An axis tripod in the view's corner, drawn on top with a projection of its own.
+  - Proposed: a line each unit and every tenth heavier, 20 units each way from the origin, until H8's grid spacing.
+    Whether it is shown is the user's, kept in the settings file, not the scene's.
+  - Cost: about 150 lines and 100 of tests.
+- S2. Selection as Max's: click, Ctrl adds, Alt removes, a dragged rectangle (by each object's bounds on the
+  screen, which S0 keeps), Ctrl+A all, Ctrl+D none, Ctrl+I invert. Selected objects get white corner brackets. A
+  hidden object isn't picked, nor a frozen one.
+  - The selection is the page's, never the file's: a scene opens with nothing selected. It has a level, of which
+    only the object level is built, and the tools and its edit ask "what level" ("Kept open for editing meshes by
+    hand").
+  - The current object, whose stack the Modify tab shows and whose material the node editor shows, is the one
+    selected last; with none both show nothing. A job's priority for the current object is the selection's.
+  - Selecting is an undo step marked "selection only", with LogiCim's two undos (question E59, the user
+    2026-12-23: "Take a look at Logicim"; BaseLib's CUndoStack is the model, FindUndo and FindRedo). Undo (Ctrl+Z)
+    goes back to before the last real change, taking the selection steps on the way with it, and is greyed when
+    only those are left. Undo Step (Ctrl+Alt+Z) goes back one step whatever it was. Redo (Ctrl+Shift+Z) and Redo
+    Step (Ctrl+Alt+Shift+Z) do the same forwards. Edit's menu has the four.
+    - A selection step is never unsaved work: there is unsaved work when a real step lies between the step saved
+      and the one the scene is at.
+    - As in LogiCim, a step made after an undo forgets what was undone, a selection step too.
+    - Proposed, and unlike LogiCim, whose limit counts every step: Preferences' number of undo levels counts real
+      changes, so clicking about never pushes an edit out of the history.
+  - The view hands the page the left button's press, drag and release. Max's buttons leave the left one "for what
+    is being worked on" (SceneViewLib's SVB_Max), but only its click reaches a page today.
+  - Brackets are made for the selected objects in view, which the builder knows, and measured with 1,000 selected
+    in both renderers; if a frame suffers, one bracket goes round the lot past a count.
+  - Taken from Max (question E45, the user 2026-12-22): Isolate Selection (Alt+Q), which hides all but the
+    selection until it is ended, without touching the objects' hidden flags, and the selection lock (Space), under
+    which a click selects nothing else. Space is Rise while walking, in walking's own context.
+  - The left click dropped a sphere on the Sculpted shape, and Delete and X cleared the spheres (Shape.Clear). From
+    here the click selects. Dropping a sphere is a tool, chosen from the Sculpted object's base rollout and ended
+    by a right click, with Clear Spheres a button beside it, until S9a. Delete and X do nothing until S9's first
+    part gives Delete to the objects.
+  - S11 with it: Z fits the selection, or everything with none, and orbit turns about it: the navigation that was
+    "not taken" while nothing could be selected. The bounds are those S0 keeps.
+  - Tests: each way of selecting, on a scene of 100 the test makes; the rectangle; a hidden and a frozen object
+    passed over; the brackets' lines for one object, and for one out of view none; the two undos and redos through
+    a run of selections and edits; no unsaved work from selecting; the levels' count; the Modify tab and the node
+    editor following the selection, and empty with none; Isolate and the lock; Z on one object of many.
+  - Cost: about 800 lines, 80 in SceneViewLib, and 600 of tests.
+- S9, its first part. The Create tab, with Box and Sphere.
+  - The command panel gains Create: Geometry's list (two kinds now), the object's name and colour, and the kind's
+    rollout. Its tabs are then Create, Modify and Settings.
+  - Created as Max creates them (question E10, the user 2026-12-19): each kind has its own run of drags and clicks,
+    one for each dimension (a box's base dragged, then its height; a sphere's radius), on the view's construction
+    plane (the home grid, in the one perspective view there is until H5), the settings live in its rollout
+    throughout, a right click ending it. The new object is selected.
+  - Each kind's run is a short table of steps (which setting a drag or a move sets, and along what), read by one
+    creation tool, so a new kind is a table and not a routine. The tool and the two tables are built here.
+  - CSculptPrimitiveBase: which primitive, its dimensions and its segments. A Box and a Sphere are exactly their
+    mesh, with their segments (SupportLib's CMeshBoxEditor and CMeshSphereEditor, which describe their settings to
+    a rollout from here, as a modifier describes its parameters).
+  - A new object has no material (question E39). It is neither unwrapped nor baked, and is drawn in its object
+    colour: a job with no unwrap and no bake, and a plain material of that colour on the object's own CInstance
+    (question E61, the user 2026-12-23: each object's own, as Max's, so instances can differ). A new object's
+    colour is the next of a fixed palette, where Max picks at random, so tests draw the same every run. A swatch
+    beside the name changes it, as Max's does: a properties edit.
+  - Sculpt starts with an empty scene from here, and File's New has Empty Scene (question E37). New keeps its six
+    materials on a sphere, the old kind of sphere, until S5a's Materials list takes them.
+  - Delete, the key and Edit's entry: the selected objects removed, as one step, their children left where they
+    are (question E54). It is built here, as what can be made should be removable; its editing function is F5's.
+  - Tests: each table's steps played make the settings expected, and a right click part way makes nothing; a box
+    and a sphere made are the meshes SupportLib makes of those settings; an object with no material makes no image
+    and is drawn in its colour, in both renderers; two instances in two colours; Create and Delete undone and
+    redone; an empty scene saved and opened; the palette's order.
+  - Cost: about 800 lines and 500 of tests.
+- S4. Scene Explorer: a tree of the objects by parent, with hide and freeze columns, rename, drag to re-parent
+  (S0's Link, a ring refused), selection in step with the view. Until docking (H1) it is a column at the window's
+  left, which a Views menu entry hides.
+  - Its right-click menu has Hide, Freeze, Unhide All and Unfreeze All, and from S10a Object Properties.
+  - To find out when it is built: what WindowLib's tree lacks for it (a name changed in place, a row dragged onto
+    another). It has columns, ticks and icons, and makes rows only for what is in view.
+  - Tests: the tree of a scene three deep; a rename, a hide, a freeze and a drag each a step, undone; a drag that
+    would close a ring refused; selection both ways. Measured with 1,000 objects.
+  - Cost: about 500 lines and 300 of tests.
+- S5. Modify shows the selected objects' stack (M2, widened to whatever is selected: CModifierStackPanel acts on
+  every editor it is given). The page's own editor for the current object goes: the panel is given the builder's.
+  - The stack panel allows rows under a row ("Kept open for editing meshes by hand").
+  - To find out when it is built: what the panel shows for objects whose stacks differ.
+  - Collapse is built with M6, below.
+  - Cost: about 300 lines and 200 of tests.
+- S6. Transform tools with Max's keys: Q select, W move, E rotate, R scale. (R switches renderer today: that moves
+  to the Views menu. Walking's W, A, S, D, Q, E, C and Z are its own while walking and clash with none of this
+  plan's keys: checked.) They move "the selection about a pivot", not "an object's matrix" ("Kept open for editing
+  meshes by hand"). Of a parent and its child both selected only the parent is moved, as Max.
+- S7. Max's transform gizmo, in SceneViewLib, drawn with S1's lines on top: axis arrows and plane handles, rotate
+  rings, scale handles, as large on the screen wherever it is. A drag is one undo step (the page's PlaceObjects); a
   right click cancels it.
-- S8. World and Local coordinate systems; pivot or selection centre; X, Y, Z type-in fields in the status bar.
-  - Taken from Max (question E45, the user 2026-12-22), as the tools turn and scale about a pivot and nothing else
-    moves one: the Hierarchy tab's Affect Pivot Only, under which the transform tools move the pivot and not the
-    object, with Reset Pivot; and Reset XForm, which puts an object's turn and scale into its mesh and leaves its
-    transform plain. The command panel gains the Hierarchy tab for them.
-- S9. Create tab: Geometry has one list of primitives, Max's Standard Primitives (question E20, the user 2026-12-19):
-  Box, Sphere, GeoSphere, Cylinder, Cone, Tube, Torus, Capsule, Plane, Disc, Ring.
-  - Those with a distance shape (all but GeoSphere, Plane, Disc and Ring) are exactly their mesh, with their segments,
-    until put in a compound or given a displacing material. From then they are meshed from the shape: the base's rollout
-    shows the meshing settings (M5) where the segments were, and says why. Out of the compound again, or with the
-    displacement back at 0, it is its exact mesh again.
-  - Corrected 2026-12-22: that holds for one given a displacing material. One put in a compound isn't meshed at all
-    (S9a: only the compound is), so as an operand its rollout shows its dimensions alone, the segments greyed, and
-    the meshing settings are the compound's.
-  - A new object has no material, and is drawn in its object colour (S5a; question E39).
-  - The four without a shape can't be compounded, and are displaced only once M6 is built, straight after: until
-    then the menu that would do it and the Output node say so.
+- S8. World and Local coordinate systems; pivot or selection centre; X, Y, Z type-in fields in a status bar.
+  - The status bar is built here: Sculpt has a text label today (CSculptPage's mpStatus). It holds the status's
+    text, the three fields, and the coordinate system and the pivot centre as two lists, until H2's toolbar takes
+    those and H3 adds the rest.
+  - Taken from Max (question E45, the user 2026-12-22): the Hierarchy tab's Affect Pivot Only, under which the
+    transform tools move the pivot and not the object, with Reset Pivot. The command panel gains the Hierarchy tab
+    for them: Create, Modify, Hierarchy and Settings. The pivot is the CSculptInstance's (version 4's fields), and
+    a change to it is an edit of a kind of its own.
+  - To find out when it is built: how the drawn scene sets a mesh off from its connection by the pivot (a
+    connection of its own, or a matrix on the instance's mesh).
+  - Reset XForm is built with S10a, as it needs Clone's "make it a copy".
+  - Tests, for S6 to S8: each tool's drag along each handle gives the placement expected, in World and Local, about
+    the pivot and the selection's centre; a drag is one step and a right click leaves nothing; a typed value; a
+    parent and child both selected; the pivot moved, the object staying, and reset; the gizmo's size on the screen.
+  - Cost, for S6 to S8: about 1,300 lines, 400 of them in SceneViewLib, and 800 of tests.
+- S9, the rest. Geometry has one list of primitives, Max's Standard Primitives (question E20, the user
+  2026-12-19): Box, Sphere, GeoSphere, Cylinder, Cone, Tube, Torus, Capsule, Plane, Disc, Ring.
+  - The nine more are each a table for the creation tool, and SupportLib's editor describing its settings.
+  - Those with a distance shape (all but GeoSphere, Plane, Disc and Ring) are exactly their mesh, with their
+    segments, until given a displacing material (from S5a). From then they are meshed from the shape: the base's
+    rollout shows the meshing settings (M5) where the segments were, and says why. With the displacement back at 0
+    it is its exact mesh again. One put in a compound isn't meshed at all (S9a: only the compound is), so as an
+    operand its rollout shows its dimensions alone, the segments greyed, and the meshing settings are the
+    compound's.
+  - The four without a shape can't be compounded, and are displaced only by a Displace modifier the user adds
+    (M6, question E66): until M6 the Output node says they can't be, and from it that the modifier does it.
   - The capsule gets a mesh primitive, having only its shape today (SupportLib).
   - The half space is made only as a compound's cutting plane (S9a). The convex hull isn't in Create: it comes of a
     generator (G2's rocks).
-  - Compound Shape (S9a) is in a list of its own, as Max's Compound Objects.
-  - The command panel's tabs are then Create, Modify and Settings. Settings' rows find other homes as they stop being
-    the one shape's: Shape goes when Create comes, Show becomes each object's (H7), Bake's rows go to the object's
-    material (G3), View's to the View menu; the tab goes when it is empty.
-  - Created as Max creates them (question E10, the user 2026-12-19): each kind has its own run of drags and clicks, one
-    for each dimension (a box's base dragged, then its height; a cone's base, height, then top radius), on the view's
-    construction plane (the home grid, in the one perspective view there is until H5), the settings live in its rollout
-    throughout, a right click ending it.
-  - Each kind's run is a short table of steps (which setting a drag or a move sets, and along what), read by one
-    creation tool, so a new kind is a table and not a routine. Each is tested: the steps played make the settings
-    expected.
-  - Max's Keyboard Entry rollout beside it: the place and dimensions typed, and Create.
-  - A generator, whose settings aren't dimensions, is made by one click or drag for its place and size, the rest in its
-    rollout.
-- M6. Max's Displace as a mesh modifier (SculptPlan.txt's M6; the user 2026-12-20: in Stage 3, straight after S9),
-  for the meshes S9 brings that have no distance shape (GeoSphere, Plane, Disc, Ring) and any other mesh without one.
-  - In the Modifier list (SupportLib): each vertex moved along its normal by a texture's height, and the normals made
-    again after.
-  - With a modifier that divides the faces first, so a coarse mesh has vertices enough to move (SupportLib has none).
-  - Planned in full when it is reached, with its own questions.
-- S9a. Compound Shape (question E4), as Max's Boolean: its operands are shape objects, its children in the Scene
-  Explorer, each a union, subtraction, intersection or smooth union with a blend radius.
-  - Only the compound is meshed; an operand selected is drawn as an outline, and moving or changing one meshes the
-    compound again (F6).
-  - The operands are taken in their order under the compound, which matters to a subtraction: dragging one in the Scene
-    Explorer changes it.
-  - An operand gives its shape and nothing else: it has no modifier stack and no material of its own, and only a kind
-    with a distance shape can be one. A half space is made here only, as a cutting plane.
-  - A compound may be an operand of another.
-  - Sculpt's dropped spheres become a compound of sphere operands, and its sphere and box met a compound of the two.
-  - An operand and a child are two things (question E41, the user 2026-12-22: (a)). As drafted "its children" made
-    one link do two jobs, the Scene Explorer's parent (S4, and Link in S10) and being an operand.
-    - An operand is the compound's own: listed under it in the Scene Explorer with its operation, selected and moved
-      with the gizmos as any object is.
-    - It is made by Create while the compound is selected, or by Add Operand picking a shape object, and taken out
-      again by Extract Operand, which leaves it an object of the scene where it was.
-    - Link, Unlink and the Scene Explorer's drag make and break ordinary children, of a compound as of anything else
-      (a light, a GeoSphere, a generator), and never operands. Dragging an operand in the Scene Explorer only changes
-      its order among the compound's operands.
-    - An object made an operand must be a bare shape. One with modifiers or a displacing material is refused, the
-      message saying which; any other material is dropped, as the compound's is used; an instance (F3) is made a
-      copy first.
-    - Hiding an operand hides its outline and it still cuts; freezing one stops it being picked.
+  - Max's Keyboard Entry rollout: the place and dimensions typed, and Create.
+  - Taken from Max (question E60, the user 2026-12-23: (a)): AutoGrid, a tick box in Create. The drag starts on the
+    surface under the mouse (S0's pick: the point and the face) and the object stands out along it, the
+    construction plane being the face's. It is what takes sphere dropping's place at S9a, for every primitive.
+  - A generator, whose settings aren't dimensions, is made by one click or drag for its place and size, the rest in
+    its rollout (G1).
+  - Settings' rows find other homes as they stop being the one shape's: Shape goes at S9a, Show becomes each
+    object's (H7), View's rows go to the Views menu; Samples, Relief and the light stay the scene's, on the Settings
+    tab, through Stage 3; the tab goes when it is empty.
+  - Tests: as the first part's, for each kind; Keyboard Entry; AutoGrid on a sphere's side and on a box's top.
+  - Cost: about 700 lines, 150 of them the capsule's in SupportLib, and 500 of tests.
+- S10. Unlink, Clone (Shift with a move, as Max, and Edit's entry), and the menus' commands.
+  - Until H2's toolbar and H4's menu the commands are in the menu bar where Max has them: Edit (Delete, Clone,
+    Select All, None, Invert), Tools (Isolate Selection; from S10a Mirror, Align, Array), Views (the grid, the
+    renderer, the Scene Explorer). Hide Selected, Freeze Selected, Unhide All and Unfreeze All are in the Scene
+    Explorer's menu. Delete, Hide, Freeze and Link are there already (S9's first part, S4).
+- F3. Sharing comes from the scene: two objects on one CSculptObject are Max's instances, which F2 built. What is
+  left: Clone's dialog, Copy or Instance and how many, as Max's, and making an instance its own (Max's Make Unique).
+  - A Copy has a CSculptObject of its own: the same base, which is never changed, a copy of the stack's values, and
+    the same material, which is shared by name. An Instance has the same CSculptObject.
+  - An instance always has its original's material (question E19, the user 2026-12-19: Blender's way); another
+    material is had by cloning as a Copy, and Clone's dialog says so. Each has its own colour (question E61).
+  - Checked 2026-12-22: the sharing holds as written. The two modifiers that mesh the base, the user's modifiers,
+    the unwrap and the bake are all in the one mesh editor's stack (CSculptJob::MakeEditor), so two objects on one
+    editor share base, stack and material with nothing more written.
+  - Moved here from Stage 2 (question E42, the user 2026-12-22: (a)). It keeps its name, F3.
+  - Tests, for S10 and F3: a copy changed leaves its original, an instance changed changes both; an instance made
+    its own; five clones by Shift and a move, one step; Unlink keeps the child where it is; each menu entry greyed
+    with nothing to act on.
+  - Cost, for S10 and F3: about 500 lines and 400 of tests.
+- S5a. Materials, as Max has them (question E39, the user 2026-12-22: (a); brought forward from G3). Its first
+  part, an object with no material drawn in its colour, is built with S9's.
+  - Materials are named objects of the scene, shared by the objects they are given to. A Materials list, a second
+    tree in the Scene Explorer's column until docking (H1), is where one is made (the six that File's New offered,
+    which leave New), renamed, copied, deleted and given to the selection; taking a material off an object is
+    there too. An object given one is unwrapped and baked; with none it is in its colour.
+  - The node editor shows the material of the selected object (the last selected of several), or the one chosen in
+    the list, whichever was chosen last; with neither it shows nothing.
+  - Proposed: deleting a material that objects have leaves them with none, in their colours, as one step.
+  - New kinds of edit: a material added to or removed from the list; a material's name, density and largest size;
+    an object's material. F5 has none of them ("Adding a material isn't a step").
+  - An image's density and the largest size it stops at are the material's (question E62, the user 2026-12-23:
+    (a)), two numbers on its Output node beside the Displacement, so a material is as sharp on everything it is on
+    and a thing 100 units across isn't baked 12,800 texels a side.
+    - The largest size to start with is chosen by measuring, so that a unit sphere at 128 texels a unit isn't
+      capped: its images measured 43 MB at Stage 2's end, so about 2,048 a side and not the 1,024 first proposed.
+      What each comes to in memory is recorded.
+    - With the largest size in, what a file keeps of an object is asked again (question E55).
+  - Instances share their material (F3, question E19): giving one of several instances another material offers to
+    make it a copy first.
+  - File's Import Material adds the file's material to the list (question E50).
+  - Weathering reads the shape of whatever object it is on (question E65, the user 2026-12-23: (a)). File's
+    Weather makes a material that keeps, in its graph, the shape it was weathered on (MakeSolidWeathered's
+    CSolidCavity: dirt in that shape's hollows, wear along its edges), which given to another object would weather
+    it by the first one's shape.
+    - A CSolidCavity with no shape reads the shape of the object being baked (ProceduralLib; major version 5). One
+      copy of a graph serves every job of a material, so the object's shape is given to each job beside the graph.
+    - An object with no distance shape (a GeoSphere, a Plane, an imported mesh) gets the material without the dirt
+      and wear. A collapsed mesh keeps the shape it was collapsed from for this (S5, below).
+  - Tests: the list's commands, each a step undone; an object given a material is baked and one that loses it
+    isn't; a material deleted from under two objects; the density and the largest size, on a small and a large
+    object; one weathered material on a sphere and a box, each weathered by its own shape, and following a change
+    to it; a file of version 4 with a weathered material evolved; Import Material.
+  - Cost: about 900 lines, 100 in ProceduralLib, and 600 of tests.
+- S9a. Compound Shape (question E4), as Max's Boolean, in a list of its own in Create, as Max's Compound Objects.
+  Its operands are shape objects, each a union, subtraction, intersection or smooth union with a blend radius.
+  - An operand belongs to its compound (question E58, the user 2026-12-23: (a)). Its place is the compound's own,
+    so it moves, turns and scales with it; deleting the compound deletes it and cloning the compound copies it;
+    Extract Operand makes it an object of the scene again, where it was.
+    - It is a CSculptInstance held by the compound's base and not in the scene's list, with the compound as its
+      parent. Adding, removing or reordering operands, or changing an operation, makes the compound another base,
+      as any base's change does; moving an operand is a placement, as any object's.
+    - F6c is widened for it: a base reads an operand's place as well as its CSculptObject, and a placement of an
+      operand makes its compound again. Today a base reads CSculptObjects alone and a placement makes nothing.
+      What becomes of a reader when what it reads is deleted, which F6c left to here, doesn't arise: an operand
+      deleted is the compound's base changed.
+  - An operand and a child are two things (question E41, the user 2026-12-22: (a)). Both are listed under the
+    compound in the Scene Explorer, an operand with its operation. Link, Unlink and the Scene Explorer's drag make
+    and break ordinary children and never operands; dragging an operand only changes its order among the
+    operands, which matters to a subtraction.
+  - Only the compound is meshed, with its own meshing settings and material; moving or changing an operand meshes
+    it again. An operand gives its shape and nothing else: it has no modifier stack and no material of its own, and
+    only a kind with a distance shape can be one. A half space is made here only, as a cutting plane. A compound
+    may be an operand of another, and a ring of them is refused (F6c).
+  - Selecting one: a click on a compound selects it; a click on a selected compound selects the operand whose
+    surface is under the mouse (the operand whose shape is nearest the point hit), and in a compound inside a
+    compound each further click goes one level in. The Scene Explorer selects any directly.
+  - Proposed, to make that whole (shown to the user 2026-12-23, not overruled):
+    - While a compound or one of its operands is selected all its operands are drawn as outlines (S1's lines), the
+      selected one brighter. Hiding an operand hides its outline and it still cuts; a frozen one isn't picked.
+    - An operand is made by AutoGrid starting on the selected compound, or by Add Operand picking a shape object.
+      Create anywhere else makes an ordinary object, a compound selected or not.
+    - A new operand is a union, Max's default.
+    - A compound is cloned as a Copy only: an instance's operands would each be in two places.
+  - An object made an operand must be a bare shape. One with modifiers or a displacing material is refused, the
+    message saying which; any other material is dropped, as the compound's is used; an instance (F3) is made a
+    copy first.
+  - Sculpt's dropped spheres become a compound of sphere operands, and its sphere and box met a compound of the
+    two (major version 6's rule). The Settings tab's Shape row and the sphere-dropping tool go: AutoGrid on a
+    compound is how a sphere is put on its surface.
   - Checked 2026-12-22: an operand scaled unevenly still meshes. CShapeTransform gives a bound of the distance then,
     not the distance itself (mbEvenScale, and IsExact says no), so a smooth union's blend isn't even round it.
-- S10. Delete, Clone (Shift with a move, as Max), Hide, Freeze, Link and Unlink.
-- F3. Sharing comes from the scene: two objects on one mesh editor are Max's instances. Clone offers Copy or Instance.
-  The bake is a modifier in that shared stack today (CMeshBake, which gives the mesh its material), and a material that
-  displaces changes the mesh itself, so instances share their material too (question E19, the user 2026-12-19: Blender's
-  way). An instance always has its original's material; another material is had by cloning as a Copy, and Clone's dialog
-  says so. A scene's instance can carry materials of its own (CInstanceMesh), so Max's way can be added later.
-  - Checked 2026-12-22: the sharing holds as written. The two modifiers that mesh the base, the user's modifiers, the
-    unwrap and the bake are all in the one mesh editor's stack (CSculptBake::MakeEditor), so two objects on one editor
-    share base, stack and material with nothing more written.
-  - Moved here from Stage 2 (question E42, the user 2026-12-22: (a)): nothing in Stage 2 could clone, as Clone and
-    its dialog need the selection (S2) and Clone itself (S10). It keeps its name, F3.
+  - To find out when it is built: what an operand's outline is made of (a few rings and edges of its own
+    primitive), and a half space's.
+  - Tests: each operation of two operands is the shape SupportLib's shapes make by hand; an operand moved, changed,
+    added, removed and reordered each meshes the compound again, a step undone; the compound moved takes its
+    operands; deleted and cloned with them; Extract Operand leaves it where it was; the two clicks; a compound in
+    a compound, and a ring refused; a file of version 5 of each of the four shapes evolved, and the baseline's
+    hashes as they were.
+  - Cost: about 1,400 lines and 900 of tests.
+- M6. Max's Displace as a mesh modifier (SculptPlan.txt's M6), for the meshes that have no distance shape
+  (GeoSphere, Plane, Disc, Ring, a collapsed mesh, later an imported one).
+  - What it is (the user asked, 2026-12-23): it moves the vertices a mesh already has, each along its normal by a
+    texture's height, and makes the normals again. It adds no geometry, so it is only as fine as the mesh, and it
+    never moves an object: where an object is comes of its position, rotation and scale alone. The Output node's
+    Displacement is another thing, which changes a distance shape before it is meshed and makes new geometry.
+  - It is added by hand only, as Max's (question E66, the user 2026-12-23: (a)): a row in the Modifier list
+    (SupportLib), whose one number is an amount. The height is the object's own material's, which Sculpt gives the
+    modifier as it gives the bake its material. The Output node's Displacement keeps moving distance shapes alone,
+    and says of a mesh with none that the modifier does it.
+  - With a modifier that divides the faces first, so a coarse mesh has vertices enough to move (SupportLib has
+    none).
+  - Both are the stack's values' class and numbers, so no file changes.
+  - Tests, in TestSupportLib: a plane displaced by a height that is a slope, vertex for vertex; the divided mesh's
+    counts and that it is the same surface; in TestSculptLib: a Plane with bricks and the two rows, and an amount
+    of 0 leaving it flat.
+  - Cost: about 500 lines in SupportLib and 400 of tests; 100 in Sculpt.
+- S5, the rest. The stack's right-click menu has Collapse All and Collapse To, as Max's: the object's base becomes
+  a plain mesh (question E5's "Collapse to Mesh"), a CSculptMeshBase.
+  - It keeps the mesh on show, displacement and all, taken when the whole mesh is made. The file keeps that mesh:
+    the one exception to "a file keeps settings alone" (question E55). SupportLib's mesh class is then one Sculpt's
+    files hold, so a change to it raises Sculpt's major version and needs a rule.
+  - It can't be displaced twice: a plain mesh is displaced only by a Displace row the user adds (question E66).
+  - Proposed (shown to the user 2026-12-23, not overruled): the collapsed base keeps the shape it was collapsed
+    from, for weathering alone, so the object's dirt and wear stay as they were.
+  - On an instance it first offers to make the object a copy, as giving it another material does.
+  - One step: the base and the stack's values, undone together.
+  - Tests: a displaced sphere collapsed is the same mesh, bytes for bytes, and stays so when the material's
+    Displacement changes; saved and opened; undone; a weathered one keeps its look; an instance asked.
+  - Cost: about 300 lines and 250 of tests.
 - S10a. More of Max's shell (question E45, the user 2026-12-22: (a)), on S6 to S8's tools:
   - Mirror (an axis, an offset, and No Clone, Copy or Instance), Align (position, by each object's minimum, centre,
-    pivot or maximum, along the axes ticked) and Array (counts and steps of move, turn and scale, as copies or
-    instances). Each is one undo step.
-  - Object Properties, from the Scene Explorer's right-click menu, and the view's when it has one (H4): the name, the
-    object colour (S5a), hidden, frozen, and the Cast Shadows and Receive Shadows flags F2 keeps, which nothing else
+    pivot or maximum, along the axes ticked, from the bounds S0 keeps) and Array (counts and steps of move, turn
+    and scale, as copies or instances). Each is one undo step.
+  - A mirrored object is a scale below nothing on an axis. The rasteriser draws one (bMirrored); Vulkan has one way
+    round for every face (VulkanRenderer.cpp's frontFace) and would draw it inside out: Vulkan is taught first.
+  - Object Properties, from the Scene Explorer's right-click menu, and the view's when it has one (H4): the name,
+    the object colour, hidden, frozen, and the Cast Shadows and Receive Shadows flags F2 keeps, which nothing else
     shows.
+  - Reset XForm, as Max's (question E63, the user 2026-12-23: (a)), which puts an object's turn and scale into its
+    mesh and leaves its transform plain: a new XForm modifier in SupportLib's list holds them, put on top of the
+    user's rows. The base is parametric and has no mesh to put them in, and the list had no such modifier. On an
+    instance it first offers to make the object a copy. Its numbers are the stack's values, so no file changes.
   - The rest of the answer is in other steps: the question before unsaved work is lost and recent files (F4),
-    Isolate Selection and the selection lock (S2), pivots and Reset XForm (S8), groups (R2). What is left out is in
-    "Not in it".
-- S11. Z fits the selection, and orbit turns about it: the navigation that was "not taken" while nothing could be
-  selected.
+    Isolate Selection and the selection lock (S2), pivots (S8), groups (R2). What is left out is in "Not in it".
+  - Tests: each of the three by its numbers, as copies and as instances, one step each; a mirrored box drawn the
+    right way out in both renderers; Reset XForm leaves the object looking as it did with a plain transform, undone;
+    Object Properties' fields each a step.
+  - Cost: about 900 lines, 250 in CommonLibraries, and 600 of tests.
 - S12. Export, this stage's last step (question E44, the user 2026-12-22: (a); brought forward from R5): the scene,
   or the selection, written as a scene DRG or an OBJ with the objects' baked images, so what is made reaches a game
   from here and each generator of Stage 4 is tried in one as it is built.
-  - What is written is what is made: each object's final mesh, after its stack, with its transform and its parent. A
-    compound is written as its one mesh and its operands aren't. Hidden objects are written too (the user
-    2026-12-22: (b), against the proposal that left them out): hiding is what the editor shows, and what is kept out
-    of a file is deleted, or left out of the selection that is exported. To find out when Stage 3 is planned:
-    whether a scene file can say an instance is hidden, so one written hidden comes back hidden.
-    (Found 2026-12-22, on reading it again: it can't. SupportLib's Instance.h says "A scene file doesn't keep
-    whether it's shown", so a hidden object exported comes back shown. Whether the scene file gains that, a
-    change to SupportLib and to every scene file's reader, is asked when Stage 3 is planned.)
-  - An object with no material (S5a) is written in its object colour, with no image.
-  - Instances (F3) are written as the scene file has them, one mesh shared by several instances.
+  - What is written is what is made: each object's final mesh, after its stack, with its transform, its pivot in
+    it, and its parent. A compound is written as its one mesh and its operands aren't.
+  - Export waits for every object to be made whole, hidden ones too, which are made last, with its progress in the
+    status bar and a Cancel.
+  - Hidden objects are written too (the user 2026-12-22: (b), against the proposal that left them out): hiding is
+    what the editor shows, and what is kept out of a file is deleted, or left out of the selection that is
+    exported. A scene file doesn't keep whether an instance is shown (SupportLib's Instance.h), and gains nothing
+    for it (question E64, the user 2026-12-23: (a)): an object exported hidden comes back shown.
+  - An object with no material is written in its object colour, with no image: an instance's own material, which a
+    scene file keeps.
+  - Instances (F3) are written as the scene file has them, one mesh shared by several instances. An OBJ has
+    neither instances nor parents: each object is written as a mesh of its own, where it stands in the world.
   - Tests: a scene exported and read back by SupportLib's scene reader has the same meshes, transforms, parents and
-    images, byte for byte for the same settings; the selection alone writes only the selection.
-  - As drafted no mesh left the editor until R5, in Stage 6: Sculpt writes a material's file today and no mesh.
+    images, byte for byte for the same settings; the selection alone writes only the selection; two instances in
+    two colours; an export cancelled part way writes nothing.
+  - Cost: about 500 lines and 400 of tests.
+
+What Stage 3 comes to: about 9,500 lines new or changed in Sculpt and 3,000 in CommonLibraries, with about 7,000 of
+tests (guesses, each corrected as its step is built); three major versions, each with its rule; and these, recorded
+on the design page when it ends, Release x64, with the shadows off:
+
+- a frame with 1, 100 and 1,000 objects, in both renderers, with the grid shown, none selected and all selected;
+- the time a click takes to select, and a rectangle, in a scene of 1,000;
+- the Scene Explorer's tick with 1,000 objects;
+- the time to export 100 objects, and the files' sizes;
+- a unit sphere's images in memory at the largest size chosen.
 
 Stage 4: generators, the point of it
 ------------------------------------
@@ -1038,6 +1308,9 @@ Stage 4: generators, the point of it
     for what instances share and the virtual texture. (As drafted G3 was the first step to say how an object comes
     by a material, two stages after objects are first made, with every object baked at 128 texels a unit until it,
     and with no list of the materials anywhere.)
+  - Found 2026-12-23: baking once for what instances share is built already (F2b: one editor and one job for a
+    CSculptObject), so the virtual texture is what is left. And nothing now moves the Settings tab's Samples, Relief
+    and light, which F2's classes leave to "H7 and G3": to settle when G3 is planned.
 - G3a. The material as rollouts (question E15), after G3: a Material section of the command panel for the selected
   object, as Blender's Material tab. The node linked to the output is shown with its settings, and each linked input
   opens to show the node feeding it. It is made of the rows the node boxes already make, edits the same graph through
@@ -1082,7 +1355,8 @@ Stage 5: the shell and the viewports
 
 - H1. Docking: viewports in the middle, command panel right, Scene Explorer left, node editor below, layout saved.
 - H2. Main toolbar (undo, redo, select, move, rotate, scale, coordinate system, snaps) and a full menu bar.
-- H3. Status bar: selection, coordinates, grid size, a prompt line, job progress.
+- H3. Status bar: selection, coordinates, grid size, a prompt line, job progress. (The bar itself, with the X, Y, Z
+  fields, is S8's.)
 - H4. A right-click menu in the view (Max's quad menu, as one plain menu at first).
 - H5. Orthographic views: Top, Front, Left, Bottom and Perspective, keys T, F, L, B, P. Vulkan gains the projection.
 - H6. Max's four viewports with Alt+W to maximise one (question E9). The viewports share one renderer's meshes,
@@ -1203,7 +1477,7 @@ How it is built
 - One stage at a time, each step with its tests and its design page, each usable when it ends.
 - Each stage is planned in full (steps, tests, costs) when the one before it is done, as its details depend on what was
   learnt. (Stage 2 was planned in full on 2026-12-22, after the read-through and its questions, and before any of
-  what was left of it was built.)
+  what was left of it was built; Stage 3 on 2026-12-23, with the user, a decision at a time.)
 - A step that changes a class a file holds says so, raises Sculpt's major version (SCULPT_SCHEMA_MAJOR) and comes with
   the evolver's rule for the files written before it (question E38, the user 2026-12-22).
 - Speed claims are measured: a frame with 1, 100 and 1,000 objects is recorded at each stage.
@@ -1668,6 +1942,87 @@ Found while building, each built with the answer in brackets assumed (the house 
   [(a) assumed: nothing is built on it.]
   Answered 2026-12-23: (a), as built; asked again at S5a, G3 or G4.
 
+Questions from planning Stage 3 (2026-12-23)
+--------------------------------------------
+
+Put to the user one at a time as Stage 3 was planned, and all answered. E61 and E66 were asked after the settled
+plan was checked against the code. Nothing is built.
+
+- E56. When Create is built. Until S9 the scene holds the one object, so selection, the Scene Explorer, materials and
+  the gizmos would each be built and tried on it alone.
+  (a) Early, straight after selection and the grid, so every later step is tried on a scene the user can make; for a
+  few steps a new object stays where it was dragged, as the move tools come after. (b) As the plan had it, after the
+  transform tools.
+  Answered 2026-12-23: "(a) just a couple of basic shapes, leave anything complicated after the transform tools."
+  Box and Sphere come early; the other nine primitives, Keyboard Entry and AutoGrid after S8.
+- E57. How often Stage 3 raises the file's version. Each raise leaves older Sculpt files and exported materials
+  refused until SculptEvolver is run, a run for each version a file is behind.
+  (a) Two: the simple fields at the start, before any step uses them (object colour, pivot, image density and largest
+  size), and compounds at S9a. A field designed wrong is a third. (b) One for each step that changes a class.
+  Answered 2026-12-23: "(a) but it doesn't really matter. Sculpt won't be used until the last stage is complete." It
+  came to three once E65 was checked: weathering changes what a stored field means, a step before compounds.
+- E58. What a compound's operand is (S9a). The plan had it listed under its compound and moved with the gizmo, and
+  didn't say whose it is.
+  (a) Its compound's, as Max's Boolean: its place is the compound's own, so it moves, turns and scales with it;
+  deleting the compound deletes it and cloning copies it; Extract Operand makes it an ordinary object; a second click
+  on a selected compound selects the operand whose surface was clicked. (b) An object of the scene that the compound
+  only refers to, as Blender's Boolean modifier: it keeps its own place, outlives the compound, and is clicked as any
+  object by an outline always drawn.
+  Answered 2026-12-23: (a).
+- E59. Whether selecting is an undo step, and unsaved work (S2). F4 built "any step is unsaved work".
+  (a) A step, as Max's, but not unsaved work and not kept in the file. (b) A step, and kept in the file, so every
+  click marks the scene unsaved. (c) Not a step.
+  Answered 2026-12-23: "(a) - Take a look at Logicim and notice there is a way to undo stepping through selection
+  changes and also a way to undo stepping only through actual changes." LogiCim marks a step as of the selection
+  only (BaseLib's CUndoStack): Ctrl+Z goes back to before the last change that wasn't, and Ctrl+Alt+Z one step,
+  whatever it was. Sculpt's history does the same, in place of Max's one undo. S2 says so.
+- E60. Putting a thing on a surface once the click no longer drops a sphere (S9a). Create works on the home grid.
+  (a) Max's AutoGrid, a tick box in Create: the drag starts on the surface under the mouse and the object stands out
+  along it; on a selected compound the new shape is its operand. (b) The home grid only, and the gizmo. (c) The
+  sphere-dropping tool kept as well.
+  Answered 2026-12-23: (a).
+- E61. Whose the object colour is (S5a).
+  (a) Each object's, as Max's, so instances can differ. (b) What instances share, as the base and the stack.
+  Answered 2026-12-23: (a), on being told that a drawn instance already carries a material of its own. It does, and a
+  scene file keeps it, but neither renderer draws it. Asked again the same day with that said, and instances
+  sharing the colour recommended: each object's own all the same. So S0 teaches RenderLib and both renderers.
+- E62. Whose an image's density and largest size are, and where they are set (S5a). The plan said an object's in one
+  place and the material's in two, with nowhere to set them before G3a's rollouts.
+  (a) The material's, on its Output node beside the Displacement: a material is as sharp on everything it is on, and
+  each object's image stops at the material's largest size. (b) The object's, in its Modify panel. (c) Both, the
+  object's overriding.
+  Answered 2026-12-23: (a).
+- E63. Reset XForm (S8, question E45). A parametric object has no mesh for its turn and scale to go into, and the
+  Modifier list has no transform modifier.
+  (a) As Max's: a new XForm modifier, put on top of the stack, holds them; on an instance it first offers to make the
+  object a copy. (b) Left out for now.
+  Answered 2026-12-23: (a). Built with S10a, as it needs Clone's copy.
+- E64. Whether a scene file learns that an instance is hidden (S12), as Export writes hidden objects and one comes
+  back shown.
+  (a) No: Export is for games, which say for themselves what is shown; nothing in SupportLib changes. (b) The scene
+  file gains the flag, with every program that reads one and every scene file written again.
+  Answered 2026-12-23: (a).
+- E65. A weathered material given to another object (S5a). It keeps the shape it was weathered on.
+  (a) The weathering reads the shape of whatever object it is on, and follows it as it changes; an object with no
+  distance shape gets the material without the dirt and wear. (b) A weathered material is one object's: giving it
+  to another makes a copy weathered for that one, and it still doesn't follow its object.
+  Answered 2026-12-23: (a). Put with "each job already gets its own copy of the graph", which was wrong: one copy
+  serves every job of a material, so the object's shape is given to each job beside the graph.
+- E66. How a mesh with no distance shape is displaced once M6 is built. Stage 1 says a displacing material "does
+  nothing to a mesh with no shape ... until M6", which reads either way.
+  (a) By hand only, as Max's: the user adds a Displace modifier, which moves the mesh's vertices by the height of the
+  object's own material times an amount; the Output node's Displacement keeps moving distance shapes alone. (b) Of
+  itself, from the Output node's Displacement, through a hidden Displace row; a collapsed mesh, which has the
+  displacement in it, must then be marked as displaced already.
+  The user first asked what the modifier does, and whether it moves meshes about the scene: it doesn't (M6 says).
+  Answered 2026-12-23: (a).
+
+Settled without asking, each having one answer from Max or from measuring, and shown to the user the same day: the
+brackets of a thousand objects (S2), where the commands are until Stage 5 (S10), Collapse keeping its mesh in the
+file (S5), Export waiting for what is being made (S12), and the gaps between steps (Delete with Create's first part;
+New's six materials until the Materials list; the Shape row until S9a). What is marked "proposed" in the steps was
+shown to the user too and not overruled.
+
 Found on reading it again (2026-12-19)
 --------------------------------------
 
@@ -1780,3 +2135,39 @@ marked "on reading it again":
 - Checked and right: the Modify tab's faces line, which would make a mesh on the window's thread, is already off in
   Sculpt (CSculptPage's SetCountsShown); a connection has a parent, so F2b's parents need nothing new; SchemaPlan.txt's
   B3 (a schema file beside files of one object each) doesn't bear on Sculpt's files, which are chunk files.
+
+Found on reading it again (2026-12-23)
+--------------------------------------
+
+Stage 3 read twice at the user's asking ("Check the stage 3 plan carefully for inconsistencies and problems"),
+against the rest of the plan and the code: once as it stood, and once as settled with the user. Nothing was run or
+built. What came of it is in Stage 3's steps; the weightiest first:
+
+- A click would have made every object again on the window's thread: a pick asks each drawn mesh's editor for its
+  output, which the renderer has let go of. S0.
+- A compound couldn't read where its operands are: F6c's reads are of CSculptObjects, and a placement makes
+  nothing again. S9a widens it. And nothing said whose an operand is: question E58.
+- Setting a parent had no check for a ring, which never ends in the builder, and didn't keep the child where it
+  was. S0's Link.
+- A mirrored object would be drawn inside out by Vulkan. S10a.
+- Reset XForm had nowhere to put a turn and a scale. Question E63.
+- The page takes an object for granted, against S9's empty scene and Delete. S0.
+- No renderer draws an instance's own material, which the object colour leans on (question E61) and F3's "Max's way
+  can be added later" did. S0.
+- The plan against itself: the Next line said to build what wasn't planned; no step counted its version raise;
+  the density was an object's and a material's; selecting would have been unsaved work; S1's lines were for
+  "hundreds" against the brackets of a thousand objects; "Kept open" promised of S1, S2 and S5 what they didn't say;
+  S9a still called operands children; S9's tabs left out S8's Hierarchy.
+- Missing: where the commands are before Stage 5; a status bar for S8's fields (Sculpt has a label); how a thing is
+  put on a surface once the click selects (question E60); what Collapse keeps and where; what Export does while
+  objects are being made; the edits for materials, colours and pivots; the check against what Sculpt made before.
+- Wrong in what the user was told while settling it, and put right: that a drawn instance's own material is drawn
+  (E61); that each job has its own copy of a graph (E65); that Collapse had one answer, which leant on M6 being added
+  by hand (E66); and a largest size of 1,024, which would cap a unit sphere (S5a).
+- In the other stages: G3's "baking once for what instances share" is F2b's already, and nothing moves Samples,
+  Relief and the light (noted in G3); F2b's "about a megabyte" of image for a unit sphere measured 43 MB.
+- Checked and right: both renderers draw particles and unlit meshes (S1); a material's plain colour draws a mesh
+  with no image; a pick's hit has the point and the face; a placement keeps a mirror as a scale below nothing; the
+  stack panel takes several editors; a scene file keeps an instance's materials; a modifier's class and numbers are
+  all the stack's values hold, so a new modifier changes no file; ProceduralLib's solid textures' base class is
+  SupportLib's, so M6's modifier can be there; Space is only walking's Rise.

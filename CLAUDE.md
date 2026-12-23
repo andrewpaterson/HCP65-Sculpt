@@ -37,8 +37,9 @@ Blender's Shading workspace.  It needs CommonLibraries checked out beside it (`.
 - `EditorPlan.txt`: the plan for Sculpt as a 3D editor for procedural content, in the style of 3ds Max (approved by the
   user 2026-12-19, built only when the user says).  Its first stage is `SculptPlan.txt`'s modifier stack and Value
   nodes; its questions are E1 to E23, then E24 to E36 found while building Stage 1 (all answered by the user
-  2026-12-20), then E37 to E46 found on reading it again, E47 to E51 on planning Stage 2 and E52 on from building it
-  (all from 2026-12-22; its status lines say which are answered), `SculptPlan.txt` having its own.
+  2026-12-20), then E37 to E46 found on reading it again, E47 to E51 on planning Stage 2 and E52 to E55 from building it
+  (all from 2026-12-22), and E56 to E66 on planning Stage 3 (2026-12-23; its status lines say which are answered),
+  `SculptPlan.txt` having its own.
 - `HCP65Sculpt/`: the app.  `Libraries/SculptLib`: its library.  `Tests/TestSculptLib`.
 - The texture generators and isosurfaces it shows are CommonLibraries' ProceduralLib
   (`Libraries/ProceduralLib/TexturePlan.txt`, `Isosurface.txt`); shapes and drawing are SupportLib.
