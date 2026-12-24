@@ -50,6 +50,10 @@ public:
 	CChars			mszStart;  //Where ChooseExport was to start.
 	int32			miImages;  //What AskExport answers, an ESculptShow, SSH_NumShows to cancel and -1 for what it suggests.
 	int32			miSuggested;  //What it last suggested.
+	bool			mbMaps;  //Whether AskMaps is answered, with the colour alone at 64.
+	bool			mbReplace;  //What AskReplace answers.
+	int32			miReplaced;  //How many files it was last asked about.
+	int32			miMapsSize;  //What AskMaps last suggested.
 
 	void Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CSculptPage> pPage, const char* szRecentFile)
 	{
@@ -62,6 +66,10 @@ public:
 		mszStart.Init();
 		miImages = -1;
 		miSuggested = -1;
+		mbMaps = false;
+		mbReplace = false;
+		miReplaced = 0;
+		miMapsSize = 0;
 		CSculptFiles::Init(pWindow, psLook, Ptr<CImageCel>(), Ptr<CImageCel>(), pPage, szRecentFile);
 	}
 
@@ -77,6 +85,10 @@ public:
 		U_String(mszStart);
 		U_Int32(miImages);
 		U_Int32(miSuggested);
+		U_Bool(mbMaps);
+		U_Bool(mbReplace);
+		U_Int32(miReplaced);
+		U_Int32(miMapsSize);
 	}
 
 	void Free(void) override
@@ -117,6 +129,31 @@ protected:
 		}
 		psOptions->eShow = (miImages == -1) ? psOptions->eShow : (ESculptShow)miImages;
 		return true;
+	}
+
+	bool ChooseMaps(const char* szStart, CChars* pszChosen) override
+	{
+		mszStart.Set(szStart);
+		return ChooseFile("Export Maps", true, szStart, pszChosen);
+	}
+
+	bool AskMaps(SSculptMapsOptions* psOptions) override
+	{
+		int32	i;
+
+		miMapsSize = psOptions->iSize;
+		psOptions->iSize = 64;
+		for (i = 0; i < SMP_NumMaps; i++)
+		{
+			psOptions->abMaps[i] = (i == SMP_Colour);
+		}
+		return mbMaps;
+	}
+
+	bool AskReplace(CArrayChars* paszFiles) override
+	{
+		miReplaced = (int32)paszFiles->NumElements();
+		return mbReplace;
 	}
 
 	ESculptAnswer AskToSave(const char* szQuestion) override
@@ -885,6 +922,110 @@ void TestSculptFilesExport(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Export Maps starts with the object's name, less what a file's can't
+// have, beside the Sculpt file, and then where maps were last written.
+// Cancelled at the name or the maps, nothing is written, and the maps
+// aren't remembered.  Files that are there are asked about first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptFilesMaps(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	CChars		szStart;
+	CChars		szMaps;
+	CChars		szColour;
+	CChars		szNowhere;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	TestSculptFilesName("Work.DRG", &szFile);
+	TestSculptFilesName("A_Ball_.PNG", &szStart);
+	TestSculptFilesName("Maps" _FS_ "Ball.png", &szMaps);
+	TestSculptFilesName("Maps" _FS_ "Ball_Colour.png", &szColour);
+	TestSculptFilesName("Nowhere" _FS_ "Ball.png", &szNowhere);
+
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		Ptr<CTestSculptFiles>		pFiles;
+		SDialogLook					sLook;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
+		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, (const char*)NULL);
+
+		pPage->GetCurrent()->mszName.Set("A:Ball?");
+		AssertFalse(pFiles->ExportMaps());  //Cancelled.
+		AssertString("A_Ball_.PNG", pFiles->mszStart.Text());
+		AssertInt(0, pFiles->miMapsSize);
+		pFiles->Choose(szFile.Text());
+		AssertTrue(pFiles->SaveAs());
+		AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER _FS_ "Maps"));
+
+		pFiles->Choose(szMaps.Text());
+		AssertFalse(pFiles->ExportMaps());
+		AssertString(szStart.Text(), pFiles->mszStart.Text());
+		AssertInt(1024, pFiles->miMapsSize);
+		AssertFalse(cFileUtil.Exists(szColour.Text()));
+
+		pFiles->mbMaps = true;
+		AssertTrue(pFiles->ExportMaps());
+		AssertInt(1024, pFiles->miMapsSize);
+		AssertInt(0, pFiles->miReplaced);
+		AssertInt(0, pFiles->miReported);
+		AssertTrue(cFileUtil.Exists(szColour.Text()));
+		AssertFalse(pPage->IsChanged());
+
+		AssertFalse(pFiles->ExportMaps());
+		AssertInt(64, pFiles->miMapsSize);
+		AssertInt(1, pFiles->miReplaced);
+		szStart.Kill();
+		TestSculptFilesName("Maps" _FS_ "A_Ball_.PNG", &szStart);
+		AssertString(szStart.Text(), pFiles->mszStart.Text());
+		pFiles->mbReplace = true;
+		AssertTrue(pFiles->ExportMaps());
+		AssertInt(0, pFiles->miReported);
+
+		pFiles->Choose(szNowhere.Text());
+		AssertTrue(pFiles->ExportMaps());
+		AssertInt(1, pFiles->miReported);
+		AssertString("Couldn't export.", pFiles->mszReported.Text());
+
+		pPage->SetCurrent(Ptr<CSculptInstance>());
+		pFiles->miChosen = 0;
+		AssertFalse(pFiles->ExportMaps());
+		AssertInt(0, pFiles->miChosen);
+
+		pFiles = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	szNowhere.Kill();
+	szColour.Kill();
+	szMaps.Kill();
+	szStart.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptFiles(void)
@@ -897,6 +1038,7 @@ void TestSculptFiles(void)
 	TestSculptFilesOpen();
 	TestSculptFilesRecent();
 	TestSculptFilesExport();
+	TestSculptFilesMaps();
 
 	TestStatistics();
 }

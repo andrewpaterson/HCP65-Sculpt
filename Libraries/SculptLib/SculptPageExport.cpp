@@ -19,9 +19,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "SculptExport.h"
+#include "SculptMaps.h"
 #include "SculptPage.h"
 
-//CSculptPage's functions for File's Export and Export Selected.
+//CSculptPage's functions for File's Export, Export Selected and Export Maps.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -43,15 +44,55 @@ bool CSculptPage::Export(const char* szFilename, bool bSelected, ESculptShow eSh
 	{
 		return false;
 	}
-	mpExport = OTMalloc<CSculptExport>(szFilename, bSelected ? mpSelection : Ptr<CSculptSelection>(), eShow);
+	StartExport(OTMalloc<CSculptExport>(szFilename, bSelected ? mpSelection : Ptr<CSculptSelection>(), eShow));
+	return true;
+}
+
+
+void CSculptPage::StartExport(Ptr<CSculptExport> pExport)
+{
+	mpExport = pExport;
 	mpStatusBar->SetExporting(true);
-	if (eShow != mpPanel->GetShow())
+	if (pExport->GetShow() != mpPanel->GetShow())
 	{
 		Rebake(false, SRB_All);
 	}
 	ShowStatus(false);
 	FinishExport();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object's materials are written as images whose names start
+// with szFilename (CSculptMapsExport), once everything is made, as Export
+// writes the scene.  They're what the materials are, not what's shown of
+// them, so nothing is made again for it.  False if there's nothing to
+// write or an export is going on.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::ExportMaps(const char* szFilename, SSculptMapsOptions* psOptions)
+{
+	if (!CanExportMaps() || !psOptions->HasAny())
+	{
+		return false;
+	}
+	StartExport(OTMalloc<CSculptMapsExport>(szFilename, mpCurrent, psOptions, mpPanel->GetShow(), mpQueue->GetJobs()));
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An operand has no mesh of its own, nor has a scatter.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::CanExportMaps(void)
+{
+	Ptr<CSculptObject>	pObject;
+
+	pObject = GetCurrentObject();
+	return !IsExporting() && pObject.IsNotNull() && pObject->HasAnyMaterial() && !pObject->mpBase->MakesCopies() && !mpBuilder->FindPlaced(mpCurrent)->mbOperand;
 }
 
 

@@ -27,6 +27,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptFiles.h"
 
 
+static const char	gszSculptNotInFilenames[] = "\\/:*?\"<>|";
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The recent files are read from szRecentFile, NULL or empty for none
@@ -48,6 +51,9 @@ void CSculptFiles::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CImageCel
 	mszExportFile.Init();
 	mszSceneFile.Init();
 	miExportShow = SSH_NumShows;
+	mszMapsFile.Init();
+	msMaps.Init();
+	mbMapsLast = false;
 	mpPage->GetExportEvent()->Add(this, &CSculptFiles::Exported);
 	mcRecent.Init();
 	mszRecentFile.Init(szRecentFile);
@@ -76,6 +82,9 @@ void CSculptFiles::Class(void)
 	U_String(mszExportFile);
 	U_String(mszSceneFile);
 	U_Int32(miExportShow);
+	U_String(mszMapsFile);
+	U_Unknown(SSculptMapsOptions, msMaps);
+	U_Bool(mbMapsLast);
 	U_Unknown(CRecentFiles, mcRecent);
 	U_String(mszRecentFile);
 }
@@ -95,6 +104,7 @@ void CSculptFiles::Free(void)
 	mcRecent.Kill();
 	mszSceneFile.Kill();
 	mszExportFile.Kill();
+	mszMapsFile.Kill();
 	mszFile.Kill();
 }
 
@@ -415,6 +425,7 @@ bool CSculptFiles::Export(bool bSelected)
 			{
 				mszSceneFile.Set(szChosen.Text());
 				miExportShow = sOptions.eShow;
+				mbMapsLast = false;
 				bExports = mpPage->Export(szChosen.Text(), bSelected, sOptions.eShow);
 			}
 		}
@@ -427,6 +438,86 @@ bool CSculptFiles::Export(bool bSelected)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// File's Export Maps, of the current object: asks for a name, which every
+// file's starts with, and which maps and what size, and has the page write
+// them.  It starts at the last name for the maps, or else the object's
+// beside the Sculpt file.  A chooser asks about a file of the very name
+// chosen, and none of these has that, so it's asked here.  False if nothing
+// is to be written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptFiles::ExportMaps(void)
+{
+	CArrayChars			aszFiles;
+	SSculptMapsOptions	sOptions;
+	CChars				szChosen;
+	CChars				szStart;
+	bool				bExports;
+
+	if (!mpPage->CanExportMaps())
+	{
+		return false;
+	}
+	SuggestMaps(&szStart);
+	szChosen.Init();
+	sOptions = msMaps;
+	bExports = false;
+	if (ChooseMaps(szStart.Text(), &szChosen) && AskMaps(&sOptions) && sOptions.HasAny())
+	{
+		aszFiles.Init();
+		CSculptMapsExport::FindFiles(&aszFiles, szChosen.Text(), &mpPage->GetCurrentObject()->mpBase, &sOptions);
+		if ((aszFiles.NumElements() == 0) || AskReplace(&aszFiles))
+		{
+			mszMapsFile.Set(szChosen.Text());
+			msMaps = sOptions;
+			mbMapsLast = true;
+			bExports = mpPage->ExportMaps(szChosen.Text(), &sOptions);
+		}
+		aszFiles.Kill();
+	}
+	szChosen.Kill();
+	szStart.Kill();
+	return bExports;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object's name, less what a file's can't have, in the folder
+// maps were last written to, or the Sculpt file's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptFiles::SuggestMaps(CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	size		i;
+
+	pszDest->Init(mszMapsFile.Empty() ? mszFile.Text() : mszMapsFile.Text());
+	if (!pszDest->Empty())
+	{
+		cFileUtil.RemoveLastFromPath(pszDest);
+	}
+	szName.Init(mpPage->GetCurrent()->mszName.Text());
+	for (i = 0; gszSculptNotInFilenames[i] != '\0'; i++)
+	{
+		szName.Replace(gszSculptNotInFilenames[i], '_');
+	}
+	szName.Append("." SCULPT_MAPS_FILE);
+	if (pszDest->Empty())
+	{
+		pszDest->Set(szName.Text());
+	}
+	else
+	{
+		cFileUtil.AppendToPath(pszDest, szName.Text());
+	}
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The page's export event.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -434,7 +525,7 @@ void CSculptFiles::Exported(CSculptPage* pcPage)
 {
 	if (!pcPage->WasExportWritten())
 	{
-		Report("Couldn't export.", mszSceneFile.Text());
+		Report("Couldn't export.", mbMapsLast ? mszMapsFile.Text() : mszSceneFile.Text());
 	}
 }
 
@@ -610,6 +701,59 @@ bool CSculptFiles::AskExport(const char* szTitle, SSculptExportOptions* psOption
 	}
 	pDialog->Get(psOptions);
 	return true;
+}
+
+
+bool CSculptFiles::ChooseMaps(const char* szStart, CChars* pszChosen)
+{
+	static SFileChooserType	asTypes[] =
+	{
+		{ "PNG Images (*.PNG)", SCULPT_MAPS_FILE },
+	};
+
+	return ShowChooser("Export Maps", true, szStart, asTypes, 1, pszChosen);
+}
+
+
+bool CSculptFiles::AskMaps(SSculptMapsOptions* psOptions)
+{
+	Ptr<CSculptMapsDialog>	pDialog;
+
+	pDialog = OTMalloc<CSculptMapsDialog>(mpWindow, mpsLook, psOptions);
+	if (!pDialog->Show())
+	{
+		return false;
+	}
+	pDialog->Get(psOptions);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the maps there already are to be written over.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptFiles::AskReplace(CArrayChars* paszFiles)
+{
+	Ptr<CMessageDialog>	pMessage;
+	CChars				szText;
+	bool				bReplace;
+
+	szText.Init("Replace what's there already?\n");
+	szText.Append(paszFiles->Get(0)->Text());
+	if (paszFiles->NumElements() > 1)
+	{
+		szText.Append("\nand ");
+		szText.Append((int32)paszFiles->NumElements() - 1);
+		szText.Append(" more");
+	}
+	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, szText.Text());
+	pMessage->GetDialog()->SetOKCaption("Replace");
+	pMessage->GetDialog()->AddExtraButton("Cancel");
+	bReplace = pMessage->Show();
+	szText.Kill();
+	return bReplace;
 }
 
 

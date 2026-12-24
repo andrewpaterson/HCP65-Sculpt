@@ -112,6 +112,7 @@ public:
 	bool	IsStarted(void);
 	size	NumMakers(void);
 	void	SetJobs(CJobs* pcJobs);  //Not while it's started.
+	CJobs*	GetJobs(void);
 
 	void	Ask(Ptr<CSculptJob> pJob);
 	void	SetPriority(Ptr<CSculptJob> pJob, int32 iPriority);

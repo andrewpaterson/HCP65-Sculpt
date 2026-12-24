@@ -760,6 +760,8 @@ void TestSculptArrangeDialogs(void)
 		Ptr<CSculptArrayDialog>		pArray;
 		Ptr<CSculptAlignDialog>		pAlign;
 		Ptr<CSculptExportDialog>	pExport;
+		Ptr<CSculptMapsDialog>	pMaps;
+		SSculptMapsOptions		sMaps;
 		SSculptMirrorOptions		sMirror;
 		SSculptArrayOptions			sArray;
 		SSculptAlignOptions			sAlign;
@@ -859,6 +861,29 @@ void TestSculptArrangeDialogs(void)
 		pExport = OTMalloc<CSculptExportDialog>(s.pWindow, &s.sLook, "Export", &sExport);
 		AssertInt(1, pExport->GetImagesBox()->GetSelected());
 		pExport = NULL;
+
+		//Export Maps': what it's given is what it has, and a size that isn't one of its own is the next up, or the largest.
+		sMaps.Init();
+		sMaps.abMaps[SMP_Shine] = false;
+		pMaps = OTMalloc<CSculptMapsDialog>(s.pWindow, &s.sLook, &sMaps);
+		AssertInt(2, pMaps->GetSizeBox()->GetSelected());
+		AssertTrue(pMaps->GetMapBox(SMP_Colour)->IsTicked());
+		AssertFalse(pMaps->GetMapBox(SMP_Shine)->IsTicked());
+		pMaps->GetSizeBox()->Select(4);
+		pMaps->GetMapBox(SMP_Shine)->SetTicked(true);
+		pMaps->GetMapBox(SMP_Glow)->SetTicked(false);
+		pMaps->Get(&sMaps);
+		AssertInt(4096, sMaps.iSize);
+		AssertTrue(sMaps.abMaps[SMP_Colour]);
+		AssertTrue(sMaps.abMaps[SMP_Shine]);
+		AssertFalse(sMaps.abMaps[SMP_Glow]);
+		sMaps.iSize = 300;
+		pMaps = OTMalloc<CSculptMapsDialog>(s.pWindow, &s.sLook, &sMaps);
+		AssertInt(1, pMaps->GetSizeBox()->GetSelected());
+		sMaps.iSize = 10000;
+		pMaps = OTMalloc<CSculptMapsDialog>(s.pWindow, &s.sLook, &sMaps);
+		AssertInt(4, pMaps->GetSizeBox()->GetSelected());
+		pMaps = NULL;
 		s.Kill();
 	}
 	AssertTrue(ORoot()->RemoveAll());

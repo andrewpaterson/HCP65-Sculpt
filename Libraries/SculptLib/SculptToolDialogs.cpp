@@ -32,6 +32,7 @@ static const char*	gaszSculptMirrorClones[] = { "No Clone", "Copy", "Instance" }
 static const char*	gaszSculptArrayKinds[] = { "Copy", "Instance" };
 static const char*	gaszSculptAlignPoints[] = { "Minimum", "Centre", "Pivot Point", "Maximum" };
 static const char*	gaszSculptAxisNames[] = { "X", "Y", "Z" };
+static const char*	gaszSculptMapsSizes[] = { "256", "512", "1024", "2048", "4096" };
 
 
 //The images Export's list has, in its order: the last isn't there for a file that can't have normals.
@@ -39,6 +40,8 @@ static const ESculptShow	gaeSculptExportImages[] = { SSH_Baked, SSH_Colour, SSH_
 static const char*			gaszSculptExportImages[] = { "Colour with its Bumps Shaded In", "Colour Alone", "Colour and Normals" };
 
 
+#define SCULPT_SMALLEST_MAPS		256  //The first of gaszSculptMapsSizes; each is twice the one before.
+#define SCULPT_NUM_MAPS_SIZES		((int32)(sizeof(gaszSculptMapsSizes) / sizeof(gaszSculptMapsSizes[0])))
 #define SCULPT_NUM_MIRROR_AXES		(sizeof(gaiSculptMirrorAxes) / sizeof(gaiSculptMirrorAxes[0]))
 #define SCULPT_NUM_EXPORT_IMAGES	(sizeof(gaeSculptExportImages) / sizeof(gaeSculptExportImages[0]))
 
@@ -487,6 +490,55 @@ void CSculptExportDialog::Class(void)
 void CSculptExportDialog::Free(void) { CSculptToolDialog::Free(); }
 void CSculptExportDialog::Get(SSculptExportOptions* psOptions) { psOptions->eShow = gaeSculptExportImages[mpImages->GetSelected()]; }
 Ptr<CComboBox> CSculptExportDialog::GetImagesBox(void) const { return mpImages; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptMapsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptMapsOptions* psOptions)
+{
+	int32	iSelected;
+	int32	i;
+
+	PreInit();
+	CSculptToolDialog::Init(pOwner, psLook, "Export Maps");
+	mapMaps.Init();
+	for (iSelected = 0; (iSelected < SCULPT_NUM_MAPS_SIZES - 1) && ((SCULPT_SMALLEST_MAPS << iSelected) < psOptions->iSize); iSelected++) {}
+	mpSize = mpDialog->AddComboBox("Size:", gaszSculptMapsSizes, SCULPT_NUM_MAPS_SIZES, iSelected);
+	for (i = 0; i < SMP_NumMaps; i++)
+	{
+		mapMaps.Add(mpDialog->AddCheckBox(CSculptMapsExport::GetMapName((ESculptMap)i), psOptions->abMaps[i]));
+	}
+	PostInit();
+}
+
+
+void CSculptMapsDialog::Class(void)
+{
+	CSculptToolDialog::Class();
+	M_Pointer(mpSize);
+	M_Embedded(mapMaps);
+}
+
+
+void CSculptMapsDialog::Free(void) { CSculptToolDialog::Free(); }
+
+
+void CSculptMapsDialog::Get(SSculptMapsOptions* psOptions)
+{
+	int32	i;
+
+	psOptions->iSize = SCULPT_SMALLEST_MAPS << mpSize->GetSelected();
+	for (i = 0; i < SMP_NumMaps; i++)
+	{
+		psOptions->abMaps[i] = mapMaps.Get(i)->IsTicked();
+	}
+}
+
+
+Ptr<CComboBox> CSculptMapsDialog::GetSizeBox(void) const { return mpSize; }
+Ptr<CCheckBox> CSculptMapsDialog::GetMapBox(ESculptMap eMap) { return mapMaps.Get(eMap); }
 
 
 //////////////////////////////////////////////////////////////////////////

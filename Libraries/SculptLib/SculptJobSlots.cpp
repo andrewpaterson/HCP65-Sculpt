@@ -22,7 +22,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshBake.h"
 #include "SupportLib/MeshUnwrap.h"
+#include "ProceduralLib/MeshTile.h"
 #include "SculptJob.h"
+#include "SculptMaps.h"
 #include "SculptPlacedTexture.h"
 #include "SculptJobSlots.h"
 
@@ -247,6 +249,33 @@ void CSculptSlotPart::GiveUVs(CMesh* pcMesh, CMesh* pcUnwrapped)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSlotPart::TakeUVs(CMesh* pcMesh)
+{
+	CMeshUVLayer*	pcFrom;
+	CMeshUVLayer*	pcTo;
+	lsize			u;
+	size			uiFace;
+
+	mpPart->mcUVs.mbInUse = true;
+	mpPart->mcUVs.EnsureLayerExists(0, mpPart->GetConnectivity());
+	pcFrom = pcMesh->mcUVs.mcLayers.Get(0);
+	pcTo = mpPart->mcUVs.mcLayers.Get(0);
+	pcTo->mcUVs.ReInit();
+	for (u = 0; u < pcFrom->mcUVs.NumElements(); u++)
+	{
+		pcTo->mcUVs.Add(pcFrom->mcUVs.Get(u));
+	}
+	for (uiFace = 0; uiFace < maiFaces.NumElements(); uiFace++)
+	{
+		*pcTo->mcFaces.Get(uiFace) = *pcFrom->mcFaces.Get(maiFaces.GetValue(uiFace));
+	}
+}
+
+
 //Whether each of a face's corners has a UV.
 static bool HasUVs(CMeshUVLayer* pcLayer, int iFace)
 {
@@ -465,3 +494,74 @@ Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJo
 	}
 	return pOutput;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What images of the materials' own numbers are baked from, once this is
+// made and what it reads given back (CSculptBuilder::GiveReads): the mesh
+// it made, or each slot's faces of it, with the material's surface as it
+// is on it, whatever's shown.  None for what has no material or no faces.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::DescribeMaps(CArray<CSculptMapsPart>* papParts)
+{
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CSculptSlotPart>	pPart;
+	Ptr<CSculptJobSlot>		pSlot;
+	Ptr<CMeshSheet>			pSheet;
+	Ptr<CImage>				pImage;
+	CMeshGenerator*			pcGenerator;
+	CMeshTile*				pcTile;
+	CMeshUVLayer*			pcLayer;
+	SFloat4x4				sXForms;
+	int32					iNumSlots;
+	int32					iNumSheets;
+	int32					iAcross;
+	int32					iDown;
+	int32					i;
+
+	pEditor = MakeEditor(Lifetime(), &mpSource);
+	pcGenerator = dynamic_cast<CMeshGenerator*>(&pEditor->mcModifiers.GetModifier(0));
+	GiveSurroundings(pcGenerator);
+	GetXForms(&mapModifiers, &sXForms);
+	iNumSlots = (int32)mapSlots.NumElements();
+	if (iNumSlots == 0)
+	{
+		if (mpDisplacing.IsNull() || !mpMesh->mcUVs.InUse())
+		{
+			return;
+		}
+		pcTile = dynamic_cast<CMeshTile*>(pcGenerator);
+		if (pcTile != NULL)
+		{
+			papParts->Add(OLMalloc<CSculptMapsPart>(Lifetime(), pcTile->MakeImageMesh(Lifetime()), pcTile->MakeImageTexture(Lifetime(), mpDisplacing), 0, 1, 1));
+			return;
+		}
+		pcLayer = mpMesh->mcUVs.mcLayers.Get(0);
+		papParts->Add(OLMalloc<CSculptMapsPart>(Lifetime(), mpMesh, PlaceTexture(pcGenerator, 0, mpDisplacing, &sXForms), 0, pcLayer->miLayoutWidth, pcLayer->miLayoutHeight));
+		return;
+	}
+
+	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
+	for (i = 0; i < iNumSlots + iNumSheets; i++)
+	{
+		pSlot = mapSlots.Get((i < iNumSlots) ? i : pcGenerator->GetSheetSlot(i - iNumSlots));
+		if (pSlot->mpDisplacing.IsNull() || !HasFaces(&mpMesh, i))
+		{
+			continue;
+		}
+		if (i >= iNumSlots)
+		{
+			pSheet = pcGenerator->MakeSheet(Lifetime(), i - iNumSlots);
+			pSheet->GetImageSize(&iAcross, &iDown, pSlot->mfTexelsPerUnit, pSlot->miLargestImage);
+			papParts->Add(OLMalloc<CSculptMapsPart>(Lifetime(), pSheet->mpMesh, pSlot->mpDisplacing, i, iAcross, iDown));
+			continue;
+		}
+		pPart = OLMalloc<CSculptSlotPart>(Lifetime(), &mpMesh, i);
+		pPart->TakeUVs(&mpMesh);
+		pImage = mpMesh->mcMaterials.mapMaterials.Get(i)->GetImage(MI_Diffuse)->mpImage;
+		papParts->Add(OLMalloc<CSculptMapsPart>(Lifetime(), pPart->GetMesh(), PlaceTexture(pcGenerator, i, pSlot->mpDisplacing, &sXForms), i, (int32)pImage->GetWidth(), (int32)pImage->GetHeight()));
+	}
+}
+

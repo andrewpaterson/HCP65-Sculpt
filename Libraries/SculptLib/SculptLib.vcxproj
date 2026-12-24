@@ -43,6 +43,7 @@
     <ClCompile Include="SculptPageExport.cpp" />
     <ClCompile Include="SculptPageTools.cpp" />
     <ClCompile Include="SculptMaterialList.cpp" />
+    <ClCompile Include="SculptMaps.cpp" />
     <ClCompile Include="SculptSlotList.cpp" />
     <ClCompile Include="SculptSurrounded.cpp" />
     <ClCompile Include="SculptScatter.cpp" />
@@ -96,6 +97,7 @@
     <ClInclude Include="SculptMeshBase.h" />
     <ClInclude Include="SculptPlacedTexture.h" />
     <ClInclude Include="SculptMaterialList.h" />
+    <ClInclude Include="SculptMaps.h" />
     <ClInclude Include="SculptSlotList.h" />
     <ClInclude Include="SculptSurrounded.h" />
     <ClInclude Include="SculptScatter.h" />

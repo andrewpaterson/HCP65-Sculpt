@@ -42,6 +42,11 @@ void TestSculptSurrounded(void);
 void TestSculptScatter(void);
 void TestSculptTileRepeater(void);
 void TestSculptTileSays(void);
+void TestSculptMapsNumbers(void);
+void TestSculptMapsDrawn(void);
+void TestSculptMapsSlots(void);
+void TestSculptMapsTile(void);
+void TestSculptMapsWaits(void);
 void TestSculptPresets(void);
 void TestSculptSlots(void);
 void TestSculptCreate(void);
@@ -91,6 +96,11 @@ static STestSculpt	gasTests[] =
 	{ "TestSculptScatter", TestSculptScatter },
 	{ "TestSculptTileRepeater", TestSculptTileRepeater },
 	{ "TestSculptTileSays", TestSculptTileSays },
+	{ "TestSculptMapsNumbers", TestSculptMapsNumbers },
+	{ "TestSculptMapsDrawn", TestSculptMapsDrawn },
+	{ "TestSculptMapsSlots", TestSculptMapsSlots },
+	{ "TestSculptMapsTile", TestSculptMapsTile },
+	{ "TestSculptMapsWaits", TestSculptMapsWaits },
 	{ "TestSculptPresets", TestSculptPresets },
 	{ "TestSculptSlots", TestSculptSlots },
 	{ "TestSculptCreate", TestSculptCreate },

@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_FILES_H__
 #define __SCULPT_FILES_H__
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/RecentFiles.h"
 #include "StandardLib/Object.h"
@@ -28,6 +29,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Dialog.h"
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/Window.h"
+#include "SculptMaps.h"
 #include "SculptPage.h"
 #include "SculptToolDialogs.h"
 
@@ -50,8 +52,8 @@ enum ESculptAnswer
 };
 
 
-//File's commands: New, Open, Open Recent, Save, Save As, Import Material, Export Material, Export
-//and Export Selected, and whether Exit or the window's close button may close.  Each does what the app's command says, asking what it must
+//File's commands: New, Open, Open Recent, Save, Save As, Import Material, Export Material, Export,
+//Export Selected and Export Maps, and whether Exit or the window's close button may close.  Each does what the app's command says, asking what it must
 //through ChooseFile (a file chooser), AskToSave (Save, Don't Save or Cancel) and Report (what went wrong), each a
 //dialog over the window, from a tick, not from input (CWindow::ShowModal): the app posts its commands.  A test makes a
 //class of its own that answers them.
@@ -67,6 +69,9 @@ enum ESculptAnswer
 //everything (CSculptPage::Export); one that couldn't be written says so then.  They never write over the Sculpt file.
 //Which images it's written with is asked after the file (AskExport), first suggesting what the Settings tab's Show is and then
 //what was last chosen.
+//
+//Export Maps writes the current object's materials as images (CSculptPage::ExportMaps), whose names all start with the one chosen.  Which and what
+//size is asked after (AskMaps), and then, if any of them is there already, whether to replace them (AskReplace).
 //Design page: Docs/sculpt/design.md
 class CSculptFiles : public CObject
 {
@@ -82,6 +87,9 @@ protected:
 	CChars				mszExportFile;  //The material's file last exported to or imported, empty if none has been.
 	CChars				mszSceneFile;  //The file the scene was last exported to, empty if none has been.
 	int32				miExportShow;  //The ESculptShow it was last exported with, SSH_NumShows if it hasn't been.
+	CChars				mszMapsFile;  //What maps were last exported as, empty if none have been.
+	SSculptMapsOptions	msMaps;  //And how.
+	bool				mbMapsLast;  //The export going on, or the last there was, was of maps.
 	CRecentFiles		mcRecent;
 	CChars				mszRecentFile;  //Where mcRecent is kept, empty for nowhere.
 
@@ -99,6 +107,7 @@ public:
 	bool				ImportMaterial(void);
 	bool				ExportMaterial(void);
 	bool				Export(bool bSelected);
+	bool				ExportMaps(void);
 	void				Exported(CSculptPage* pcPage);
 	bool				CanClose(void);
 
@@ -112,10 +121,14 @@ protected:
 	virtual bool			ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
 	virtual bool			ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen);
 	virtual bool			AskExport(const char* szTitle, SSculptExportOptions* psOptions);
+	virtual bool			ChooseMaps(const char* szStart, CChars* pszChosen);
+	virtual bool			AskMaps(SSculptMapsOptions* psOptions);
+	virtual bool			AskReplace(CArrayChars* paszFiles);
 	virtual ESculptAnswer	AskToSave(const char* szQuestion);
 	virtual void			Report(const char* szMessage, const char* szFilename);
 
 	bool				ShowChooser(const char* szTitle, bool bSave, const char* szStart, SFileChooserType* asTypes, size uiNumTypes, CChars* pszChosen);
+	void				SuggestMaps(CChars* pszDest);
 	bool				CanLoseWork(void);
 	void				KeepRecent(const char* szFilename);
 };

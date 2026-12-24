@@ -25,6 +25,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/OBJReader.h"
 #include "SupportLib/Scene.h"
+#include "ThreadLib/WorkerThreadJobs.h"
 #include "SculptLib/SculptCompound.h"
 #include "SculptLib/SculptExport.h"
 #include "SculptLib/SculptStartingMaterials.h"
@@ -703,7 +704,8 @@ void TestSculptExportOBJ(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // With SCULPT_EXPORT_REPORT set, prints what a unit sphere's images take
-// at a new material's density and largest size, and how long 100 marble
+// at a new material's density and largest size, how long its maps take to
+// write with the program's threads, and how long 100 marble
 // spheres, one CSculptObject each, take to write as a scene file and as an
 // OBJ, and the files' sizes.
 //
@@ -716,6 +718,8 @@ void TestSculptExportReport(void)
 	CChars				szFile;
 	int64				iStart;
 	int64				iSize;
+	CWorkerThreadJobs	cJobs;
+	SSculptMapsOptions	sMaps;
 	size				uiFile;
 	size				j;
 	int32				i;
@@ -749,6 +753,21 @@ void TestSculptExportReport(void)
 		printf("A sphere's image: %d by %d, %lld bytes with its levels\n", (int32)pImage->GetWidth(), (int32)pImage->GetHeight(), iSize);
 		pImage = NULL;
 		pMade = NULL;
+
+		cJobs.Init();
+		s.pPage->SetJobs(&cJobs);
+		sMaps.Init();
+		TestSculptExportEmptyFolder();
+		TestSculptExportFile("Maps", &szFile);
+		for (sMaps.iSize = 1024; sMaps.iSize <= 4096; sMaps.iSize *= 2)
+		{
+			iStart = GetDebugMicroseconds();
+			AssertTrue(s.pPage->ExportMaps(szFile.Text(), &sMaps));
+			printf("The sphere's six maps at %d: %.0f ms\n", sMaps.iSize, (GetDebugMicroseconds() - iStart) / 1000.0f);
+		}
+		szFile.Kill();
+		s.pPage->SetJobs(NULL);
+		cJobs.Kill();
 
 		s.pPage->NewScene();
 		s.pPage->SetTexelsPerUnit(TEST_SCULPT_STACK_TEXELS);

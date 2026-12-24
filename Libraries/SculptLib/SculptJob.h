@@ -38,6 +38,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptScene.h"
 
 
+class CSculptMapsPart;
+
+
 #define SCULPT_SMALLEST_CELL	0.05f	//The isosurface octree's cells, smallest
 #define SCULPT_LARGEST_CELL		0.8f	//and largest.
 #define SCULPT_SHAPE_MODIFIERS	2		//At the bottom of the stack MakeEditor makes: CMeshShapeEditor and CSculptShapeNormals.
@@ -211,6 +214,7 @@ public:
 	bool					IsReady(void);
 	bool					IsReadDropped(void);
 	void					LetGoOfReads(void);
+	void					DescribeMaps(CArray<CSculptMapsPart>* papParts);
 	bool					Make(CJobs* pcJobs);  //On pcJobs' threads too, if it isn't NULL (CMeshBake::SetJobs).  False if stopped.
 	void					Stop(void);
 	bool					IsStopped(void);

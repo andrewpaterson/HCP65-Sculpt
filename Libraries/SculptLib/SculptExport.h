@@ -70,7 +70,7 @@ public:
 	const char*		GetFilename(void) const;
 	ESculptShow		GetShow(void) const;
 	Ptr<CScene>		MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
-	bool			Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
+	virtual bool	Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
 	static bool		IsOBJ(const char* szFilename);
 
 protected:

@@ -104,6 +104,7 @@
     <ClCompile Include="TestSculptSurrounded.cpp" />
     <ClCompile Include="TestSculptScatter.cpp" />
     <ClCompile Include="TestSculptTile.cpp" />
+    <ClCompile Include="TestSculptMaps.cpp" />
     <ClCompile Include="TestSculptPresets.cpp" />
     <ClCompile Include="TestSculptSlots.cpp" />
     <ClCompile Include="TestSculptCreate.cpp" />

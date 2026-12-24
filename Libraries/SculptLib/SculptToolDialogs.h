@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Dialog.h"
 #include "WindowLib/NumberField.h"
 #include "SculptHistory.h"
+#include "SculptMaps.h"
 #include "SculptPanel.h"
 #include "SculptTransform.h"
 
@@ -212,6 +213,26 @@ public:
 
 	void				Get(SSculptExportOptions* psOptions);
 	Ptr<CComboBox>		GetImagesBox(void) const;
+};
+
+
+//Which of a material's maps are to be written, and their size.
+class CSculptMapsDialog : public CSculptToolDialog
+{
+CONSTRUCTABLE(CSculptMapsDialog);
+DESTRUCTABLE(CSculptMapsDialog);
+protected:
+	Ptr<CComboBox>		mpSize;
+	CArray<CCheckBox>	mapMaps;  //By ESculptMap.
+
+public:
+	void				Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptMapsOptions* psOptions);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	void				Get(SSculptMapsOptions* psOptions);
+	Ptr<CComboBox>		GetSizeBox(void) const;
+	Ptr<CCheckBox>		GetMapBox(ESculptMap eMap);
 };
 
 

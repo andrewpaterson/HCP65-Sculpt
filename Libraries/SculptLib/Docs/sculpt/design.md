@@ -328,8 +328,8 @@ What is the user's rather than a scene's is kept in Sculpt's settings file besid
 Every key is a command in the window's command set ([`CSculptApp::MakeCommands`]), and the menus are made from them,
 so the menus show the user's keys. The commands are:
 
-- File's New, Open, Save, Save As, Import Material, Export Material, Export, Export Selected, Weather and Exit
-  (Control+N, Control+O, Control+S, Control+Shift+S and Control+Q, as Blender's);
+- File's New, Open, Save, Save As, Import Material, Export Material, Export, Export Selected, Export Maps, Weather and
+  Exit (Control+N, Control+O, Control+S, Control+Shift+S and Control+Q, as Blender's);
 - Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
 - the page's Select Object, Move, Rotate and Scale (Q, W, E and R, as Max's, over the view alone);
 - its Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
@@ -1228,6 +1228,32 @@ The view draws what is made meanwhile. Show itself doesn't change.
 An OBJ has no instances, parents or pivots, so each object is a mesh of its own where it is in the world. Its materials
 are in an MTL file beside it, and each colour image in a PNG ([`SaveOBJ`]). It has no normals images.
 
+### Export Maps
+
+File's Export Maps writes the current object's materials as images, for another program to make the material of
+([`CSculptFiles::ExportMaps`], [`CSculptPage::ExportMaps`]). It asks for a name, and then which maps and how many texels
+their longer side has, 256 to 4,096 ([`CSculptMapsDialog`]). An object with no material, a scatter and an operand have
+none to write.
+
+Each map is a PNG, named for what was chosen and then for the map: `Rock_Colour.png`.
+
+- **Colour** is the material's alone, with no bumps shaded in.
+- **Height** has 16 bits, black for the lowest there is and white for the highest. `Rock_Height.txt` beside it says how
+  high those are, in the material's units, as a PNG can't.
+- **Normals** are the bumps' alone, x, y and z as red, green and blue. An object's are in its own space, as Lit Bumps'
+  are. A tile's are in the image's, green up it, as other programs want them.
+- **Shine**, **Gloss** and **Glow** are greys from 0 to 1.
+
+An object of several slots has a set for each slot that has a material and faces, with the slot's name before the map's:
+`Oak_Bark_Colour.png`. A tree's leaves are in their sheet, which is a set of its own: `Oak_LeafSheet_Colour.png`.
+
+The images are laid out by the object's own UVs, so they fit its mesh in an exported scene
+([`CSculptJob::DescribeMaps`]). A [tile](#tile)'s cover the whole image, to be laid side by side. They're baked afresh
+at the size asked for, with four samples a texel, and are what the material is, whatever Show has.
+
+It waits for everything to be made and can be cancelled, as Export is. If any of the files is there already, it asks
+once whether to replace them.
+
 ### Unsaved work
 
 There is unsaved work when the scene isn't as it was when it was saved, opened or made new
@@ -1589,6 +1615,9 @@ Exporting 100 marble spheres, a CSculptObject each, at 16 texels a unit once the
 | a scene file | 0.1 s | 1 | 10,489,252 |
 | an OBJ | 0.2 s | 102, with the MTL and the images | 10,444,276 |
 
+Export Maps of one marble sphere, all six maps, with every thread baking (the same report, 2026-12-24), takes 1.2 s at
+1,024, 4.5 s at 2,048 and 17 s at 4,096. Nearly all of it is the marble's noise.
+
 In a scene of 1,024 objects a click selects one in 2 ms, and a rectangle round them all selects them in 6 ms
 (`SCULPT_SELECT_REPORT`, the same day).
 
@@ -1679,6 +1708,9 @@ the files of the time brought over to both.
 - Where a scatter's copies go can't be painted by hand.
 - A tile that's collapsed is a plain square: its material is no longer blended or made to repeat, and is read where the
   square lies.
+- Export Maps writes on the window's thread, so at 4,096 Sculpt doesn't answer for some seconds, and it can't be
+  cancelled once it's writing.
+- An object's normals map can't be in tangent space, which most other programs want of a mesh's. Only a tile's is.
 - A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
   for its material.
 - A Displace over a tree with a material grows the tree before the job can be stopped.

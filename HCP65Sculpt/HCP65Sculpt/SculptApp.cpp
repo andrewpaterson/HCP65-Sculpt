@@ -231,6 +231,8 @@ void CSculptApp::MakeCommands(void)
 	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportScene);
 	pCommand = mpCommands->AddPosted("File.ExportSelected", "Export Selected...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportSelectedCommand);
 	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportSelected);
+	pCommand = mpCommands->AddPosted("File.ExportMaps", "Export Maps...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportMapsCommand);
+	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportMaps);
 	pCommand = mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
 	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
 	mpCommands->AddPosted("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
@@ -283,7 +285,7 @@ void CSculptApp::BindKeys(void)
 // The menu bar along the top: File has New (an empty scene),
 // Open, Open Recent, Save and Save As (a Sculpt file), Import Material
 // and Export Material (the material alone, as another program reads
-// it), Export and Export Selected (the scene for a game), Weather (the
+// it), Export and Export Selected (the scene for a game), Export Maps, Weather (the
 // material shown, weathered by whatever it's on) and Exit, in Max's order; Edit has Undo and Redo, and Undo Step and Redo
 // Step, each saying the step's name (ShowUndoNames), Select All, None and
 // Invert, and Preferences; Materials has the
@@ -319,6 +321,7 @@ void CSculptApp::MakeMenus(void)
 	pFileMenu->AddSeparator();
 	pFileMenu->AddItem(mpCommands->Find("File.Export"));
 	pFileMenu->AddItem(mpCommands->Find("File.ExportSelected"));
+	pFileMenu->AddItem(mpCommands->Find("File.ExportMaps"));
 	pFileMenu->AddSeparator();
 	pFileMenu->AddItem(mpCommands->Find("File.Weather"));
 	pFileMenu->AddSeparator();
@@ -513,8 +516,10 @@ void CSculptApp::ImportCommand(void) { mpFiles->ImportMaterial(); }
 void CSculptApp::ExportCommand(void) { mpFiles->ExportMaterial(); }
 void CSculptApp::ExportSceneCommand(void) { mpFiles->Export(false); }
 void CSculptApp::ExportSelectedCommand(void) { mpFiles->Export(true); }
+void CSculptApp::ExportMapsCommand(void) { mpFiles->ExportMaps(); }
 bool CSculptApp::CanExportScene(void) { return mpPage->CanExport(false); }
 bool CSculptApp::CanExportSelected(void) { return mpPage->CanExport(true); }
+bool CSculptApp::CanExportMaps(void) { return mpPage->CanExportMaps(); }
 
 
 //////////////////////////////////////////////////////////////////////////

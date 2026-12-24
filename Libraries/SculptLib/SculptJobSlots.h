@@ -84,6 +84,7 @@ public:
 
 	Ptr<CMesh>		GetMesh(void) const;
 	void			GiveUVs(CMesh* pcMesh, CMesh* pcUnwrapped);  //pcMesh's faces have pcUnwrapped's UVs: the part with some.
+	void			TakeUVs(CMesh* pcMesh);  //The part's faces have those pcMesh's have, which has some.
 
 	//Every face is of a slot: the first, if it's of none or of one there isn't.  One of a sheet of pcGenerator's (NULL for none) stays
 	//of it, or its UVs in it lost, is of the sheet's slot.

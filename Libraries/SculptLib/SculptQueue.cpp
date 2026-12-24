@@ -263,6 +263,7 @@ bool CSculptQueue::IsStarted(void)
 }
 
 
+CJobs* CSculptQueue::GetJobs(void) { return mpcJobs; }
 size CSculptQueue::NumMakers(void)
 {
 	return mapMakers.NumElements();

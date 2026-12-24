@@ -53,6 +53,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
+#include "SculptMaps.h"
 #include "SculptMaterialList.h"
 #include "SculptGenerator.h"
 #include "SculptSlotList.h"
@@ -387,6 +388,8 @@ public:
 	bool						ExportMaterial(const char* szFilename);
 	bool						Export(const char* szFilename, bool bSelected, ESculptShow eShow);
 	bool						CanExport(bool bSelected);
+	bool						ExportMaps(const char* szFilename, SSculptMapsOptions* psOptions);
+	bool						CanExportMaps(void);
 	bool						IsExporting(void) const;
 	void						CancelExport(void);
 	void						FinishExport(void);
@@ -622,6 +625,7 @@ protected:
 	ESculptShow					GetBakedShow(void);
 	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
 	bool						EndExport(void);
+	void						StartExport(Ptr<CSculptExport> pExport);
 	void						ShowStatus(bool bNothing);
 	void						ShowShapeInStack(Ptr<CShape> pShape);
 	int32						GetPriority(Ptr<CSculptBuilt> pBuilt);
