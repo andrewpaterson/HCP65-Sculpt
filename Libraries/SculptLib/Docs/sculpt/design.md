@@ -1676,17 +1676,16 @@ texels a unit:
 
 | Species | Grown | Meshed too | Made coarse | Made whole | Faces | Images | Memory |
 |---|---|---|---|---|---|---|---|
-| Oak | 0.04 s | 0.2 s | 0.2 s | 1.8 s | 154,786 | 4.3 MB | 60 MB |
-| Birch | 0.02 s | 0.1 s | 0.2 s | 4.7 s | 145,268 | 4.5 MB | 46 MB |
-| Fir | 0.10 s | 0.5 s | 0.5 s | 1.6 s | 296,550 | 4.5 MB | 95 MB |
-| Willow | 0.05 s | 0.2 s | 0.2 s | 2.1 s | 161,310 | 3.5 MB | 47 MB |
-| Bush | 0.04 s | 0.1 s | 0.1 s | 0.3 s | 134,714 | 0.9 MB | 37 MB |
-| Cherry | 0.02 s | 0.2 s | 0.2 s | 3.3 s | 301,014 | 4.7 MB | 63 MB |
+| Oak | 0.04 s | 0.1 s | 0.2 s | 1.8 s | 102,342 | 4.3 MB | 46 MB |
+| Birch | 0.02 s | 0.1 s | 0.1 s | 4.7 s | 94,932 | 4.5 MB | 34 MB |
+| Fir | 0.10 s | 0.5 s | 0.5 s | 1.6 s | 249,311 | 4.5 MB | 83 MB |
+| Willow | 0.05 s | 0.2 s | 0.2 s | 2.1 s | 110,950 | 3.5 MB | 38 MB |
+| Bush | 0.03 s | 0.1 s | 0.1 s | 0.3 s | 84,402 | 0.9 MB | 25 MB |
+| Cherry | 0.02 s | 0.2 s | 0.2 s | 2.9 s | 171,078 | 4.7 MB | 58 MB |
 
 Each column of times is a making of its own, not added to the last: Grown is the stems alone, and Meshed too is with no
 material. Coarse and whole are with the materials. So most of a whole tree's time is its bake, and the coarse one that
-follows a drag is little more than its mesh. The memory is what the program has more of with the tree made. These are
-the second and third of three runs. The first took up to a third longer.
+follows a drag is little more than its mesh. The memory is what the program has more of with the tree made.
 
 A rock of stone at three roughnesses:
 
@@ -1700,19 +1699,19 @@ A frame of the view, all of it in view, in a window of 1,350 by 900:
 
 | In view | Rasteriser | Vulkan |
 |---|---|---|
-| one oak | 46 ms | 22 ms |
-| 100 trees, ten of each of ten meshes, about 19 million triangles | 780 ms | 255 ms |
-| 1,000 rocks of one mesh scattered, 4.2 million triangles | 205 ms | 20 ms |
+| one oak | 44 ms | 21 ms |
+| 100 trees, ten of each of ten meshes, 13.7 million triangles | 650 ms | 177 ms |
+| 1,000 rocks of one mesh scattered, 4.2 million triangles | 216 ms | 20 ms |
 
-These are typical of three runs. One run of the oak with the rasteriser took 74 ms, and one of the rocks with Vulkan 52
-ms, and why isn't known. A wood of a hundred is too slow to turn smoothly with either renderer: nothing is drawn with
-less detail for being far off.
+With leaves' faces twice, before they were two sided, the wood had 19 million triangles and took 780 ms and 255 ms. A
+wood of a hundred is too slow to turn smoothly with either renderer: nothing is drawn with less detail for being far
+off.
 
-Opening a file of ten trees with the app's makers takes 0.1 s to read, 1.2 s until every tree is shown coarse and 20 s
-until every one is whole. The file is 88,803 bytes, as it keeps settings alone.
+Opening a file of ten trees with the app's makers takes 0.1 s to read, 1.1 s until every tree is shown coarse and 19 s
+until every one is whole. The file is 88,916 bytes, as it keeps settings alone.
 
-Exporting the wood of 100 as a scene file takes 0.3 s and 157 MB, as its trees share ten meshes. Ten trees as an OBJ
-take 4.6 s and 251 MB in 32 files.
+Exporting the wood of 100 as a scene file takes 0.4 s and 118 MB, as its trees share ten meshes. Ten trees as an OBJ
+take 5.9 s and 171 MB in 32 files.
 
 ### Makers
 
