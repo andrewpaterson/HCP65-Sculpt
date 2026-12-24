@@ -48,6 +48,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_GROWN_FRAMES	20
 #define TEST_SCULPT_GROWN_STONE		2	//Of the starting materials.
 #define TEST_SCULPT_GROWN_TREES		10
+#define TEST_SCULPT_GROWN_CHANGES	12
 
 
 //A page as the app has it, whose bakes are made with every thread: what grown things take is measured on it, with
@@ -66,8 +67,13 @@ struct STestSculptGrown
 	int64						iTotal;  //and its frames since the first few.
 	int64						iLongest;
 	int32						iFrames;
+	int32						iChanges;  //How often the current tree was changed,
+	int64						iChanged;  //when it last was, 0 once that's shown,
+	size						uiChanged;  //the revision asked for,
+	int64						iWaited;  //and how long the changes took to be shown.
+	int64						iLongestWait;
 
-	void					Init(bool bVulkan);
+	void					Init(bool bVulkan, SculptTestTickFunc fTick);
 	void					Kill(void);
 	void					Start(void);
 	void					Stop(void);
@@ -76,6 +82,8 @@ struct STestSculptGrown
 	float64					MakeWhole(void);
 	void					Wait(void);
 	void					Frames(void);
+	void					Frame(int32 iTick);
+	void					Change(void);
 };
 
 
@@ -87,30 +95,57 @@ struct STestSculptGrown
 static bool TestSculptGrownTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
 {
 	STestSculptGrown*	psTest;
-	int64				iNow;
 
 	psTest = (STestSculptGrown*)pvData;
-	iNow = GetDebugMicroseconds();
-	if (iTick > 4)
-	{
-		psTest->iTotal += iNow - psTest->iTicked;
-		psTest->iLongest = (iNow - psTest->iTicked > psTest->iLongest) ? (iNow - psTest->iTicked) : psTest->iLongest;
-		psTest->iFrames++;
-	}
-	psTest->iTicked = iNow;
-	psTest->pPage->GetView()->GetDraw()->SceneChanged(NULL);
+	psTest->Frame(iTick);
 	return psTest->iFrames < TEST_SCULPT_GROWN_FRAMES;
 }
 
 
-void STestSculptGrown::Init(bool bVulkan)
+//////////////////////////////////////////////////////////////////////////
+//
+// The current tree changed, and again as soon as each change is shown,
+// as a setting dragged is, while others are made; then until every one
+// is whole.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptGrownDragTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
+{
+	STestSculptGrown*	psTest;
+	Ptr<CSculptBuilt>	pBuilt;
+	int64				iWait;
+
+	psTest = (STestSculptGrown*)pvData;
+	psTest->Frame(iTick);
+	pBuilt = psTest->pPage->GetBuilder()->FindBuilt(psTest->pPage->GetCurrent()->mpObject);
+	if ((psTest->iChanged != 0) && (pBuilt->muiShown >= psTest->uiChanged))
+	{
+		iWait = GetDebugMicroseconds() - psTest->iChanged;
+		psTest->iWaited += iWait;
+		psTest->iLongestWait = (iWait > psTest->iLongestWait) ? iWait : psTest->iLongestWait;
+		psTest->iChanged = 0;
+	}
+	if ((iTick > 4) && (psTest->iChanged == 0) && (psTest->iChanges < TEST_SCULPT_GROWN_CHANGES))
+	{
+		psTest->Change();
+	}
+	return (psTest->iChanges < TEST_SCULPT_GROWN_CHANGES) || psTest->pPage->IsCoarse() || psTest->pPage->IsBaking();
+}
+
+
+void STestSculptGrown::Init(bool bVulkan, SculptTestTickFunc fTick)
 {
 	iTicked = 0;
 	iTotal = 0;
 	iLongest = 0;
 	iFrames = 0;
-	cJobs.Init();
-	pWindow = SculptTestWindow(pFactory, 1350, 900, TestSculptGrownTick, this);
+	iChanges = 0;
+	iChanged = 0;
+	uiChanged = 0;
+	iWaited = 0;
+	iLongestWait = 0;
+	cJobs.Init(NumSculptBakeThreads());
+	pWindow = SculptTestWindow(pFactory, 1350, 900, fTick, this);
 	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 	pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
 	pPage->SetJobs(&cJobs);
@@ -210,6 +245,35 @@ void STestSculptGrown::Frames(void)
 }
 
 
+//A frame of the window's gone by; the next is drawn as if the scene had changed.
+void STestSculptGrown::Frame(int32 iTick)
+{
+	int64	iNow;
+
+	iNow = GetDebugMicroseconds();
+	if (iTick > 4)
+	{
+		iTotal += iNow - iTicked;
+		iLongest = (iNow - iTicked > iLongest) ? (iNow - iTicked) : iLongest;
+		iFrames++;
+	}
+	iTicked = iNow;
+	pPage->GetView()->GetDraw()->SceneChanged(NULL);
+}
+
+
+//The current tree another of its species: its seed changed, as a drag of it does.
+void STestSculptGrown::Change(void)
+{
+	iChanges++;
+	iChanged = GetDebugMicroseconds();
+	pPage->GetMeshEditor()->mcModifiers.GetModifier(0)->SetParameterValue(MTS_Seed, 100 + iChanges);
+	pPage->GetMeshEditor()->mcModifiers.Touch();
+	pPage->ModifiersChanged();
+	uiChanged = pPage->GetBuilder()->FindBuilt(pPage->GetCurrent()->mpObject)->muiAsked;
+}
+
+
 static int64 TestSculptGrownMemory(void)
 {
 #ifdef LINUX_GNU
@@ -293,7 +357,7 @@ static void TestSculptGrownTrees(void)
 			fGrown = (GetDebugMicroseconds() - iStart) / 1000000.0;
 			printf("%-11s ", pTree->GetPresetName(iSpecies));
 
-			s.Init(false);
+			s.Init(false, TestSculptGrownTick);
 			s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(MakeSculptBase(SculptGeneratorKind(SG_Tree), &pTree), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
 			fMeshed = s.MakeCoarse();
 			s.MakeWhole();
@@ -338,7 +402,7 @@ static void TestSculptGrownRocks(void)
 	{
 		ObjectsInit();
 		{
-			s.Init(false);
+			s.Init(false, TestSculptGrownTick);
 			pRock = OTMalloc<CMeshRock>();
 			pRock->SetParameterValue(MRS_Roughness, i * 0.5);
 			s.pPage->SetCurrent(s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(MakeSculptBase(SculptGeneratorKind(SG_Rock), &pRock), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>()));
@@ -429,7 +493,7 @@ static void TestSculptGrownFrames(void)
 		{
 			ObjectsInit();
 			{
-				s.Init(iRenderer == 1);
+				s.Init(iRenderer == 1, TestSculptGrownTick);
 				if (iCase == 0)
 				{
 					s.AddTree(0);
@@ -486,7 +550,7 @@ static void TestSculptGrownOpen(void)
 
 	ObjectsInit();
 	{
-		s.Init(false);
+		s.Init(false, TestSculptGrownTick);
 		TestSculptGrownWood(&s, TEST_SCULPT_GROWN_TREES);
 		AssertTrue(s.pPage->Save(szFile));
 		s.Start();
@@ -498,6 +562,43 @@ static void TestSculptGrownOpen(void)
 		s.pPage->BakeFine();
 		s.Wait();
 		printf(", whole in %.1f s\n", (GetDebugMicroseconds() - iStart) / 1000000.0);
+		fflush(stdout);
+		s.Stop();
+		s.Kill();
+	}
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ten trees being made whole by the app's makers while a setting of an
+// oak is dragged: how long each change takes to be shown, and the
+// window's longest frame.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptGrownDrag(bool bVulkan)
+{
+	STestSculptGrown	s;
+	int64				iStart;
+
+	ObjectsInit();
+	{
+		s.Init(bVulkan, TestSculptGrownDragTick);
+		TestSculptGrownWood(&s, TEST_SCULPT_GROWN_TREES);
+		s.pPage->SetCurrent(s.pPage->GetScene()->GetObjectAt(0));
+		s.pPage->GetView()->GetDraw()->ZoomExtents();
+		s.Start();
+		s.pPage->PanelChanged();
+		s.Wait();
+		iStart = GetDebugMicroseconds();
+		s.pPage->BakeFine();
+		s.pWindow->Show();
+		AssertInt(TEST_SCULPT_GROWN_CHANGES, s.iChanges);
+		printf("%s: a change shown in %.0f ms, %.0f at the longest; %.1f ms a frame, %.1f at the longest; all whole in %.1f s\n", bVulkan ? "Vulkan" : "rasteriser",
+				s.iWaited / (s.iChanges * 1000.0), s.iLongestWait / 1000.0, s.iTotal / (s.iFrames * 1000.0), s.iLongest / 1000.0, (GetDebugMicroseconds() - iStart) / 1000000.0);
 		fflush(stdout);
 		s.Stop();
 		s.Kill();
@@ -531,7 +632,7 @@ static void TestSculptGrownExport(void)
 		{
 			AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_GROWN_FOLDER));
 			AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_GROWN_FOLDER));
-			s.Init(false);
+			s.Init(false, TestSculptGrownTick);
 			TestSculptGrownWood(&s, (iWood == 0) ? 100 : TEST_SCULPT_GROWN_TREES);
 			iStart = GetDebugMicroseconds();
 			AssertTrue(s.pPage->Export((iWood == 0) ? TEST_SCULPT_GROWN_FOLDER _FS_ "Wood.DRG" : TEST_SCULPT_GROWN_FOLDER _FS_ "Wood.obj", false, SSH_Baked));
@@ -589,6 +690,10 @@ void TestSculptGrown(void)
 		else if (strcmp(szReport, "open") == 0)
 		{
 			TestSculptGrownOpen();
+		}
+		else if ((strcmp(szReport, "drag") == 0) || (strcmp(szReport, "dragvulkan") == 0))
+		{
+			TestSculptGrownDrag(strcmp(szReport, "dragvulkan") == 0);
 		}
 		else
 		{

@@ -1406,15 +1406,14 @@ graph; objects of one material asked for one after another share one.
 
 Two kinds of threads make a bake, and both are the app's:
 
-- **The pool.** A bake's rows are shared among a [`CWorkerThreadJobs`], one thread for each the hardware runs at
-  once ([`CSculptPage::SetJobs`], [`CMeshBake::SetJobs`]), but only while it is the one job being made: [`CJobs`]'
-  Wait returns once every job given it so far has finished, so two bakes sharing it would each wait for the other's
-  rows. A job begun while another is being made bakes its rows on its own thread. The image is the same byte for
-  byte either way. The pool's threads aren't
-  registered with the object system, so a texture's [`CSolidTexture::TextureSample`] and a shape's
-  [`CShape::Distance`] must not copy, assign or let go of a [`Ptr`]: a Debug build reports one that does, and
-  TestSculptJobRows bakes every starting material that way. How this is safe is on [Objects and
-  Threads](../libraries/standardlib/threads.md#using-objects-from-threads).
+- **The pool.** A bake's rows are shared among a [`CWorkerThreadJobs`] ([`CSculptPage::SetJobs`],
+  [`CMeshBake::SetJobs`]) of as many threads as the hardware runs at once, less the makers'
+  ([`NumSculptBakeThreads()`]). The makers share it, each through a [`CJobsGroup`] of its own: [`CJobs`]' Wait returns
+  once every job given it so far has finished, so without the groups two bakes would each wait for the other's rows. The
+  image is the same byte for byte whatever threads make it. The pool's threads aren't registered with the object system,
+  so a texture's [`CSolidTexture::TextureSample`] and a shape's [`CShape::Distance`] must not copy, assign or let go of
+  a [`Ptr`]: a Debug build reports one that does, and TestSculptJobRows bakes every starting material that way. How this
+  is safe is on [Objects and Threads](../libraries/standardlib/threads.md#using-objects-from-threads).
 - **The makers.** Started ([`CSculptQueue::Start`]), the queue has makers ([`CSculptMaker`]), 4 to start with
   ([`SCULPT_QUEUE_MAKERS`]; `HCP65_SCULPT_MAKERS` sets another number), each a thread with an object system of its own
   ([`ObjectsWorkerInit()`]) that makes a job's mesh behind the window. The page gives it the job with a copy of the
@@ -1671,17 +1670,17 @@ scene's instances) isn't measured by itself.
 ### Grown things
 
 What trees and rocks take (TestSculptLib with `SCULPT_GROWN_REPORT`, Release x64, at the end of Stage 4, 2026-12-24, on
-a quiet machine, with every thread baking). A tree of each species as it's made in Create, with its own materials at 128
-texels a unit:
+a quiet machine, with [`NumSculptBakeThreads()`] threads baking, 12). A tree of each species as it's made in Create,
+with its own materials at 128 texels a unit:
 
 | Species | Grown | Meshed too | Made coarse | Made whole | Faces | Images | Memory |
 |---|---|---|---|---|---|---|---|
-| Oak | 0.04 s | 0.1 s | 0.2 s | 1.8 s | 102,342 | 4.3 MB | 46 MB |
-| Birch | 0.02 s | 0.1 s | 0.1 s | 4.7 s | 94,932 | 4.5 MB | 34 MB |
+| Oak | 0.04 s | 0.1 s | 0.2 s | 1.7 s | 102,342 | 4.3 MB | 46 MB |
+| Birch | 0.02 s | 0.1 s | 0.1 s | 3.1 s | 94,932 | 4.5 MB | 34 MB |
 | Fir | 0.10 s | 0.5 s | 0.5 s | 1.6 s | 249,311 | 4.5 MB | 83 MB |
-| Willow | 0.05 s | 0.2 s | 0.2 s | 2.1 s | 110,950 | 3.5 MB | 38 MB |
+| Willow | 0.05 s | 0.2 s | 0.2 s | 1.7 s | 110,950 | 3.5 MB | 38 MB |
 | Bush | 0.03 s | 0.1 s | 0.1 s | 0.3 s | 84,402 | 0.9 MB | 25 MB |
-| Cherry | 0.02 s | 0.2 s | 0.2 s | 2.9 s | 171,078 | 4.7 MB | 58 MB |
+| Cherry | 0.02 s | 0.2 s | 0.2 s | 2.1 s | 171,078 | 4.7 MB | 58 MB |
 
 Each column of times is a making of its own, not added to the last: Grown is the stems alone, and Meshed too is with no
 material. Coarse and whole are with the materials. So most of a whole tree's time is its bake, and the coarse one that
@@ -1707,11 +1706,35 @@ With leaves' faces twice, before they were two sided, the wood had 19 million tr
 wood of a hundred is too slow to turn smoothly with either renderer: nothing is drawn with less detail for being far
 off.
 
-Opening a file of ten trees with the app's makers takes 0.1 s to read, 1.1 s until every tree is shown coarse and 19 s
-until every one is whole. The file is 88,916 bytes, as it keeps settings alone.
+Opening a file of ten trees with the app's makers takes 0.1 s to read, 0.9 s until every tree is shown coarse and 9 s
+until every one is whole. The file is 88,916 bytes, as it keeps settings alone. It took 21 s before the makers shared
+the pool's threads and the unwrap's packing was made faster ([Many objects at once](#many-objects-at-once)).
 
 Exporting the wood of 100 as a scene file takes 0.4 s and 118 MB, as its trees share ten meshes. Ten trees as an OBJ
 take 5.9 s and 171 MB in 32 files.
+
+### Many objects at once
+
+A tree's bake is mostly its rows, which take 5 to 8 times as long on one thread as on 16, and its unwrap, which is on
+one thread: 3.6 s of a birch's 4.7 before [`CBitmapPacker`] passed over rows with no clear run long enough. Growing is
+0.02 to 0.10 s, so it is on one thread.
+
+Ten trees were made whole while a setting of an oak was dragged (`SCULPT_GROWN_REPORT`'s `dragvulkan`, Release x64,
+2026-12-24, an i9-9900K with 16 hardware threads, four makers, the view drawn by Vulkan). Each row is of one to three
+runs, and the longest of anything varies by half from one to the next:
+
+| Rows baked on | Change shown, on average | Longest | Frame, on average | Longest | All whole |
+|---|---|---|---|---|---|
+| the pool for an object made alone, else its maker | 0.37 s | 0.43 s | 38 ms | 69 ms | 18.8 s |
+| a pool of 16 shared | 0.34 s | 0.68 s | 60 ms | 258 ms | 9.0 s |
+| a pool of 12 shared | 0.35 s | 0.55 s | 46 ms | 122 ms | 9.4 s |
+
+So the pool has the hardware's threads less the makers': the window's thread waits less for one, and ten trees open as
+fast. Frames are a little longer than when most rows were the makers' own, for half as long.
+
+Two other ways were tried. With the pool's threads at a lower priority than the window's the frames were as with 12, but
+it would need a call of its own for each system. With that, and coarse jobs' rows on their makers' own threads, a change
+took 0.5 s to be shown, from 0.36.
 
 ### Makers
 
@@ -1736,7 +1759,8 @@ the window's longest frame meanwhile.
 
 Four makers make a scene of a thousand four times as fast as one, the frame barely longer than the drawing's own
 (about 180 ms, the rasteriser's for a thousand objects); eight are faster again but double the frame, as they and the
-pool share the machine's 8 cores with the window's thread, and fifteen are slower than four. So Sculpt starts four.
+pool share the machine's 8 cores with the window's thread, and fifteen are slower than four. So Sculpt starts four. The
+table was taken before the makers shared the pool.
 
 Two things were found on the way, each first in the table's thousand: CRenderScene's walk took 58% of the window's
 thread (frames of 1.2 s, and 87 s to make the scene with four makers, the makers waiting on it), and showing the made
@@ -1772,6 +1796,10 @@ the files of the time brought over to both.
 
 ## Not done
 
+- A coarse job still waiting when the pause before the whole bakes ends (330 ms) is dropped for its object's whole one
+  ([`CSculptPage::BakeFine`]), so that change is shown only once it's whole. It was seen once in 24 changes while ten
+  trees were made. A whole job stopped for a coarse one gives up its maker only once it has finished its unwrap, which
+  isn't stopped part way.
 - A compound of one box that has been moved, or two that don't meet, is meshed as an isosurface, thousands of faces
   where a box's own mesh has twelve: [`CMeshShapeEditor`] knows a box alone by its own mesh and not one placed by a
   [`CShapeTransform`]. The surface is right, only denser.

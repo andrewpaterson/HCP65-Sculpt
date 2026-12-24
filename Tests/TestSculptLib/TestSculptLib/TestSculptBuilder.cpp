@@ -1610,7 +1610,7 @@ void TestSculptBuilderMakersReport(void)
 	int							iObjects;
 	int							iMakers;
 
-	cJobs.Init();
+	cJobs.Init(NumSculptBakeThreads());
 	if (getenv("SCULPT_MAKERS_CASE") != NULL)
 	{
 		iObjects = 0;

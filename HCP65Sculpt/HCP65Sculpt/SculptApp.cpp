@@ -839,7 +839,7 @@ void InitSculptGlobals(void)
 	DataIOInit();
 	NumberInit();
 	ObjectsInit();
-	gcSculptJobs.Init();
+	gcSculptJobs.Init(NumSculptBakeThreads());
 }
 
 

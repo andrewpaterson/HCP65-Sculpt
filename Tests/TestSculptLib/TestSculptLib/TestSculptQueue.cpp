@@ -20,12 +20,14 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <stdlib.h>
+#include "BaseLib/Jobs.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectsLock.h"
 #include "ProceduralLib/SolidMaterials.h"
+#include "ThreadLib/AtomicInt.h"
 #include "ThreadLib/WorkerThreadJobs.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptQueue.h"
@@ -35,6 +37,21 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define TEST_SCULPT_QUEUE_JOBS			100
 #define TEST_SCULPT_QUEUE_MAKER_JOBS	24	//For each number of makers.
+
+
+//Counts the jobs given to another CJobs.
+class CTestSculptCountedJobs : public CJobs
+{
+public:
+	CJobs*		mpcJobs;
+	CAtomicInt	miGiven;
+
+	void	Init(CJobs* pcJobs) { mpcJobs = pcJobs; miGiven.Set(0); }
+
+	void	Run(JobFunction fJob, void* pvData) override { miGiven.Increment(); mpcJobs->Run(fJob, pvData); }
+	void	Wait(void) override { mpcJobs->Wait(); }
+	int		NumThreads(void) override { return mpcJobs->NumThreads(); }
+};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -455,28 +472,40 @@ static void TestSculptQueueStop(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMa
 // With 1, 2, 4 and 8 makers, every job is made, byte for byte what it is
 // made by hand on this thread: plain and displaced, coarse and whole.
 // Two makers or more share the threads to bake rows on without waiting
-// for each other's.
+// for each other's: every job's rows are given to them.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestSculptQueueMakers(CJobs* pcJobs, Ptr<CSolidTexture> pMaterial, Ptr<CSolidTexture> pBricks)
 {
-	Ptr<CSculptQueue>	pQueue;
-	Ptr<CSculptJob>		apAlone[3];
-	Ptr<CSculptJob>		apJobs[TEST_SCULPT_QUEUE_MAKER_JOBS];
-	size				auiMakers[4] = { 1, 2, 4, 8 };
-	size				uiKind;
-	size				i;
-	size				j;
+	Ptr<CSculptQueue>		pQueue;
+	Ptr<CSculptJob>			apAlone[3];
+	Ptr<CSculptJob>			pAgain;
+	Ptr<CSculptJob>			apJobs[TEST_SCULPT_QUEUE_MAKER_JOBS];
+	CTestSculptCountedJobs	cCounted;
+	size					auiMakers[4] = { 1, 2, 4, 8 };
+	int						iGiven;
+	size					uiKind;
+	size					i;
+	size					j;
 
 	for (i = 0; i < 3; i++)
 	{
 		apAlone[i] = (i == 2) ? TestSculptJobDisplaced(pBricks, 20.0f, 0.1f) : TestSculptJobDescribed(pMaterial, (i == 0) ? 4.0f : 16.0f);
 		AssertTrue(apAlone[i]->Make(NULL));
 	}
+	cCounted.Init(pcJobs);
+	for (i = 0; i < 3; i++)
+	{
+		pAgain = (i == 2) ? TestSculptJobDisplaced(pBricks, 20.0f, 0.1f) : TestSculptJobDescribed(pMaterial, (i == 0) ? 4.0f : 16.0f);
+		AssertTrue(pAgain->Make(&cCounted));
+	}
+	iGiven = cCounted.miGiven.Get() * (TEST_SCULPT_QUEUE_MAKER_JOBS / 3);
+	AssertTrue(iGiven >= TEST_SCULPT_QUEUE_MAKER_JOBS * 2);
 
 	for (j = 0; j < 4; j++)
 	{
-		pQueue = OTMalloc<CSculptQueue>(pcJobs);
+		cCounted.Init(pcJobs);
+		pQueue = OTMalloc<CSculptQueue>(&cCounted);
 		AssertTrue(pQueue->Start(auiMakers[j]));
 		AssertSize(auiMakers[j], pQueue->NumMakers());
 		for (i = 0; i < TEST_SCULPT_QUEUE_MAKER_JOBS; i++)
@@ -499,8 +528,10 @@ static void TestSculptQueueMakers(CJobs* pcJobs, Ptr<CSolidTexture> pMaterial, P
 		AssertSize(0, pQueue->NumWaiting());
 		pQueue->Stop();
 		AssertFalse(pQueue->IsStarted());
+		AssertInt(iGiven, cCounted.miGiven.Get());
 		pQueue = NULL;
 	}
+	pAgain = NULL;
 	for (i = 0; i < 3; i++)
 	{
 		apAlone[i] = NULL;
@@ -747,6 +778,8 @@ void TestSculptQueue(void)
 	BeginTests();
 	ObjectsInit();
 
+	AssertTrue(NumSculptBakeThreads() >= 1);
+	AssertTrue(NumSculptBakeThreads() <= NumHardwareThreads());
 	TestSculptQueueAlone();
 	TestSculptQueueThread();
 

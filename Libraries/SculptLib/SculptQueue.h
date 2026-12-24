@@ -47,7 +47,6 @@ public:
 	CSculptQueue*		mpcQueue;  //Not held: the queue holds this.
 	Ptr<CSculptJob>		mpMaking;  //While it's made.
 	bool				mbMakeAgain;  //mpMaking was stopped for another object's coarse job: it waits again.
-	bool				mbPool;  //mpMaking has the queue's threads to bake rows on: it was the only job being made.
 	size				muiBegun;  //When mpMaking was begun: the queue's count of jobs begun.
 	THREAD_ROLE(SculptMaker);
 	CNativeThread		mcThread;
@@ -79,10 +78,9 @@ public:
 //Started (Start), it makes them on several threads (CSculptMaker), each with an object system of its own (StandardLib's
 //ObjectsWorkerInit): the stack a job's mesh is made with, and the meshes made on the way, are its objects and are freed
 //on it, and the mesh is adopted by the main object system (ObjectsAdopt) before the job is said to be made.  So the
-//objects' locking must be on before Start (ObjectsLocking(true)), and stays on until Stop.  A job is given the threads
-//to bake rows on (CMeshBake::SetJobs) only if it's the one job being made as it begins: CJobs' Wait returns once every
-//job given so far has finished, so two makers sharing them would each wait for the other's rows.  Not started, Ask
-//makes the job at once, on the thread that asks, by the same code (CSculptJob::Make): Sculpt does with
+//objects' locking must be on before Start (ObjectsLocking(true)), and stays on until Stop.  The makers share the threads
+//to bake rows on (CMeshBake::SetJobs), each through a CJobsGroup of its own, so that none waits for another's rows.  Not
+//started, Ask makes the job at once, on the thread that asks, by the same code (CSculptJob::Make): Sculpt does with
 //HCP65_SCULPT_NO_BAKER, and so do most tests.
 //
 //DropAll drops the jobs that wait and stops those being made, the makers going on (New and Open).  Stop does too and
@@ -131,6 +129,11 @@ protected:
 	bool			IsBefore(CSculptJob* pcJob, CSculptJob* pcOther);
 	void			StopMaking(bool bMakeAgain);
 };
+
+
+//How many threads to bake rows on for the makers to share: those the machine runs at once but the makers' own, so that the
+//window's isn't left waiting for one, and at least half of them.
+int	NumSculptBakeThreads(void);
 
 
 #endif // __SCULPT_QUEUE_H__

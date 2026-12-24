@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectsLock.h"
+#include "BaseLib/JobsGroup.h"
 #include "SculptQueue.h"
 
 
@@ -35,7 +36,6 @@ void CSculptMaker::Init(CSculptQueue* pcQueue)
 	mpcQueue = pcQueue;
 	mpMaking = NULL;
 	mbMakeAgain = false;
-	mbPool = false;
 	muiBegun = 0;
 	mcThread.Init();
 	PostInit();
@@ -48,7 +48,6 @@ void CSculptMaker::Class(void)
 	U_Pointer(mpcQueue);
 	M_Pointer(mpMaking);
 	U_Bool(mbMakeAgain);
-	U_Bool(mbPool);
 	U_Size(muiBegun);
 	U_Unknown(CNativeThread, mcThread);
 }
@@ -511,8 +510,7 @@ size CSculptQueue::FindReady(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The job to make next (FindReady), once there is one: pcMaker's now,
-// with the threads to bake rows on if no other maker is making one.
+// The job to make next (FindReady), once there is one: pcMaker's now.
 // NULL when the thread is to stop.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -520,8 +518,6 @@ Ptr<CSculptJob> CSculptQueue::Take(CSculptMaker* pcMaker)
 {
 	Ptr<CSculptJob>	pJob;
 	size			uiIndex;
-	size			i;
-	bool			bAlone;
 
 	mcMutex.Lock();
 	uiIndex = ARRAY_ELEMENT_NOT_FOUND;
@@ -538,18 +534,8 @@ Ptr<CSculptJob> CSculptQueue::Take(CSculptMaker* pcMaker)
 	{
 		pJob = mapWaiting.Get(uiIndex);
 		mapWaiting.RemoveAt(uiIndex);
-
-		bAlone = true;
-		for (i = 0; i < mapMakers.NumElements(); i++)
-		{
-			if (mapMakers.Get(i)->mpMaking.IsNotNull())
-			{
-				bAlone = false;
-			}
-		}
 		pcMaker->mpMaking = pJob;
 		pcMaker->mbMakeAgain = false;
-		pcMaker->mbPool = bAlone;
 		muiBegun++;
 		pcMaker->muiBegun = muiBegun;
 		pJob->muiBegun = muiBegun;
@@ -588,7 +574,6 @@ void CSculptQueue::Made(CSculptMaker* pcMaker, bool bMade)
 	}
 	pcMaker->mpMaking = NULL;
 	pcMaker->mbMakeAgain = false;
-	pcMaker->mbPool = false;
 	mcWake.WakeAll();
 	mcMutex.Unlock();
 }
@@ -597,27 +582,49 @@ void CSculptQueue::Made(CSculptMaker* pcMaker, bool bMade)
 //////////////////////////////////////////////////////////////////////////
 //
 // A maker's thread: a worker with an object system of its own, which
-// makes each job it takes until it's stopped.
+// makes each job it takes until it's stopped.  mpcJobs doesn't change
+// while the queue is started.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptQueue::Run(CSculptMaker* pcMaker)
 {
+	CJobsGroup	cGroup;
+
 	ObjectsWorkerInit();
+	if (mpcJobs != NULL)
+	{
+		cGroup.Init(mpcJobs);
+	}
 	for (;;)
 	{
 		Ptr<CSculptJob>	pJob;
-		bool			bPool;
 
 		pJob = Take(pcMaker);
 		if (pJob.IsNull())
 		{
 			break;
 		}
-		mcMutex.Lock();
-		bPool = pcMaker->mbPool;
-		mcMutex.Unlock();
-		Made(pcMaker, pJob->Make(bPool ? mpcJobs : NULL));
+		Made(pcMaker, pJob->Make((mpcJobs != NULL) ? &cGroup : NULL));
+	}
+	if (mpcJobs != NULL)
+	{
+		cGroup.Kill();
 	}
 	ObjectsThreadKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int NumSculptBakeThreads(void)
+{
+	int		iThreads;
+	int		iHalf;
+
+	iHalf = (NumHardwareThreads() + 1) / 2;
+	iThreads = NumHardwareThreads() - SCULPT_QUEUE_MAKERS;
+	return (iThreads > iHalf) ? iThreads : iHalf;
 }
 
