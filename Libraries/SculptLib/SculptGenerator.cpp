@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "ProceduralLib/MeshClimber.h"
 #include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshRock.h"
 #include "ProceduralLib/MeshTree.h"
@@ -27,6 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_TREE_JOINT	0.043	//A tree's joints, a share of how far out it's dragged: about where its branches reach at its first settings.
+#define SCULPT_CLIMBER_JOINT	0.04	//A climber's, the same.
 
 
 //Its source, whether what it makes is a solid with an inside, and the steps.
@@ -40,6 +42,7 @@ struct SSculptGenerator
 static Ptr<CMeshModifier> MakeRockSource(ELifetime eLifetime) { return OLMalloc<CMeshRock>(eLifetime); }
 static Ptr<CMeshModifier> MakeTreeSource(ELifetime eLifetime) { return OLMalloc<CMeshTree>(eLifetime); }
 static Ptr<CMeshModifier> MakePlantSource(ELifetime eLifetime) { return OLMalloc<CMeshPlant>(eLifetime); }
+static Ptr<CMeshModifier> MakeClimberSource(ELifetime eLifetime) { return OLMalloc<CMeshClimber>(eLifetime); }
 
 
 static const SSculptCreateStep gasSculptRockSteps[] =
@@ -60,11 +63,18 @@ static const SSculptCreateStep gasSculptPlantSteps[] =
 };
 
 
+static const SSculptCreateStep gasSculptClimberSteps[] =
+{
+	{ SCA_Share,	MCS_Joint,	-1,	SCULPT_CLIMBER_JOINT },
+};
+
+
 static const SSculptGenerator gasSculptGenerators[SG_NumGenerators] =
 {
 	{ { "Rock",	MakeRockSource,	gasSculptRockSteps,	1,	"Drag a rock from its middle; right click ends." },	true },
 	{ { "Tree",	MakeTreeSource,	gasSculptTreeSteps,	1,	"Drag a tree from its foot to how far its branches reach; right click ends." },	false },
 	{ { "Plant",	MakePlantSource,	gasSculptPlantSteps,	1,	"Drag a plant from its foot, as far as it's to be tall; right click ends." },	false },
+	{ { "Climber",	MakeClimberSource,	gasSculptClimberSteps,	1,	"Drag a climber from its foot, beside what it's to climb, to how far it goes; right click ends." },	false },
 };
 
 

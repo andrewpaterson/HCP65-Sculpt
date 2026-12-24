@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
 #include "ProceduralLib/MeshRock.h"
+#include "ProceduralLib/MeshClimber.h"
 #include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshTree.h"
 #include "WindowLib/Canvas.h"
@@ -1283,6 +1284,13 @@ void TestSculptCreateGenerators(void)
 		AssertString("Plant01", pPage->GetCurrent()->mszName.Text());
 		pBase = pPage->GetCurrentObject()->mpBase;
 		AssertTrue(fabs(pBase->GetValue(MPS_Size) - 0.8) < 0.05);
+
+		//A climber's joints are a share of how far it's dragged, as a tree's are.
+		pPanel->GetKindButton(SculptGeneratorKind(SG_Climber))->Click();
+		TestSculptCreateDrag(pPage, 0, 0, 1.5f, 0);
+		AssertString("Climber01", pPage->GetCurrent()->mszName.Text());
+		pBase = pPage->GetCurrentObject()->mpBase;
+		AssertTrue(fabs(pBase->GetValue(MCS_Joint) - 1.5 * 0.04) < 0.003);
 
 		pMesh = NULL;
 		pField = NULL;

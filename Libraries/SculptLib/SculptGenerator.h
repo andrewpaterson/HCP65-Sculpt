@@ -33,6 +33,7 @@ enum ESculptGenerator
 	SG_Rock,
 	SG_Tree,
 	SG_Plant,
+	SG_Climber,
 
 	SG_NumGenerators,
 };

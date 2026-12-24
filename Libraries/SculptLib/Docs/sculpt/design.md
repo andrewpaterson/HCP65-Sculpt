@@ -743,10 +743,11 @@ Tube, Torus, Capsule, Plane, Disc and Ring.
 ### Generators
 
 A generator is ProceduralLib's ([Generators](../libraries/procedurallib/generators.md)): a table of settings with a
-seed among them, and a mesh made from them. Sculpt has three, a rock, a tree
-([Wood](../libraries/procedurallib/wood.md)) and a plant that isn't a tree
-([Plants](../libraries/procedurallib/plants.md)). A generator is an object's base as a primitive is, and most of what's
-said of a primitive holds:
+seed among them, and a mesh made from them. Sculpt has four: a rock, a tree
+([Wood](../libraries/procedurallib/wood.md)), a plant that isn't a tree
+([Plants](../libraries/procedurallib/plants.md)) and a climber
+([Climbers](../libraries/procedurallib/climbers.md)). A generator is an object's base as a primitive is, and most of
+what's said of a primitive holds:
 
 - The base holds which generator it is and its settings as numbers, and a setting changed is another base.
 - Its modifier is at the bottom of the object's stack, so the Modify tab's base row shows its settings.
@@ -767,7 +768,7 @@ Settings its table says are advanced are in a section of the rollout that folds 
 
 #### Presets
 
-A tree has a list of species to start from and a plant a list of kinds, their generators' presets
+A tree has a list of species to start from, and a plant and a climber each a list of kinds, their generators' presets
 ([Generators](../libraries/procedurallib/generators.md#presets)). The list is in the Create tab's rollout and in the
 Modify tab, for any generator that has one ([`CSculptPresetForm`]).
 
@@ -804,7 +805,8 @@ A slot's texture is read through where its generator puts it on the mesh, so bar
 #### Surroundings
 
 A tree can grow by what's about it ([Growth](../libraries/procedurallib/growth.md#surroundings)): other objects shade
-it, and its branches go round them. The user picks which. The Modify tab lists them for an object whose generator has a
+it, and its branches go round them. A climber holds on to them, and is along the ground until it's given one. The user
+picks which. The Modify tab lists them for an object whose generator has a
 use for them ([`CSculptSurroundingsForm`]):
 
 - Add Object is down while each object clicked is added to the list ([`CSculptSurroundingTool`]). A right click ends it.
@@ -845,7 +847,7 @@ another tab.
   The one tool plays them all, so a new kind is a row and not a routine.
 - The first step is a drag on the ground, the home grid's plane: a box's base from corner to corner (with Control a
   square), or a sphere from its middle. A tree has no setting for how far its branches reach, so its drag sets how long
-  its joints are, a share of the drag ([`SCA_Share`]). A plant's drag is its size.
+  its joints are, a share of the drag ([`SCA_Share`]), and so does a climber's. A plant's drag is its size.
 - Each step after it follows the pointer with the button up, and a click ends it: a box's height. The height is where
   the upright line through the pointer's place on the ground passes nearest the line of sight. Looked at from above,
   that line is a point, and the height is how far the pointer has gone up the picture.
@@ -1598,6 +1600,7 @@ the files of the time brought over to both.
   Modify tab, changes the settings the next tree is made with but not the materials it's given.
 - A kind of plant chosen while the plant just made is current gives that one the kind's size, in place of the size it
   was dragged to.
+- A climber made beside something doesn't climb it until it's added to its surroundings by hand.
 - Trees cloned with what they grow by still grow by the originals of those, and not by the clones.
 - A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
   for its material.

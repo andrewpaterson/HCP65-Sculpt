@@ -18,9 +18,14 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/PNGWriter.h"
+#include "WindowLib/Canvas.h"
+#include "ProceduralLib/MeshClimber.h"
 #include "ProceduralLib/MeshTree.h"
 #include "SculptLib/SculptSurrounded.h"
 #include "SculptTestStack.h"
@@ -511,6 +516,101 @@ void TestSculptSurroundedForm(void)
 }
 
 
+//How many of the object's corners are within fNear of the wall, and not in it by more than that.
+static int32 TestSculptSurroundedOnWall(STestSculptStack* ps, Ptr<CSculptInstance> pObject, float32 fWall, float32 fNear)
+{
+	CArrayFloat32Vec3	asWorld;
+	SFloat32Vec3*		psAt;
+	float32				fHalf;
+	float32				fOut;
+	int32				iOn;
+	int					i;
+
+	asWorld.Init();
+	ps->pPage->BakeFine();
+	ps->World(pObject, &asWorld);
+	iOn = 0;
+	for (i = 0; i < asWorld.NumElements(); i++)
+	{
+		psAt = asWorld.Get(i);
+		fHalf = 1.0f - (psAt->y * psAt->y + psAt->z * psAt->z) / (TEST_SCULPT_SURROUNDED_WIDE * TEST_SCULPT_SURROUNDED_WIDE);
+		fOut = fabsf(psAt->x - fWall) - TEST_SCULPT_SURROUNDED_THICK * sqrtf((fHalf > 0.0f) ? fHalf : 0.0f);
+		iOn += ((psAt->y > 0.2f) && (fabsf(fOut) < fNear)) ? 1 : 0;
+	}
+	asWorld.Kill();
+	return iOn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A climber goes along the ground until it's given a wall, and then up it.
+// The wall moved, it's up that where it is.  The wall deleted it's along
+// the ground, and undone it's up it.  A picture of it:
+// SCULPT_CLIMBER_PICTURE=file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptSurroundedClimber(void)
+{
+	ObjectsInit();
+	{
+		STestSculptStack		s;
+		Ptr<CSculptInstance>	pClimber;
+		Ptr<CSculptInstance>	pWall;
+		Ptr<CMeshModifier>		pSettings;
+		STestSculptSurrounded	sGround;
+		STestSculptSurrounded	sWalled;
+		STestSculptSurrounded	sNow;
+
+		s.Init();
+		pSettings = OTMalloc<CMeshClimber>();
+		pSettings->SetParameterValue(MCS_Leaves, 0);
+		pSettings->SetParameterValue(MCS_Cling, 1.0);
+		pClimber = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(MakeSculptBase(SculptGeneratorKind(SG_Climber), &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
+		pWall = TestSculptSurroundedWallAdd(&s);
+		TestSculptSurroundedMove(&s, pWall, -0.5f);
+		sGround = TestSculptSurroundedMeasure(&s, pClimber, -0.5f);
+		AssertInt(0, TestSculptSurroundedOnWall(&s, pClimber, -0.5f, 0.05f));
+
+		s.Select(pClimber);
+		AssertTrue(s.pPage->AddSurrounding(pClimber, pWall) == NULL);
+		sWalled = TestSculptSurroundedMeasure(&s, pClimber, -0.5f);
+		AssertTrue(TestSculptSurroundedOnWall(&s, pClimber, -0.5f, 0.05f) > 500);
+		if (getenv("SCULPT_CLIMBER_PICTURE") != NULL)
+		{
+			TestSculptSurroundedSet(&s, pClimber, MCS_Leaves, 1.0);
+			s.pPage->BakeFine();
+			s.pPage->GetView()->GetDraw()->ZoomExtents();
+			s.pWindow->Show();
+			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_CLIMBER_PICTURE"));
+			AssertTrue(s.pPage->Undo());
+		}
+
+		TestSculptSurroundedMove(&s, pWall, -0.6f);
+		AssertTrue(TestSculptSurroundedOnWall(&s, pClimber, -0.6f, 0.05f) > 500);
+		AssertTrue(s.pPage->Undo());
+		sNow = TestSculptSurroundedMeasure(&s, pClimber, -0.5f);
+		AssertTrue(TestSculptSurroundedSame(&sWalled, &sNow));
+
+		s.Select(pWall);
+		s.pPage->DeleteCommand();
+		sNow = TestSculptSurroundedMeasure(&s, pClimber, -0.5f);
+		AssertTrue(TestSculptSurroundedSame(&sGround, &sNow));
+		AssertTrue(s.pPage->Undo());
+		sNow = TestSculptSurroundedMeasure(&s, pClimber, -0.5f);
+		AssertTrue(TestSculptSurroundedSame(&sWalled, &sNow));
+
+		pSettings = NULL;
+		pClimber = NULL;
+		pWall = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -524,6 +624,7 @@ void TestSculptSurrounded(void)
 	TestSculptSurroundedRefused();
 	TestSculptSurroundedClone();
 	TestSculptSurroundedForm();
+	TestSculptSurroundedClimber();
 
 	TestStatistics();
 }

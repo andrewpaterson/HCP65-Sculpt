@@ -24,9 +24,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/Canvas.h"
-#include "ProceduralLib/MeshPlant.h"
+#include "ProceduralLib/MeshGrown.h"
 #include "ProceduralLib/MeshTree.h"
-#include "ProceduralLib/PlantKinds.h"
 #include "ProceduralLib/TreeSpecies.h"
 #include "SculptTestJobs.h"
 #include "SculptTestStack.h"
@@ -249,13 +248,14 @@ void TestSculptPresetsModify(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each kind of plant, chosen in Create and made there, is that kind with its
-// stem's and leaf's materials.  Its sheets are drawn with those, and one
-// with no stem has no faces of that.  Choosing another kind is undone.  All
-// are the same from a file.  A picture of them: SCULPT_PLANT_PICTURE=file.
+// Each kind of plant, or of climber, chosen in Create and made there, is
+// that kind with its materials: a stem's and a leaf's, and a flower's if it
+// has them.  Its sheets are drawn with those.  Choosing another kind is
+// undone.  All are the same from a file.  A picture of them is written to
+// the file szPicture's environment variable names.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestSculptPresetsPlants(void)
+static void TestSculptPresetsKinds(ESculptGenerator eGenerator, const char* szPicture)
 {
 	CFileUtil	cFileUtil;
 	const char	szDirectory[] = "Output" _FS_ "SculptPlants";
@@ -267,56 +267,63 @@ void TestSculptPresetsPlants(void)
 		STestSculptStack			s;
 		Ptr<CSculptCreatePanel>		pPanel;
 		Ptr<CSculptInstance>		pPlant;
+		Ptr<CMeshGenerator>			pSame;
 		Ptr<CMesh>					pMesh;
 		size						uiFirst;
 		size						uiMaterials;
 		uint64						auiHashes[16];
 		int32						iKind;
+		int32						iNumKinds;
+		bool						bFlowers;
 
 		s.Init();
+		pSame = GetSculptKind(SculptGeneratorKind(eGenerator)).fMakeSource(LT_Transient);
+		iNumKinds = pSame->NumPresets();
+		AssertTrue(iNumKinds <= 16);
 		uiFirst = s.pPage->GetScene()->NumObjects();
 		uiMaterials = 0;
 		pPanel = s.pPage->GetCreatePanel();
-		pPanel->ShowKind(SculptGeneratorKind(SG_Plant));
+		pPanel->ShowKind(SculptGeneratorKind(eGenerator));
 		pPanel->SetTyping(true);
-		AssertSize(NumPlantKinds(), pPanel->GetPresetForm()->GetBox()->NumItems());
-		for (iKind = 0; iKind < NumPlantKinds(); iKind++)
+		AssertSize(iNumKinds, pPanel->GetPresetForm()->GetBox()->NumItems());
+		for (iKind = 0; iKind < iNumKinds; iKind++)
 		{
 			s.pPage->SetCurrent(Ptr<CSculptInstance>());
 			TestSculptPresetsChoose(pPanel->GetPresetForm(), iKind);
 			pPanel->GetPlaceField(0)->SetValue(iKind * 1.5 - 3.0);
 			pPlant = TestSculptPresetsMake(&s);
-			TestSculptPresetsAre(pPlant, iKind, OTMalloc<CMeshPlant>());
-			uiMaterials += (GetPlantKind(iKind)->psFlower == NULL) ? 2 : 4;
+			TestSculptPresetsAre(pPlant, iKind, pSame);
+			bFlowers = pSame->MakePresetMaterial(LT_Transient, iKind, PSL_Petal).IsNotNull();
+			uiMaterials += bFlowers ? 4 : 2;
 			AssertSize(uiMaterials, s.pPage->GetScene()->NumMaterials());
-			AssertBool(GetPlantKind(iKind)->psFlower != NULL, pPlant->mpObject->GetMaterial(MPL_Petal).IsNotNull());
+			AssertBool(bFlowers, pPlant->mpObject->GetMaterial(PSL_Petal).IsNotNull());
 			s.pPage->BakeFine();
 			pMesh = s.pPage->GetMeshEditor()->GetOutput();
 			AssertTrue(pMesh->NumFaces() > 500);
 			auiHashes[iKind] = TestSculptBaselineMeshHash(&pMesh);
-			AssertBool(GetPlantKind(iKind)->psFlower != NULL, pMesh->mcMaterials.mapMaterials.Get(MPL_NumSlots + MPH_Petals)->GetImage(MI_Diffuse)->mpImage.IsNotNull());
+			AssertBool(bFlowers, pMesh->mcMaterials.mapMaterials.Get(PSL_NumSlots + MGH_Petals)->GetImage(MI_Diffuse)->mpImage.IsNotNull());
 		}
-		if (getenv("SCULPT_PLANT_PICTURE") != NULL)
+		if (getenv(szPicture) != NULL)
 		{
 			s.pPage->GetView()->GetDraw()->ZoomExtents();
 			s.pWindow->Show();
-			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_PLANT_PICTURE"));
+			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv(szPicture));
 		}
 
 		//The last again, as another kind.
 		TestSculptPresetsChoose(s.pPage->GetPresetForm(), 0);
-		TestSculptPresetsAre(pPlant, 0, OTMalloc<CMeshPlant>());
+		TestSculptPresetsAre(pPlant, 0, pSame);
 		AssertTrue(s.pPage->Undo());
-		TestSculptPresetsAre(pPlant, NumPlantKinds() - 1, OTMalloc<CMeshPlant>());
+		TestSculptPresetsAre(pPlant, iNumKinds - 1, pSame);
 
 		AssertTrue(s.pPage->Save(szFile));
 		pPlant = NULL;
 		pMesh = NULL;
 		AssertTrue(s.pPage->Open(szFile));
-		for (iKind = 0; iKind < NumPlantKinds(); iKind++)
+		for (iKind = 0; iKind < iNumKinds; iKind++)
 		{
 			pPlant = s.pPage->GetScene()->GetObjectAt(uiFirst + iKind);
-			TestSculptPresetsAre(pPlant, iKind, OTMalloc<CMeshPlant>());
+			TestSculptPresetsAre(pPlant, iKind, pSame);
 			s.pPage->SetCurrent(pPlant);
 			s.pPage->BakeFine();
 			pMesh = s.pPage->GetMeshEditor()->GetOutput();
@@ -325,6 +332,7 @@ void TestSculptPresetsPlants(void)
 
 		pPlant = NULL;
 		pMesh = NULL;
+		pSame = NULL;
 		pPanel = NULL;
 		s.Kill();
 	}
@@ -345,7 +353,8 @@ void TestSculptPresets(void)
 
 	TestSculptPresetsCreate();
 	TestSculptPresetsModify();
-	TestSculptPresetsPlants();
+	TestSculptPresetsKinds(SG_Plant, "SCULPT_PLANT_PICTURE");
+	TestSculptPresetsKinds(SG_Climber, "SCULPT_CLIMBERS_PICTURE");
 
 	TestStatistics();
 }
