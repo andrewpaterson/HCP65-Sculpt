@@ -565,6 +565,56 @@ void CSculptJob::GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDes
 }
 
 
+//The generator that makes the stack's mesh, NULL if none does.
+static CMeshGenerator* GetGenerator(CMeshEditor* pcEditor) { return dynamic_cast<CMeshGenerator*>(&pcEditor->mcModifiers.GetModifier(0)); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A slot's texture as it is on the mesh: where its generator has it, if
+// it has one, and then where psXForm puts that.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSolidTexture> CSculptJob::PlaceTexture(CMeshGenerator* pcGenerator, int32 iSlot, Ptr<CSolidTexture> pTexture, SFloat4x4* psXForm)
+{
+	if ((pcGenerator != NULL) && pTexture.IsNotNull())
+	{
+		pTexture = pcGenerator->PlaceTexture(Lifetime(), iSlot, pTexture);
+	}
+	return CSculptPlacedTexture::Place(Lifetime(), pTexture, psXForm);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a Displace moves each face by: the material's surface, or that of
+// the material the face's slot or sheet has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::GiveHeights(CMeshDisplace* pcDisplace, CMeshGenerator* pcGenerator, SFloat4x4* psXForm)
+{
+	int32	iNumSlots;
+	int32	iSlot;
+	int32	i;
+
+	iNumSlots = (int32)mapSlots.NumElements();
+	if (iNumSlots == 0)
+	{
+		pcDisplace->SetTexture(PlaceTexture(pcGenerator, 0, mpDisplacing, psXForm));
+		return;
+	}
+	for (i = 0; i < iNumSlots; i++)
+	{
+		pcDisplace->AddSlotTexture(PlaceTexture(pcGenerator, i, mapSlots.Get(i)->mpDisplacing, psXForm));
+	}
+	for (i = 0; (pcGenerator != NULL) && (i < pcGenerator->NumSheets()); i++)
+	{
+		iSlot = pcGenerator->GetSheetSlot(i);
+		pcDisplace->AddSlotTexture(PlaceTexture(pcGenerator, iSlot, mapSlots.Get(iSlot)->mpDisplacing, psXForm));
+	}
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A stack that makes what this describes, with copies of papModifiers as
@@ -577,11 +627,11 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 {
 	Ptr<CMeshEditor>	pEditor;
 	Ptr<CMeshModifier>	pModifier;
+	CMeshGenerator*		pcGenerator;
 	CMeshDisplace*		pcDisplace;
 	Ptr<CShape>			pShape;
 	SFloat4x4			sXForm;
 	size				i;
-	size				j;
 	int32				iTop;
 
 	pShape = mpShape;
@@ -595,6 +645,7 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 	}
 
 	pEditor = MakeEditor(Lifetime(), &mpSource);
+	pcGenerator = GetGenerator(&pEditor);
 	sXForm.Identity();
 	for (i = 0; i < papModifiers->NumElements(); i++)
 	{
@@ -602,18 +653,17 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 		pcDisplace = dynamic_cast<CMeshDisplace*>(&pModifier);
 		if (pcDisplace != NULL)
 		{
-			pcDisplace->SetTexture(CSculptPlacedTexture::Place(Lifetime(), mpDisplacing, &sXForm));
-			for (j = 0; j < mapSlots.NumElements(); j++)
-			{
-				pcDisplace->AddSlotTexture(CSculptPlacedTexture::Place(Lifetime(), mapSlots.Get(j)->mpDisplacing, &sXForm));
-			}
+			GiveHeights(pcDisplace, pcGenerator, &sXForm);
 		}
 		AddXForm(&pModifier, &sXForm);
 		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), pModifier);
 	}
 	Apply(&pEditor, pShape);
-	GetBake(&pEditor)->mpTexture = CSculptPlacedTexture::Place(Lifetime(), mpTexture, &sXForm);
-	if (!bBake)
+	if (bBake)
+	{
+		GetBake(&pEditor)->mpTexture = PlaceTexture(pcGenerator, 0, mpTexture, &sXForm);
+	}
+	else
 	{
 		for (iTop = 1; iTop <= SCULPT_BAKE_MODIFIERS; iTop++)
 		{
@@ -638,6 +688,7 @@ Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int3
 	CArray<CMeshModifier>	apModifiers;
 	Ptr<CMeshEditor>		pStack;
 	Ptr<CMesh>				pMesh;
+	CMeshGenerator*			pcGenerator;
 
 	apModifiers.Init();
 	CopyModifiers(Lifetime(), pcEditor, UserModifierIndex(iModifiers), &apModifiers);
@@ -650,6 +701,11 @@ Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int3
 	}
 	pMesh = OLMalloc<CMesh>(eLifetime);
 	pMesh->CopyFrom(&pStack->GetOutput());
+	pcGenerator = GetGenerator(&pStack);
+	if ((pcGenerator != NULL) && (pcGenerator->NumSheets() > 0))
+	{
+		CSculptSlotPart::MakeSlots(&pMesh, pcGenerator->NumSlots(), pcGenerator, false);  //A mesh that's kept has slots alone.
+	}
 	return pMesh;
 }
 
@@ -688,7 +744,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	{
 		pShapeEditor->SetStop(&miStop);
 	}
-	pcGenerator = dynamic_cast<CMeshGenerator*>(&pEditor->mcModifiers.GetModifier(0));
+	pcGenerator = GetGenerator(&pEditor);
 	if (pcGenerator != NULL)
 	{
 		pcGenerator->SetStop(&miStop);
@@ -697,7 +753,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	pMesh = pEditor->GetOutput();
 	if (mapSlots.NumElements() > 0)
 	{
-		pMesh = BakeSlots(&pMesh, pcJobs);
+		pMesh = BakeSlots(&pMesh, pcGenerator, pcJobs);
 	}
 	else if (mpTexture.IsNull())
 	{

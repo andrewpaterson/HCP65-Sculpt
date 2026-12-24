@@ -155,33 +155,44 @@ void CSculptPlaced::SetBuilt(Ptr<CSculptBuilt> pBuilt)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPlaced::Dress(void)
 {
-	Ptr<CInstanceMesh>	pMesh;
-	Ptr<CSculptObject>	pObject;
-	Ptr<CMaterial>		pPlain;
-	int32				iNumSlots;
-	int32				i;
-
-	if (mpBuilt.IsNull())
+	if (mpBuilt.IsNotNull())
 	{
-		return;
+		mpDrawn->mapMeshes.Get(0)->mapMaterials.RemoveAll();
+		DressMesh(&mpDrawn->mapMeshes.Get(0), &mpInstance, "");
 	}
-	pMesh = mpDrawn->mapMeshes.Get(0);
-	pMesh->mapMaterials.RemoveAll();
-	pObject = mpInstance->mpObject;
-	iNumSlots = pObject->NumSlots();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcMesh, which has no materials of its own, is given pcInstance's
+// colour's, named szName, over each of the mesh's that is of a slot with
+// no material.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPlaced::DressMesh(CInstanceMesh* pcMesh, CSculptInstance* pcInstance, const char* szName)
+{
+	CSculptObject*	pcObject;
+	Ptr<CMaterial>	pPlain;
+	int32			iNumSlots;
+	int32			i;
+
+	pcObject = &pcInstance->mpObject;
+	iNumSlots = pcObject->mpBase->NumMeshSlots();
 	for (i = 0; i < iNumSlots; i++)
 	{
-		if (pObject->GetMaterial(i).IsNull())
+		if (pcObject->GetMaterial(pcObject->mpBase->GetMeshSlot(i)).IsNull())
 		{
 			if (pPlain.IsNull())
 			{
-				pPlain = CSculptJob::MakePlainMaterial(LT_Transient, mpInstance->muiColour);
+				pPlain = CSculptJob::MakePlainMaterial(LT_Transient, pcInstance->muiColour);
+				pPlain->mszName.Set(szName);
 			}
-			while (pMesh->mapMaterials.NumElements() < (size)i)
+			while (pcMesh->mapMaterials.NumElements() < (size)i)
 			{
-				pMesh->mapMaterials.Add(Ptr<CMaterial>());  //The mesh's own.
+				pcMesh->mapMaterials.Add(Ptr<CMaterial>());  //The mesh's own.
 			}
-			pMesh->mapMaterials.Add(pPlain);
+			pcMesh->mapMaterials.Add(pPlain);
 		}
 	}
 }

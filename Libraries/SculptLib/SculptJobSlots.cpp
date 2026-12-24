@@ -212,14 +212,29 @@ void CSculptSlotPart::GiveUVs(CMesh* pcMesh, CMesh* pcUnwrapped)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots)
+//Whether each of a face's corners has a UV.
+static bool HasUVs(CMeshUVLayer* pcLayer, int iFace)
 {
-	int*	piSlot;
-	int		iFace;
+	int*	piUVs;
+
+	piUVs = pcLayer->mcFaces.Get(iFace)->aiUVs;
+	return (piUVs[0] >= 0) && (piUVs[1] >= 0) && (piUVs[2] >= 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sheet's faces have the UVs the generator gave them so long as nothing
+// has laid the layer out again, as an Unwrap of the user's does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* pcGenerator, bool bSheets)
+{
+	CMeshUVLayer*	pcLayer;
+	int*			piSlot;
+	int32			iNumSheets;
+	int32			iSheet;
+	int				iFace;
 
 	if (!pcMesh->mcMaterials.InUse())
 	{
@@ -227,12 +242,20 @@ void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots)
 		pcMesh->mcMaterials.mcFaces.Resize((lsize)pcMesh->NumFaces());
 		pcMesh->mcMaterials.mcFaces.SetArrayValues(0);
 	}
+	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
+	pcLayer = (bSheets && pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0)) ? pcMesh->mcUVs.mcLayers.Get(0) : NULL;
+	bSheets = (pcLayer != NULL) && (pcLayer->miLayoutWidth == 0);
 	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
 	{
 		piSlot = pcMesh->mcMaterials.mcFaces.Get(iFace);
-		if ((*piSlot < 0) || (*piSlot >= iNumSlots))
+		iSheet = *piSlot - iNumSlots;
+		if ((*piSlot < 0) || (iSheet >= iNumSheets))
 		{
 			*piSlot = 0;
+		}
+		else if ((iSheet >= 0) && (!bSheets || !HasUVs(pcLayer, iFace)))
+		{
+			*piSlot = pcGenerator->GetSheetSlot(iSheet);
 		}
 	}
 }
@@ -240,24 +263,126 @@ void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// No face of the layer has any, whatever a modifier gave it.
+// No face of the first iNumSlots slots has any, whatever a modifier gave
+// it.  The rest are of sheets, and theirs stay.
 //
 //////////////////////////////////////////////////////////////////////////
-static void ForgetUVs(CMeshUVLayer* pcLayer)
+static void ForgetUVs(CMesh* pcMesh, int32 iNumSlots)
 {
-	lsize	u;
-	int		i;
+	CMeshUVLayer*	pcLayer;
+	int				iFace;
+	int				i;
+	bool			bKept;
 
-	pcLayer->mcUVs.ReInit();
-	for (u = 0; u < pcLayer->mcFaces.NumElements(); u++)
+	pcLayer = pcMesh->mcUVs.mcLayers.Get(0);
+	bKept = false;
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
 	{
+		if (pcMesh->mcMaterials.mcFaces.GetValue(iFace) >= iNumSlots)
+		{
+			bKept = true;
+			continue;
+		}
 		for (i = 0; i < NUM_FACE_CORNERS; i++)
 		{
-			pcLayer->mcFaces.Get(u)->aiUVs[i] = -1;
+			pcLayer->mcFaces.Get(iFace)->aiUVs[i] = -1;
 		}
+	}
+	if (!bKept)
+	{
+		pcLayer->mcUVs.ReInit();
 	}
 	pcLayer->miLayoutWidth = 0;
 	pcLayer->miLayoutHeight = 0;
+}
+
+
+static bool HasFaces(CMesh* pcMesh, int32 iSlot)
+{
+	int		iFace;
+
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		if (pcMesh->mcMaterials.mcFaces.GetValue(iFace) == iSlot)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+Ptr<CMeshBake> CSculptJob::MakeBake(Ptr<CSolidTexture> pTexture, CJobs* pcJobs)
+{
+	Ptr<CMeshBake>	pBake;
+
+	pBake = OLMalloc<CMeshBake>(Lifetime(), pTexture);
+	ApplyBake(&pBake);
+	pBake->SetJobs(pcJobs);
+	pBake->SetStop(&miStop);
+	return pBake;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slot's faces unwrapped, giving pcMesh's their UVs, and baked: the
+// material with their image, NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMaterial> CSculptJob::BakeSlot(CMesh* pcMesh, int32 iSlot, CMeshGenerator* pcGenerator, SFloat4x4* psXForms, CJobs* pcJobs)
+{
+	Ptr<CMesh>				pUnwrapped;
+	Ptr<CMesh>				pBaked;
+	Ptr<CMeshUnwrap>		pUnwrap;
+	Ptr<CMeshBake>			pBake;
+	Ptr<CSculptJobSlot>		pSlot;
+	Ptr<CSculptSlotPart>	pPart;
+
+	pSlot = mapSlots.Get(iSlot);
+	if (pSlot->mpTexture.IsNull() || !HasFaces(pcMesh, iSlot))
+	{
+		return NULL;
+	}
+	pPart = OLMalloc<CSculptSlotPart>(Lifetime(), pcMesh, iSlot);
+	pUnwrap = OLMalloc<CMeshUnwrap>(Lifetime(), pSlot->mfTexelsPerUnit);
+	pUnwrap->SetLargestLayout(pSlot->miLargestImage, mfDensityShare);
+	pUnwrapped = pUnwrap->Modify(Lifetime(), pPart->GetMesh());
+	pBake = MakeBake(PlaceTexture(pcGenerator, iSlot, pSlot->mpTexture, psXForms), pcJobs);
+	pBaked = pBake->Modify(Lifetime(), pUnwrapped);
+	pBake->SetStop(NULL);
+	pPart->GiveUVs(pcMesh, &pBaked);
+	return (pBaked == pUnwrapped) ? Ptr<CMaterial>() : pBaked->mcMaterials.mapMaterials.Get(0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The material with a sheet's image.  Its relief is in its colour, as its
+// faces lie every way and a bump image is of one.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMaterial> CSculptJob::BakeSheet(CMeshGenerator* pcGenerator, int32 iSheet, CJobs* pcJobs)
+{
+	Ptr<CSculptJobSlot>	pSlot;
+	Ptr<CMeshSheet>		pSheet;
+	Ptr<CMeshBake>		pBake;
+	Ptr<CMesh>			pBaked;
+	CMeshUVLayer*		pcLayer;
+
+	pSlot = mapSlots.Get(pcGenerator->GetSheetSlot(iSheet));
+	if (pSlot->mpTexture.IsNull())
+	{
+		return NULL;
+	}
+	pSheet = pcGenerator->MakeSheet(Lifetime(), iSheet);
+	pcLayer = pSheet->mpMesh->mcUVs.mcLayers.Get(0);
+	pSheet->GetImageSize(&pcLayer->miLayoutWidth, &pcLayer->miLayoutHeight, pSlot->mfTexelsPerUnit, (int32)(pSlot->miLargestImage * mfDensityShare));
+	pBake = MakeBake(pSlot->mpTexture, pcJobs);
+	pBake->mbNormals = false;
+	pBaked = pBake->Modify(Lifetime(), pSheet->mpMesh);
+	pBake->SetStop(NULL);
+	return (pBaked == pSheet->mpMesh) ? Ptr<CMaterial>() : pBaked->mcMaterials.mapMaterials.Get(0);
 }
 
 
@@ -266,51 +391,41 @@ static void ForgetUVs(CMeshUVLayer* pcLayer)
 // pcMesh as the stack makes it, each slot's faces unwrapped and baked by
 // themselves with its own texture and density, so each has an image of
 // its own: the mesh has a material for each slot, in their order, a plain
-// one for a slot with no texture or no faces.  All their UVs are layer 0,
-// which has no one layout's size.  Stopped, it isn't whole.
+// one for a slot with no texture or no faces, and then for each sheet.
+// All their UVs are layer 0, which has no one layout's size.  Stopped, it
+// isn't whole.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CJobs* pcJobs)
+Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJobs* pcJobs)
 {
-	Ptr<CMesh>				pOutput;
-	Ptr<CMesh>				pUnwrapped;
-	Ptr<CMesh>				pBaked;
-	Ptr<CMeshUnwrap>		pUnwrap;
-	Ptr<CMeshBake>			pBake;
-	Ptr<CSculptJobSlot>		pSlot;
-	Ptr<CSculptSlotPart>	pPart;
-	CMeshUVLayer*			pcLayer;
-	SFloat4x4				sXForms;
-	size					i;
+	Ptr<CMesh>		pOutput;
+	Ptr<CMaterial>	pMaterial;
+	SFloat4x4		sXForms;
+	int32			iNumSlots;
+	int32			iNumSheets;
+	int32			i;
 
 	GetXForms(&mapModifiers, &sXForms);
+	iNumSlots = (int32)mapSlots.NumElements();
+	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
 	pOutput = OLMalloc<CMesh>(Lifetime());
 	pOutput->CopyFrom(pcMesh);
-	CSculptSlotPart::MakeSlots(&pOutput, (int32)mapSlots.NumElements());
+	CSculptSlotPart::MakeSlots(&pOutput, iNumSlots, pcGenerator, true);
 	pOutput->mcMaterials.mapMaterials.RemoveAll();
 	pOutput->mcUVs.mbInUse = true;
-	pcLayer = pOutput->mcUVs.EnsureLayerExists(0, pOutput->GetConnectivity());
-	ForgetUVs(pcLayer);
-	for (i = 0; (i < mapSlots.NumElements()) && !IsStopped(); i++)
+	pOutput->mcUVs.EnsureLayerExists(0, pOutput->GetConnectivity());
+	ForgetUVs(&pOutput, iNumSlots);
+	for (i = 0; (i < iNumSlots + iNumSheets) && !IsStopped(); i++)
 	{
-		pSlot = mapSlots.Get(i);
-		pPart = OLMalloc<CSculptSlotPart>(Lifetime(), &pOutput, (int32)i);
-		if (pSlot->mpTexture.IsNull() || (pPart->GetMesh()->NumFaces() == 0))
+		if (i < iNumSlots)
 		{
-			pOutput->mcMaterials.mapMaterials.Add(MakePlainMaterial(LT_Transient, SculptObjectColour(0)));
-			continue;
+			pMaterial = BakeSlot(&pOutput, i, pcGenerator, &sXForms, pcJobs);
 		}
-		pUnwrap = OLMalloc<CMeshUnwrap>(Lifetime(), pSlot->mfTexelsPerUnit);
-		pUnwrap->SetLargestLayout(pSlot->miLargestImage, mfDensityShare);
-		pUnwrapped = pUnwrap->Modify(Lifetime(), pPart->GetMesh());
-		pBake = OLMalloc<CMeshBake>(Lifetime(), CSculptPlacedTexture::Place(Lifetime(), pSlot->mpTexture, &sXForms));
-		ApplyBake(&pBake);
-		pBake->SetJobs(pcJobs);
-		pBake->SetStop(&miStop);
-		pBaked = pBake->Modify(Lifetime(), pUnwrapped);
-		pBake->SetStop(NULL);
-		pPart->GiveUVs(&pOutput, &pBaked);
-		pOutput->mcMaterials.mapMaterials.Add((pBaked == pUnwrapped) ? MakePlainMaterial(LT_Transient, SculptObjectColour(0)) : pBaked->mcMaterials.mapMaterials.Get(0));
+		else
+		{
+			pMaterial = HasFaces(&pOutput, i) ? BakeSheet(pcGenerator, i - iNumSlots, pcJobs) : Ptr<CMaterial>();
+		}
+		pOutput->mcMaterials.mapMaterials.Add(pMaterial.IsNull() ? MakePlainMaterial(LT_Transient, SculptObjectColour(0)) : pMaterial);
 	}
 	return pOutput;
 }

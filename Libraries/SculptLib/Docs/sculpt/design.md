@@ -742,8 +742,9 @@ Tube, Torus, Capsule, Plane, Disc and Ring.
 ### Generators
 
 A generator is ProceduralLib's ([Generators](../libraries/procedurallib/generators.md)): a table of settings with a
-seed among them, and a mesh made from them. Sculpt has one, a rock. It's an object's base as a primitive is, and most
-of what's said of a primitive holds:
+seed among them, and a mesh made from them. Sculpt has two, a rock and a tree
+([Wood](../libraries/procedurallib/wood.md)). A generator is an object's base as a primitive is, and most of what's said
+of a primitive holds:
 
 - The base holds which generator it is and its settings as numbers, and a setting changed is another base.
 - Its modifier is at the bottom of the object's stack, so the Modify tab's base row shows its settings.
@@ -758,6 +759,24 @@ What differs:
   once the drag stops ([`CSculptJob::Make`]). A job that's dropped stops it part way.
 - A file whose base has fewer numbers than the generator has settings gives the rest their defaults
   ([`CSculptGeneratorBase`]). So a setting added at the end of a generator's table needs no new version of the schema.
+
+#### Sheets
+
+A tree's twigs are too many to have a part of an image each. They share one, a sheet
+([Generators](../libraries/procedurallib/generators.md#sheets)). So a mesh may have more materials than its object has
+slots: its slots', then its sheets', each of some slot's material ([`CSculptBase::NumMeshSlots`],
+[`CSculptBase::GetMeshSlot`]). The user sees the slots alone.
+
+- A sheet's faces aren't unwrapped, as their generator gave them UVs in the sheet's image.
+- The image is baked from the sheet's own mesh with its slot's texture ([`CSculptJob::BakeSheet`]). Its relief is in its
+  colour, whatever Show says, because one bump image can't suit faces that lie every way.
+- An Unwrap in the stack lays every face out again. The twigs then have parts of their own in the bark's image, as the
+  rest of the mesh does.
+- In an export the sheet's material has the slot's material's name; an OBJ, whose materials are told apart by name, puts
+  a number after it.
+
+A slot's texture is read through where its generator puts it on the mesh, so bark runs along each branch
+([`CSculptJob::PlaceTexture`]).
 
 #### Kinds
 
@@ -774,7 +793,8 @@ another tab.
 - Its kind's row of the table has the steps ([`SSculptCreateStep`]), each saying which settings it sets and along what.
   The one tool plays them all, so a new kind is a row and not a routine.
 - The first step is a drag on the ground, the home grid's plane: a box's base from corner to corner (with Control a
-  square), or a sphere from its middle.
+  square), or a sphere from its middle. A tree has no setting for how far its branches reach, so its drag sets how long
+  its joints are, a share of the drag ([`SCA_Share`]).
 - Each step after it follows the pointer with the button up, and a click ends it: a box's height. The height is where
   the upright line through the pointer's place on the ground passes nearest the line of sight. Looked at from above,
   that line is a point, and the height is how far the pointer has gone up the picture.
@@ -1513,6 +1533,10 @@ the files of the time brought over to both.
   for a small rock until they're made smaller.
 - A base that reads the meshes made of others ([`CSculptBase::ReadsMade`]) can't be collapsed. No base Sculpt has is
   one yet.
+- A tree that's collapsed is a plain mesh with no sheets, so every twig is unwrapped by itself. That takes far longer
+  than making the tree: 6 s at 8 years, 13 s at 14 and 91 s at 20 (Release x64, 64 texels to a unit). Its bark's grain
+  is upright everywhere afterwards, as a plain mesh keeps no place for its material.
+- A Displace over a tree with a material grows the tree before the job can be stopped.
 - Until the mesh of an object that's been reset (Reset XForm) is made, the mesh it had is drawn without its turn and
   scale.
 - An XForm that's collapsed leaves the shape of what was under it in its place, so dirt and wear stay, but the pattern

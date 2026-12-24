@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/Canvas.h"
 #include "ProceduralLib/MeshRock.h"
+#include "ProceduralLib/MeshTree.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptLib/SculptCompound.h"
 #include "SculptLib/SculptGenerator.h"
@@ -49,6 +50,22 @@ static Ptr<CSculptBase> TestSculptGeneratorRock(int32 iSeed, int32 iDetail)
 	pSettings->SetParameterValue(MRS_Seed, iSeed);
 	pSettings->SetParameterValue(MRS_Detail, iDetail);
 	return MakeSculptBase(SculptGeneratorKind(SG_Rock), &pSettings);
+}
+
+
+//A rock of the seed, or for every third a small tree.
+static Ptr<CSculptBase> TestSculptGeneratorAny(int32 iSeed)
+{
+	Ptr<CMeshModifier>	pSettings;
+
+	if (iSeed % 3 != 2)
+	{
+		return TestSculptGeneratorRock(iSeed, 32);
+	}
+	pSettings = OTMalloc<CMeshTree>();
+	pSettings->SetParameterValue(MTS_Seed, iSeed);
+	pSettings->SetParameterValue(MTS_Age, 6);
+	return MakeSculptBase(SculptGeneratorKind(SG_Tree), &pSettings);
 }
 
 
@@ -126,8 +143,8 @@ void TestSculptGeneratorKinds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A job makes a rock's mesh as its generator does alone: the same bytes on
-// this thread and on makers' threads, several at once.  A coarse one has
+// A job makes a rock's or a tree's mesh as its generator does alone: the same
+// bytes on this thread and on makers' threads, several at once.  A coarse one has
 // fewer faces.  One stopped part way isn't made.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -144,7 +161,7 @@ void TestSculptGeneratorThreads(void)
 
 		for (i = 0; i < TEST_SCULPT_GENERATOR_JOBS; i++)
 		{
-			apAlone[i] = TestSculptGeneratorJob(TestSculptGeneratorRock(i, 32), false);
+			apAlone[i] = TestSculptGeneratorJob(TestSculptGeneratorAny(i), false);
 			AssertTrue(apAlone[i]->Make(NULL));
 		}
 		AssertFalse(TestSculptBaselineMeshHash(&apAlone[0]->mpMesh) == TestSculptBaselineMeshHash(&apAlone[1]->mpMesh));
@@ -159,7 +176,7 @@ void TestSculptGeneratorThreads(void)
 		AssertTrue(pQueue->Start());
 		for (i = 0; i < TEST_SCULPT_GENERATOR_JOBS; i++)
 		{
-			apJobs[i] = TestSculptGeneratorJob(TestSculptGeneratorRock(i, 32), false);
+			apJobs[i] = TestSculptGeneratorJob(TestSculptGeneratorAny(i), false);
 			pQueue->Ask(apJobs[i]);
 		}
 		for (i = 0; i < TEST_SCULPT_GENERATOR_JOBS; i++)

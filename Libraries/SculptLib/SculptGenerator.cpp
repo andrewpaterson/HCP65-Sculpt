@@ -21,7 +21,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "ProceduralLib/MeshRock.h"
+#include "ProceduralLib/MeshTree.h"
 #include "SculptGenerator.h"
+
+
+#define SCULPT_TREE_JOINT	0.043	//A tree's joints, a share of how far out it's dragged: about where its branches reach at its first settings.
 
 
 //Its source, whether what it makes is a solid with an inside, and the steps.
@@ -33,6 +37,7 @@ struct SSculptGenerator
 
 
 static Ptr<CMeshModifier> MakeRockSource(ELifetime eLifetime) { return OLMalloc<CMeshRock>(eLifetime); }
+static Ptr<CMeshModifier> MakeTreeSource(ELifetime eLifetime) { return OLMalloc<CMeshTree>(eLifetime); }
 
 
 static const SSculptCreateStep gasSculptRockSteps[] =
@@ -41,9 +46,16 @@ static const SSculptCreateStep gasSculptRockSteps[] =
 };
 
 
+static const SSculptCreateStep gasSculptTreeSteps[] =
+{
+	{ SCA_Share,	MTS_Joint,	-1,	SCULPT_TREE_JOINT },
+};
+
+
 static const SSculptGenerator gasSculptGenerators[SG_NumGenerators] =
 {
 	{ { "Rock",	MakeRockSource,	gasSculptRockSteps,	1,	"Drag a rock from its middle; right click ends." },	true },
+	{ { "Tree",	MakeTreeSource,	gasSculptTreeSteps,	1,	"Drag a tree from its foot to how far its branches reach; right click ends." },	false },
 };
 
 
@@ -191,6 +203,8 @@ Ptr<CMeshModifier> CSculptGeneratorBase::MakeSource(ELifetime eLifetime)
 //////////////////////////////////////////////////////////////////////////
 int32 CSculptGeneratorBase::NumSlots(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSlots(); }
 const char* CSculptGeneratorBase::GetSlotName(int32 iSlot) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSlotName(iSlot); }
+int32 CSculptGeneratorBase::NumSheets(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSheets(); }
+int32 CSculptGeneratorBase::GetSheetSlot(int32 iSheet) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSheetSlot(iSheet); }
 
 
 Ptr<CShape> CSculptGeneratorBase::MakeShape(void)

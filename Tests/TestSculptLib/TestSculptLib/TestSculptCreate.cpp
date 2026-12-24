@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
 #include "ProceduralLib/MeshRock.h"
+#include "ProceduralLib/MeshTree.h"
 #include "WindowLib/Canvas.h"
 #include "SculptLib/SculptCreateTool.h"
 #include "SculptLib/SculptPage.h"
@@ -1205,8 +1206,11 @@ void TestSculptCreateGenerators(void)
 		Ptr<CSculptCreatePanel>		pPanel;
 		Ptr<CSculptGeneratorBase>	pBase;
 		Ptr<CNumberField>			pField;
+		Ptr<CMesh>					pMesh;
+		SFloat32Bounds				sBounds;
 		float64						fRadius;
 		int32						iRock;
+		int							i;
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptCreateNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
@@ -1255,7 +1259,24 @@ void TestSculptCreateGenerators(void)
 		AssertFloat(-2, pPage->GetCurrent()->msPosition.x, 4);
 		pBase = pPage->GetCurrentObject()->mpBase;
 		AssertDouble(1, pBase->GetValue(MRS_Radius), 6);
+		pPanel->SetTyping(false);
 
+		//A tree's joints are a share of how far it's dragged, which its branches reach.
+		pPanel->GetKindButton(SculptGeneratorKind(SG_Tree))->Click();
+		TestSculptCreateDrag(pPage, 0, 0, 1.5f, 0);
+		AssertString("Tree01", pPage->GetCurrent()->mszName.Text());
+		pBase = pPage->GetCurrentObject()->mpBase;
+		AssertTrue(fabs(pBase->GetValue(MTS_Joint) - 1.5 * 0.043) < 0.003);
+		pPage->BakeFine();
+		pMesh = pPage->GetMeshEditor()->GetOutput();
+		sBounds.Init();
+		for (i = 0; i < pMesh->NumCorners(); i++)
+		{
+			sBounds.Add(pMesh->GetPosition(i));
+		}
+		AssertTrue((sBounds.sMaximum.x > 0.9f) && (sBounds.sMaximum.x < 2.0f));
+
+		pMesh = NULL;
 		pField = NULL;
 		pBase = NULL;
 		pPanel = NULL;

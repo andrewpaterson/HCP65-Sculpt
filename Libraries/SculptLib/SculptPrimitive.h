@@ -51,6 +51,7 @@ enum ESculptCreateAlong
 {
 	SCA_Rectangle,	//From corner to corner on the plane: iSetting is its length, along z, and iOther its width, along x.  With Control a square.
 	SCA_Radius,		//How far from the middle on the plane.
+	SCA_Share,		//A share of that, fBefore: iSetting isn't the size of what's made, but goes with it.
 	SCA_Height,		//How far up, or down, which moves the object down.
 	SCA_TopRadius,	//How far from the axis on the plane of its top, iOther its height.
 	SCA_Thickness,	//How far on the plane from the circle iOther is the radius of.
@@ -62,7 +63,7 @@ struct SSculptCreateStep
 	ESculptCreateAlong	eAlong;
 	int32				iSetting;  //Which of the primitive's settings,
 	int32				iOther;  //and another, as eAlong says, -1 for none.
-	float64				fBefore;  //What iSetting is until this step, a share of what the first step sets.
+	float64				fBefore;  //What iSetting is until this step, a share of what the first step sets, or SCA_Share's share.
 };
 
 

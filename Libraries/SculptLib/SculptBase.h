@@ -57,6 +57,9 @@ class CSculptJob;
 //
 //A base may have several material slots (NumSlots, GetSlotName), a tree's bark and leaves: each face of its mesh is of one, and a
 //CSculptObject has a material for each.  One that does has no Displacement by its material, nor is it an operand.
+//
+//Its mesh may have more materials than it has slots, as a generator's faces that share an image are of a sheet (ProceduralLib's
+//CMeshSheet): the mesh's (NumMeshSlots) are its slots, then its sheets, each of some slot's material (GetMeshSlot).
 class CSculptBase : public CObject
 {
 CONSTRUCTABLE(CSculptBase);
@@ -76,6 +79,10 @@ public:
 	virtual int32			GetKind(void);  //Which of Create's kinds (GetSculptKind), whose settings its source has; -1 for one Create doesn't make.
 	virtual int32			NumSlots(void);  //How many materials its mesh is of (CMeshMaterials' mcFaces are its slots), at least 1.
 	virtual const char*		GetSlotName(int32 iSlot);
+	virtual int32			NumSheets(void);
+	virtual int32			GetSheetSlot(int32 iSheet);
+	int32					NumMeshSlots(void);
+	int32					GetMeshSlot(int32 iMeshSlot);  //Which of its slots that one's material is of.
 	bool					IsSame(CMeshModifier* pcSettings);  //pcSettings, a source of its kind, has its settings.
 	virtual void			AddOutline(CArrayFloat32Vec3* pasEnds);  //Adds both ends of each line, in its own space, it's drawn with as an operand.
 	virtual size					NumReads(void);

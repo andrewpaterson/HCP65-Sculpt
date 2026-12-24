@@ -45,6 +45,9 @@ Ptr<CMesh> CSculptBase::GetMesh(void) { return NULL; }
 bool CSculptBase::CanBeOperand(void) { return MakesMesh() && HasInside() && !ReadsMade() && (NumSlots() == 1); }
 int32 CSculptBase::NumSlots(void) { return 1; }
 const char* CSculptBase::GetSlotName(int32 iSlot) { return "Material"; }
+int32 CSculptBase::NumSheets(void) { return 0; }
+int32 CSculptBase::GetSheetSlot(int32 iSheet) { return 0; }
+int32 CSculptBase::NumMeshSlots(void) { return NumSlots() + NumSheets(); }
 void CSculptBase::AddOutline(CArrayFloat32Vec3* pasEnds) {}
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
 Ptr<CMeshModifier> CSculptBase::MakeSource(ELifetime eLifetime) { return NULL; }
@@ -53,6 +56,15 @@ int32 CSculptBase::GetKind(void) { return -1; }
 size CSculptBase::NumReads(void) { return 0; }
 Ptr<CSculptObject> CSculptBase::GetRead(size uiRead) { return NULL; }
 ESculptRead CSculptBase::GetReadKind(size uiRead) { return SR_Settings; }
+
+
+int32 CSculptBase::GetMeshSlot(int32 iMeshSlot)
+{
+	int32	iNumSlots;
+
+	iNumSlots = NumSlots();
+	return (iMeshSlot < iNumSlots) ? iMeshSlot : GetSheetSlot(iMeshSlot - iNumSlots);
+}
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -116,11 +116,8 @@ Ptr<CInstance> CSculptExport::MakeInstance(Ptr<CSculptPlaced> pPlaced)
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CConnection>		pConnection;
 	Ptr<CConnection>		pBack;
-	Ptr<CMaterial>			pPlain;
 	CSculptInstance*		pcInstance;
 	SFloat4x4				sPivot;
-	int32					iNumSlots;
-	int32					i;
 
 	pcInstance = &pPlaced->mpInstance;
 	pMade = OTMalloc<CInstance>();
@@ -147,23 +144,7 @@ Ptr<CInstance> CSculptExport::MakeInstance(Ptr<CSculptPlaced> pPlaced)
 	}
 	pMesh = pMade->AddMesh(pEditor);
 	pMesh->mapConnections.Add(pConnection);
-	iNumSlots = pcInstance->mpObject->NumSlots();
-	for (i = 0; i < iNumSlots; i++)
-	{
-		if (pcInstance->mpObject->GetMaterial(i).IsNull())
-		{
-			if (pPlain.IsNull())
-			{
-				pPlain = CSculptJob::MakePlainMaterial(LT_Transient, pcInstance->muiColour);
-				pPlain->mszName.Set(pcInstance->mszName.Text());
-			}
-			while (pMesh->mapMaterials.NumElements() < (size)i)
-			{
-				pMesh->mapMaterials.Add(Ptr<CMaterial>());  //The mesh's own.
-			}
-			pMesh->mapMaterials.Add(pPlain);
-		}
-	}
+	CSculptPlaced::DressMesh(&pMesh, pcInstance, pcInstance->mszName.Text());
 	return pMade;
 }
 
@@ -204,7 +185,7 @@ Ptr<CMeshEditor> CSculptExport::GetMesh(Ptr<CSculptPlaced> pPlaced)
 	pEditor->mszName.Set(pPlaced->mpInstance->mszName.Text());
 	for (i = 0; i < pMesh->mcMaterials.mapMaterials.NumElements(); i++)
 	{
-		pMaterial = pcBuilt->mpObject->GetMaterial((int32)i);
+		pMaterial = pcBuilt->mpObject->GetMaterial(pcBuilt->mpObject->mpBase->GetMeshSlot((int32)i));
 		if (pMaterial.IsNotNull())
 		{
 			pMesh->mcMaterials.mapMaterials.Get(i)->mszName.Set(pMaterial->mszName.Text());

@@ -184,7 +184,7 @@ void CSculptCreateTool::Set(CSculptPage* pcPage, SInt32Vec2* psPointer, bool bCo
 	fWidth = sPoint.x - msStart.x;
 	if (psStep->eAlong != SCA_Rectangle)
 	{
-		fLength = sqrtf(fLength * fLength + fWidth * fWidth);
+		fLength = sqrtf(fLength * fLength + fWidth * fWidth) * ((psStep->eAlong == SCA_Share) ? (float32)psStep->fBefore : 1.0f);
 		pPanel->SetSetting(psStep->iSetting, (psStep->eAlong == SCA_Thickness) ? fabs(fLength - fOther) : fLength);
 		sPoint = (miStep == 0) ? msStart : msAt;
 		Show(pcPage, &sPoint);

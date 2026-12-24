@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/SolidTexture.h"
+#include "ProceduralLib/MeshGenerator.h"
 
 
 //What one material slot of a job's object is baked with, for an object of several (CSculptJob::mapSlots).
@@ -64,7 +65,9 @@ public:
 	Ptr<CMesh>		GetMesh(void) const;
 	void			GiveUVs(CMesh* pcMesh, CMesh* pcUnwrapped);  //pcMesh's faces have pcUnwrapped's UVs: the part with some.
 
-	static void		MakeSlots(CMesh* pcMesh, int32 iNumSlots);  //Every face is of a slot: the first, if it's of none or of one there isn't.
+	//Every face is of a slot: the first, if it's of none or of one there isn't.  One of a sheet of pcGenerator's (NULL for none) stays
+	//of it, or with bSheets false, or its UVs in it lost, is of the sheet's slot.
+	static void		MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* pcGenerator, bool bSheets);
 
 protected:
 	void			CopyNormals(CMesh* pcMesh);

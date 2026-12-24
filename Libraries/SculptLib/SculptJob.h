@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "SupportLib/MeshBake.h"
+#include "SupportLib/MeshDisplace.h"
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/Material.h"
 #include "SupportLib/MeshUnwrap.h"
@@ -114,7 +115,9 @@ enum ESculptBakeNormals
 //object with no material puts its colour's in place of (MakePlainMaterial, CSculptBuilder).
 //
 //An object of several material slots has what each is baked with in mapSlots, in place of mpTexture and its size: the stack makes the
-//mesh, and each slot's faces are then unwrapped and baked alone (BakeSlots).
+//mesh, and each slot's faces are then unwrapped and baked alone (BakeSlots).  So has one of a single slot whose generator has sheets
+//(CMeshSheet): the faces of a sheet aren't unwrapped, as they have UVs in its image, which is baked from the sheet's own mesh with its
+//slot's texture.  A generator's textures are read through where it puts them on its mesh (CMeshGenerator::PlaceTexture).
 //
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
 //given it, and mpMesh by the queue's thread before it says SJS_Baked.  Its priority changes while it waits only through
@@ -166,7 +169,12 @@ public:
 protected:
 	void	Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape);
 	void	ApplyBake(CMeshBake* pcBake);
-	Ptr<CMesh>	BakeSlots(CMesh* pcMesh, CJobs* pcJobs);
+	Ptr<CMeshBake>		MakeBake(Ptr<CSolidTexture> pTexture, CJobs* pcJobs);
+	Ptr<CMesh>			BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJobs* pcJobs);
+	Ptr<CMaterial>		BakeSlot(CMesh* pcMesh, int32 iSlot, CMeshGenerator* pcGenerator, SFloat4x4* psXForms, CJobs* pcJobs);
+	Ptr<CMaterial>		BakeSheet(CMeshGenerator* pcGenerator, int32 iSheet, CJobs* pcJobs);
+	Ptr<CSolidTexture>	PlaceTexture(CMeshGenerator* pcGenerator, int32 iSlot, Ptr<CSolidTexture> pTexture, SFloat4x4* psXForm);
+	void				GiveHeights(CMeshDisplace* pcDisplace, CMeshGenerator* pcGenerator, SFloat4x4* psXForm);
 	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
 	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 

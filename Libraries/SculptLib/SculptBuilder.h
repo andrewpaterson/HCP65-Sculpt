@@ -105,6 +105,7 @@ public:
 	void				SetBuilt(Ptr<CSculptBuilt> pBuilt);
 	bool				IsShown(void);
 	void				Dress(void);  //Its colour's plain material is its own, if its object has no material.
+	static void			DressMesh(CInstanceMesh* pcMesh, CSculptInstance* pcInstance, const char* szName);
 };
 
 

@@ -1,0 +1,387 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SculptLib
+
+Codaphela SculptLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SculptLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <stdio.h>
+#include <stdlib.h>
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
+#include "BaseLib/Timer.h"
+#include "StandardLib/Objects.h"
+#include "SupportLib/OBJReader.h"
+#include "SupportLib/PNGWriter.h"
+#include "WindowLib/Canvas.h"
+#include "ProceduralLib/MeshTree.h"
+#include "ProceduralLib/SolidMaterials.h"
+#include "SculptLib/SculptGenerator.h"
+#include "SculptLib/SculptMeshBase.h"
+#include "SculptTestJobs.h"
+#include "SculptTestStack.h"
+#include "TestLib/Assert.h"
+
+
+#define TEST_SCULPT_TREE_AGE	8
+#define TEST_SCULPT_TREE_TWIGS	(MTL_NumSlots + MTH_Twigs)
+
+
+//A new tree of an age, with a material's texture or none, current.
+static Ptr<CSculptInstance> TestSculptTreeAdd(STestSculptStack* ps, int32 iAge, Ptr<CSolidTexture> pTexture)
+{
+	Ptr<CSculptInstance>	pInstance;
+	Ptr<CMeshModifier>		pSettings;
+
+	pSettings = OTMalloc<CMeshTree>();
+	pSettings->SetParameterValue(MTS_Age, iAge);
+	pInstance = ps->pPage->AddObject(NULL, OPMalloc<CSculptObject>(MakeSculptBase(SculptGeneratorKind(SG_Tree), &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
+	ps->pPage->SetCurrent(pInstance);
+	if (pTexture.IsNotNull())
+	{
+		ps->pPage->SetTexelsPerUnit(TEST_SCULPT_STACK_TEXELS);
+		ps->pPage->SetMaterial(pTexture);
+	}
+	return pInstance;
+}
+
+
+static Ptr<CMesh> TestSculptTreeMesh(STestSculptStack* ps)
+{
+	ps->pPage->BakeFine();
+	return ps->pPage->GetMeshEditor()->GetOutput();
+}
+
+
+//How many of a mesh's faces are of a slot, each with UVs inside the image if bUVs.
+static int32 TestSculptTreeFaces(CMesh* pcMesh, int32 iSlot, bool bUVs)
+{
+	CMeshUVLayer*	pcLayer;
+	SFloat32Vec2*	psUV;
+	int32			iFaces;
+	int32			iOutside;
+	int				iFace;
+	int				iUV;
+	int				i;
+
+	iFaces = 0;
+	iOutside = 0;
+	pcLayer = bUVs ? pcMesh->mcUVs.mcLayers.Get(0) : NULL;
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		if (pcMesh->mcMaterials.mcFaces.GetValue(iFace) != iSlot)
+		{
+			continue;
+		}
+		iFaces++;
+		for (i = 0; bUVs && (i < NUM_FACE_CORNERS); i++)
+		{
+			iUV = pcLayer->mcFaces.Get(iFace)->aiUVs[i];
+			psUV = (iUV >= 0) ? pcLayer->mcUVs.Get(iUV) : NULL;
+			iOutside += ((psUV != NULL) && (psUV->x >= 0.0f) && (psUV->x <= 1.0f) && (psUV->y >= 0.0f) && (psUV->y <= 1.0f)) ? 0 : 1;
+		}
+	}
+	AssertInt(0, iOutside);
+	return iFaces;
+}
+
+
+static Ptr<CImage> TestSculptTreeImage(CMesh* pcMesh, int32 iSlot, EMaterialImage eImage)
+{
+	return pcMesh->mcMaterials.mapMaterials.Get(iSlot)->GetImage(eImage)->mpImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A tree has one slot, and its mesh two materials, as its twigs share a
+// sheet.  Plain, both are its object's colour.  Given a material, each has
+// an image of it, the twigs' with its relief in its colour and no bump
+// image.  Each setting's change makes it again, and undone it's as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptTreeSheet(void)
+{
+	ObjectsInit();
+	{
+		STestSculptStack		s;
+		Ptr<CSculptInstance>	pTree;
+		Ptr<CInstanceMesh>		pDrawn;
+		Ptr<CMesh>				pMesh;
+		Ptr<CMeshSheet>			pSheet;
+		Ptr<CImage>				pImage;
+		uint64					uiHash;
+		int32					iWidth;
+		int32					iHeight;
+		int32					iTwigs;
+
+		s.Init();
+		pTree = TestSculptTreeAdd(&s, TEST_SCULPT_TREE_AGE, NULL);
+		AssertString("Tree01", pTree->mszName.Text());
+		AssertInt(1, pTree->mpObject->NumSlots());
+		AssertInt(2, pTree->mpObject->mpBase->NumMeshSlots());
+		AssertInt(0, pTree->mpObject->mpBase->GetMeshSlot(1));
+		AssertFalse(pTree->mpObject->mpBase->HasInside());
+		AssertFalse(pTree->mpObject->mpBase->CanBeOperand());
+		AssertFalse(s.pPage->GetSlotList()->GetParent().IsNotNull());
+		pMesh = TestSculptTreeMesh(&s);
+		AssertSize(2, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertTrue(TestSculptTreeFaces(&pMesh, 0, false) > 1000);
+		iTwigs = TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_TWIGS, true);
+		AssertTrue(iTwigs > 500);
+		pDrawn = s.pPage->GetBuilder()->FindPlaced(pTree)->mpDrawn->mapMeshes.Get(0);
+		AssertSize(2, pDrawn->mapMaterials.NumElements());
+		AssertTrue(pDrawn->mapMaterials.Get(0) == pDrawn->mapMaterials.Get(1));
+		AssertTrue(pDrawn->mapMaterials.Get(0).IsNotNull());
+
+		s.pPage->SetTexelsPerUnit(TEST_SCULPT_STACK_TEXELS);
+		s.pPage->GetPanel()->SetShow(SSH_LitBumps);
+		s.pPage->PanelChanged();
+		s.pPage->SetMaterial(MakeSolidStone(LT_Persistent, 1));
+		pMesh = TestSculptTreeMesh(&s);
+		AssertSize(0, pDrawn->mapMaterials.NumElements());
+		AssertInt(iTwigs, TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_TWIGS, true));
+		AssertInt(pMesh->NumFaces(), iTwigs + TestSculptTreeFaces(&pMesh, 0, true));
+		AssertTrue(TestSculptTreeImage(&pMesh, 0, MI_Diffuse).IsNotNull());
+		AssertTrue(TestSculptTreeImage(&pMesh, 0, MI_Bump).IsNotNull());
+		pImage = TestSculptTreeImage(&pMesh, 1, MI_Diffuse);
+		AssertTrue(TestSculptTreeImage(&pMesh, 1, MI_Bump).IsNull());
+		pSheet = OTMalloc<CMeshTree>()->MakeSheet(LT_Transient, MTH_Twigs);
+		pSheet->GetImageSize(&iWidth, &iHeight, TEST_SCULPT_STACK_TEXELS, 0);
+		AssertInt(iWidth, pImage->GetWidth());
+		AssertInt(iHeight, pImage->GetHeight());
+
+		uiHash = TestSculptBaselineMeshHash(&pMesh);
+		s.pPanel->SetParameter(MTS_Angle, 70);
+		pMesh = TestSculptTreeMesh(&s);
+		AssertFalse(uiHash == TestSculptBaselineMeshHash(&pMesh));
+		AssertTrue(s.pPage->Undo());
+		pMesh = TestSculptTreeMesh(&s);
+		AssertTrue(uiHash == TestSculptBaselineMeshHash(&pMesh));
+
+		pSheet = NULL;
+		pImage = NULL;
+		pMesh = NULL;
+		pDrawn = NULL;
+		pTree = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Under the user's modifiers.  A Displace moves twigs and trunk alike, by
+// the one material.  An Unwrap lays the twigs out as it does the rest, so
+// they're the slot's.  Collapsed, it has one slot and one material.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptTreeStack(void)
+{
+	ObjectsInit();
+	{
+		STestSculptStack		s;
+		Ptr<CSculptInstance>	pTree;
+		Ptr<CMesh>				pBefore;
+		Ptr<CMesh>				pMesh;
+		SFloat32Vec3			sMoved;
+		int32					aiMoved[2];
+		int32					iSlot;
+		int						iFace;
+
+		s.Init();
+		pTree = TestSculptTreeAdd(&s, TEST_SCULPT_TREE_AGE, MakeSolidStone(LT_Persistent, 1));
+		pBefore = TestSculptTreeMesh(&s);
+		s.AddRow("Displace");
+		s.pPanel->SetParameter(0, 0.5);
+		pMesh = TestSculptTreeMesh(&s);
+		AssertInt(pBefore->NumFaces(), pMesh->NumFaces());
+		aiMoved[0] = 0;
+		aiMoved[1] = 0;
+		for (iFace = 0; iFace < pMesh->NumFaces(); iFace++)
+		{
+			iSlot = pMesh->mcMaterials.mcFaces.GetValue(iFace);
+			AssertInt(pBefore->mcMaterials.mcFaces.GetValue(iFace), iSlot);
+			sMoved = *pMesh->GetPosition(pMesh->GetFaceCorners(iFace)[0]) - *pBefore->GetPosition(pBefore->GetFaceCorners(iFace)[0]);
+			aiMoved[iSlot] += (sMoved.Magnitude() > 0.0001) ? 1 : 0;
+		}
+		AssertTrue(aiMoved[0] > TestSculptTreeFaces(&pMesh, 0, true) / 2);
+		AssertTrue(aiMoved[1] > TestSculptTreeFaces(&pMesh, 1, true) / 2);
+		pBefore = NULL;
+
+		s.Run("Edit.CollapseAll");
+		AssertTrue(s.Mesh(pTree).IsNotNull());
+		AssertInt(1, pTree->mpObject->mpBase->NumMeshSlots());
+		AssertInt(pMesh->NumFaces(), s.Mesh(pTree)->NumFaces());
+		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&s.Mesh(pTree), 0, false));
+		pMesh = TestSculptTreeMesh(&s);
+		AssertSize(1, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, 0, true));
+
+		pTree = TestSculptTreeAdd(&s, 4, MakeSolidStone(LT_Persistent, 1));
+		s.AddRow("Unwrap");
+		pMesh = TestSculptTreeMesh(&s);
+		AssertSize(2, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, 0, true));
+
+		pMesh = NULL;
+		pTree = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Exported as an OBJ, the twigs' material has the bark's name and a number
+// after it, and an image of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptTreeExported(void)
+{
+	CFileUtil	cFileUtil;
+	char		szDirectory[] = "Output" _FS_ "SculptTree";
+	char		szFile[] = "Output" _FS_ "SculptTree" _FS_ "Tree.obj";
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	ObjectsInit();
+	{
+		STestSculptStack	s;
+		CTextFile			cText;
+		Ptr<CMesh>			pMade;
+		Ptr<CMesh>			pMesh;
+
+		s.Init();
+		TestSculptTreeAdd(&s, TEST_SCULPT_TREE_AGE, MakeSolidWood(LT_Persistent, 1));
+		pMade = TestSculptTreeMesh(&s);
+		s.pPage->RenameMaterial(s.pPage->GetMaterial(), "Bark");
+		AssertTrue(s.pPage->Export(szFile, false, SSH_Baked));
+		AssertTrue(s.pPage->WasExportWritten());
+		pMesh = OTMalloc<CMesh>();
+		AssertTrue(LoadOBJ(OTMalloc<CMeshEditor>(pMesh), szFile));
+		AssertInt(pMade->NumFaces(), pMesh->NumFaces());
+		cText.Init();
+		AssertTrue(cText.Read(szFile));
+		AssertInt(2, (int32)cText.mcText.Occurrences("usemtl Bark"));
+		cText.Kill();
+		AssertTrue(cFileUtil.Exists("Output" _FS_ "SculptTree" _FS_ "Tree_Bark.png"));
+
+		pMesh = NULL;
+		pMade = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Seconds to make trees of several ages with a material, and collapsed:
+// SCULPT_TREE_REPORT.  A picture of the last: SCULPT_TREE_PICTURE=file,
+// nearer by SCULPT_TREE_ZOOM times.
+//
+//////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: a report of times, for a person to read
+void TestSculptTreeReport(void)
+{
+	if ((getenv("SCULPT_TREE_REPORT") == NULL) && (getenv("SCULPT_TREE_PICTURE") == NULL))
+	{
+		return;
+	}
+	ObjectsInit();
+	{
+		STestSculptStack		s;
+		Ptr<CSculptInstance>	pTree;
+		Ptr<CMesh>				pMesh;
+		SFloat32Vec3			sPosition;
+		CTimer					cTimer;
+		float64					fMade;
+		int32					iAge;
+
+		s.Init();
+		cTimer.Init();
+		printf("\nAge     Faces    Made  Collapsed\n");
+		for (iAge = 8; iAge <= 20; iAge += 6)
+		{
+			pTree = TestSculptTreeAdd(&s, iAge, MakeSolidWood(LT_Persistent, 1));
+			sPosition.Init((iAge - 14) * 0.7f, 0, 0);
+			s.pPage->PlaceObject(pTree, &sPosition, NULL, NULL);
+			s.pPage->SetTexelsPerUnit(64.0f);
+			cTimer.Update();
+			pMesh = TestSculptTreeMesh(&s);
+			cTimer.Update();
+			fMade = cTimer.GetUpdateTimeInSeconds();
+			printf("%3d %9d %7.2f", iAge, pMesh->NumFaces(), fMade);
+			if (getenv("SCULPT_TREE_REPORT") != NULL)
+			{
+				s.AddRow("XForm");
+				cTimer.Update();
+				s.Run("Edit.CollapseAll");
+				pMesh = TestSculptTreeMesh(&s);
+				cTimer.Update();
+				printf(" %10.2f", cTimer.GetUpdateTimeInSeconds());
+				AssertTrue(s.pPage->Undo());
+				AssertTrue(s.pPage->Undo());
+			}
+			printf("\n");
+		}
+		if (getenv("SCULPT_TREE_PICTURE") != NULL)
+		{
+			s.pPage->BakeFine();
+			s.pPage->GetView()->GetDraw()->ZoomExtents();
+			if (getenv("SCULPT_TREE_ZOOM") != NULL)
+			{
+				s.pPage->GetView()->GetDraw()->Zoom((float32)atof(getenv("SCULPT_TREE_ZOOM")));
+			}
+			s.pWindow->Show();
+			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_TREE_PICTURE"));
+		}
+		cTimer.Kill();
+		pMesh = NULL;
+		pTree = NULL;
+		s.Kill();
+	}
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptTree(void)
+{
+	BeginTests();
+
+	TestSculptTreeSheet();
+	TestSculptTreeStack();
+	TestSculptTreeExported();
+	TestSculptTreeReport();
+
+	TestStatistics();
+}

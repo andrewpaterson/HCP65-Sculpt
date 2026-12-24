@@ -1300,7 +1300,6 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	bool				bReadCoarse;
 	bool				bOwnMesh;
 	bool				bDisplaced;
-	int32				iNumSlots;
 
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == GetCurrentObject());
@@ -1343,10 +1342,9 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	fDisplacement = (pGraph.IsNotNull() && pObject->mpBase->CanBeDisplaced()) ? pGraph->GetOutput()->mfDisplacement : 0.0f;
 	pSurface = GetJobSurface(pGraph, pInside, pCopied, pCopy);
 	pJob = DescribeBake(pMeshed, pObject->GetMaterial(), pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
-	iNumSlots = pObject->NumSlots();
-	if (iNumSlots > 1)
+	if (pObject->mpBase->NumMeshSlots() > 1)
 	{
-		DescribeSlots(pJob, pObject, iNumSlots, pInside, pCopied, pCopy);
+		DescribeSlots(pJob, pObject, pObject->NumSlots(), pInside, pCopied, pCopy);
 	}
 	bDisplaced = false;
 	if (bOwnMesh)

@@ -100,6 +100,7 @@
     <ClCompile Include="TestSculptTransform.cpp" />
     <ClCompile Include="TestSculptPrimitive.cpp" />
     <ClCompile Include="TestSculptGenerator.cpp" />
+    <ClCompile Include="TestSculptTree.cpp" />
     <ClCompile Include="TestSculptSlots.cpp" />
     <ClCompile Include="TestSculptCreate.cpp" />
     <ClCompile Include="TestSculptExplorer.cpp" />

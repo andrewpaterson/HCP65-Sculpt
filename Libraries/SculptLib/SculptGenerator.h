@@ -31,6 +31,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 enum ESculptGenerator
 {
 	SG_Rock,
+	SG_Tree,
 
 	SG_NumGenerators,
 };
@@ -89,6 +90,8 @@ public:
 	int32				GetKind(void) override;
 	int32				NumSlots(void) override;
 	const char*			GetSlotName(int32 iSlot) override;
+	int32				NumSheets(void) override;
+	int32				GetSheetSlot(int32 iSheet) override;
 	void				AddOutline(CArrayFloat32Vec3* pasEnds) override;
 	ESculptGenerator	GetGenerator(void);
 	float64				GetValue(int32 iValue);
