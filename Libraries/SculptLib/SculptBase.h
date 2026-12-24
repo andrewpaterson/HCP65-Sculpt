@@ -54,6 +54,9 @@ class CSculptJob;
 //(MakeSource), which is at the bottom of its stacks in place of the one that meshes a shape.  A maker's thread calls it too.
 //One that keeps a mesh made before (CSculptMeshBase) gives that too (GetMesh): its normals are the mesh's own, and its shape,
 //if it has one, is only for weathering.
+//
+//A base may have several material slots (NumSlots, GetSlotName), a tree's bark and leaves: each face of its mesh is of one, and a
+//CSculptObject has a material for each.  One that does has no Displacement by its material, nor is it an operand.
 class CSculptBase : public CObject
 {
 CONSTRUCTABLE(CSculptBase);
@@ -71,6 +74,8 @@ public:
 	virtual Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime);  //NULL for one meshed from its shape.
 	virtual const char*		GetKindName(void);
 	virtual int32			GetKind(void);  //Which of Create's kinds (GetSculptKind), whose settings its source has; -1 for one Create doesn't make.
+	virtual int32			NumSlots(void);  //How many materials its mesh is of (CMeshMaterials' mcFaces are its slots), at least 1.
+	virtual const char*		GetSlotName(int32 iSlot);
 	bool					IsSame(CMeshModifier* pcSettings);  //pcSettings, a source of its kind, has its settings.
 	virtual void			AddOutline(CArrayFloat32Vec3* pasEnds);  //Adds both ends of each line, in its own space, it's drawn with as an operand.
 	virtual size					NumReads(void);

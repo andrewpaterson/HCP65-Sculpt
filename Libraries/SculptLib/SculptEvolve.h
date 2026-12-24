@@ -31,17 +31,15 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //Sculpt exports are both of Sculpt's schema, so both are evolved by them; a material's file holds none of the classes a
 //row is of, and is brought over with its version raised.
 //
-//5 to 6: the panel's four shapes go.  A sphere becomes a Sphere, a box a Box, placed where it was; a
-//sphere and a box met a compound of the two; and the spheres dropped a compound of spheres joined as they were, each object of
-//them its own, as a compound's instances can't share it.  (4 to 5 took the shape out of each cavity: SculptEvolve.cpp at
-//HCP65-Sculpt 69b57cf.  3 to 4 gave objects colours and pivots, and materials their images' sizes: at a4f70e3.  2 to 3
-//made the scene of a CSculptDocument: at 7af94a0.  1 to 2 moved the material's Displacement onto its graph's
-//Output node: at 2265cd7.)
+//6 to 7: an object's one material becomes the first of a list, a material for each of its base's slots.  (5 to 6 made the panel's four
+//shapes primitives and compounds: SculptEvolve.cpp at HCP65-Sculpt 49759ba.  4 to 5 took the shape out of each cavity: at 69b57cf.
+//3 to 4 gave objects colours and pivots, and materials their images' sizes: at a4f70e3.  2 to 3 made the scene of a CSculptDocument:
+//at 7af94a0.  1 to 2 moved the material's Displacement onto its graph's Output node: at 2265cd7.)
 void	AddSculptEvolverRows(CEvolver* pcEvolver);
 
 //Evolves the file szFilename, a Sculpt file or a material Sculpt exported, from the major version before
 //SCULPT_SCHEMA_MAJOR to it, in place.  Before anything is written the file is copied beside it as it was, its name and
-//".v" and the major version it was (Mine.DRG.v5), so a rule found wrong later loses nothing; a copy of that name there
+//".v" and the major version it was (Mine.DRG.v6), so a rule found wrong later loses nothing; a copy of that name there
 //already is left alone and the file isn't evolved.  pszMessage, initialised, says what was done or why nothing was.
 //It makes an object system of its own over the file, so it's called with none made (SculptEvolver's main does, and the
 //tests between theirs).  True if the file was evolved.

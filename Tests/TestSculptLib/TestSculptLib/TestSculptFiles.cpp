@@ -224,7 +224,7 @@ void TestSculptFilesNew(void)
 
 		AssertString("Marble", GetStartingMaterialName(0));
 		AssertString("Sphere01", pPage->GetCurrent()->mszName.Text());
-		AssertString("Marble01", pPage->GetCurrent()->mpObject->mpMaterial->mszName.Text());
+		AssertString("Marble01", pPage->GetCurrent()->mpObject->GetMaterial()->mszName.Text());
 		AssertFalse(pPage->IsChanged());
 		AssertString("", pFiles->GetFile());
 		TestSculptFilesTitle(pFiles, "Untitled - HCP65 Sculpt");
@@ -657,7 +657,7 @@ void TestSculptFilesOpen(void)
 		AssertTrue(pPage->IsChanged());
 		AssertTrue(pPage->Undo());
 		AssertSize(pGraph->NumNodes(), pPage->GetNodes()->GetGraph()->NumNodes());
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pPage->GetNodes()->GetGraph());
+		AssertTrue(pPage->GetCurrent()->mpObject->GetMaterial()->mpGraph == pPage->GetNodes()->GetGraph());
 
 		//A Sculpt file isn't a material's.
 		pGraph = pPage->GetNodes()->GetGraph();

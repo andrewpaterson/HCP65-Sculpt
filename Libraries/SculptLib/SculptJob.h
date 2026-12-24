@@ -32,6 +32,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "RenderLib/CookedMesh.h"
+#include "SculptJobSlots.h"
 #include "SculptScene.h"
 
 
@@ -112,6 +113,9 @@ enum ESculptBakeNormals
 //does.  With no texture nothing is unwrapped or baked: the mesh has one plain material, which an
 //object with no material puts its colour's in place of (MakePlainMaterial, CSculptBuilder).
 //
+//An object of several material slots has what each is baked with in mapSlots, in place of mpTexture and its size: the stack makes the
+//mesh, and each slot's faces are then unwrapped and baked alone (BakeSlots).
+//
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
 //given it, and mpMesh by the queue's thread before it says SJS_Baked.  Its priority changes while it waits only through
 //the queue (CSculptQueue::SetPriority), which reads it under its mutex.
@@ -123,6 +127,7 @@ public:
 	Ptr<CShape>				mpShape;
 	Ptr<CSculptBase>		mpSource;  //Whose own mesh it is, not meshed from mpShape; NULL if it is.
 	Ptr<CSolidTexture>		mpTexture;  //NULL for an object with no material.
+	CArray<CSculptJobSlot>	mapSlots;  //One for each slot of an object of several; empty for one of one.
 	float32					mfTexelsPerUnit;
 	int32					miLargestImage;  //Texels a side: an object too large for it is baked at fewer a unit.  0 for any size.
 	float32					mfDensityShare;  //How much of the whole density mfTexelsPerUnit is: a coarse job's is less than 1.
@@ -160,6 +165,8 @@ public:
 
 protected:
 	void	Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape);
+	void	ApplyBake(CMeshBake* pcBake);
+	Ptr<CMesh>	BakeSlots(CMesh* pcMesh, CJobs* pcJobs);
 	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
 	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 

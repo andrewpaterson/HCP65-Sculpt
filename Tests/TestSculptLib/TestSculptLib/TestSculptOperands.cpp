@@ -254,8 +254,8 @@ void TestSculptOperandsMake(void)
 		AssertPointer(&pChild, &s.pPage->GetScene()->GetObjectAt(0));
 		AssertPointer(&pCompound, &s.pPage->GetScene()->GetObjectAt(1));
 		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");  //The current one, chosen last, first.
-		AssertPointer(&pMaterial, &pCompound->mpObject->mpMaterial);
-		AssertTrue(pFirst->mpObject->mpMaterial.IsNull());
+		AssertPointer(&pMaterial, &pCompound->mpObject->GetMaterial());
+		AssertTrue(pFirst->mpObject->GetMaterial().IsNull());
 		AssertPointer(&pCompound, &pChild->mpParent);
 		TestSculptOperandsAt(pCompound, 1.0f, 1.0f);
 		TestSculptOperandsAt(pFirst, -0.5f, 0.0f);
@@ -272,7 +272,7 @@ void TestSculptOperandsMake(void)
 		AssertPointer(&pFirst, &s.pPage->GetScene()->GetObjectAt(0));
 		AssertPointer(&pSecond, &s.pPage->GetScene()->GetObjectAt(1));
 		AssertPointer(&pSecond, &pChild->mpParent);
-		AssertPointer(&pMaterial, &pFirst->mpObject->mpMaterial);
+		AssertPointer(&pMaterial, &pFirst->mpObject->GetMaterial());
 		AssertTrue(pFirst->mpParent.IsNull());
 		AssertSize(2, s.pPage->GetSelection()->NumObjects());
 		TestSculptOperandsAt(pFirst, -0.5f, 0.0f);
@@ -451,7 +451,7 @@ void TestSculptOperandsChange(void)
 		uiSteps = s.pPage->GetHistory()->NumDone();
 		AssertFalse(s.pPage->CanAssignMaterial());
 		s.pPage->AssignMaterialCommand();
-		AssertTrue(pSmall->mpObject->mpMaterial.IsNull());
+		AssertTrue(pSmall->mpObject->GetMaterial().IsNull());
 		s.pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse"));
 		AssertInt(0, pSmall->mpObject->mpModifiers->NumModifiers());
 		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
@@ -459,8 +459,8 @@ void TestSculptOperandsChange(void)
 		s.pPage->ChooseMaterial(pMaterial);
 		AssertTrue(s.pPage->CanAssignMaterial());
 		s.pPage->AssignMaterialCommand();
-		AssertTrue(pSmall->mpObject->mpMaterial.IsNull());
-		AssertTrue(pCompound->mpObject->mpMaterial.IsNotNull());
+		AssertTrue(pSmall->mpObject->GetMaterial().IsNull());
+		AssertTrue(pCompound->mpObject->GetMaterial().IsNotNull());
 
 		//Hidden, it still cuts and joins; shown with the rest.
 		TestSculptOperandsSelect(s.pPage, pSmall);

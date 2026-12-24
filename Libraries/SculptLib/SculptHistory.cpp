@@ -631,12 +631,13 @@ void CSculptMaterialListEdit::Redo(CSculptPage* pcPage)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptAssignEdit::Init(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pAfter)
+void CSculptAssignEdit::Init(Ptr<CSculptObject> pObject, int32 iSlot, Ptr<CSculptMaterial> pAfter)
 {
 	PreInit();
 	CSculptEdit::Init();
 	mpObject = pObject;
-	mpBefore = pObject->mpMaterial;
+	miSlot = iSlot;
+	mpBefore = pObject->GetMaterial(iSlot);
 	mpAfter = pAfter;
 	PostInit();
 }
@@ -646,14 +647,15 @@ void CSculptAssignEdit::Class(void)
 {
 	CSculptEdit::Class();
 	M_Pointer(mpObject);
+	U_Int32(miSlot);
 	M_Pointer(mpBefore);
 	M_Pointer(mpAfter);
 }
 
 
 void CSculptAssignEdit::Free(void) { CSculptEdit::Free(); }
-void CSculptAssignEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyAssign(mpObject, mpBefore); }
-void CSculptAssignEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyAssign(mpObject, mpAfter); }
+void CSculptAssignEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyAssign(mpObject, miSlot, mpBefore); }
+void CSculptAssignEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyAssign(mpObject, miSlot, mpAfter); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -391,7 +391,7 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
   its pivot. A new object's colour is the next of twelve ([`SculptObjectColour`]), where Max picks one at random, so a
   scene made the same way twice is the same.
 - [`CSculptObject`] is what objects share, Max's object to its node: a base, the user's modifiers stacked on it and a
-  material. Two objects of one CSculptObject are Max's instances.
+  material for each of the base's [slots](#material-slots). Two objects of one CSculptObject are Max's instances.
 - [`CSculptBase`] is what the stack starts from. The base class makes no mesh, for the lights, cameras and dummies to
   come. There are three kinds that do:
   - [`CSculptPrimitiveBase`] is one of 3ds Max's Standard Primitives ([Primitives](#primitives)).
@@ -688,6 +688,34 @@ Instances share their material. When only some of an object's instances are sele
 - Make a Copy: those selected are of a copy, instances of each other still, and the rest are as they were.
 - All Instances: every instance has it, selected or not.
 
+#### Material slots
+
+A base may have several material slots, as a tree has bark and leaves ([`CSculptBase::NumSlots`],
+[`CSculptBase::GetSlotName`]). It makes one mesh, each face of one slot ([`CMeshMaterials`]), and its CSculptObject has
+a material for each ([`CSculptObject::GetMaterial`]). Most bases have one slot, and an object of one looks as it always
+did. The primitives, the rock and a compound each have one.
+
+An object of several lists them in the Modify tab, over the modifiers: each slot's name and the material it has
+([`CSculptSlotList`]). The row selected is the page's slot ([`CSculptPage::ChooseSlot`]):
+
+- The node editor shows its material.
+- Assign to Selection and Take Off Selection are of it, for every selected object that has as many slots, and of the
+  first slot for the others.
+- It stays when another object is selected. Choosing one isn't a step.
+
+A material deleted goes from every slot that has it. The list of materials is kept as it is when the base is given
+fewer slots.
+
+Each slot's faces are unwrapped and baked by themselves once the modifiers have run, with its own material's texels to a
+unit and largest image ([`CSculptJob::BakeSlots`]). So each has an image of its own, and the mesh a material for each
+slot. A slot with no material is drawn in the object's colour, as [an object with none](#objects-with-no-material) is.
+
+Every modifier in the list keeps each face's slot (SupportLib's tests check each one). A
+[Displace modifier](#displace-modifier) moves each slot's faces by its own material's height.
+
+An object of several slots can't be a compound's operand, as a compound's faces are all of one, nor is it moved by the
+Output node's Displacement, which the node says.
+
 ### Primitives
 
 A primitive's mesh is its own, and isn't meshed from a shape: SupportLib's modifier for the kind makes it, as
@@ -795,6 +823,8 @@ A plain mesh differs from other bases:
 - It keeps the shape it was collapsed from, if that has an inside, for a weathered material: dirt and wear stay where
   they were.
 - It can't be a compound's operand, which gives its shape alone. A compound can be collapsed, and its operands go.
+- It has the slots its base had, by the same names ([`CSculptMeshBase::NameSlots`]). They are the mesh's own materials,
+  which are white and only named.
 
 An XForm among what's collapsed moves the shape kept with it ([`CShapeTransform`]).
 
@@ -899,7 +929,7 @@ replaced included.
 
 A Sculpt file is the scene, [`CSculptScene`]. It holds:
 
-- the objects, each with its CSculptObject, base, spheres and modifiers, shared as they are in the scene;
+- the objects, each with its CSculptObject, base, modifiers and materials, shared as they are in the scene;
 - the user's modifiers and the shape's meshing ([`CSculptModifiers`]: each modifier's class, flags and parameters, and
   the base row's parameters, written by its own Save so the file holds no modifier objects);
 - the materials, each graph with its nodes where they were and its Displacement on its Output node;
@@ -926,11 +956,12 @@ lists are objects it points to, not embedded in it, so a scene the evolver makes
 any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
 read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 6.0
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 7.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
-2.0 until the scene's classes, 3.0 until objects had colours and pivots, 4.0 until a cavity had no shape of its own, and
-5.0 until every base was a primitive or a compound. The page's Init gives them to the object system
-([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
+2.0 until the scene's classes, 3.0 until objects had colours and pivots, 4.0 until a cavity had no shape of its own,
+5.0 until every base was a primitive or a compound, and 6.0 until an object had a material for each slot. The page's
+Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks
+for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([Evolver](../libraries/standardlib/evolver.md)).
@@ -959,7 +990,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v5`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v6`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -969,21 +1000,12 @@ exported materials alike, and evolves each from the major version before Sculpt'
   for a raise before is built from the commit that made it.
 - An exported material holds none of Sculpt's own classes, but the rules are for the classes it does hold too.
 
-The rows from 5 to 6 take away the base each object had, one of four shapes with the spheres dropped on it:
+The row from 6 to 7 makes an object's one material the first of its list, and an object with none has a list of none.
 
-- A sphere is a Sphere, and a box a Box. Objects that shared one still do.
-- The sphere and box met is a compound of the two, and the spheres dropped a compound of Spheres, each after the first
-  a smooth union by the radius it was joined with. Objects that shared one are each given a compound of their own, as a
-  compound is one object's.
-- Every shape is where it was. The box was about its middle and a Box stands on its base, so its object is placed
-  lower by half its height, with its pivot and its children where they were. Its material's pattern moves by as much,
-  as that is in the object's own space.
-- Spheres dropped on an object that showed another shape when it was saved are lost.
-
-(The row from 4 to 5, which took the shape out of every cavity, is in HCP65-Sculpt's history at 4a43520, those from 3 to
-4, which gave objects colours and pivots and materials an image's size, at 8303f30, those from 2 to 3, which made the
-scene of a CSculptDocument, at 7af94a0, and those from 1 to 2, which moved the Displacement onto the Output node, at
-2265cd7.)
+(The rows before it are in HCP65-Sculpt's history: those from 5 to 6, which made the four shapes there were primitives
+and compounds, at 49759ba; that from 4 to 5, which took the shape out of every cavity, at 4a43520; those from 3 to 4,
+which gave objects colours and pivots and materials an image's size, at 8303f30; those from 2 to 3, which made the scene
+of a CSculptDocument, at 7af94a0; and those from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,
@@ -1034,7 +1056,8 @@ A scene file ([`CSculptExport`]) has an instance for each object:
 - Its mesh is what the view draws, after the whole stack. Objects that are instances share one mesh. As each may have a
   pivot of its own, an object whose pivot was moved has a second connection, which the mesh is on, that takes it back
   from the pivot.
-- An object with a material has its baked images. One without has a plain material of its own in its object colour.
+- An object with a material has its baked images. One without has a plain material of its own in its object colour. One
+  of several slots has a material for each, whichever of the two it is.
 - An object of which nothing is made is its connection alone, so what hangs from it stays where it is.
 - A compound is one mesh, and its operands aren't written.
 - Hidden objects are written, and are shown when the file is read: a scene file doesn't say what is hidden. To keep an
@@ -1239,7 +1262,9 @@ Max's is. It moves the vertices the mesh has along their normals and adds none, 
 goes under it to divide the faces first.
 
 - Its one number is an amount. The height is the object's own material's: a job gives its copy of the modifier the
-  surface of its copy of the graph ([`CSculptJob::Make`]), whatever the panel shows of the material.
+  surface of its copy of the graph ([`CSculptJob::Make`]), whatever the panel shows of the material. An object of
+  several slots gives it each one's ([`CMeshDisplace::AddSlotTexture`]). A corner between two slots moves by the
+  first of them's, so the mesh doesn't open there.
 - The Output node's Displacement does nothing to such an object, and a note under the field says that the modifier
   does ([`CSculptNodes::ShowNote`]), while the node editor shows the object's material.
 - On an object with an inside it moves the mesh made, over what the Output node's Displacement has done.

@@ -161,6 +161,7 @@ bool CSculptPage::Collapse(bool bAll)
 			pMesh = pJob->MakeMesh(LT_Persistent, &apBuilt.Get(i)->mpEditor, iModifiers, &sXForms);
 			pGiven = apGiven.Get(i);
 			pBase = pGiven->mpBase;
+			CSculptMeshBase::NameSlots(&pMesh, &pBase);
 			pShape = pBase->HasInside() ? pBase->MakeShape() : Ptr<CShape>();
 			if (pShape.IsNotNull() && !Float4x4Equals(&sXForms, &sIdentity))
 			{

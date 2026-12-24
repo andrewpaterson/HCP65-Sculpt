@@ -622,7 +622,7 @@ void TestSculptPageFile(void)
 		AssertFalse(pPage->Open(szOldSculpt, &eOpen));
 		AssertInt(SOP_Old, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);  //The page's scene, not one read.
+		AssertTrue(pPage->GetCurrent()->mpObject->GetMaterial()->mpGraph == pGraph);  //The page's scene, not one read.
 		pOldMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 		pOldMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
 		AssertTrue(TestSculptPageWriteWithoutSchema(&pOldMaterial, szDirectory, "Old Rust"));
@@ -644,7 +644,7 @@ void TestSculptPageFile(void)
 		gcLogger.SetConfig(&sLogConfig);
 		AssertInt(SOP_Old, eOpen);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);  //The page's scene, not one read.
+		AssertTrue(pPage->GetCurrent()->mpObject->GetMaterial()->mpGraph == pGraph);  //The page's scene, not one read.
 		AssertInt(1, TestSculptPageRenameField(szMaterial, szOtherMaterial, "mfDisplacement", "mfDisplacemenT"));
 		bOld = false;
 		sLogConfig = gcLogger.SetSilent();
@@ -660,7 +660,7 @@ void TestSculptPageFile(void)
 		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
 		//nothing changes.  One of another minor version opens.
 		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
-		AssertInt(6, SCULPT_SCHEMA_MAJOR);
+		AssertInt(7, SCULPT_SCHEMA_MAJOR);
 		gcObjects.SetSchemaIdentity("", 0, 0);
 		AssertTrue(pPage->Save(szUnnamedSculpt));
 		AssertTrue(pPage->ExportMaterial(szUnnamedMaterial));
@@ -684,7 +684,7 @@ void TestSculptPageFile(void)
 		AssertInt(SOP_Old, eOpen);
 		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pGraph);
+		AssertTrue(pPage->GetCurrent()->mpObject->GetMaterial()->mpGraph == pGraph);
 		eOpen = SOP_None;
 		AssertTrue(pPage->Open(szMinorSculpt, &eOpen));
 		SculptTestSelectFirst(pPage);
@@ -1540,10 +1540,10 @@ void TestSculptPageScene(void)
 		AssertFalse(pPage->GetCurrent()->IsTransient());
 		pObject = pPage->GetCurrent()->mpObject;
 		AssertFalse(pObject->IsTransient());
-		AssertTrue(pObject->mpMaterial == pScene->GetMaterialAt(0));
-		AssertString("Marble01", pObject->mpMaterial->mszName.Text());
-		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
-		AssertFalse(pObject->mpMaterial->mpGraph->IsTransient());
+		AssertTrue(pObject->GetMaterial() == pScene->GetMaterialAt(0));
+		AssertString("Marble01", pObject->GetMaterial()->mszName.Text());
+		AssertTrue(pObject->GetMaterial()->mpGraph == pNodes->GetGraph());
+		AssertFalse(pObject->GetMaterial()->mpGraph->IsTransient());
 		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertTrue(pObject->mpModifiers.IsNotNull());
 		AssertFalse(pObject->mpModifiers->IsTransient());
@@ -1552,11 +1552,11 @@ void TestSculptPageScene(void)
 		//Another graph, and back: it holds the one shown, persistent as the graph it replaced.
 		pGraph = pNodes->GetGraph();
 		pPage->WeatherMaterial();
-		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
-		AssertTrue(pObject->mpMaterial->mpGraph != pGraph);
+		AssertTrue(pObject->GetMaterial()->mpGraph == pNodes->GetGraph());
+		AssertTrue(pObject->GetMaterial()->mpGraph != pGraph);
 		AssertTrue(pPage->Undo());
-		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
-		AssertFalse(pObject->mpMaterial->mpGraph->IsTransient());
+		AssertTrue(pObject->GetMaterial()->mpGraph == pNodes->GetGraph());
+		AssertFalse(pObject->GetMaterial()->mpGraph->IsTransient());
 
 		//A modifier added, undone and redone: the object's modifiers, persistent, the steps'.
 		pKept = pObject->mpModifiers;
@@ -1585,7 +1585,7 @@ void TestSculptPageScene(void)
 		//Saved, another material, then opened: what's read takes the scene's place, and the root holds no more.
 		AssertTrue(pPage->Save(szFile));
 		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4));
-		AssertTrue(pObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertTrue(pObject->GetMaterial()->mpGraph == pNodes->GetGraph());
 		pGraph = pNodes->GetGraph();
 		uiRootObjects = ORoot()->NumObjects();
 		pScene = NULL;
@@ -1595,7 +1595,7 @@ void TestSculptPageScene(void)
 		pScene = pPage->GetScene();
 		AssertTrue(pNodes->GetGraph() != pGraph);
 		AssertTrue(pPage->GetCurrent() == pScene->GetObjectAt(0));
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertTrue(pPage->GetCurrent()->mpObject->GetMaterial()->mpGraph == pNodes->GetGraph());
 		AssertInt(1, pPage->GetCurrent()->mpObject->mpModifiers->NumModifiers());
 		AssertTrue(ORoot()->GetAll()->Contains(pScene));
 		AssertSize(uiRootObjects, ORoot()->NumObjects());

@@ -283,7 +283,7 @@ static Ptr<CSculptObject> TestSculptReadsAdd(Ptr<CSculptPage> pPage, Ptr<CSculpt
 	Ptr<CSculptInstance>	pInstance;
 	SFloat32Vec3			sPosition;
 
-	pObject = OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->mpMaterial);
+	pObject = OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->GetMaterial());
 	pInstance = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
 	sPosition.Init(fX, 0.0f, 0.0f);
 	pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);

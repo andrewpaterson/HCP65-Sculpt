@@ -90,6 +90,12 @@
     <ClCompile Include="SculptMaterialList.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptSlotList.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptJobSlots.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptExplorer.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -213,6 +219,12 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptMaterialList.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptSlotList.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptJobSlots.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptExplorer.h">

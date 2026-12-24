@@ -150,12 +150,12 @@ void TestSculptHistoryGraph(void)
 		pField->NumberChanged(&pNumber);
 		AssertSize(1, pHistory->NumDone());
 		AssertString("Setting", TestSculptHistoryUndoName(pPage));
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertTrue(pPage->GetCurrent()->mpObject->GetMaterial()->mpGraph == pNodes->GetGraph());
 
 		//Undone: another graph, as the first was, shown and baked.
 		AssertTrue(pPage->Undo());
 		AssertTrue(pNodes->GetGraph() != pGraph);
-		AssertTrue(pPage->GetCurrent()->mpObject->mpMaterial->mpGraph == pNodes->GetGraph());
+		AssertTrue(pPage->GetCurrent()->mpObject->GetMaterial()->mpGraph == pNodes->GetGraph());
 		AssertFalse(pNodes->GetGraph()->IsTransient());
 		AssertFloat(0.9f, Ptr<CSolidWarp>(pNodes->GetGraph()->GetNode(2)->mpTexture)->mfAmount, 6);
 		AssertSize(5, pEditor->NumNodes());
@@ -710,7 +710,7 @@ void TestSculptHistorySelect(void)
 		TestSculptSelected(pPage, &szSelected);
 		AssertString("Sphere01 ", szSelected.Text());
 		AssertFalse(pHistory->CanUndo(true));
-		apObjects[1] = pPage->AddObject("B", OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), apObjects[0]->mpObject->mpMaterial), Ptr<CSculptInstance>());
+		apObjects[1] = pPage->AddObject("B", OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), apObjects[0]->mpObject->GetMaterial()), Ptr<CSculptInstance>());
 		apObjects[2] = pPage->AddObject("C", OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
 		TestSculptSelected(pPage, &szSelected);
 		AssertString("Sphere01 ", szSelected.Text());

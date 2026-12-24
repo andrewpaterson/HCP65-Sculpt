@@ -103,3 +103,53 @@ bool CSculptMeshBase::CanBeOperand(void) { return false; }
 Ptr<CMeshModifier> CSculptMeshBase::MakeSource(ELifetime eLifetime) { return OLMalloc<CSculptMeshSource>(eLifetime, mpMesh); }
 const char* CSculptMeshBase::GetKindName(void) { return "Mesh"; }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptMeshBase::NumSlots(void)
+{
+	size	uiNum;
+
+	uiNum = mpMesh->mcMaterials.InUse() ? mpMesh->mcMaterials.mapMaterials.NumElements() : 0;
+	return (uiNum > 1) ? (int32)uiNum : 1;
+}
+
+
+const char* CSculptMeshBase::GetSlotName(int32 iSlot)
+{
+	Ptr<CMaterial>	pMaterial;
+
+	if ((NumSlots() > 1) && ((size)iSlot < mpMesh->mcMaterials.mapMaterials.NumElements()))
+	{
+		pMaterial = mpMesh->mcMaterials.mapMaterials.Get((size)iSlot);
+	}
+	return (pMaterial.IsNull() || pMaterial->mszName.Empty()) ? CSculptBase::GetSlotName(iSlot) : pMaterial->mszName.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// White, as a bake tints a face by its own material's colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptMeshBase::NameSlots(CMesh* pcMesh, CSculptBase* pcFrom)
+{
+	Ptr<CMaterial>	pMaterial;
+	int32			i;
+
+	if (pcFrom->NumSlots() == 1)
+	{
+		return;
+	}
+	pcMesh->mcMaterials.mapMaterials.RemoveAll();
+	for (i = 0; i < pcFrom->NumSlots(); i++)
+	{
+		pMaterial = OLMalloc<CMaterial>(pcMesh->Lifetime());
+		pMaterial->mszName.Set(pcFrom->GetSlotName(i));
+		pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+		pcMesh->mcMaterials.mapMaterials.Add(pMaterial);
+	}
+}
+

@@ -103,6 +103,7 @@ Ptr<CWindow> SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth,
 
 	gcObjects.DisableValidation();
 	gcObjects.AddConstructor<CTestSculptShapeBase>();
+	gcObjects.AddConstructor<CTestSculptSlotsBase>();
 	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, (char*)NULL);
 	pWindow = OTMalloc<CWindow>("Sculpt Test", &pFactory, OTMalloc<CSculptTestTick>(fTick, pvData), OTMalloc<CClearCanvasDraw>(JEWEL_PANEL), CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 	ORoot()->Add(pWindow);

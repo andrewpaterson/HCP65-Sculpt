@@ -45,7 +45,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
 //it when Sculpt does something else with the same classes; a file of another minor version still opens.
 #define SCULPT_SCHEMA_NAME		"Sculpt"
-#define SCULPT_SCHEMA_MAJOR		6	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.
+#define SCULPT_SCHEMA_MAJOR		7	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.  7: an object has a material for each of its slots.
 #define SCULPT_SCHEMA_MINOR		0
 
 
@@ -69,22 +69,30 @@ public:
 
 
 //What objects share, Max's object to its node: a base, the user's modifiers stacked on it (values never changed once
-//made, as a base's aren't) and a material.  Two CSculptInstances of one CSculptObject are Max's instances.
+//made, as a base's aren't) and its materials.  Two CSculptInstances of one CSculptObject are Max's instances.
+//
+//It has a material for each of its base's slots (CSculptBase::NumSlots), most having one.  The list is as long as its last slot
+//with a material, NULL for one before it with none, and is left as it is if the base is given fewer slots.
 class CSculptObject : public CObject
 {
 CONSTRUCTABLE(CSculptObject);
 DESTRUCTABLE(CSculptObject);
 public:
-	Ptr<CSculptBase>		mpBase;
-	Ptr<CSculptModifiers>	mpModifiers;
-	Ptr<CSculptMaterial>	mpMaterial;
+	Ptr<CSculptBase>				mpBase;
+	Ptr<CSculptModifiers>			mpModifiers;
+	Ptr<CArray<CSculptMaterial>>	mpMaterials;  //Pointed to, as CSculptScene's lists are.
 
 	void	Init(void);
-	void	Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers, Ptr<CSculptMaterial> pMaterial);
+	void	Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers, Ptr<CSculptMaterial> pMaterial);  //pMaterial is the first slot's.
 	void	Class(void) override;
 	void	Free(void) override;
 
-	Ptr<CSculptObject>	Copy(void);
+	Ptr<CSculptObject>		Copy(void);
+	int32					NumSlots(void);
+	Ptr<CSculptMaterial>	GetMaterial(int32 iSlot = 0);  //NULL for none.
+	void					SetMaterial(int32 iSlot, Ptr<CSculptMaterial> pMaterial);
+	bool					HasMaterial(CSculptMaterial* pcMaterial);  //In some slot.
+	bool					HasAnyMaterial(void);
 };
 
 

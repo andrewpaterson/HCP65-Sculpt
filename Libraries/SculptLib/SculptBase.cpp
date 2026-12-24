@@ -40,9 +40,11 @@ void CSculptBase::Class(void) {}
 void CSculptBase::Free(void) {}
 bool CSculptBase::MakesMesh(void) { return false; }
 bool CSculptBase::HasInside(void) { return true; }
-bool CSculptBase::CanBeDisplaced(void) { return HasInside() && GetMesh().IsNull(); }
+bool CSculptBase::CanBeDisplaced(void) { return HasInside() && GetMesh().IsNull() && (NumSlots() == 1); }
 Ptr<CMesh> CSculptBase::GetMesh(void) { return NULL; }
-bool CSculptBase::CanBeOperand(void) { return MakesMesh() && HasInside() && !ReadsMade(); }
+bool CSculptBase::CanBeOperand(void) { return MakesMesh() && HasInside() && !ReadsMade() && (NumSlots() == 1); }
+int32 CSculptBase::NumSlots(void) { return 1; }
+const char* CSculptBase::GetSlotName(int32 iSlot) { return "Material"; }
 void CSculptBase::AddOutline(CArrayFloat32Vec3* pasEnds) {}
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
 Ptr<CMeshModifier> CSculptBase::MakeSource(ELifetime eLifetime) { return NULL; }

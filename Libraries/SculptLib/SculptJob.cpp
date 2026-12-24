@@ -45,6 +45,7 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mpShape = pShape;
 	mpSource = NULL;
 	mpTexture = pTexture;
+	mapSlots.Init();
 	mfTexelsPerUnit = fTexelsPerUnit;
 	miLargestImage = 0;
 	mfDensityShare = 1.0f;
@@ -85,6 +86,7 @@ void CSculptJob::Class(void)
 	M_Pointer(mpShape);
 	M_Pointer(mpSource);
 	M_Pointer(mpTexture);
+	M_Embedded(mapSlots);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
 	U_Float32(mfDensityShare);
@@ -490,11 +492,22 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 	GetUnwrap(pcEditor)->SetLargestLayout(miLargestImage, mfDensityShare);
 	pBake = GetBake(pcEditor);
 	pBake->mpTexture = mpTexture;
-	pBake->miSamples = miSamples;
-	pBake->mfRelief = mfRelief;
-	pBake->msLight = msLight;
-	pBake->mbNormals = (meNormals == SBN_Bumps);
-	pBake->mbNormalColours = (meNormals == SBN_Colours);
+	ApplyBake(&pBake);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How anything of the job's is baked, whatever its texture.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::ApplyBake(CMeshBake* pcBake)
+{
+	pcBake->miSamples = miSamples;
+	pcBake->mfRelief = mfRelief;
+	pcBake->msLight = msLight;
+	pcBake->mbNormals = (meNormals == SBN_Bumps);
+	pcBake->mbNormalColours = (meNormals == SBN_Colours);
 }
 
 
@@ -555,8 +568,8 @@ void CSculptJob::GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDes
 //////////////////////////////////////////////////////////////////////////
 //
 // A stack that makes what this describes, with copies of papModifiers as
-// the user's: a Displace is given the material's surface, which goes with
-// the mesh from each XForm up.  Without bBake it neither unwraps nor
+// the user's: a Displace is given the material's surface, or each slot's,
+// which goes with the mesh from each XForm up.  Without bBake it neither unwraps nor
 // bakes.  NULL if what the base reads isn't made.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -568,6 +581,7 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 	Ptr<CShape>			pShape;
 	SFloat4x4			sXForm;
 	size				i;
+	size				j;
 	int32				iTop;
 
 	pShape = mpShape;
@@ -589,6 +603,10 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 		if (pcDisplace != NULL)
 		{
 			pcDisplace->SetTexture(CSculptPlacedTexture::Place(Lifetime(), mpDisplacing, &sXForm));
+			for (j = 0; j < mapSlots.NumElements(); j++)
+			{
+				pcDisplace->AddSlotTexture(CSculptPlacedTexture::Place(Lifetime(), mapSlots.Get(j)->mpDisplacing, &sXForm));
+			}
 		}
 		AddXForm(&pModifier, &sXForm);
 		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), pModifier);
@@ -657,7 +675,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	Ptr<CCookedMesh>		pCooked;
 	Ptr<CScenePickMade>		pPick;
 
-	pEditor = MakeStack(&mapModifiers, mpTexture.IsNotNull());
+	pEditor = MakeStack(&mapModifiers, mpTexture.IsNotNull() && (mapSlots.NumElements() == 0));
 	if (pEditor.IsNull())
 	{
 		return false;  //What it reads was dropped, or isn't made: the queue without threads was asked out of order.
@@ -677,7 +695,11 @@ bool CSculptJob::Make(CJobs* pcJobs)
 		pcGenerator->SetCoarse(mbCoarse);
 	}
 	pMesh = pEditor->GetOutput();
-	if (mpTexture.IsNull())
+	if (mapSlots.NumElements() > 0)
+	{
+		pMesh = BakeSlots(&pMesh, pcJobs);
+	}
+	else if (mpTexture.IsNull())
 	{
 		GivePlainMaterial(&pMesh);
 	}

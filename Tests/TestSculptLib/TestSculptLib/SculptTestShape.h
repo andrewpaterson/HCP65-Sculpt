@@ -55,6 +55,30 @@ public:
 };
 
 
+//Boxes of side 1 in a row along x about the origin, each of a material slot of its own, in cells of a quarter: up to three.
+class CTestSculptSlotsBase : public CSculptBase
+{
+CONSTRUCTABLE(CTestSculptSlotsBase);
+DESTRUCTABLE(CTestSculptSlotsBase);
+public:
+	int32				miSlots;
+
+	void				Init(void);
+	void				Init(int32 iSlots);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	bool				MakesMesh(void) override;
+	Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime) override;
+	const char*			GetKindName(void) override;
+	int32				NumSlots(void) override;
+	const char*			GetSlotName(int32 iSlot) override;
+};
+
+
+float32	TestSculptSlotsX(int32 iSlot, int32 iSlots);  //Where that slot's box's middle is.
+
+
 //The current object's base made one of eShape, a step called Shape, as a setting changed in the Modify tab is; and which it is,
 //-1 for another kind of base or none.
 void	SculptTestSetShape(Ptr<CSculptPage> pPage, ESculptTestShape eShape);

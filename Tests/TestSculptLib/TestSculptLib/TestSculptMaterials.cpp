@@ -619,14 +619,14 @@ void TestSculptMaterialsList(void)
 		uiDone = sTest.pPage->GetHistory()->NumDone();
 		sTest.Run("Material.Assign");
 		AssertSize(uiDone + 1, sTest.pPage->GetHistory()->NumDone());
-		AssertTrue(pBox->mpObject->mpMaterial == pWood);
-		AssertTrue(pOther->mpObject->mpMaterial == pWood);
+		AssertTrue(pBox->mpObject->GetMaterial() == pWood);
+		AssertTrue(pOther->mpObject->GetMaterial() == pWood);
 		AssertTrue(sTest.IsBaked(pBox));
 		AssertTrue(sTest.IsBaked(pOther));
 		AssertFalse(sTest.pPage->AssignMaterial(pWood, sTest.pPage->GetSelection()));  //They have it.
 		AssertTrue(sTest.pPage->Undo());
 		sTest.pPage->BakeFine();
-		AssertTrue(pBox->mpObject->mpMaterial.IsNull());
+		AssertTrue(pBox->mpObject->GetMaterial().IsNull());
 		AssertFalse(sTest.IsBaked(pBox));
 		AssertFalse(sTest.IsBaked(pOther));
 		AssertTrue(sTest.pPage->Redo());
@@ -755,7 +755,7 @@ void TestSculptMaterialsInstances(void)
 		sTest.Run("Material.Assign");
 		AssertInt(1, sTest.pPage->miAsked);
 		AssertSize(uiDone, sTest.pPage->GetHistory()->NumDone());
-		AssertTrue(pAlone->mpObject->mpMaterial.IsNull());
+		AssertTrue(pAlone->mpObject->GetMaterial().IsNull());
 
 		//Made a copy: the one that's alone isn't.
 		sTest.pPage->meAnswer = SAS_Copy;
@@ -765,9 +765,9 @@ void TestSculptMaterialsInstances(void)
 		AssertTrue(pBox->mpObject == pSecond->mpObject);
 		AssertTrue(pBox->mpObject != pThird->mpObject);
 		AssertTrue(pBox->mpObject != pAlone->mpObject);
-		AssertTrue(pBox->mpObject->mpMaterial == pWood);
-		AssertTrue(pAlone->mpObject->mpMaterial == pWood);
-		AssertTrue(pThird->mpObject->mpMaterial.IsNull());
+		AssertTrue(pBox->mpObject->GetMaterial() == pWood);
+		AssertTrue(pAlone->mpObject->GetMaterial() == pWood);
+		AssertTrue(pThird->mpObject->GetMaterial().IsNull());
 		AssertTrue(sTest.IsBaked(pBox));
 		AssertTrue(sTest.IsBaked(pSecond));
 		AssertTrue(sTest.IsBaked(pAlone));

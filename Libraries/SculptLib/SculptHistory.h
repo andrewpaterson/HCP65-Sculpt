@@ -287,17 +287,18 @@ public:
 };
 
 
-//The material a CSculptObject has, before and after: NULL for none.
+//The material a CSculptObject has in one of its slots, before and after: NULL for none.
 class CSculptAssignEdit : public CSculptEdit
 {
 CONSTRUCTABLE(CSculptAssignEdit);
 DESTRUCTABLE(CSculptAssignEdit);
 public:
 	Ptr<CSculptObject>		mpObject;
+	int32					miSlot;
 	Ptr<CSculptMaterial>	mpBefore;
 	Ptr<CSculptMaterial>	mpAfter;
 
-	void	Init(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pAfter);
+	void	Init(Ptr<CSculptObject> pObject, int32 iSlot, Ptr<CSculptMaterial> pAfter);
 	void	Class(void) override;
 	void	Free(void) override;
 

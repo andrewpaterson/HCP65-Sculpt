@@ -156,6 +156,10 @@ void CSculptPlaced::SetBuilt(Ptr<CSculptBuilt> pBuilt)
 void CSculptPlaced::Dress(void)
 {
 	Ptr<CInstanceMesh>	pMesh;
+	Ptr<CSculptObject>	pObject;
+	Ptr<CMaterial>		pPlain;
+	int32				iNumSlots;
+	int32				i;
 
 	if (mpBuilt.IsNull())
 	{
@@ -163,9 +167,22 @@ void CSculptPlaced::Dress(void)
 	}
 	pMesh = mpDrawn->mapMeshes.Get(0);
 	pMesh->mapMaterials.RemoveAll();
-	if (mpInstance->mpObject->mpMaterial.IsNull())
+	pObject = mpInstance->mpObject;
+	iNumSlots = pObject->NumSlots();
+	for (i = 0; i < iNumSlots; i++)
 	{
-		pMesh->mapMaterials.Add(CSculptJob::MakePlainMaterial(LT_Transient, mpInstance->muiColour));
+		if (pObject->GetMaterial(i).IsNull())
+		{
+			if (pPlain.IsNull())
+			{
+				pPlain = CSculptJob::MakePlainMaterial(LT_Transient, mpInstance->muiColour);
+			}
+			while (pMesh->mapMaterials.NumElements() < (size)i)
+			{
+				pMesh->mapMaterials.Add(Ptr<CMaterial>());  //The mesh's own.
+			}
+			pMesh->mapMaterials.Add(pPlain);
+		}
 	}
 }
 

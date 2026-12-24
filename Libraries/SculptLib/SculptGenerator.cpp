@@ -184,6 +184,15 @@ Ptr<CMeshModifier> CSculptGeneratorBase::MakeSource(ELifetime eLifetime)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The generator's.  Its names are constants, there after it's gone.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptGeneratorBase::NumSlots(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSlots(); }
+const char* CSculptGeneratorBase::GetSlotName(int32 iSlot) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSlotName(iSlot); }
+
+
 Ptr<CShape> CSculptGeneratorBase::MakeShape(void)
 {
 	Ptr<CMeshModifier>	pSource;

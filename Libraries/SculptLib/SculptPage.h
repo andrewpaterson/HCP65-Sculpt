@@ -51,6 +51,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptExplorer.h"
 #include "SculptMaterialList.h"
 #include "SculptGenerator.h"
+#include "SculptSlotList.h"
 #include "SculptStatusBar.h"
 #include "SculptTool.h"
 #include "SculptToolDialogs.h"
@@ -240,6 +241,7 @@ protected:
 	Ptr<CSculptInstance>		mpCurrent;  //The scene's object the Modify tab and the node editor show, the one selected last; NULL for none.
 	Ptr<CSculptMaterial>		mpMaterial;  //The scene's material the node editor shows; NULL for none.
 	bool						mbMaterialChosen;  //In the list, since an object was last selected.
+	int32						miSlot;  //The material slot chosen, of objects that have it: another's is its first (GetSlotOf).
 	Ptr<CSculptInstance>		mpMade;  //What Create made last, while it's current: the Create tab's settings are its.  NULL for none.
 	CArray<CSculptBuilt>		mapModified;  //What the selected objects are of, each once, the current one's first: whose stacks the Modify tab shows.
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
@@ -257,6 +259,7 @@ protected:
 	Ptr<CGridContainer>			mpUniqueRow;  //In the Modify tab while a selected object is an instance:
 	Ptr<CButton>				mpUnique;  //Make Unique.
 	Ptr<CSculptOperandForm>		mpOperandForm;  //In the Modify tab while the current object is a compound or an operand.
+	Ptr<CSculptSlotList>		mpSlots;  //In the Modify tab while the current object has several material slots.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
 	bool						mbShowing;  //The Modify tab is being given the selected objects' editors, which it takes for a change.
@@ -299,6 +302,9 @@ public:
 	Ptr<CSculptObject>			GetCurrentObject(void);
 	Ptr<CSculptMaterial>		GetCurrentMaterial(void);
 	Ptr<CSculptMaterial>		GetMaterial(void) const;
+	int32						GetSlotOf(Ptr<CSculptObject> pObject);
+	void						ChooseSlot(int32 iSlot);
+	Ptr<CSculptSlotList>		GetSlotList(void) const;
 	void						SetCurrent(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptSelection>		GetSelection(void) const;
 	bool						Select(Ptr<CSculptSelection> pSelection);
@@ -463,7 +469,7 @@ public:
 	void						ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pProperties);
 	void						ApplyMaterialAdd(Ptr<CSculptMaterial> pMaterial, size uiIndex);
 	void						ApplyMaterialRemove(Ptr<CSculptMaterial> pMaterial);
-	void						ApplyAssign(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pMaterial);
+	void						ApplyAssign(Ptr<CSculptObject> pObject, int32 iSlot, Ptr<CSculptMaterial> pMaterial);
 	void						ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSculptObject>* papObjects);
 	void						ApplyAdd(Ptr<CSculptInstance> pObject, size uiIndex);
 	void						ApplyRemove(Ptr<CSculptInstance> pObject);
@@ -532,6 +538,7 @@ protected:
 	bool						HasFlag(ESculptObjectFlag eFlag);
 	void						ShowUnique(void);
 	void						ShowOperandForm(void);
+	void						ShowSlots(void);
 	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);
@@ -565,7 +572,9 @@ protected:
 	void						Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly = Ptr<CSculptBuilt>());
 	bool						IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly);
 	void						AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
-	Ptr<CSculptGraph>			GetGraph(Ptr<CSculptObject> pObject);
+	Ptr<CSculptGraph>			GetGraph(Ptr<CSculptMaterial> pMaterial);
+	Ptr<CSolidTexture>			GetJobSurface(Ptr<CSculptGraph> pGraph, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
+	void						DescribeSlots(Ptr<CSculptJob> pJob, Ptr<CSculptObject> pObject, int32 iNumSlots, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
 	void						RebakeMaterial(Ptr<CSculptMaterial> pMaterial);
 	Ptr<CSculptJob>				DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse);
 	void						ShowDisplaced(void);

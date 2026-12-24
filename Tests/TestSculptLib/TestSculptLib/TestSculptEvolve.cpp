@@ -19,18 +19,13 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
-#include <math.h>
-#include <stdlib.h>
-#include "BaseLib/Float4x4.h"
 #include "BaseLib/TextFile.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/Objects.h"
 #include "BaseLib/TransientSequence.h"
 #include "SupportLib/MeshEdgeCollapse.h"
-#include "SupportLib/ShapeSmoothUnion.h"
 #include "SupportLib/SolidChecker.h"
-#include "SupportLib/Sphere.h"
 #include "ProceduralLib/SolidCavity.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
@@ -38,7 +33,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptEvolve.h"
 #include "SculptLib/SculptPage.h"
-#include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -46,122 +40,60 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_EVOLVE_DIRECTORY	"Output" _FS_ "TestSculptEvolve"
 
 
-//The base an object had until major version 6, as it was then: the evolver has one of its name, which can't be saved.
-namespace SculptFive
+//What objects shared until major version 7, as it was then: of the name of one Sculpt has now, which no program has both of.
+namespace SculptSix
 {
 
-class CSculptShapeBase : public CSculptBase
+class CSculptObject : public CObject
 {
-CONSTRUCTABLE(CSculptShapeBase);
-DESTRUCTABLE(CSculptShapeBase);
+CONSTRUCTABLE(CSculptObject);
+DESTRUCTABLE(CSculptObject);
 public:
-	int32		miShape;
-	Ptr<CShape>	mpSculpted;
-	int32		miSpheres;
+	Ptr<CSculptBase>		mpBase;
+	Ptr<CSculptModifiers>	mpModifiers;
+	Ptr<CSculptMaterial>	mpMaterial;
 
-	void	Init(void) { Init(0, NULL, 0); }
-	void	Init(int32 iShape, Ptr<CShape> pSculpted, int32 iSpheres) { PreInit(); CSculptBase::Init(); miShape = iShape; mpSculpted = pSculpted; miSpheres = iSpheres; PostInit(); }
-	void	Class(void) override { CSculptBase::Class(); U_Int32(miShape); M_Pointer(mpSculpted); U_Int32(miSpheres); }
+	void	Init(void) { Init(NULL, NULL, NULL); }
+	void	Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers, Ptr<CSculptMaterial> pMaterial) { PreInit(); mpBase = pBase; mpModifiers = pModifiers; mpMaterial = pMaterial; PostInit(); }
+	void	Class(void) override { M_Pointer(mpBase); M_Pointer(mpModifiers); M_Pointer(mpMaterial); }
 	void	Free(void) override {}
 };
 
 }
 
 
-#define TEST_SCULPT_EVOLVE_OBJECTS	8
-
-
-//An object of the old file: its name, its base's shape as the file has it, the one before it whose CSculptObject it's of (-1 for its
-//own), and which is its parent (-1 for the world).
-struct STestSculptEvolveObject
-{
-	const char*	szName;
-	int32		iShape;
-	int32		iInstanceOf;
-	int32		iParent;
-};
-
-
-static const STestSculptEvolveObject gasTestSculptEvolveObjects[TEST_SCULPT_EVOLVE_OBJECTS] =
-{
-	{ "Box01",			1,	-1,	-1 },
-	{ "Sphere01",		0,	-1,	0 },
-	{ "Box02",			1,	0,	1 },
-	{ "Both01",			2,	-1,	0 },
-	{ "Both02",			2,	3,	-1 },
-	{ "Sculpted01",		3,	-1,	-1 },
-	{ "Sculpted02",		3,	-1,	-1 },  //With nothing dropped.
-	{ "Unknown01",		9,	-1,	-1 },  //A shape Sculpt never had was shown as a sphere.
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
-// Where object iObject of the old file is, each somewhere of its own.
-//
-//////////////////////////////////////////////////////////////////////////
-static void TestSculptEvolvePlace(CSculptInstance* pcInstance, int32 iObject)
-{
-	pcInstance->msPosition.Init(1.0f + iObject, 2.0f, 3.0f - iObject);
-	pcInstance->msRotation.Init(0.1f, 0.2f + iObject * 0.3f, 0.3f);
-	pcInstance->msScale.Init(2.0f, 1.5f, 1.0f + iObject * 0.25f);
-	pcInstance->msPivotPosition.Init(0.5f, iObject * 0.25f, 0.0f);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The spheres dropped on Sculpted01, joined as they were dropped.
-//
-//////////////////////////////////////////////////////////////////////////
-static Ptr<CShape> TestSculptEvolveSpheres(void)
-{
-	Ptr<CShape>		pShape;
-	SFloat32Vec3	sCentre;
-
-	sCentre.Init(0.25f, 0.0f, 0.0f);
-	pShape = OPMalloc<CSphere>(&sCentre, 1.0f);
-	sCentre.Init(-1.0f, 0.5f, 0.0f);
-	pShape = OPMalloc<CShapeSmoothUnion>(pShape, OPMalloc<CSphere>(&sCentre, 1.0f), 0.5f);
-	sCentre.Init(0.0f, 1.25f, 0.5f);
-	return OPMalloc<CShapeSmoothUnion>(pShape, OPMalloc<CSphere>(&sCentre, 1.0f), 0.5f);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A Sculpt file as major version 5 wrote it, with its own object system
-// and constructors, as the evolver has another class of the base's name:
-// the objects above.  Box01's CSculptObject has a checker's graph, its
-// output and node placed and its Displacement 12.5, an edge collapse and
-// a sphere dropped that isn't shown; Box01 is hidden and doesn't cast.
-// The others' material is marble weathered.  The panel's settings, and a
+// A Sculpt file as major version 6 wrote it, with its own object system
+// and constructors, as CSculptObject there is another class of the name:
+// Box01, a box of a checker's graph, its output and node placed and its
+// Displacement 12.5, with an edge collapse, hidden and casting nothing;
+// Sphere01, linked to it, with no material; Box02, of Box01's object; and
+// Box03, whose material is marble weathered.  The panel's settings, and a
 // view turned.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptEvolveWriteFive(const char* szFilename)
+static bool TestSculptEvolveWriteSix(const char* szFilename)
 {
 	CConstructors	cConstructors;
 	CUnknowns		cUnknowns;
 	bool			bWritten;
 
 	cConstructors.Init();
-	cUnknowns.Init("Five", &cConstructors);
+	cUnknowns.Init("Six", &cConstructors);
 	ObjectsInit(&cUnknowns, NULL, &gcTransientSequence);
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 5, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 6, 0);
+	gcObjects.AddConstructor<SculptSix::CSculptObject>();  //First, as one there already isn't replaced.
 	AddSculptConstructors();
-	gcObjects.AddConstructor<SculptFive::CSculptShapeBase>();
 	{
 		Ptr<CSculptScene>				pScene;
 		Ptr<CSculptMaterial>			pMaterial;
 		Ptr<CSculptMaterial>			pWeathered;
 		Ptr<CSculptInstance>			pInstance;
-		Ptr<CSculptInstance>			pParent;
-		Ptr<CSculptObject>				pObject;
+		Ptr<SculptSix::CSculptObject>	apObjects[4];
 		Ptr<CSolidChecker>				pChecker;
 		Ptr<CMeshEditor>				pEditor;
-		Ptr<CShape>						pSpheres;
-		const STestSculptEvolveObject*	psObject;
+		const char*						aszNames[4] = { "Box01", "Sphere01", "Box02", "Box03" };
 		ARGB32							uiRed;
 		ARGB32							uiBlue;
 		int32							i;
@@ -177,6 +109,11 @@ static bool TestSculptEvolveWriteFive(const char* szFilename)
 		pEditor = CSculptJob::MakeEditor();
 		pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
 
+		apObjects[0] = OPMalloc<SculptSix::CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Box), OPMalloc<CSculptModifiers>(&pEditor), pMaterial);
+		apObjects[1] = OPMalloc<SculptSix::CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		apObjects[2] = apObjects[0];
+		apObjects[3] = OPMalloc<SculptSix::CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Box), OPMalloc<CSculptModifiers>(), pWeathered);
+
 		pScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
 		pScene->miShow = SSH_Height;
 		pScene->miSamples = 2;
@@ -185,25 +122,11 @@ static bool TestSculptEvolveWriteFive(const char* szFilename)
 		pScene->msView.fYaw = 0.7f;
 		pScene->mpMaterials->Add(pMaterial);
 		pScene->mpMaterials->Add(pWeathered);
-		for (i = 0; i < TEST_SCULPT_EVOLVE_OBJECTS; i++)
+		for (i = 0; i < 4; i++)
 		{
-			psObject = &gasTestSculptEvolveObjects[i];
-			pSpheres = ((i == 0) || (i == 5)) ? TestSculptEvolveSpheres() : Ptr<CShape>();
-			if (psObject->iInstanceOf != -1)
-			{
-				pObject = pScene->GetObjectAt(psObject->iInstanceOf)->mpObject;
-			}
-			else if (i == 0)
-			{
-				pObject = OPMalloc<CSculptObject>(OPMalloc<SculptFive::CSculptShapeBase>(psObject->iShape, pSpheres, 3), OPMalloc<CSculptModifiers>(&pEditor), pMaterial);
-			}
-			else
-			{
-				pObject = OPMalloc<CSculptObject>(OPMalloc<SculptFive::CSculptShapeBase>(psObject->iShape, pSpheres, pSpheres.IsNull() ? 0 : 3), OPMalloc<CSculptModifiers>(), pWeathered);
-			}
-			pParent = (psObject->iParent == -1) ? Ptr<CSculptInstance>() : pScene->GetObjectAt(psObject->iParent);
-			pInstance = OPMalloc<CSculptInstance>(psObject->szName, pObject, pParent);
-			TestSculptEvolvePlace(&pInstance, i);
+			pInstance = OPMalloc<CSculptInstance>(aszNames[i], Ptr<CSculptObject>(), (i == 1) ? pScene->GetObjectAt(0) : Ptr<CSculptInstance>());
+			pInstance->mpObject = CPointer(apObjects[i]);
+			pInstance->msPosition.Init(1.0f + i, 2.0f, 3.0f);
 			pInstance->mbHidden = (i == 0);
 			pInstance->mbCastShadows = (i != 0);
 			pScene->mpObjects->Add(pInstance);
@@ -219,117 +142,6 @@ static bool TestSculptEvolveWriteFive(const char* szFilename)
 	cUnknowns.Kill();
 	cConstructors.Kill();
 	return bWritten;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every object's shape is where it was in the old file, and so are its
-// pivot and its operands' colours: the old shape in the old places and
-// the new one in the new are as far from points all about them.
-//
-//////////////////////////////////////////////////////////////////////////
-static void TestSculptEvolveShapes(Ptr<CSculptScene> pScene)
-{
-	Ptr<CSculptScene>				pOld;
-	Ptr<CSculptInstance>			pInstance;
-	Ptr<CSculptInstance>			pWas;
-	Ptr<CShape>						pShape;
-	Ptr<CShape>						pShapeWas;
-	const STestSculptEvolveObject*	psObject;
-	SFloat4x4						sWorld;
-	SFloat4x4						sWorldWas;
-	SFloat4x4						sToWas;
-	SFloat4x4						sMoved;
-	SFloat32Vec3					sPoint;
-	SFloat32Vec3					sPointWas;
-	SFloat32Vec3					sPivot;
-	SFloat32Vec3					sPivotWas;
-	float32							fDeterminant;
-	float32							fMost;
-	size							i;
-	int32							j;
-
-	AssertSize(TEST_SCULPT_EVOLVE_OBJECTS, pScene->NumObjects());
-	pOld = OTMalloc<CSculptScene>();
-	for (i = 0; i < TEST_SCULPT_EVOLVE_OBJECTS; i++)
-	{
-		psObject = &gasTestSculptEvolveObjects[i];
-		pInstance = pScene->GetObjectAt(i);
-		AssertString(psObject->szName, pInstance->mszName.Text());
-		AssertTrue(pInstance->mpParent == ((psObject->iParent == -1) ? Ptr<CSculptInstance>() : pScene->GetObjectAt(psObject->iParent)));
-
-		pWas = OPMalloc<CSculptInstance>(psObject->szName, Ptr<CSculptObject>(), (psObject->iParent == -1) ? Ptr<CSculptInstance>() : pOld->GetObjectAt(psObject->iParent));
-		TestSculptEvolvePlace(&pWas, (int32)i);
-		pOld->mpObjects->Add(pWas);
-		CSculptBuilder::WorldMatrix(&pInstance, &sWorld);
-		CSculptBuilder::WorldMatrix(&pWas, &sWorldWas);
-		Float32Vec3TransformCoord(&sPivot, &pInstance->msPivotPosition, &sWorld);
-		Float32Vec3TransformCoord(&sPivotWas, &pWas->msPivotPosition, &sWorldWas);
-		AssertFloat3(sPivotWas, &sPivot, 4);
-
-		pShape = pInstance->mpObject->mpBase->MakeShape();
-		if (i == 6)
-		{
-			AssertTrue(pShape.IsNull());
-			continue;
-		}
-		if (i == 5)
-		{
-			pShapeWas = TestSculptEvolveSpheres();
-		}
-		else
-		{
-			pShapeWas = OTMalloc<CTestSculptShapeBase>((psObject->iShape == 9) ? STS_Sphere : (ESculptTestShape)psObject->iShape)->MakeShape();
-		}
-		AssertTrue(Float4x4Inverse(&sMoved, &fDeterminant, &sWorldWas));
-		Float4x4Multiply(&sToWas, &sWorld, &sMoved);  //From its space now to what it was.
-		fMost = 0.0f;
-		srand(1);
-		for (j = 0; j < 2000; j++)
-		{
-			sPoint.Init(rand() * 5.0f / RAND_MAX - 2.5f, rand() * 5.0f / RAND_MAX - 2.5f, rand() * 5.0f / RAND_MAX - 2.5f);
-			Float32Vec3TransformCoord(&sPointWas, &sPoint, &sToWas);
-			fMost = maxf(fMost, fabsf(pShape->Distance(&sPoint) - pShapeWas->Distance(&sPointWas)));
-		}
-		AssertTrue(fMost < 1e-5f);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// uiIndex's compound has its operands, named as the scene's new objects
-// are, each its own: the operands' names, with a space between.
-//
-//////////////////////////////////////////////////////////////////////////
-static void TestSculptEvolveOperands(Ptr<CSculptScene> pScene, size uiIndex, const char* szNames)
-{
-	Ptr<CSculptInstance>		pInstance;
-	Ptr<CSculptCompoundBase>	pBase;
-	Ptr<CSculptOperand>			pOperand;
-	CChars						szHas;
-	size						i;
-
-	pInstance = pScene->GetObjectAt(uiIndex);
-	pBase = Ptr<CSculptCompoundBase>(dynamic_cast<CSculptCompoundBase*>(&pInstance->mpObject->mpBase));
-	AssertTrue(pBase.IsNotNull());
-	szHas.Init();
-	for (i = 0; i < pBase->NumOperands(); i++)
-	{
-		pOperand = pBase->GetOperand(i);
-		if (i > 0)
-		{
-			szHas.Append(' ');
-		}
-		szHas.Append(pOperand->mpInstance->mszName.Text());
-		AssertTrue(pOperand->mpInstance->mpParent == pInstance);
-		AssertTrue(pOperand->mpInstance->mpObject->mpMaterial.IsNull());
-		AssertInt(((uiIndex == 5) && (i > 0)) ? SOO_SmoothUnion : SOO_Union, pOperand->GetOperation());
-		AssertFloat((uiIndex == 5) && (i > 0) ? 0.5f : SCULPT_OPERAND_BLEND, pOperand->mfBlend, 6);
-	}
-	AssertString(szNames, szHas.Text());
-	szHas.Kill();
 }
 
 
@@ -386,10 +198,9 @@ static bool TestSculptEvolveNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvDa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file of major version 5 doesn't open.  Evolved, it does: a
-// sphere and a box are primitives, still shared, the two met and the
-// spheres dropped are compounds, each its own, every one of them where it
-// was, and everything else is as it was.  The file as it was is kept
+// A Sculpt file of major version 6 doesn't open.  Evolved, it does: an
+// object's material is its first slot's, one with none has none, and
+// everything else is as it was.  The file as it was is kept
 // beside it, and refused as it was.  The evolved file, given again with
 // the copy moved away, is refused and left as it is.
 //
@@ -405,12 +216,12 @@ void TestSculptEvolveFile(void)
 
 	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-	AssertTrue(TestSculptEvolveWriteFive(szFile));
+	AssertTrue(TestSculptEvolveWriteSix(szFile));
 	SculptEvolvedCopyName(szFile, &szCopy);
-	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v5", szCopy.Text());
+	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v6", szCopy.Text());
 
 	AssertTrue(EvolveSculptFile(szFile, &szMessage));
-	AssertString("Evolved to version 6; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v5.", szMessage.Text());
+	AssertString("Evolved to version 7; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v6.", szMessage.Text());
 	szMessage.Kill();
 	AssertTrue(cFileUtil.Exists(szCopy.Text()));
 
@@ -438,7 +249,7 @@ void TestSculptEvolveFile(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
-		//The copy is the file as major version 5 wrote it: put back as a DRG file, it doesn't open.
+		//The copy is the file as major version 6 wrote it: put back as a DRG file, it doesn't open.
 		AssertTrue(cFileUtil.Copy(szCopy.Text(), szRestored));
 		eOpen = SOP_Opened;
 		sLogConfig = gcLogger.SetSilent();
@@ -478,7 +289,7 @@ void TestSculptEvolveFile(void)
 		AssertString(SCULPT_SCENE_NAME, pScene->GetName());
 		AssertString("CSculptScene", pScene->ClassName());
 		AssertSize(2, pScene->NumMaterials());
-		TestSculptEvolveShapes(pScene);
+		AssertSize(4, pScene->NumObjects());
 		pInstance = pScene->GetObjectAt(0);
 		AssertTrue(pPage->GetCurrent() == pInstance);
 		AssertString("Box01", pInstance->mszName.Text());
@@ -487,36 +298,30 @@ void TestSculptEvolveFile(void)
 		AssertFalse(pInstance->mbCastShadows);
 		AssertTrue(pInstance->mbReceiveShadows);
 		pObject = pInstance->mpObject;
-		AssertTrue(pObject->mpMaterial == pScene->GetMaterialAt(0));
-		AssertString("Material01", pObject->mpMaterial->mszName.Text());
-		AssertTrue(pObject->mpMaterial->mpGraph == pGraph);
-		AssertFloat(128.0f, pObject->mpMaterial->mfTexelsPerUnit, 6);
-		AssertInt(2048, pObject->mpMaterial->miLargestImage);
+		AssertSize(1, pObject->mpMaterials->NumElements());
+		AssertTrue(pObject->GetMaterial() == pScene->GetMaterialAt(0));
+		AssertString("Material01", pObject->GetMaterial()->mszName.Text());
+		AssertTrue(pObject->GetMaterial()->mpGraph == pGraph);
+		AssertFloat(128.0f, pObject->GetMaterial()->mfTexelsPerUnit, 6);
+		AssertInt(2048, pObject->GetMaterial()->miLargestImage);
 		AssertInt(1, pObject->mpModifiers->NumModifiers());
-		AssertFalse(pScene->GetObjectAt(1)->mbHidden);
-
-		//Primitives, of the sizes they were, two objects still of one CSculptObject.
 		pBase = pObject->mpBase;
 		AssertInt(SP_Box, pBase->GetPrimitive());
-		AssertDouble(1.6, pBase->GetValue(0), 6);
-		AssertDouble(1.6, pBase->GetValue(1), 6);
-		AssertDouble(1.5, pBase->GetValue(2), 6);
 		AssertTrue(pScene->GetObjectAt(2)->mpObject == pObject);
-		pBase = pScene->GetObjectAt(1)->mpObject->mpBase;
-		AssertInt(SP_Sphere, pBase->GetPrimitive());
-		AssertDouble(1.0, pBase->GetValue(0), 6);
-		pBase = pScene->GetObjectAt(7)->mpObject->mpBase;
+
+		//One that had no material has a list with none.
+		pInstance = pScene->GetObjectAt(1);
+		AssertFalse(pInstance->mbHidden);
+		AssertTrue(pInstance->mpParent == pScene->GetObjectAt(0));
+		AssertFloat(2.0f, pInstance->msPosition.x, 6);
+		AssertTrue(pInstance->mpObject->mpMaterials.IsNotNull());
+		AssertFalse(pInstance->mpObject->HasAnyMaterial());
+		pBase = pInstance->mpObject->mpBase;
 		AssertInt(SP_Sphere, pBase->GetPrimitive());
 		pBase = NULL;
 
-		//Compounds, each with operands of its own, of the material and modifiers there were.
-		TestSculptEvolveOperands(pScene, 3, "Sphere02 Box03");
-		TestSculptEvolveOperands(pScene, 4, "Sphere03 Box04");
-		TestSculptEvolveOperands(pScene, 5, "Sphere04 Sphere05 Sphere06");
-		TestSculptEvolveOperands(pScene, 6, "");
-		AssertTrue(pScene->GetObjectAt(3)->mpObject != pScene->GetObjectAt(4)->mpObject);
-		AssertTrue(pScene->GetObjectAt(4)->mpObject->mpMaterial == pScene->GetMaterialAt(1));
-		AssertTrue(pScene->GetObjectAt(4)->mpObject->mpModifiers.IsNotNull());
+		pObject = pScene->GetObjectAt(3)->mpObject;
+		AssertTrue(pObject->GetMaterial() == pScene->GetMaterialAt(1));
 		AssertInt(1, TestSculptEvolveCavities(pScene->GetMaterialAt(1)->mpGraph));
 
 		//Saved again, it opens again with it.
@@ -542,7 +347,7 @@ void TestSculptEvolveFile(void)
 	ObjectsFlush();
 	ObjectsKill();
 
-	//The file, of version 6 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
+	//The file, of version 7 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
 	//was and no copy is made.
 	AssertTrue(cFileUtil.Copy(szFile, szSaved));
 	AssertFalse(EvolveSculptFile(szFile, &szMessage));
@@ -563,9 +368,9 @@ void TestSculptEvolveFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A material's file Sculpt exported at major version 5 is refused.
+// A material's file Sculpt exported at major version 6 is refused.
 // Evolved, it reads with its Displacement, as it was.  One of major
-// version 4 is two behind, and isn't evolved.
+// version 5 is two behind, and isn't evolved.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptEvolveMaterial(void)
@@ -582,10 +387,10 @@ void TestSculptEvolveMaterial(void)
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 
 	ObjectsInit();
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 5, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 6, 0);
 	AddSculptConstructors();
 	AssertTrue(WriteSolidMaterial(MakeSolidWeathered(LT_Persistent, MakeSolidRust(LT_Persistent, 4), Ptr<CShape>(), 1), szFile, 3.0f));
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 4, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 5, 0);
 	AssertTrue(WriteSolidMaterial(MakeSolidRust(LT_Persistent, 4), szFirst, 3.0f));
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();

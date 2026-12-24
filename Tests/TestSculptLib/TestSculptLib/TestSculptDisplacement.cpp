@@ -372,7 +372,7 @@ void TestSculptDisplacementModifier(void)
 		pMarble = TestSculptDisplacementAdd(pPage, SP_Plane, MakeSolidMarble(LT_Persistent, 1));
 		pPlane = TestSculptDisplacementAdd(pPage, SP_Plane, MakeSolidBricks(LT_Persistent, 1));
 		AssertFalse(StrEmpty(pPage->GetNodes()->GetNote()));
-		pPage->ChooseMaterial(pBox->mpObject->mpMaterial);
+		pPage->ChooseMaterial(pBox->mpObject->GetMaterial());
 		AssertString("", pPage->GetNodes()->GetNote());  //Not the plane's material.
 		pPage->ChooseMaterial(NULL);
 		AssertFalse(StrEmpty(pPage->GetNodes()->GetNote()));
@@ -394,7 +394,7 @@ void TestSculptDisplacementModifier(void)
 		//The same as SupportLib's two on the flat mesh, by the material's surface.
 		cStack.Init(pFlat);
 		cStack.AddModifier<CMeshTessellate>((int32)3);
-		cStack.AddModifier<CMeshDisplace>(pPlane->mpObject->mpMaterial->mpGraph->GetSurface(), 20.0f);
+		cStack.AddModifier<CMeshDisplace>(pPlane->mpObject->GetMaterial()->mpGraph->GetSurface(), 20.0f);
 		pExpected = cStack.GetOutput();
 		AssertInt(pExpected->NumCorners(), pMade->NumCorners());
 		for (i = 0; i < pExpected->NumCorners(); i++)

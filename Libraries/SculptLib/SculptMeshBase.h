@@ -46,6 +46,9 @@ public:
 //
 //It has the shape the first base had, if that has an inside, for a weathered material alone, so that dirt and wear stay where they
 //were.  A shape is never changed once made, so the makers' threads share it.
+//
+//Its slots are the mesh's own materials (CMeshMaterials' mapMaterials), of which only the names are used: Collapse gives it one for
+//each slot the base had, if it had several (NameSlots).
 //Design page: Docs/sculpt/design.md
 class CSculptMeshBase : public CSculptBase
 {
@@ -68,6 +71,10 @@ public:
 	bool				CanBeOperand(void) override;
 	Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime) override;
 	const char*			GetKindName(void) override;
+	int32				NumSlots(void) override;
+	const char*			GetSlotName(int32 iSlot) override;
+
+	static void			NameSlots(CMesh* pcMesh, CSculptBase* pcFrom);  //As pcFrom's are, whose mesh it was, if it has several.
 };
 
 

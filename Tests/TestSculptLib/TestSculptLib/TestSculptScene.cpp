@@ -151,7 +151,7 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 			psz->Append(" base "); psz->Append(TestSculptSceneIndexOf(&apBases, pObject->mpBase.Object()));
 			psz->Append(" kind "); psz->Append(pObject->mpBase->GetKindName());
 			psz->Append(" modifiers "); psz->Append(pObject->mpModifiers.IsNull() ? -1 : pObject->mpModifiers->NumModifiers());
-			psz->Append(" material "); psz->Append(TestSculptSceneIndexOf(&apMaterials, pObject->mpMaterial.Object()));
+			psz->Append(" material "); psz->Append(TestSculptSceneIndexOf(&apMaterials, pObject->GetMaterial().Object()));
 		}
 		psz->AppendNewLine();
 	}
@@ -204,7 +204,7 @@ void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects)
 
 	apMaterials[0] = pPage->AddMaterial(NULL, OPMalloc<CSculptGraph>(MakeSolidWood(LT_Persistent, 1)));
 	apMaterials[1] = pPage->AddMaterial("Bricks", OPMalloc<CSculptGraph>(MakeSolidBricks(LT_Persistent, 2)));
-	apMaterials[2] = pPage->GetCurrent()->mpObject->mpMaterial;
+	apMaterials[2] = pPage->GetCurrent()->mpObject->GetMaterial();
 
 	for (i = 0; i < iObjects; i++)
 	{

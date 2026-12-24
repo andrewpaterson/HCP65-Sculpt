@@ -203,7 +203,7 @@ static void TestSculptBuilderFill(Ptr<CSculptPage> pPage, int32 iObjects)
 		if ((i % TEST_SCULPT_BUILDER_SHARED) == 0)
 		{
 			pObject = OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(((i / TEST_SCULPT_BUILDER_SHARED) % 2) ? STS_Box : STS_Sphere), OPMalloc<CSculptModifiers>(),
-						((i / TEST_SCULPT_BUILDER_SHARED) % 3 == 0) ? pPage->GetCurrent()->mpObject->mpMaterial : pWood);
+						((i / TEST_SCULPT_BUILDER_SHARED) % 3 == 0) ? pPage->GetCurrent()->mpObject->GetMaterial() : pWood);
 		}
 		pParent = ((i % 3) == 0) ? Ptr<CSculptInstance>() : pInstance;
 		pInstance = pPage->AddObject(NULL, pObject, pParent);
@@ -230,7 +230,7 @@ static void TestSculptBuilderByHand(Ptr<CSculptPage> pPage, Ptr<CSculptBuilt> pB
 	Ptr<CMesh>			pOutput;
 	SFloat32Vec3		sLight;
 
-	pGraph = (pBuilt->mpObject->mpMaterial == pPage->GetCurrent()->mpObject->mpMaterial) ? pPage->GetNodes()->GetGraph() : pBuilt->mpObject->mpMaterial->mpGraph;
+	pGraph = (pBuilt->mpObject->GetMaterial() == pPage->GetCurrent()->mpObject->GetMaterial()) ? pPage->GetNodes()->GetGraph() : pBuilt->mpObject->GetMaterial()->mpGraph;
 	AssertTrue(pPage->GetPanel()->GetUnitLight(&sLight));
 	pJob = OTMalloc<CSculptJob>(pBuilt->mpObject->mpBase->MakeShape(), pGraph->GetSurface(), TEST_SCULPT_BUILDER_TEXELS, pPage->GetPanel()->GetSamples(), pPage->GetPanel()->GetRelief(), &sLight, false, SBN_None);
 	AssertTrue(pJob->Make(NULL));
@@ -381,7 +381,7 @@ void TestSculptBuilderRemove(void)
 		pWindow->Layout();
 		pBuilder = pPage->GetBuilder();
 
-		pObject = OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->mpMaterial);
+		pObject = OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->GetMaterial());
 		for (i = 0; i < 3; i++)
 		{
 			apObjects[i] = pPage->AddObject(NULL, pObject, (i == 0) ? Ptr<CSculptInstance>() : apObjects[i - 1]);
@@ -623,7 +623,7 @@ void TestSculptBuilderPick(void)
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
-		pNear = pPage->AddObject("Near", OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->mpMaterial), Ptr<CSculptInstance>());
+		pNear = pPage->AddObject("Near", OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Box), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->GetMaterial()), Ptr<CSculptInstance>());
 		sPosition.Init(0.0f, 0.0f, 3.0f);
 		pPage->PlaceObject(pNear, &sPosition, NULL, NULL);
 		SculptTestViewFront(pPage);
@@ -885,7 +885,7 @@ static void TestSculptBuilderGrid(Ptr<CSculptPage> pPage, int32 iObjects, int32 
 		{
 			if ((i % iShared) == 0)
 			{
-				pObject = OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Sphere), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->mpMaterial);
+				pObject = OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(STS_Sphere), OPMalloc<CSculptModifiers>(), pPage->GetCurrent()->mpObject->GetMaterial());
 			}
 			pInstance = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
 		}

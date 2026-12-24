@@ -89,7 +89,8 @@ void CSculptObject::Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifier
 	PreInit();
 	mpBase = pBase;
 	mpModifiers = pModifiers;
-	mpMaterial = pMaterial;
+	mpMaterials = OLMalloc<CArray<CSculptMaterial>>(Lifetime());
+	SetMaterial(0, pMaterial);
 	PostInit();
 }
 
@@ -98,7 +99,7 @@ void CSculptObject::Class(void)
 {
 	M_Pointer(mpBase);
 	M_Pointer(mpModifiers);
-	M_Pointer(mpMaterial);
+	M_Pointer(mpMaterials);
 }
 
 
@@ -107,13 +108,62 @@ void CSculptObject::Free(void) {}
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Another of the same base, the same values and the same material, which
+// Another of the same base, the same values and the same materials, which
 // a change to either then leaves the other as it was.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptObject> CSculptObject::Copy(void)
 {
-	return OPMalloc<CSculptObject>(mpBase, mpModifiers, mpMaterial);
+	Ptr<CSculptObject>	pCopy;
+	size				i;
+
+	pCopy = OPMalloc<CSculptObject>(mpBase, mpModifiers, GetMaterial());
+	for (i = 1; i < mpMaterials->NumElements(); i++)
+	{
+		pCopy->SetMaterial((int32)i, GetMaterial((int32)i));
+	}
+	return pCopy;
+}
+
+
+int32 CSculptObject::NumSlots(void) { return mpBase.IsNull() ? 1 : mpBase->NumSlots(); }
+Ptr<CSculptMaterial> CSculptObject::GetMaterial(int32 iSlot) { return ((size)iSlot < mpMaterials->NumElements()) ? mpMaterials->Get((size)iSlot) : Ptr<CSculptMaterial>(); }
+bool CSculptObject::HasAnyMaterial(void) { return mpMaterials->NumElements() > 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL for none.  The list ends with a slot that has one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptObject::SetMaterial(int32 iSlot, Ptr<CSculptMaterial> pMaterial)
+{
+	size	uiNum;
+
+	while (mpMaterials->NumElements() <= (size)iSlot)
+	{
+		mpMaterials->Add(Ptr<CSculptMaterial>());
+	}
+	mpMaterials->Set((size)iSlot, pMaterial);
+	for (uiNum = mpMaterials->NumElements(); (uiNum > 0) && (mpMaterials->GetPlain(uiNum - 1) == NULL); uiNum--)
+	{
+		mpMaterials->RemoveAt(uiNum - 1);
+	}
+}
+
+
+bool CSculptObject::HasMaterial(CSculptMaterial* pcMaterial)
+{
+	size	i;
+
+	for (i = 0; i < mpMaterials->NumElements(); i++)
+	{
+		if (mpMaterials->GetPlain(i) == pcMaterial)
+		{
+			return pcMaterial != NULL;
+		}
+	}
+	return false;
 }
 
 
@@ -479,7 +529,8 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptModifiers>();
 	gcObjects.AddConstructor<CArray<CSculptInstance>>();
 	gcObjects.AddConstructor<CArray<CSculptMaterial>>();
-	gcObjects.AddConstructor<CMesh>();  //A CSculptMeshBase's, and the shapes it was made from, besides the materials'.
+	gcObjects.AddConstructor<CMesh>();  //A CSculptMeshBase's, with its slots, and the shapes it was made from, besides the materials'.
+	gcObjects.AddConstructor<CMaterial>();
 	gcObjects.AddConstructor<CCapsule>();
 	gcObjects.AddConstructor<CCone>();
 	gcObjects.AddConstructor<CCylinder>();

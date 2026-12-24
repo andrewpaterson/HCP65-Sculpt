@@ -98,6 +98,106 @@ Ptr<CShape> CTestSculptShapeBase::MakeShape(void)
 }
 
 
+//Makes a CTestSculptSlotsBase's mesh.
+class CTestSculptSlotsSource : public CMeshModifier
+{
+CONSTRUCTABLE(CTestSculptSlotsSource);
+DESTRUCTABLE(CTestSculptSlotsSource);
+public:
+	int32	miSlots;
+
+	void Init(int32 iSlots)
+	{
+		PreInit();
+		CMeshModifier::Init();
+		miSlots = iSlots;
+		PostInit();
+	}
+
+	void Class(void) override
+	{
+		CMeshModifier::Class();
+		U_Int32(miSlots);
+	}
+
+	Ptr<CMesh> Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
+};
+
+
+float32 TestSculptSlotsX(int32 iSlot, int32 iSlots) { return 1.5f * iSlot - 0.75f * (iSlots - 1); }
+
+
+Ptr<CMesh> CTestSculptSlotsSource::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
+{
+	Ptr<CMeshModifier>	pBox;
+	Ptr<CMesh>			pMade;
+	Ptr<CMesh>			pDest;
+	SFloat32Vec3*		psPosition;
+	int*				piCorners;
+	int32				iSlot;
+	int					iFirst;
+	int					i;
+
+	pBox = GetSculptPrimitive(SP_Box)->fMakeSource(eLifetime);
+	for (i = 0; i < 3; i++)
+	{
+		pBox->SetParameterValue(i, 1.0);
+		pBox->SetParameterValue(3 + i, 4.0);
+	}
+	pMade = pBox->Modify(eLifetime, OLMalloc<CMesh>(eLifetime));
+	pDest = OLMalloc<CMesh>(eLifetime);
+	pDest->mcNormals.mbInUse = true;
+	pDest->mcMaterials.mbInUse = true;
+	for (iSlot = 0; iSlot < miSlots; iSlot++)
+	{
+		iFirst = pDest->NumCorners();
+		for (i = 0; i < pMade->NumCorners(); i++)
+		{
+			psPosition = pMade->GetPosition(i);
+			pDest->AddCorner(psPosition->x + TestSculptSlotsX(iSlot, miSlots), psPosition->y - 0.5f, psPosition->z);
+		}
+		for (i = 0; i < pMade->NumFaces(); i++)
+		{
+			piCorners = pMade->GetFaceCorners(i);
+			pDest->AddFace(piCorners[0] + iFirst, piCorners[1] + iFirst, piCorners[2] + iFirst);
+			*pDest->mcMaterials.mcFaces.Get(pDest->NumFaces() - 1) = iSlot;
+		}
+	}
+	return pDest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestSculptSlotsBase::Init(void) { Init(2); }
+
+
+void CTestSculptSlotsBase::Init(int32 iSlots)
+{
+	PreInit();
+	CSculptBase::Init();
+	miSlots = iSlots;
+	PostInit();
+}
+
+
+void CTestSculptSlotsBase::Class(void)
+{
+	CSculptBase::Class();
+	U_Int32(miSlots);
+}
+
+
+void CTestSculptSlotsBase::Free(void) {}
+bool CTestSculptSlotsBase::MakesMesh(void) { return true; }
+Ptr<CMeshModifier> CTestSculptSlotsBase::MakeSource(ELifetime eLifetime) { return OLMalloc<CTestSculptSlotsSource>(eLifetime, miSlots); }
+const char* CTestSculptSlotsBase::GetKindName(void) { return "Slots"; }
+int32 CTestSculptSlotsBase::NumSlots(void) { return miSlots; }
+const char* CTestSculptSlotsBase::GetSlotName(int32 iSlot) { return (iSlot == 0) ? "First" : ((iSlot == 1) ? "Second" : "Third"); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //

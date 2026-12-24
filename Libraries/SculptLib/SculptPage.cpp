@@ -42,8 +42,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
 #define SCULPT_DISPLACED_NOTE	"Displaced by its material, so meshed from\nits shape, by the cells below."
-#define SCULPT_NO_INSIDE_NOTE	"Not this object, which has no inside:\nadd a Displace modifier to move it."
-#define SCULPT_MESH_NOTE		"Not this object, which is a plain mesh:\nadd a Displace modifier to move it."
+#define SCULPT_NO_INSIDE_NOTE	"This has no inside: add\na Displace modifier."  //In a node, which is narrow.
+#define SCULPT_SLOTS_NOTE		"Not one of several: add\na Displace modifier."
+#define SCULPT_MESH_NOTE		"This is a plain mesh: add\na Displace modifier."
 #define SCULPT_LEAST_PERCENT	0.01f	//The least an object can be scaled to by a number: at 0 it would be flat, with no way back.
 #define SCULPT_CAMERA_DISTANCE	10.0f	//From the origin, where the view starts,
 #define SCULPT_CAMERA_YAW		0.5235988f	//to one side of it and from above, as 3D Studio Max's Perspective does: 30 degrees
@@ -81,6 +82,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	SetSculptSchemaIdentity();  //For Open, Save and Export Material: what the page reads and writes is of Sculpt's schema.
 	mpsLook = psLook;
 	mbCloneInstances = false;
+	miSlot = 0;
 	mbCoarse = false;
 	mbShowing = false;
 	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
@@ -164,7 +166,9 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpModify->AddComponent(mpNameRow, 0, 0, 1, 1, 1, 0);
 	mpModify->AddGap(0, 1, 1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 	mpOperandForm = OTMalloc<CSculptOperandForm>(pWindow, psLook, this);
-	mpModify->AddComponent(mpModifiers, 0, 4, 1, 1, 1, 1);  //Under mpUniqueRow and mpOperandForm, while they're there.
+	mpSlots = OTMalloc<CSculptSlotList>(pWindow, psLook, this);
+	mpSlots->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
+	mpModify->AddComponent(mpModifiers, 0, 5, 1, 1, 1, 1);  //Under mpUniqueRow, mpOperandForm and mpSlots, while they're there.
 	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
 	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
@@ -240,6 +244,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpHierarchy);
 	M_Pointer(mpUniqueRow);
 	M_Pointer(mpOperandForm);
+	M_Pointer(mpSlots);
 	M_Pointer(mpUnique);
 	M_Pointer(mpClones);
 	U_Bool(mbCloneInstances);
@@ -256,6 +261,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpCurrent);
 	M_Pointer(mpMaterial);
 	U_Bool(mbMaterialChosen);
+	U_Int32(miSlot);
 	M_Pointer(mpMade);
 	M_Embedded(mapModified);
 	U_Bool(mbLocked);
@@ -774,6 +780,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	}
 	ShowUnique();
 	ShowOperandForm();
+	ShowSlots();
 	ShowStatus(false);
 }
 
@@ -823,7 +830,7 @@ void CSculptPage::ShowDisplaced(void)
 		pBase = mpCurrent->mpObject->mpBase;
 		if (!pBase->CanBeDisplaced())
 		{
-			szNote = pBase->GetMesh().IsNotNull() ? SCULPT_MESH_NOTE : SCULPT_NO_INSIDE_NOTE;
+			szNote = pBase->GetMesh().IsNotNull() ? SCULPT_MESH_NOTE : ((pBase->NumSlots() > 1) ? SCULPT_SLOTS_NOTE : SCULPT_NO_INSIDE_NOTE);
 		}
 	}
 	mpNodes->ShowNote(szNote);
@@ -841,6 +848,52 @@ void CSculptPage::ChooseMaterial(Ptr<CSculptMaterial> pMaterial)
 {
 	mbMaterialChosen = pMaterial.IsNotNull();
 	ShowMaterial(mbMaterialChosen ? pMaterial : GetCurrentMaterial());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current object's iSlot'th material is what the node editor shows,
+// and that slot what a material is assigned to, of every selected object
+// that has it.  Kept when another object is selected.  Not a step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ChooseSlot(int32 iSlot)
+{
+	miSlot = iSlot;
+	mbMaterialChosen = false;
+	ShowMaterial(GetCurrentMaterial());
+	ShowSlots();
+}
+
+
+int32 CSculptPage::GetSlotOf(Ptr<CSculptObject> pObject) { return (miSlot < pObject->NumSlots()) ? miSlot : 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Modify tab's list of the current object's slots, there only if it
+// has several.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowSlots(void)
+{
+	bool	bShown;
+
+	bShown = mpSlots->Show(mpCurrent, mpCurrent.IsNull() ? 0 : GetSlotOf(mpCurrent->mpObject));
+	if (bShown == mpSlots->GetParent().IsNotNull())
+	{
+		return;
+	}
+	if (bShown)
+	{
+		mpModify->AddComponent(mpSlots, 0, 4, 1, 1, 1, 0);
+	}
+	else
+	{
+		mpModify->RemoveComponent(mpSlots);
+	}
+	LayoutChanged();
 }
 
 
@@ -1118,7 +1171,7 @@ bool CSculptPage::IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<
 	{
 	case SRB_Modified:	return pBuilt->mbModified;
 	case SRB_Applied:	return pBuilt->mbApplied;
-	case SRB_Material:	return mpMaterial.IsNotNull() && (pBuilt->mpObject->mpMaterial == mpMaterial);
+	case SRB_Material:	return pBuilt->mpObject->HasMaterial(&mpMaterial);
 	case SRB_Coarse:	return pBuilt->mbCoarseAsked;
 	case SRB_One:		return pBuilt == pOnly;
 	default:			return true;
@@ -1128,21 +1181,58 @@ bool CSculptPage::IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pObject's material's graph: the node editor's for the material it
-// shows, which the material is given at each edit.  NULL for none.
+// pMaterial's graph: the node editor's for the material it shows, which
+// the material is given at each edit.  NULL for no material.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptObject> pObject)
+Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptMaterial> pMaterial)
 {
-	if (pObject->mpMaterial.IsNull())
+	if (pMaterial.IsNull())
 	{
 		return NULL;
 	}
-	if (pObject->mpMaterial == mpMaterial)
+	if (pMaterial == mpMaterial)
 	{
 		return mpNodes->GetGraph();
 	}
-	return pObject->mpMaterial->mpGraph;
+	return pMaterial->mpGraph;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pGraph's surface for a job to bake: NULL for no graph.  One that
+// weathers is a copy of the job's own, given pInside, the shape of
+// something with an inside (NULL for none, and it's baked as something
+// flat).  With a started queue any other is a copy too, which nothing
+// changes while a maker reads it: pCopied and pCopy are the graph last
+// copied and its copy, as the objects of one material share one.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSolidTexture> CSculptPage::GetJobSurface(Ptr<CSculptGraph> pGraph, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
+{
+	Ptr<CSculptGraph>	pOwn;
+
+	if (pGraph.IsNull())
+	{
+		return NULL;
+	}
+	if (pInside.IsNotNull() && pGraph->NeedsShape())
+	{
+		pOwn = pGraph->Copy(Lifetime());
+		pOwn->GiveShape(pInside);
+		return pOwn->GetSurface();
+	}
+	if (!mpQueue->IsStarted())
+	{
+		return pGraph->GetSurface();
+	}
+	if (pCopied != pGraph)
+	{
+		pCopied = pGraph;
+		pCopy = pGraph->Copy(Lifetime());
+	}
+	return pCopy->GetSurface();
 }
 
 
@@ -1173,15 +1263,11 @@ static void MoveBounds(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
 //
 // The queue is asked for a job for pBuilt's CSculptObject as it is now,
 // with a copy of its modifiers, and its editor is given the job's
-// settings (Apply).  With a started queue the job has a copy of the
-// material's graph too, which nothing changes while it's read there:
-// pCopied and pCopy are the graph last copied and its copy, as the
-// objects of one material share one.  A weathered material's is a copy of
-// the job's own, queue or not, given the base's shape
-// (CSculptGraph::GiveShape); a base with no inside gives none, and is
-// baked as something flat.  A base that keeps a mesh has that made of it,
+// settings (Apply), and its materials' surfaces are for the job's to read
+// (GetJobSurface, with pCopied and pCopy).  An object of several slots
+// gives the job what each is baked with.  A base that keeps a mesh has that made of it,
 // its shape, if any, only weathering it.  The current object's editor's
-// bottom row is named for its base.  With no shape or mesh
+// bottom row is named for its base.  With no shape and no mesh of its own
 // there's nothing to make, and nothing asked for earlier is shown.  The
 // job's priority is its CSculptObject's now, and the shape's bounds are
 // kept for finding it again.
@@ -1202,8 +1288,8 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	Ptr<CSculptObject>	pObject;
 	Ptr<CShape>			pShape;
 	Ptr<CShape>			pMeshed;  //What it's meshed from, or has its normals from.
+	Ptr<CShape>			pInside;
 	Ptr<CSculptGraph>	pGraph;
-	Ptr<CSculptGraph>	pOwn;
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptJob>		pJob;
 	SFloat32Bounds		sBounds;
@@ -1212,8 +1298,9 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	bool				bCurrent;
 	bool				bReader;
 	bool				bReadCoarse;
-	bool				bMesh;
+	bool				bOwnMesh;
 	bool				bDisplaced;
+	int32				iNumSlots;
 
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == GetCurrentObject());
@@ -1230,13 +1317,13 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	}
 	bReader = pObject->mpBase->ReadsMade();
 	bReadCoarse = false;
-	pGraph = GetGraph(pObject);
+	pGraph = GetGraph(pObject->GetMaterial());
 	if (pBuilt->mbRing || (bReader && !mpBuilder->HasReads(pBuilt, &bReadCoarse)))
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		return;
 	}
-	if (pGraph.IsNull() && (dynamic_cast<CSculptGeneratorBase*>(&pObject->mpBase) == NULL))
+	if (!pObject->HasAnyMaterial() && (dynamic_cast<CSculptGeneratorBase*>(&pObject->mpBase) == NULL))
 	{
 		bCoarse = false;  //Nothing is baked, and its mesh is the same either way, so it's whole at once.
 	}
@@ -1250,32 +1337,19 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	{
 		pShape = NULL;  //A compound of half spaces alone.
 	}
-	bMesh = pObject->mpBase->GetMesh().IsNotNull();
-	pMeshed = bMesh ? Ptr<CShape>() : pShape;
-	fDisplacement = 0.0f;
-	if (pGraph.IsNotNull())
+	bOwnMesh = CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull();
+	pMeshed = pObject->mpBase->GetMesh().IsNotNull() ? Ptr<CShape>() : pShape;
+	pInside = pObject->mpBase->HasInside() ? pShape : Ptr<CShape>();
+	fDisplacement = (pGraph.IsNotNull() && pObject->mpBase->CanBeDisplaced()) ? pGraph->GetOutput()->mfDisplacement : 0.0f;
+	pSurface = GetJobSurface(pGraph, pInside, pCopied, pCopy);
+	pJob = DescribeBake(pMeshed, pObject->GetMaterial(), pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
+	iNumSlots = pObject->NumSlots();
+	if (iNumSlots > 1)
 	{
-		pSurface = pGraph->GetSurface();
-		fDisplacement = pObject->mpBase->CanBeDisplaced() ? pGraph->GetOutput()->mfDisplacement : 0.0f;
+		DescribeSlots(pJob, pObject, iNumSlots, pInside, pCopied, pCopy);
 	}
-	if (pGraph.IsNotNull() && pShape.IsNotNull() && pObject->mpBase->HasInside() && pGraph->NeedsShape())
-	{
-		pOwn = pGraph->Copy(Lifetime());
-		pOwn->GiveShape(pShape);
-		pSurface = pOwn->GetSurface();
-	}
-	else if (pGraph.IsNotNull() && mpQueue->IsStarted() && (pShape.IsNotNull() || bReader || bMesh))
-	{
-		if (pCopied != pGraph)
-		{
-			pCopied = pGraph;
-			pCopy = pGraph->Copy(Lifetime());
-		}
-		pSurface = pCopy->GetSurface();
-	}
-	pJob = DescribeBake(pMeshed, pObject->mpMaterial, pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
 	bDisplaced = false;
-	if (CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull())
+	if (bOwnMesh)
 	{
 		bDisplaced = (pJob->mpShape != pMeshed);
 		if (!bDisplaced)
@@ -1293,7 +1367,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		ShowShapeInStack(pShape);
 	}
 
-	if (pShape.IsNull() && !bReader && !bMesh)
+	if (pShape.IsNull() && !bReader && !bOwnMesh)
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		if (bCurrent)
@@ -1321,6 +1395,31 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	pJob->mbHidden = pBuilt->mbAllHidden;
 	mpBuilder->Asked(pBuilt, pJob);
 	mpQueue->Ask(pJob);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pJob is given what each of pObject's slots is baked with, shown as the
+// job's own texture is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::DescribeSlots(Ptr<CSculptJob> pJob, Ptr<CSculptObject> pObject, int32 iNumSlots, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSolidTexture>		pSurface;
+	float32					fTexelsPerUnit;
+	int32					iLargestImage;
+	int32					i;
+
+	for (i = 0; i < iNumSlots; i++)
+	{
+		pMaterial = pObject->GetMaterial(i);
+		pSurface = GetJobSurface(GetGraph(pMaterial), pInside, pCopied, pCopy);
+		fTexelsPerUnit = (pMaterial.IsNull() ? SCULPT_TEXELS_PER_UNIT : pMaterial->mfTexelsPerUnit) * pJob->mfDensityShare;
+		iLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
+		pJob->mapSlots.Add(OTMalloc<CSculptJobSlot>(GetShown(pSurface), pSurface, fTexelsPerUnit, iLargestImage));
+	}
 }
 
 
@@ -1536,20 +1635,22 @@ void CSculptPage::SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement
 	Ptr<CSculptGraph>		pGraph;
 	Ptr<CSculptMaterial>	pMaterial;
 	Ptr<CSculptObject>		pObject;
+	int32					iSlot;
 
 	pObject = GetCurrentObject();
 	if (pObject.IsNull())
 	{
 		return;
 	}
+	iSlot = GetSlotOf(pObject);
 	pGraph = OPMalloc<CSculptGraph>(pSurface);
 	pGraph->GetOutput()->mfDisplacement = fDisplacement;
-	if (pObject->mpMaterial.IsNull())
+	if (pObject->GetMaterial(iSlot).IsNull())
 	{
-		pObject->mpMaterial = AddMaterial(NULL, pGraph);
+		pObject->SetMaterial(iSlot, AddMaterial(NULL, pGraph));
 		mpBuilder->MaterialGiven(pObject);
 	}
-	pMaterial = pObject->mpMaterial;
+	pMaterial = pObject->GetMaterial(iSlot);
 	pMaterial->mpGraph = pGraph;
 	mbMaterialChosen = false;
 	ShowMaterial(pMaterial);
@@ -2028,9 +2129,10 @@ Ptr<CSculptMaterial> CSculptPage::GetCurrentMaterial(void)
 	Ptr<CSculptObject>	pObject;
 
 	pObject = GetCurrentObject();
-	return pObject.IsNull() ? Ptr<CSculptMaterial>() : pObject->mpMaterial;
+	return pObject.IsNull() ? Ptr<CSculptMaterial>() : pObject->GetMaterial(GetSlotOf(pObject));
 }
 Ptr<CSculptMaterial> CSculptPage::GetMaterial(void) const { return mpMaterial; }
+Ptr<CSculptSlotList> CSculptPage::GetSlotList(void) const { return mpSlots; }
 Ptr<CMeshEditor> CSculptPage::GetMeshEditor(void)
 {
 	Ptr<CSculptBuilt>	pBuilt;
@@ -2240,6 +2342,7 @@ bool CSculptPage::DeleteMaterial(Ptr<CSculptMaterial> pMaterial)
 	Ptr<CSculptStep>	pStep;
 	size				uiIndex;
 	size				i;
+	size				j;
 
 	uiIndex = FindMaterial(pMaterial);
 	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
@@ -2252,10 +2355,16 @@ bool CSculptPage::DeleteMaterial(Ptr<CSculptMaterial> pMaterial)
 	for (i = 0; i < mpScene->NumObjects(); i++)
 	{
 		pObject = mpScene->GetObjectAt(i)->mpObject;
-		if ((pObject->mpMaterial == pMaterial) && !cDone.HasKey(&pObject))
+		if (pObject->HasMaterial(&pMaterial) && !cDone.HasKey(&pObject))
 		{
 			*cDone.Put(&pObject) = 1;
-			pStep->Add(OLMalloc<CSculptAssignEdit>(Lifetime(), pObject, Ptr<CSculptMaterial>()));
+			for (j = 0; j < pObject->mpMaterials->NumElements(); j++)
+			{
+				if (pObject->GetMaterial((int32)j) == pMaterial)
+				{
+					pStep->Add(OLMalloc<CSculptAssignEdit>(Lifetime(), pObject, (int32)j, Ptr<CSculptMaterial>()));
+				}
+			}
 		}
 	}
 	cDone.Kill();
@@ -2267,7 +2376,8 @@ bool CSculptPage::DeleteMaterial(Ptr<CSculptMaterial> pMaterial)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each of pObjects has pMaterial, or none for NULL: one step.  Instances
+// Each of pObjects has pMaterial, or none for NULL, in the page's slot
+// (GetSlotOf): one step.  Instances
 // share a material, so if only some of an object's are in pObjects it's
 // asked whether those are to be of a copy, instances of each other
 // still, or all of them have it.  Operands have none.  False if that's
@@ -2291,7 +2401,7 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i)->mpObject;
-		if ((pObject->mpMaterial != pMaterial) && !cSeen.HasKey(&pObject) && CSculptCompoundBase::Of(&pObjects->GetObjectAt(i)).IsNull())
+		if ((pObject->GetMaterial(GetSlotOf(pObject)) != pMaterial) && !cSeen.HasKey(&pObject) && CSculptCompoundBase::Of(&pObjects->GetObjectAt(i)).IsNull())
 		{
 			*cSeen.Put(&pObject) = 1;
 			apWithout.Add(pObject);
@@ -2310,7 +2420,7 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 		}
 		for (i = 0; i < apGiven.NumElements(); i++)
 		{
-			pStep->Add(OLMalloc<CSculptAssignEdit>(Lifetime(), apGiven.Get(i), pMaterial));
+			pStep->Add(OLMalloc<CSculptAssignEdit>(Lifetime(), apGiven.Get(i), GetSlotOf(apGiven.Get(i)), pMaterial));
 		}
 		Do(pStep);
 	}
@@ -2456,11 +2566,13 @@ bool CSculptPage::CanAssignMaterial(void)
 
 bool CSculptPage::CanTakeMaterialOff(void)
 {
-	size	i;
+	Ptr<CSculptObject>	pObject;
+	size				i;
 
 	for (i = 0; i < mpSelection->NumObjects(); i++)
 	{
-		if (mpSelection->GetObjectAt(i)->mpObject->mpMaterial.IsNotNull())
+		pObject = mpSelection->GetObjectAt(i)->mpObject;
+		if (pObject->GetMaterial(GetSlotOf(pObject)).IsNotNull())
 		{
 			return true;
 		}
@@ -3504,6 +3616,7 @@ bool CSculptPage::Applied(bool bDone)
 	}
 	ShowUnique();
 	ShowOperandForm();
+	ShowSlots();
 	return bDone;
 }
 
@@ -3620,19 +3733,19 @@ void CSculptPage::ApplyMaterialRemove(Ptr<CSculptMaterial> pMaterial)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pObject has pMaterial, or none for NULL: it's made again, baked with it or
-// in its instances' colours.  Not a step.
+// pObject has pMaterial in iSlot, or none for NULL: it's made again, baked
+// with it or in its instances' colours.  Not a step.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ApplyAssign(Ptr<CSculptObject> pObject, Ptr<CSculptMaterial> pMaterial)
+void CSculptPage::ApplyAssign(Ptr<CSculptObject> pObject, int32 iSlot, Ptr<CSculptMaterial> pMaterial)
 {
 	Ptr<CSculptBuilt>	pBuilt;
 
-	pObject->mpMaterial = pMaterial;
+	pObject->SetMaterial(iSlot, pMaterial);
 	mpBuilder->MaterialGiven(pObject);
 	if ((pObject == GetCurrentObject()) && !mbMaterialChosen)
 	{
-		ShowMaterial(pMaterial);
+		ShowMaterial(GetCurrentMaterial());
 	}
 	pBuilt = mpBuilder->FindBuilt(pObject);
 	if (pBuilt.IsNotNull())
@@ -3661,7 +3774,7 @@ void CSculptPage::RebakeMaterial(Ptr<CSculptMaterial> pMaterial)
 	for (i = 0; i < mpBuilder->NumBuilt(); i++)
 	{
 		pBuilt = mpBuilder->GetBuilt(i);
-		if (pBuilt->mpObject->mpMaterial == pMaterial)
+		if (pBuilt->mpObject->HasMaterial(&pMaterial))
 		{
 			RebakeBuilt(pBuilt);
 		}
@@ -3714,6 +3827,7 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 		ShowOperandForm();
 	}
 	bEditor = mpBuilder->GiveBase(pObject);
+	mpBuilder->MaterialGiven(pObject);  //It may have other slots.
 	pBuilt = mpBuilder->FindBuilt(pObject);
 	if (bEditor && pBuilt->mbModified)
 	{
@@ -3721,6 +3835,10 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 	}
 	if (pObject == GetCurrentObject())
 	{
+		if (!mbMaterialChosen && (mpMaterial != GetCurrentMaterial()))
+		{
+			ShowMaterial(GetCurrentMaterial());
+		}
 		ShowDisplaced();
 		ShowMade();
 		EndUnusableTool();

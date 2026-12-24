@@ -87,6 +87,8 @@ public:
 	Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime) override;
 	const char*			GetKindName(void) override;
 	int32				GetKind(void) override;
+	int32				NumSlots(void) override;
+	const char*			GetSlotName(int32 iSlot) override;
 	void				AddOutline(CArrayFloat32Vec3* pasEnds) override;
 	ESculptGenerator	GetGenerator(void);
 	float64				GetValue(int32 iValue);

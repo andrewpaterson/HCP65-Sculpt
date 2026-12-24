@@ -79,7 +79,7 @@ const char* CSculptPage::WhyNotOperand(Ptr<CSculptInstance> pObject, Ptr<CSculpt
 	{
 		return "It has modifiers, and an operand gives its shape alone.  Remove them first.";
 	}
-	if (pCompound.IsNotNull() && pShared->mpMaterial.IsNotNull() && (GetGraph(pShared)->GetOutput()->mfDisplacement != 0.0f))
+	if (pCompound.IsNotNull() && pShared->HasAnyMaterial() && (GetGraph(pShared->GetMaterial())->GetOutput()->mfDisplacement != 0.0f))
 	{
 		return "Its material displaces it, and an operand gives its shape alone.  Take the material off first.";
 	}
@@ -268,7 +268,7 @@ const char* CSculptPage::MakeCompound(void)
 		}
 	}
 	mpScene->NewName(pBase->GetKindName(), false, &szName);
-	pCompound = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), mpCurrent->mpObject->mpMaterial), Ptr<CSculptInstance>());
+	pCompound = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), mpCurrent->mpObject->GetMaterial()), Ptr<CSculptInstance>());
 	szName.Kill();
 	pCompound->muiColour = mpCurrent->muiColour;
 	CSculptBuilder::WorldMatrix(&mpCurrent, &sWorld);
