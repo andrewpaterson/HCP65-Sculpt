@@ -106,10 +106,10 @@ public:
 	bool				HasInside(void) override;
 	Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime) override;
 	const char*			GetKindName(void) override;
+	int32				GetKind(void) override;
 	void				AddOutline(CArrayFloat32Vec3* pasEnds) override;
 	ESculptPrimitive	GetPrimitive(void);
 	float64				GetValue(int32 iValue);
-	bool				IsSame(CMeshModifier* pcSettings);
 };
 
 

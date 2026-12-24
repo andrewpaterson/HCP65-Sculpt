@@ -50,7 +50,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
 #include "SculptMaterialList.h"
-#include "SculptPrimitive.h"
+#include "SculptGenerator.h"
 #include "SculptStatusBar.h"
 #include "SculptTool.h"
 #include "SculptToolDialogs.h"
@@ -182,7 +182,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //one.  A scene opens with nothing selected.  Selecting is a step of the history that
 //only selects (Select, SelectAll, SelectNone, SelectInvert), which Undo passes over and Undo Step doesn't; a hidden or a frozen
 //object can't be selected.  An object deleted, hidden or frozen isn't selected any more, and is again once that's undone.
-//Create's buttons choose the tool that makes a primitive with the mouse (CSculptCreateTool): it's drawn while it's made (DrawMaking) and
+//Create's buttons choose the tool that makes a primitive or a generator with the mouse (CSculptCreateTool): it's drawn while it's made (DrawMaking) and
 //is the scene's at the end, selected, as one step (KeepMaking).
 //At the left, if it's shown, is the Scene Explorer (CSculptExplorer), a tree of the scene's objects, over a list of its
 //materials (CSculptMaterialList).  The material in the node editor (GetMaterial) is the current object's, or the one chosen
@@ -360,6 +360,7 @@ public:
 	void						MakeStatus(CChars* pszName, bool bNothing);
 	Ptr<CShape>					GetShape(void);
 	Ptr<CSculptPrimitiveBase>	GetPrimitiveBase(void);
+	Ptr<CSculptBase>			GetMadeBase(void);
 	void						PanelChanged(void);
 	void						ViewChanged(void);
 	void						ModifiersChanged(void);
@@ -557,7 +558,7 @@ protected:
 	void						RebakeBuilt(Ptr<CSculptBuilt> pBuilt);
 	void						ShowStacksApplied(void);
 	bool						Applied(bool bDone);
-	void						KeepPrimitives(void);
+	void						KeepBaseSettings(void);
 	size						FindObject(Ptr<CSculptInstance> pObject);
 	void						KeepGraph(void);
 	void						AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent, Ptr<CSculptPlaceEdit> pPlace, Ptr<CSculptPropertiesEdit> pLinks);

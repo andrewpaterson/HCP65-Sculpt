@@ -648,6 +648,58 @@ void TestSculptReadsReplaced(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A generator's mesh is read as any other's: about a rock, and about it
+// again once a setting of its is changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptReadsGenerator(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		Ptr<CSculptObject>			pRock;
+		Ptr<CSculptObject>			pReader;
+		Ptr<CMeshModifier>			pSettings;
+		float32						fRadius;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptReadsNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = TestSculptReadsPage(pWindow, &sLook, pFontColours);
+		pSettings = GetSculptKind(SculptGeneratorKind(SG_Rock)).fMakeSource(LT_Transient);
+		pRock = TestSculptReadsAdd(pPage, MakeSculptBase(SculptGeneratorKind(SG_Rock)), 3.0f);
+		pReader = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptReadingBase>(pRock, SR_Made), 6.0f);
+		pPage->BakeFine();
+		fRadius = TestSculptReadsRadius(pPage, pRock);
+		AssertTrue(fRadius > 0.7f);
+		AssertTrue(TestSculptReadsIs(pPage, pReader, fRadius * TEST_SCULPT_READS_GROWTH));
+
+		pSettings->SetParameterValue(0, 2.0);
+		pPage->ApplyBase(pRock, MakeSculptBase(SculptGeneratorKind(SG_Rock), &pSettings));
+		pPage->BakeFine();
+		AssertFloat(fRadius * 2.0f, TestSculptReadsRadius(pPage, pRock), 1);
+		AssertTrue(TestSculptReadsIs(pPage, pReader, TestSculptReadsRadius(pPage, pRock) * TEST_SCULPT_READS_GROWTH));
+
+		pReader = NULL;
+		pRock = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptReads(void)
@@ -659,6 +711,7 @@ void TestSculptReads(void)
 	TestSculptReadsChain();
 	TestSculptReadsSettings();
 	TestSculptReadsRing();
+	TestSculptReadsGenerator();
 	for (i = 0; i < 5; i++)
 	{
 		TestSculptReadsReplaced();

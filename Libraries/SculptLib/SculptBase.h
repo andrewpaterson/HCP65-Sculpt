@@ -70,6 +70,8 @@ public:
 	virtual bool			CanBeOperand(void);  //Of a compound (CSculptCompoundBase): its shape has an inside.
 	virtual Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime);  //NULL for one meshed from its shape.
 	virtual const char*		GetKindName(void);
+	virtual int32			GetKind(void);  //Which of Create's kinds (GetSculptKind), whose settings its source has; -1 for one Create doesn't make.
+	bool					IsSame(CMeshModifier* pcSettings);  //pcSettings, a source of its kind, has its settings.
 	virtual void			AddOutline(CArrayFloat32Vec3* pasEnds);  //Adds both ends of each line, in its own space, it's drawn with as an operand.
 	virtual size					NumReads(void);
 	virtual Ptr<CSculptObject>		GetRead(size uiRead);

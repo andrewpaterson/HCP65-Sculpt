@@ -51,6 +51,9 @@ What is looked at is a stack of mesh modifiers ([`CSculptJob::MakeEditor`]):
 The shapes are SupportLib's ([Shapes](../libraries/supportlib/shapes.md)): a primitive's own, or a compound's, made of
 its operands' ([`CShapeUnion`], [`CShapeSmoothUnion`] and the rest).
 
+What's made from settings and a seed, a rock, is a generator of ProceduralLib's
+([Generators](../libraries/procedurallib/generators.md)).
+
 The Modify tab is SceneViewLib's [`CModifierStackPanel`]. What it adds between the shape and the unwrap is from
 SupportLib's Modifier list, is undone with the rest and is kept in the Sculpt file. Its bottom row, the shape, has the
 shape's meshing, the isosurface's cells.

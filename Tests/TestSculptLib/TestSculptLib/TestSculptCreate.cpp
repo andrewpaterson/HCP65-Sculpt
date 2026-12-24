@@ -25,6 +25,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
+#include "ProceduralLib/MeshRock.h"
 #include "WindowLib/Canvas.h"
 #include "SculptLib/SculptCreateTool.h"
 #include "SculptLib/SculptPage.h"
@@ -1185,6 +1186,93 @@ void TestSculptCreateThreaded(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A generator is made as a primitive is: a rock dragged from its middle
+// is one step.  While it's current the tab's settings are its own, a new
+// seed one step, and they follow an undo.  Typed, it's made where it's
+// said.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptCreateGenerators(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		Ptr<CSculptCreatePanel>		pPanel;
+		Ptr<CSculptGeneratorBase>	pBase;
+		Ptr<CNumberField>			pField;
+		float64						fRadius;
+		int32						iRock;
+
+		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptCreateNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel = pPage->GetCreatePanel();
+		iRock = SculptGeneratorKind(SG_Rock);
+		AssertString("Rock", pPanel->GetKindButton(iRock)->GetCaption());
+		pPanel->GetKindButton(iRock)->Click();
+		AssertInt(iRock, pPanel->GetKind());
+		AssertTrue(pPanel->GetKindButton(iRock)->IsHighlighted());
+		AssertSize(MRS_NumSettings, pPanel->GetRows()->NumFields());
+		TestSculptCreateDrag(pPage, 0, 0, 1.5f, 0);
+		AssertTrue(TestSculptCreateMaking(pPage).IsNull());
+		AssertString("Rock01", pPage->GetCurrent()->mszName.Text());
+		AssertSize(1, pPage->GetHistory()->NumDone());
+		AssertTrue(pPage->GetPrimitiveBase().IsNull());
+		pBase = pPage->GetCurrentObject()->mpBase;
+		fRadius = pBase->GetValue(MRS_Radius);
+		AssertTrue(fabs(fRadius - 1.5) < 0.05);
+
+		pPanel->GetRows()->GetSeedButton(MRS_Seed)->Click();
+		AssertSize(2, pPage->GetHistory()->NumDone());
+		pBase = pPage->GetCurrentObject()->mpBase;
+		AssertDouble(2, pBase->GetValue(MRS_Seed), 6);
+		AssertDouble(fRadius, pBase->GetValue(MRS_Radius), 6);
+		pField = pPanel->GetRows()->GetField(MRS_Seed);
+		AssertDouble(2, pField->GetValue(), 6);
+		AssertTrue(pPage->Undo());
+		AssertDouble(1, pField->GetValue(), 6);
+		pBase = pPage->GetCurrentObject()->mpBase;
+		AssertDouble(1, pBase->GetValue(MRS_Seed), 6);
+
+		//A primitive's settings aren't the rock's.
+		pPanel->GetKindButton(SP_Sphere)->Click();
+		AssertDouble(1, pPanel->GetSettings()->GetParameterValue(0), 6);
+
+		pPanel->GetKindButton(iRock)->Click();
+		pPanel->SetTyping(true);
+		AssertSize(1, pPanel->GetTypedRows()->NumFields());  //Its radius, its one length.
+		pPanel->GetPlaceField(0)->SetValue(-2);
+		pPanel->GetCreateTypedButton()->Click();
+		AssertString("Rock02", pPage->GetCurrent()->mszName.Text());
+		AssertFloat(-2, pPage->GetCurrent()->msPosition.x, 4);
+		pBase = pPage->GetCurrentObject()->mpBase;
+		AssertDouble(1, pBase->GetValue(MRS_Radius), 6);
+
+		pField = NULL;
+		pBase = NULL;
+		pPanel = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptCreate(void)
@@ -1199,6 +1287,7 @@ void TestSculptCreate(void)
 	TestSculptCreateTyped();
 	TestSculptCreateCancelled();
 	TestSculptCreateChanged();
+	TestSculptCreateGenerators();
 	TestSculptCreateThreaded();
 
 	TestStatistics();

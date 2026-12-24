@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "ProceduralLib/ShapeRock.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "SupportLib/Capsule.h"
 #include "SupportLib/Cone.h"
@@ -33,7 +34,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Tube.h"
 #include "SculptCompound.h"
 #include "SculptMeshBase.h"
-#include "SculptPrimitive.h"
+#include "SculptGenerator.h"
 #include "SculptScene.h"
 
 
@@ -467,6 +468,7 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptObject>();
 	gcObjects.AddConstructor<CSculptBase>();
 	gcObjects.AddConstructor<CSculptPrimitiveBase>();
+	gcObjects.AddConstructor<CSculptGeneratorBase>();
 	gcObjects.AddConstructor<CSculptCompoundBase>();
 	gcObjects.AddConstructor<CSculptHalfSpaceBase>();
 	gcObjects.AddConstructor<CSculptMeshBase>();
@@ -484,6 +486,7 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CTorus>();
 	gcObjects.AddConstructor<CTube>();
 	gcObjects.AddConstructor<CHalfSpace>();
+	gcObjects.AddConstructor<CShapeRock>();
 	gcObjects.AddConstructor<CShapeIntersection>();
 	gcObjects.AddConstructor<CShapeSubtraction>();
 	gcObjects.AddConstructor<CShapeTransform>();

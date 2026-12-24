@@ -33,8 +33,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 {
 	Ptr<CForm>			pKinds;
-	Ptr<CGridContainer>	pButtons;
-	Ptr<CButton>		pButton;
 	int32				iGap;
 	int32				i;
 	static const char*	aszAxes[3] = { "X", "Y", "Z" };
@@ -53,28 +51,18 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mcSettingChanged.Init();
 
 	iGap = psLook->pcTheme->GetMetric(TM_DialogRowGap);
-	pButtons = OTMalloc<CGridContainer>(pWindow);
-	pButtons->SetAlignment(CSH_Stretch, CSV_Center);
-	for (i = 0; i < SP_NumPrimitives; i++)
+	for (i = 0; i < SCULPT_NUM_KINDS; i++)
 	{
-		pButton = OTMalloc<CButton>(pWindow, psLook->pcTheme, GetSculptPrimitive(i)->szName);
-		pButton->SetDesiredSize(0, -1);  //So the columns are as wide as each other.
-		pButton->SetAlignment(CSH_Stretch, CSV_Center);
-		pButton->GetClickEvent()->Add(this, &CSculptCreatePanel::KindClicked);
-		pButtons->AddComponent(pButton, 2 * (i % SCULPT_CREATE_COLUMNS), 2 * (i / SCULPT_CREATE_COLUMNS), 1, 1, 1, 0);
-		if (i % SCULPT_CREATE_COLUMNS == 0)
-		{
-			pButtons->AddGap(1, 2 * (i / SCULPT_CREATE_COLUMNS), iGap, 1);
-		}
-		mapKinds.Add(pButton);
-		mapSettings.Add(GetSculptPrimitive(i)->fMakeSource(LT_Transient));
-		mapTyped.Add(GetSculptPrimitive(i)->fMakeSource(LT_Transient));
+		mapSettings.Add(GetSculptKind(i).fMakeSource(LT_Transient));
+		mapTyped.Add(GetSculptKind(i).fMakeSource(LT_Transient));
 	}
 
 	pKinds = OTMalloc<CForm>(pWindow, psLook);
 	pKinds->AddDivider("Geometry");
 	mpAutoGrid = pKinds->AddCheckBox("AutoGrid", false);
-	pKinds->AddRow(NULL, pButtons);
+	pKinds->AddRow(NULL, AddKinds(psLook, 0, SP_NumPrimitives));
+	pKinds->AddDivider("Generators");
+	pKinds->AddRow(NULL, AddKinds(psLook, SP_NumPrimitives, SG_NumGenerators));
 	pKinds->AddDivider("Compound Objects");
 	mpCompound = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Compound");
 	mpCompound->SetAlignment(CSH_Stretch, CSV_Center);
@@ -108,6 +96,41 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	SetInsets(4, 6, 4, 6);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A button for each of the kinds from iFirst, in columns as wide as each
+// other.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CGridContainer> CSculptCreatePanel::AddKinds(SDialogLook* psLook, int32 iFirst, int32 iNumKinds)
+{
+	Ptr<CGridContainer>	pButtons;
+	Ptr<CButton>		pButton;
+	int32				iColumn;
+	int32				iRow;
+	int32				i;
+
+	pButtons = OTMalloc<CGridContainer>(mpWindow);
+	pButtons->SetAlignment(CSH_Stretch, CSV_Center);
+	for (i = 0; i < iNumKinds; i++)
+	{
+		iColumn = i % SCULPT_CREATE_COLUMNS;
+		iRow = i / SCULPT_CREATE_COLUMNS;
+		pButton = OTMalloc<CButton>(mpWindow, psLook->pcTheme, GetSculptKind(iFirst + i).szName);
+		pButton->SetDesiredSize(0, -1);  //So the columns are as wide as each other.
+		pButton->SetAlignment(CSH_Stretch, CSV_Center);
+		pButton->GetClickEvent()->Add(this, &CSculptCreatePanel::KindClicked);
+		pButtons->AddComponent(pButton, 2 * iColumn, 2 * iRow, 1, 1, 1, 0);
+		if (iColumn == 0)
+		{
+			pButtons->AddGap(1, 2 * iRow, psLook->pcTheme->GetMetric(TM_DialogRowGap), 1);
+		}
+		mapKinds.Add(pButton);
+	}
+	return pButtons;
 }
 
 
@@ -171,20 +194,20 @@ void CSculptCreatePanel::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The rollout has eKind's settings.
+// The rollout has iKind's settings.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptCreatePanel::ShowKind(ESculptPrimitive eKind)
+void CSculptCreatePanel::ShowKind(int32 iKind)
 {
-	if (miKind == eKind)
+	if (miKind == iKind)
 	{
 		return;
 	}
-	miKind = eKind;
+	miKind = iKind;
 	mpRollout->RemoveAllRows();
 	mpRows->Forget();
-	mpRollout->AddDivider(GetSculptPrimitive(eKind)->szName);
-	mpRows->Add(mapSettings.Get(eKind));
+	mpRollout->AddDivider(GetSculptKind(iKind).szName);
+	mpRows->Add(mapSettings.Get(iKind));
 	mpRollout->InvalidateLayout();
 	ShowTyped();
 }
@@ -257,7 +280,7 @@ void CSculptCreatePanel::SetHighlighted(int32 iKind)
 {
 	int32	i;
 
-	for (i = 0; i < SP_NumPrimitives; i++)
+	for (i = 0; i < SCULPT_NUM_KINDS; i++)
 	{
 		mapKinds.Get(i)->SetHighlighted(i == iKind);
 	}
@@ -291,7 +314,7 @@ void CSculptCreatePanel::SetSetting(int32 iSetting, float64 fValue)
 
 int32 CSculptCreatePanel::GetKind(void) const { return miKind; }
 int32 CSculptCreatePanel::GetClicked(void) const { return miClicked; }
-Ptr<CButton> CSculptCreatePanel::GetKindButton(ESculptPrimitive eKind) { return mapKinds.Get(eKind); }
+Ptr<CButton> CSculptCreatePanel::GetKindButton(int32 iKind) { return mapKinds.Get(iKind); }
 Ptr<CSculptNameRow> CSculptCreatePanel::GetNameRow(void) const { return mpNameRow; }
 Ptr<CModifierParameterRows> CSculptCreatePanel::GetRows(void) const { return mpRows; }
 CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetKindEvent(void) { return &mcKindClicked; }
@@ -313,7 +336,7 @@ void CSculptCreatePanel::KindClicked(CButton* pcButton)
 {
 	int32	i;
 
-	for (i = 0; i < SP_NumPrimitives; i++)
+	for (i = 0; i < SCULPT_NUM_KINDS; i++)
 	{
 		if (&mapKinds.Get(i) == pcButton)
 		{

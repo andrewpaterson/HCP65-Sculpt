@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshModifierList.h"
 #include "SupportLib/MeshXForm.h"
 #include "SupportLib/MeshUnwrap.h"
+#include "ProceduralLib/MeshGenerator.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "ProceduralLib/ShapeDisplaced.h"
 #include "SculptMeshBase.h"
@@ -610,7 +611,7 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 // The mesh this describes as it is before it's unwrapped, of the first
 // iModifiers of the user's in pcEditor's stack, those that are on, shown
 // or not, in place of the job's: a coarse job's is the whole one's, as
-// only its image is coarse.  psXForms is where the XForms among them put
+// its image is coarse and a generator is left whole here.  psXForms is where the XForms among them put
 // the base.  On the page's thread; the job stays as it was.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -650,6 +651,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 {
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CMeshShapeEditor>	pShapeEditor;
+	CMeshGenerator*			pcGenerator;
 	Ptr<CMeshBake>			pBake;
 	Ptr<CMesh>				pMesh;
 	Ptr<CCookedMesh>		pCooked;
@@ -668,6 +670,12 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	{
 		pShapeEditor->SetStop(&miStop);
 	}
+	pcGenerator = dynamic_cast<CMeshGenerator*>(&pEditor->mcModifiers.GetModifier(0));
+	if (pcGenerator != NULL)
+	{
+		pcGenerator->SetStop(&miStop);
+		pcGenerator->SetCoarse(mbCoarse);
+	}
 	pMesh = pEditor->GetOutput();
 	if (mpTexture.IsNull())
 	{
@@ -676,6 +684,10 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	if (pShapeEditor.IsNotNull())
 	{
 		pShapeEditor->SetStop(NULL);  //The stack is let go of here, but miStop isn't its.
+	}
+	if (pcGenerator != NULL)
+	{
+		pcGenerator->SetStop(NULL);
 	}
 	pBake->SetStop(NULL);
 	if (IsStopped())

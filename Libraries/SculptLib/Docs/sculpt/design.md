@@ -42,7 +42,7 @@ With several objects selected the tab changes them all ([`CSculptPage::ShowStack
   ([`CModifierStackPanel::SetEditors`]). A value changed is set in each; the others of their settings stay as they are.
 - A modifier added is one of each object's own ([`CModifierStackPanel::SetInstanced`]), as each keeps its own stack.
 - The base row is named for their kind if they're all of one, and says how many objects there are if not. It has
-  settings if they're all primitives of one kind, or all shapes.
+  settings if they're all primitives or generators of one kind, or all shapes.
 - Objects that are instances of one CSculptObject have one stack between them.
 
 Each change is one step, and is undone in them all. An undo or a redo asks for what it changed once, at its end
@@ -393,8 +393,9 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 - [`CSculptObject`] is what objects share, Max's object to its node: a base, the user's modifiers stacked on it and a
   material. Two objects of one CSculptObject are Max's instances.
 - [`CSculptBase`] is what the stack starts from. The base class makes no mesh, for the lights, cameras and dummies to
-  come. There are two kinds that do:
+  come. There are three kinds that do:
   - [`CSculptPrimitiveBase`] is one of 3ds Max's Standard Primitives ([Primitives](#primitives)).
+  - [`CSculptGeneratorBase`] is something made from settings and a seed, a rock ([Generators](#generators)).
   - [`CSculptCompoundBase`] is made of other objects' shapes ([Compounds](#compounds)).
 - [`CSculptMaterial`] is a name, a graph, and how large the image baked of it is: a density and a largest size.
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
@@ -710,10 +711,37 @@ Tube, Torus, Capsule, Plane, Disc and Ring.
   move them: their shapes only give their normals. A [Displace modifier](#displace-modifier) does. A ring is an open
   wall, round or sloping, and a disc is a full one.
 
+### Generators
+
+A generator is ProceduralLib's ([Generators](../libraries/procedurallib/generators.md)): a table of settings with a
+seed among them, and a mesh made from them. Sculpt has one, a rock. It's an object's base as a primitive is, and most
+of what's said of a primitive holds:
+
+- The base holds which generator it is and its settings as numbers, and a setting changed is another base.
+- Its modifier is at the bottom of the object's stack, so the Modify tab's base row shows its settings.
+- One that has a solid can be a compound's operand, be weathered, and be displaced by its material.
+
+What differs:
+
+- The same settings and seed make the same bytes on every maker's thread, and a file keeps only the settings, so it's
+  made again when the file is opened.
+- A New button beside the seed takes the next number, as one step ([`CModifierParameterRows`]).
+- It takes longer than a primitive. While a setting is dragged it's made coarsely, even with no material, and whole
+  once the drag stops ([`CSculptJob::Make`]). A job that's dropped stops it part way.
+- A file whose base has fewer numbers than the generator has settings gives the rest their defaults
+  ([`CSculptGeneratorBase`]). So a setting added at the end of a generator's table needs no new version of the schema.
+
+#### Kinds
+
+What the Create tab makes, primitives and generators, is a kind: a number, the primitives' and then the generators'
+([`GetSculptKind`], [`SculptGeneratorKind`]). A kind says its name, its modifier with its defaults, and the mouse's
+steps. The number isn't in a file, which keeps the primitive or the generator, so either list may grow.
+
 ### Creating
 
-A primitive is made with the mouse, as Max's Create makes one. Its button in the Create tab chooses the tool
-([`CSculptCreateTool`]), which makes one after another until a right click, the button again, or another tab.
+A primitive is made with the mouse, as Max's Create makes one, and a generator the same way. Its button in the Create
+tab chooses the tool ([`CSculptCreateTool`]), which makes one after another until a right click, the button again, or
+another tab.
 
 - Its kind's row of the table has the steps ([`SSculptCreateStep`]), each saying which settings it sets and along what.
   The one tool plays them all, so a new kind is a row and not a routine.
@@ -756,7 +784,7 @@ The right button's menu on the Modify tab's stack has Collapse To and Collapse A
 
 The mesh is made at the command, on the window's thread, by the job last asked of the queue for the object
 ([`CSculptJob::MakeMesh`]), so a shape that takes long to mesh holds the window up once. A coarse job's mesh is the
-whole one's, as only its image is coarse.
+whole one's, as only its image is coarse. A generator's is made again whole.
 
 A plain mesh differs from other bases:
 
@@ -1456,6 +1484,8 @@ the files of the time brought over to both.
 - An object whose base reads what is made of others isn't weathered by its own shape but as something flat: the shape
   is made on the maker's thread, where the material's copy can't be given it. Nothing in Sculpt has such a base yet.
 - A displaced primitive's segments aren't greyed in the base row, only said not to be used.
+- A rock that its material displaces is meshed by the row's cells, which start at 0.05 whatever its size: too large
+  for a small rock until they're made smaller.
 - A base that reads the meshes made of others ([`CSculptBase::ReadsMade`]) can't be collapsed. No base Sculpt has is
   one yet.
 - Until the mesh of an object that's been reset (Reset XForm) is made, the mesh it had is drawn without its turn and

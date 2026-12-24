@@ -108,7 +108,8 @@ enum ESculptBakeNormals
 //dropped: one replaced meanwhile goes then.
 //
 //A base whose mesh is its own (mpSource: CSculptBase::MakeSource) has it made by its own modifier in place of the shape's mesher, and
-//mpShape still gives it its normals.  With no texture nothing is unwrapped or baked: the mesh has one plain material, which an
+//mpShape still gives it its normals.  A generator among those (CMeshGenerator) makes a coarse job's coarsely, and stops as the mesher
+//does.  With no texture nothing is unwrapped or baked: the mesh has one plain material, which an
 //object with no material puts its colour's in place of (MakePlainMaterial, CSculptBuilder).
 //
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is

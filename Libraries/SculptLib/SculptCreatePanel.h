@@ -28,24 +28,24 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NumberField.h"
 #include "SceneViewLib/ModifierParameterRows.h"
 #include "SculptNameRow.h"
-#include "SculptPrimitive.h"
+#include "SculptGenerator.h"
 
 
-//The command panel's Create tab, as 3ds Max's: a button for each primitive (Geometry), which its page starts making with the
-//mouse (CSculptCreateTool); the current object's name and colour; and the chosen primitive's settings.
+//The command panel's Create tab, as 3ds Max's: a button for each primitive (Geometry) and each generator, which its page starts
+//making with the mouse (CSculptCreateTool); the current object's name and colour; and the chosen kind's settings.
 //
 //AutoGrid has the next stand on the face its drag begins on.  Keyboard Entry, opened by its button, has where the next is to be and its
 //dimensions as numbers of their own, and a button that makes it of them and of the settings' segments.
 //
 //The settings are what the next is made with, those the mouse doesn't set, and the page has them be the last one made's while it's
-//current, so a change of one changes it.  Each primitive keeps its own from one time it's chosen to the next.
+//current, so a change of one changes it.  Each kind keeps its own from one time it's chosen to the next.
 class CSculptCreatePanel : public CGridContainer
 {
 CONSTRUCTABLE(CSculptCreatePanel);
 DESTRUCTABLE(CSculptCreatePanel);
 protected:
-	CArray<CButton>							mapKinds;  //A button for each ESculptPrimitive,
-	CArray<CMeshModifier>					mapSettings;  //and its settings, a source of it (SSculptPrimitive::fMakeSource).
+	CArray<CButton>							mapKinds;  //A button for each of GetSculptKind's,
+	CArray<CMeshModifier>					mapSettings;  //and its settings, a source of it (SSculptKind::fMakeSource).
 	int32									miKind;  //The one whose settings are shown, -1 for none yet.
 	int32									miClicked;  //The one whose button was clicked last.
 	Ptr<CSculptNameRow>						mpNameRow;
@@ -58,7 +58,7 @@ protected:
 	Ptr<CNumberField>						mapPlace[3];  //where, x, y and z,
 	Ptr<CModifierParameterRows>				mpTypedRows;  //the dimensions,
 	Ptr<CButton>							mpCreateTyped;  //and the button that makes it.
-	CArray<CMeshModifier>					mapTyped;  //Each primitive's typed dimensions, in a source of it.
+	CArray<CMeshModifier>					mapTyped;  //Each kind's typed dimensions, in a source of it.
 	bool									mbTyping;  //It's open.
 	CComponentEvent<CSculptCreatePanel>		mcKindClicked;
 	CComponentEvent<CSculptCreatePanel>		mcSettingChanged;
@@ -69,12 +69,12 @@ public:
 	void									Class(void) override;
 	void									Free(void) override;
 
-	void									ShowKind(ESculptPrimitive eKind);
+	void									ShowKind(int32 iKind);
 	int32									GetKind(void) const;
 	void									SetHighlighted(int32 iKind);  //The one being made with the mouse, -1 for none.
 	Ptr<CMeshModifier>						GetSettings(void);  //The shown kind's, NULL for none.
 	void									SetSetting(int32 iSetting, float64 fValue);
-	Ptr<CButton>							GetKindButton(ESculptPrimitive eKind);
+	Ptr<CButton>							GetKindButton(int32 iKind);
 	Ptr<CSculptNameRow>						GetNameRow(void) const;
 	Ptr<CModifierParameterRows>				GetRows(void) const;
 	int32									GetClicked(void) const;
@@ -98,6 +98,7 @@ public:
 
 protected:
 	void									ShowTyped(void);
+	Ptr<CGridContainer>						AddKinds(SDialogLook* psLook, int32 iFirst, int32 iNumKinds);
 };
 
 

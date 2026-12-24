@@ -41,7 +41,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
-#define SCULPT_DISPLACED_NOTE	"Displaced by its material, so meshed from\nits shape and not by its segments."
+#define SCULPT_DISPLACED_NOTE	"Displaced by its material, so meshed from\nits shape, by the cells below."
 #define SCULPT_NO_INSIDE_NOTE	"Not this object, which has no inside:\nadd a Displace modifier to move it."
 #define SCULPT_MESH_NOTE		"Not this object, which is a plain mesh:\nadd a Displace modifier to move it."
 #define SCULPT_LEAST_PERCENT	0.01f	//The least an object can be scaled to by a number: at 0 it would be flat, with no way back.
@@ -1236,9 +1236,9 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		mpBuilder->NothingToMake(pBuilt);
 		return;
 	}
-	if (pGraph.IsNull())
+	if (pGraph.IsNull() && (dynamic_cast<CSculptGeneratorBase*>(&pObject->mpBase) == NULL))
 	{
-		bCoarse = false;  //Nothing is baked, so it's whole at once.
+		bCoarse = false;  //Nothing is baked, and its mesh is the same either way, so it's whole at once.
 	}
 	if (bReadCoarse && !bCoarse)
 	{
@@ -1891,7 +1891,7 @@ void CSculptPage::ModifiersChanged(void)
 		mpModifiers->StacksChanged();
 	}
 
-	KeepPrimitives();
+	KeepBaseSettings();
 
 	for (i = 0; i < mapModified.NumElements(); i++)
 	{
@@ -1904,15 +1904,15 @@ void CSculptPage::ModifiersChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each selected object's primitive has the settings the bottom of its
+// Each selected object's base has the settings the bottom of its
 // stack does, if the panel changed them there: one step.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::KeepPrimitives(void)
+void CSculptPage::KeepBaseSettings(void)
 {
 	Ptr<CSculptObject>			pObject;
-	Ptr<CSculptPrimitiveBase>	pBase;
-	Ptr<CSculptPrimitiveBase>	pAfter;
+	Ptr<CSculptBase>			pBase;
+	Ptr<CSculptBase>			pAfter;
 	Ptr<CMeshModifier>			pSettings;
 	Ptr<CSculptStep>			pStep;
 	size						i;
@@ -1923,8 +1923,8 @@ void CSculptPage::KeepPrimitives(void)
 	for (i = 0; i < mapModified.NumElements(); i++)
 	{
 		pObject = mapModified.Get(i)->mpObject;
-		pBase = Ptr<CSculptPrimitiveBase>(dynamic_cast<CSculptPrimitiveBase*>(&pObject->mpBase));
-		if (pBase.IsNull())
+		pBase = pObject->mpBase;
+		if (pBase->GetKind() == -1)
 		{
 			continue;
 		}
@@ -1932,7 +1932,7 @@ void CSculptPage::KeepPrimitives(void)
 		pSettings = mapModified.Get(i)->mpEditor->mcModifiers.GetModifier(0);
 		if (!pBase->IsSame(&pSettings))
 		{
-			pAfter = OPMalloc<CSculptPrimitiveBase>(pBase->GetPrimitive(), &pSettings);
+			pAfter = MakeSculptBase(pBase->GetKind(), &pSettings);
 			bChanged = true;
 		}
 		pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pBase, pAfter));
@@ -4445,7 +4445,7 @@ void CSculptPage::GiveMeshes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One of the Create tab's buttons: its primitive is made with the mouse
+// One of the Create tab's buttons: its kind is made with the mouse
 // from now, or no longer if it was already.  What was made last isn't
 // what the settings are of, as the next will be.
 //
@@ -4453,18 +4453,37 @@ void CSculptPage::GiveMeshes(void)
 void CSculptPage::CreateClicked(CSculptCreatePanel* pcPanel)
 {
 	CSculptCreateTool*	pcTool;
-	ESculptPrimitive	eKind;
+	int32				iKind;
 
-	eKind = (ESculptPrimitive)pcPanel->GetClicked();
+	iKind = pcPanel->GetClicked();
 	pcTool = dynamic_cast<CSculptCreateTool*>(&mpTool);
-	if ((pcTool != NULL) && (pcTool->GetKind() == eKind))
+	if ((pcTool != NULL) && (pcTool->GetKind() == iKind))
 	{
 		SetTool(NULL);
 		return;
 	}
 	mpMade = NULL;
-	pcPanel->ShowKind(eKind);
-	SetTool(OLMalloc<CSculptCreateTool>(Lifetime(), eKind));
+	pcPanel->ShowKind(iKind);
+	SetTool(OLMalloc<CSculptCreateTool>(Lifetime(), iKind));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The base of what Create made last, while it's current and of the kind
+// Create shows.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptBase> CSculptPage::GetMadeBase(void)
+{
+	Ptr<CSculptObject>	pObject;
+
+	pObject = GetCurrentObject();
+	if (mpMade.IsNull() || pObject.IsNull() || (pObject->mpBase->GetKind() == -1) || (pObject->mpBase->GetKind() != mpCreate->GetKind()))
+	{
+		return NULL;
+	}
+	return pObject->mpBase;
 }
 
 
@@ -4476,18 +4495,18 @@ void CSculptPage::CreateClicked(CSculptCreatePanel* pcPanel)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::CreateSettingChanged(CSculptCreatePanel* pcPanel)
 {
-	Ptr<CSculptPrimitiveBase>	pBase;
-	Ptr<CSculptPrimitiveBase>	pAfter;
-	Ptr<CMeshModifier>			pSettings;
-	Ptr<CSculptStep>			pStep;
+	Ptr<CSculptBase>	pBase;
+	Ptr<CSculptBase>	pAfter;
+	Ptr<CMeshModifier>	pSettings;
+	Ptr<CSculptStep>	pStep;
 
-	pBase = GetPrimitiveBase();
+	pBase = GetMadeBase();
 	pSettings = pcPanel->GetSettings();
-	if (mpMade.IsNull() || pBase.IsNull() || (pBase->GetPrimitive() != pcPanel->GetKind()) || pBase->IsSame(&pSettings))
+	if (pBase.IsNull() || pBase->IsSame(&pSettings))
 	{
 		return;
 	}
-	pAfter = OPMalloc<CSculptPrimitiveBase>(pBase->GetPrimitive(), &pSettings);
+	pAfter = MakeSculptBase(pBase->GetKind(), &pSettings);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Parameter Change", true);
 	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), mpMade->mpObject, pBase, pAfter));
 	Do(pStep);
@@ -4497,7 +4516,7 @@ void CSculptPage::CreateSettingChanged(CSculptCreatePanel* pcPanel)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Keyboard Entry's Create: the primitive typed is made, as one the mouse
+// Keyboard Entry's Create: what's typed is made, as one the mouse
 // makes is.  Something part way made with the mouse is dropped.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -4510,7 +4529,7 @@ void CSculptPage::CreateTyped(CSculptCreatePanel* pcPanel)
 	mpTool->Cancel(this);
 	pTyped = pcPanel->GetTyped(&sPosition);
 	sRotation.Init(0, 0, 0);
-	KeepMaking(DrawMaking(OPMalloc<CSculptPrimitiveBase>((ESculptPrimitive)pcPanel->GetKind(), &pTyped), &sPosition, &sRotation));
+	KeepMaking(DrawMaking(MakeSculptBase(pcPanel->GetKind(), &pTyped), &sPosition, &sRotation));
 	ShowMade();
 }
 
@@ -4523,17 +4542,19 @@ void CSculptPage::CreateTyped(CSculptCreatePanel* pcPanel)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowMade(void)
 {
-	Ptr<CSculptPrimitiveBase>	pBase;
-	int32						i;
+	Ptr<CSculptBase>	pBase;
+	Ptr<CMeshModifier>	pSettings;
+	int32				i;
 
-	pBase = GetPrimitiveBase();
-	if (mpMade.IsNull() || pBase.IsNull() || (pBase->GetPrimitive() != mpCreate->GetKind()))
+	pBase = GetMadeBase();
+	if (pBase.IsNull())
 	{
 		return;
 	}
-	for (i = 0; i < mpCreate->GetSettings()->NumParameters(); i++)
+	pSettings = pBase->MakeSource(LT_Transient);
+	for (i = 0; i < pSettings->NumParameters(); i++)
 	{
-		mpCreate->SetSetting(i, pBase->GetValue(i));
+		mpCreate->SetSetting(i, pSettings->GetParameterValue(i));
 	}
 }
 

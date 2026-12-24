@@ -47,9 +47,32 @@ void CSculptBase::AddOutline(CArrayFloat32Vec3* pasEnds) {}
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
 Ptr<CMeshModifier> CSculptBase::MakeSource(ELifetime eLifetime) { return NULL; }
 const char* CSculptBase::GetKindName(void) { return "Object"; }
+int32 CSculptBase::GetKind(void) { return -1; }
 size CSculptBase::NumReads(void) { return 0; }
 Ptr<CSculptObject> CSculptBase::GetRead(size uiRead) { return NULL; }
 ESculptRead CSculptBase::GetReadKind(size uiRead) { return SR_Settings; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcSettings, a source of the same kind, has its settings.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBase::IsSame(CMeshModifier* pcSettings)
+{
+	Ptr<CMeshModifier>	pMine;
+	int32				i;
+
+	pMine = MakeSource(LT_Transient);  //Asked of it and not of the values, which it may have kept to what it allows.
+	for (i = 0; i < pMine->NumParameters(); i++)
+	{
+		if (pMine->GetParameterValue(i) != pcSettings->GetParameterValue(i))
+		{
+			return false;
+		}
+	}
+	return true;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

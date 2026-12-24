@@ -23,7 +23,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Float32Ray.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Float4x4.h"
-#include "SculptPrimitive.h"
+#include "SculptGenerator.h"
 #include "SculptScene.h"
 #include "SculptTool.h"
 
@@ -33,7 +33,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_CREATE_DOWN		0.9f		//Looking down more steeply than this, the sine of the angle, a height is the pointer's way up the picture.
 
 
-//Makes a primitive with the mouse, as 3ds Max's Create does: the kind's steps (SSculptPrimitive), a table, each setting one or two of its
+//Makes a primitive or a generator with the mouse, as 3ds Max's Create does: the kind's steps (SSculptKind), a table, each setting one or two of its
 //settings from where the pointer is.  The first is a drag on a plane: the ground, the home grid's, or with the Create tab's AutoGrid the
 //plane of the face the drag begins on, which the object then stands on.  Each after it follows the pointer
 //with the button up and ends with a click.  The tool's places are all of the plane's space, where it's y = 0 and up is y.  The rest of the settings are the Create tab's, which shows them all as they change.
@@ -46,7 +46,7 @@ class CSculptCreateTool : public CSculptTool
 CONSTRUCTABLE(CSculptCreateTool);
 DESTRUCTABLE(CSculptCreateTool);
 protected:
-	ESculptPrimitive		meKind;
+	int32					miKind;  //Which of GetSculptKind's.
 	int32					miStep;  //The step of the kind's being done, 0 before the first drag too.
 	bool					mbPressed;  //The first step's drag has begun, on the ground.
 	SFloat4x4				msPlane;  //The plane's space in the world,
@@ -60,7 +60,7 @@ protected:
 	bool					mbDown;  //and whether the eye looked down on it steeply.
 
 public:
-	void					Init(ESculptPrimitive eKind);
+	void					Init(int32 iKind);
 	void					Class(void) override;
 	void					Free(void) override;
 
@@ -68,7 +68,7 @@ public:
 	bool					Cancel(CSculptPage* pcPage) override;
 	const char*				GetHelp(void) override;
 
-	ESculptPrimitive		GetKind(void) const;
+	int32					GetKind(void) const;
 	Ptr<CSculptInstance>	GetMaking(void) const;
 
 protected:

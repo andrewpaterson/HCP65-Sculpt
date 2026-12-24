@@ -328,6 +328,7 @@ bool CSculptPrimitiveBase::MakesMesh(void) { return true; }
 Ptr<CShape> CSculptPrimitiveBase::MakeShape(void) { return GetSculptPrimitive(miPrimitive)->fMakeShape(mafValues); }
 bool CSculptPrimitiveBase::HasInside(void) { return GetSculptPrimitive(miPrimitive)->bInside; }
 const char* CSculptPrimitiveBase::GetKindName(void) { return GetSculptPrimitive(miPrimitive)->szName; }
+int32 CSculptPrimitiveBase::GetKind(void) { return GetPrimitive(); }
 float64 CSculptPrimitiveBase::GetValue(int32 iValue) { return mafValues[iValue]; }
 
 
@@ -352,28 +353,6 @@ Ptr<CMeshModifier> CSculptPrimitiveBase::MakeSource(ELifetime eLifetime)
 		pSource->SetParameterValue(i, mafValues[i]);
 	}
 	return pSource;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether pcSettings, a source of the same primitive, has its settings.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptPrimitiveBase::IsSame(CMeshModifier* pcSettings)
-{
-	Ptr<CMeshModifier>	pMine;
-	int32				i;
-
-	pMine = MakeSource(LT_Transient);  //Asked of it and not of the values, which it may have kept to what it allows.
-	for (i = 0; i < pMine->NumParameters(); i++)
-	{
-		if (pMine->GetParameterValue(i) != pcSettings->GetParameterValue(i))
-		{
-			return false;
-		}
-	}
-	return true;
 }
 
 

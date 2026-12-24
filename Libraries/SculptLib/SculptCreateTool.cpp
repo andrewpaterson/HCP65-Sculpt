@@ -29,11 +29,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptCreateTool::Init(ESculptPrimitive eKind)
+void CSculptCreateTool::Init(int32 iKind)
 {
 	PreInit();
 	CSculptTool::Init();
-	meKind = eKind;
+	miKind = iKind;
 	miStep = 0;
 	mbPressed = false;
 	msStart.Init(0, 0, 0);
@@ -50,7 +50,7 @@ void CSculptCreateTool::Init(ESculptPrimitive eKind)
 void CSculptCreateTool::Class(void)
 {
 	CSculptTool::Class();
-	U_Enum(meKind);
+	U_Int32(miKind);
 	U_Int32(miStep);
 	U_Bool(mbPressed);
 	U_3Float32(msStart);
@@ -66,9 +66,9 @@ void CSculptCreateTool::Class(void)
 
 
 void CSculptCreateTool::Free(void) { CSculptTool::Free(); }
-ESculptPrimitive CSculptCreateTool::GetKind(void) const { return meKind; }
+int32 CSculptCreateTool::GetKind(void) const { return miKind; }
 Ptr<CSculptInstance> CSculptCreateTool::GetMaking(void) const { return mpMaking; }
-const char* CSculptCreateTool::GetHelp(void) { return GetSculptPrimitive(meKind)->szHelp; }
+const char* CSculptCreateTool::GetHelp(void) { return GetSculptKind(miKind).szHelp; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -161,7 +161,7 @@ void CSculptCreateTool::Set(CSculptPage* pcPage, SInt32Vec2* psPointer, bool bCo
 	float32						fWidth;
 	float32						fHeight;
 
-	psStep = &GetSculptPrimitive(meKind)->pasSteps[miStep];
+	psStep = &GetSculptKind(miKind).pasSteps[miStep];
 	pPanel = pcPage->GetCreatePanel();
 	fOther = (psStep->iOther == -1) ? 0.0 : pPanel->GetSettings()->GetParameterValue(psStep->iOther);
 	if (psStep->eAlong == SCA_Height)
@@ -217,7 +217,7 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 	SFloat32Ray				sRay;
 
 	miStep++;
-	if (miStep < GetSculptPrimitive(meKind)->iNumSteps)
+	if (miStep < GetSculptKind(miKind).iNumSteps)
 	{
 		msFrom = *psPointer;
 		msFoot = msStart;
@@ -243,23 +243,23 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 //////////////////////////////////////////////////////////////////////////
 void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
 {
-	const SSculptPrimitive*		psKind;
+	SSculptKind					sKind;
 	Ptr<CSculptCreatePanel>		pPanel;
-	Ptr<CSculptPrimitiveBase>	pBase;
+	Ptr<CSculptBase>			pBase;
 	Ptr<CMeshModifier>			pSettings;
 	SSculptPlace				sPlace;
 	SFloat32Vec3				sPosition;
 	SFloat32Vec3				sRotation;
 	int32						i;
 
-	psKind = GetSculptPrimitive(meKind);
+	sKind = GetSculptKind(miKind);
 	pPanel = pcPage->GetCreatePanel();
 	pSettings = pPanel->GetSettings();
-	for (i = miStep + 1; i < psKind->iNumSteps; i++)
+	for (i = miStep + 1; i < sKind.iNumSteps; i++)
 	{
-		pPanel->SetSetting(psKind->pasSteps[i].iSetting, psKind->pasSteps[i].fBefore * pSettings->GetParameterValue(psKind->pasSteps[0].iSetting));
+		pPanel->SetSetting(sKind.pasSteps[i].iSetting, sKind.pasSteps[i].fBefore * pSettings->GetParameterValue(sKind.pasSteps[0].iSetting));
 	}
-	pBase = OPMalloc<CSculptPrimitiveBase>(meKind, &pSettings);
+	pBase = MakeSculptBase(miKind, &pSettings);
 	msAt = *psPosition;
 	Float32Vec3TransformCoord(&sPosition, &msAt, &msPlane);
 	if (mpMaking.IsNull())
@@ -287,7 +287,7 @@ bool CSculptCreateTool::HasSize(CSculptPage* pcPage)
 	const SSculptCreateStep*	psStep;
 	Ptr<CMeshModifier>			pSettings;
 
-	psStep = &GetSculptPrimitive(meKind)->pasSteps[0];
+	psStep = &GetSculptKind(miKind).pasSteps[0];
 	pSettings = pcPage->GetCreatePanel()->GetSettings();
 	return (pSettings->GetParameterValue(psStep->iSetting) >= SCULPT_CREATE_SMALLEST) &&
 		((psStep->iOther == -1) || (pSettings->GetParameterValue(psStep->iOther) >= SCULPT_CREATE_SMALLEST));
