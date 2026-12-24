@@ -21,7 +21,9 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include "BaseLib/Chars.h"
+#include "BaseLib/DiskFile.h"
 #include "BaseLib/FNVHash.h"
+#include "BaseLib/FileBasic.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
@@ -162,6 +164,61 @@ uint64 TestSculptBaselineImageHash(Ptr<CImage> pImage)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// szName's data in a file of that name and szExtension, in the folder
+// SCULPT_BASELINE_KEEP says.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptBaselineKeep(const char* szName, const char* szExtension, const void* pvData, lsize uiSize)
+{
+	CFileUtil	cFileUtil;
+	CFileBasic	cFile;
+	CChars		szFile;
+	CChars		szPath;
+
+	szFile.Init(szName);
+	szFile.Replace('/', '_');
+	szFile.Append(szExtension);
+	szPath.Init(getenv("SCULPT_BASELINE_KEEP"));
+	cFileUtil.AppendToPath(&szPath, szFile.Text());
+	cFile.Init(DiskFile(szPath.Text()));
+	AssertTrue(cFile.Open(EFM_Write_Replace));
+	AssertTrue(cFile.Write(pvData, uiSize, 1) == 1);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	szPath.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The case's image, a byte a channel, and where its mesh's corners are,
+// if SCULPT_BASELINE_KEEP is set: two builds whose hashes differ are
+// compared by those, to see how far apart what they make is.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptBaselineKeepCase(const char* szName, CMesh* pcMesh, Ptr<CImage> pImage)
+{
+	CArrayFloat32Vec3	asCorners;
+	int					i;
+
+	if (getenv("SCULPT_BASELINE_KEEP") == NULL)
+	{
+		return;
+	}
+	asCorners.Init();
+	for (i = 0; i < pcMesh->NumCorners(); i++)
+	{
+		asCorners.Add(pcMesh->GetPosition(i));
+	}
+	TestSculptBaselineKeep(szName, ".image", pImage->GetData(), pImage->GetByteSize());
+	TestSculptBaselineKeep(szName, ".corners", asCorners.GetData(), (lsize)asCorners.NumElements() * sizeof(SFloat32Vec3));
+	asCorners.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A line for what the page shows now, made by its queue on this thread
 // (it isn't started): the case's name, the mesh's faces, and the hashes
 // of the mesh and of the image baked onto it.  TestSculptScene's too.
@@ -180,6 +237,7 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 	snprintf(szHashes, sizeof(szHashes), " %016llx %016llx", (unsigned long long)TestSculptBaselineMeshHash(&pMesh), (unsigned long long)TestSculptBaselineImageHash(pMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage));
 	pszDest->Append(szHashes);
 	pszDest->AppendNewLine();
+	TestSculptBaselineKeepCase(szName, &pMesh, pMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage);
 }
 
 
@@ -396,7 +454,7 @@ static void TestSculptBaselineExpected(const char* szBaseline, int32 iOnly, int3
 // rows are shared among a pool of threads, which bakes the same bytes (TestSculptJobRows).  It
 // takes minutes, so SCULPT_BASELINE_MATERIAL=index makes one material's cases and compares them
 // with the file's lines for it, for several runs side by side, and SCULPT_BASELINE_SHAPE=index with
-// it one of its shapes'; neither writes a file.
+// it one of its shapes'; neither writes a file.  SCULPT_BASELINE_KEEP=folder keeps what they're of.
 //
 // Unset, one case is made, so the code stays working.
 //
