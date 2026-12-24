@@ -423,6 +423,25 @@ static void SculptNameNumbers(CSculptInstance* pcInstance, const char* szKind, s
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptMaterial> CSculptScene::GetMaterialNamed(const char* szName)
+{
+	size	i;
+
+	for (i = 0; i < NumMaterials(); i++)
+	{
+		if (GetMaterialAt(i)->mszName.Equals(szName))
+		{
+			return GetMaterialAt(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new object's name, or a material's: szKind and two digits, one more
 // than the most any object, operand or material of the scene named szKind
 // and digits has, Sphere01 for the first, as Max names them.  Two objects

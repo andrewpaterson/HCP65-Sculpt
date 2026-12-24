@@ -176,6 +176,7 @@ public:
 	void					GetAll(CArray<CSculptInstance>* papAll);  //The objects, and their compounds' operands, each after its compound.
 	size					NumMaterials(void);
 	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);
+	Ptr<CSculptMaterial>	GetMaterialNamed(const char* szName);  //The first, NULL for none.
 	void					NewName(const char* szKind, bool bMaterial, CChars* pszDest);
 	void					NewNameLike(const char* szName, bool bMaterial, CChars* pszDest);
 };

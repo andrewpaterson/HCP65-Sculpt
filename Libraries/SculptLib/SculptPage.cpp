@@ -142,6 +142,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpCreate = OTMalloc<CSculptCreatePanel>(pWindow, psLook);
 	mpCreate->GetKindEvent()->Add(this, &CSculptPage::CreateClicked);
 	mpCreate->GetSettingEvent()->Add(this, &CSculptPage::CreateSettingChanged);
+	mpCreate->GetPresetEvent()->Add(this, &CSculptPage::CreatePresetChosen);
 	mpCreate->GetTypedEvent()->Add(this, &CSculptPage::CreateTyped);
 	mpCreate->GetCompoundButton()->GetClickEvent()->Add(this, &CSculptPage::CompoundCommand);
 	mpCreatePane = OTMalloc<CScrollPane>(pWindow, psLook->pcTheme);
@@ -169,7 +170,10 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpSlots = OTMalloc<CSculptSlotList>(pWindow, psLook, this);
 	mpSlots->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 	mpSurroundings = OTMalloc<CSculptSurroundingsForm>(pWindow, psLook, this);
-	mpModify->AddComponent(mpModifiers, 0, 6, 1, 1, 1, 1);  //Under mpUniqueRow, mpOperandForm, mpSlots and mpSurroundings, while they're there.
+	mpPresets = OTMalloc<CSculptPresetForm>(pWindow, psLook);
+	mpPresets->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
+	mpPresets->GetChosenEvent()->Add(this, &CSculptPage::PresetChosen);
+	mpModify->AddComponent(mpModifiers, 0, 7, 1, 1, 1, 1);  //Under the rows ShowModifyRow puts there.
 	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
 	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
@@ -247,6 +251,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpOperandForm);
 	M_Pointer(mpSlots);
 	M_Pointer(mpSurroundings);
+	M_Pointer(mpPresets);
 	M_Pointer(mpUnique);
 	M_Pointer(mpClones);
 	U_Bool(mbCloneInstances);
@@ -784,6 +789,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	ShowOperandForm();
 	ShowSlots();
 	ShowSurroundings();
+	ShowPresets();
 	ShowStatus(false);
 }
 
@@ -875,28 +881,36 @@ int32 CSculptPage::GetSlotOf(Ptr<CSculptObject> pObject) { return (miSlot < pObj
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pRow is in the Modify tab, iRow'th of the rows over the stack, or isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowModifyRow(Ptr<CComponent> pRow, int32 iRow, bool bShown)
+{
+	if (bShown == pRow->GetParent().IsNotNull())
+	{
+		return;
+	}
+	if (bShown)
+	{
+		mpModify->AddComponent(pRow, 0, iRow, 1, 1, 1, 0);
+	}
+	else
+	{
+		mpModify->RemoveComponent(pRow);
+	}
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The Modify tab's list of the current object's slots, there only if it
 // has several.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowSlots(void)
 {
-	bool	bShown;
-
-	bShown = mpSlots->Show(mpCurrent, mpCurrent.IsNull() ? 0 : GetSlotOf(mpCurrent->mpObject));
-	if (bShown == mpSlots->GetParent().IsNotNull())
-	{
-		return;
-	}
-	if (bShown)
-	{
-		mpModify->AddComponent(mpSlots, 0, 4, 1, 1, 1, 0);
-	}
-	else
-	{
-		mpModify->RemoveComponent(mpSlots);
-	}
-	LayoutChanged();
+	ShowModifyRow(mpSlots, 4, mpSlots->Show(mpCurrent, mpCurrent.IsNull() ? 0 : GetSlotOf(mpCurrent->mpObject)));
 }
 
 
@@ -2239,6 +2253,21 @@ void CSculptPage::BakeFine(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A material whose graph is pGraph, persistent, for the scene to have.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptMaterial> CSculptPage::MakeMaterial(const char* szName, Ptr<CSculptGraph> pGraph)
+{
+	Ptr<CSculptMaterial>	pMaterial;
+
+	pMaterial = OPMalloc<CSculptMaterial>(szName, pGraph);
+	pMaterial->mfTexelsPerUnit = mfTexelsPerUnit;
+	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A material of the scene, the last, named szName (NULL for Material01
 // and on), whose graph is pGraph, persistent.  A step, called szStep.
 //
@@ -2252,14 +2281,13 @@ Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGra
 	if (szName == NULL)
 	{
 		mpScene->NewName("Material", true, &szNew);
-		pMaterial = OPMalloc<CSculptMaterial>(szNew.Text(), pGraph);
+		pMaterial = MakeMaterial(szNew.Text(), pGraph);
 		szNew.Kill();
 	}
 	else
 	{
-		pMaterial = OPMalloc<CSculptMaterial>(szName, pGraph);
+		pMaterial = MakeMaterial(szName, pGraph);
 	}
-	pMaterial->mfTexelsPerUnit = mfTexelsPerUnit;
 	pStep = OLMalloc<CSculptStep>(Lifetime(), szStep);
 	pStep->Add(OLMalloc<CSculptMaterialListEdit>(Lifetime(), pMaterial, mpScene->NumMaterials(), true));
 	Do(pStep);
@@ -3277,22 +3305,7 @@ bool CSculptPage::IsMakeUniqueShown(void) { return mpUniqueRow->GetParent().IsNo
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowUnique(void)
 {
-	bool	bInstances;
-
-	bInstances = HasInstances();
-	if (bInstances == IsMakeUniqueShown())
-	{
-		return;
-	}
-	if (bInstances)
-	{
-		mpModify->AddComponent(mpUniqueRow, 0, 2, 1, 1, 1, 0);
-	}
-	else
-	{
-		mpModify->RemoveComponent(mpUniqueRow);
-	}
-	LayoutChanged();
+	ShowModifyRow(mpUniqueRow, 2, HasInstances());
 }
 
 
@@ -3621,6 +3634,7 @@ bool CSculptPage::Applied(bool bDone)
 	ShowOperandForm();
 	ShowSlots();
 	ShowSurroundings();
+	ShowPresets();
 	return bDone;
 }
 
@@ -4042,6 +4056,7 @@ void CSculptPage::DropMaking(Ptr<CSculptInstance> pObject)
 // What was being made is the scene's, and all that's selected: a step,
 // Create, already done.  Or, made on a compound's surface, it's pCompound's
 // last operand, a union, where it is.  The Create tab's settings are its.
+// It has the materials of the preset chosen in Create, if one was.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> pCompound)
@@ -4074,6 +4089,7 @@ void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> 
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
 	mpScene->mpObjects->Add(pObject);
 	mpExplorer->Changed(true);
+	GiveCreatePreset(pStep, pObject);
 	mpHistory->Add(pStep);
 	mpMade = pObject;
 	ApplySelection(pAfter);

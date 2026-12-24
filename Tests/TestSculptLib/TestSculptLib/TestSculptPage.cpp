@@ -263,10 +263,10 @@ void TestSculptPageShapes(void)
 		AssertTrue(pPage->IsCoarse());
 
 		//Each of the materials there are to start from is a graph of more than its output; one there isn't is none.
-		AssertSize(6, NumStartingMaterials());
+		AssertSize(8, NumStartingMaterials());
 		AssertString("Marble", GetStartingMaterialName(0));
-		AssertNull((void*)GetStartingMaterialName(6));
-		AssertTrue(MakeStartingMaterial(LT_Persistent, 6, 1).IsNull());
+		AssertNull((void*)GetStartingMaterialName(8));
+		AssertTrue(MakeStartingMaterial(LT_Persistent, 8, 1).IsNull());
 		for (i = 0; i < NumStartingMaterials(); i++)
 		{
 			pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, i, 1));

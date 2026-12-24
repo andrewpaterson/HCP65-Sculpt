@@ -716,21 +716,6 @@ Ptr<CSculptOperandForm> CSculptPage::GetOperandForm(void) const { return mpOpera
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowOperandForm(void)
 {
-	bool	bShown;
-
-	bShown = mpOperandForm->Show(mpCurrent);
+	ShowModifyRow(mpOperandForm, 3, mpOperandForm->Show(mpCurrent));
 	mpOperandForm->SetAdding(IsAddingOperands());
-	if (bShown == mpOperandForm->GetParent().IsNotNull())
-	{
-		return;
-	}
-	if (bShown)
-	{
-		mpModify->AddComponent(mpOperandForm, 0, 3, 1, 1, 1, 0);
-	}
-	else
-	{
-		mpModify->RemoveComponent(mpOperandForm);
-	}
-	LayoutChanged();
 }

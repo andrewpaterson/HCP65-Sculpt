@@ -40,6 +40,8 @@ SSculptMaterial gasSculptMaterials[] =
 	{ "Rust",	MakeSolidRust },
 	{ "Bricks",	MakeSolidBricks },
 	{ "Tiles",	MakeSolidTiles },
+	{ "Bark",	MakeSolidBark },
+	{ "Leaf",	MakeSolidLeaf },
 };
 
 

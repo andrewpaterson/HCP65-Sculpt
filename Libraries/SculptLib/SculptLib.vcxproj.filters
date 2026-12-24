@@ -39,6 +39,9 @@
     <ClCompile Include="SculptPageSurroundings.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptPagePresets.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptFiles.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -100,6 +103,9 @@
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptSurroundingsForm.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptPresetForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptJobSlots.cpp">
@@ -237,6 +243,9 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptSurroundingsForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptPresetForm.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptJobSlots.h">

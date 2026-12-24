@@ -29,6 +29,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneViewLib/ModifierParameterRows.h"
 #include "SculptNameRow.h"
 #include "SculptGenerator.h"
+#include "SculptPresetForm.h"
 
 
 //The command panel's Create tab, as 3ds Max's: a button for each primitive (Geometry) and each generator, which its page starts
@@ -38,7 +39,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //dimensions as numbers of their own, and a button that makes it of them and of the settings' segments.
 //
 //The settings are what the next is made with, those the mouse doesn't set, and the page has them be the last one made's while it's
-//current, so a change of one changes it.  Each kind keeps its own from one time it's chosen to the next.
+//current, so a change of one changes it.  Each kind keeps its own from one time it's chosen to the next, and the preset last chosen for it
+//(CSculptPresetForm), whose materials the next is given.
 class CSculptCreatePanel : public CGridContainer
 {
 CONSTRUCTABLE(CSculptCreatePanel);
@@ -50,6 +52,8 @@ protected:
 	int32									miClicked;  //The one whose button was clicked last.
 	Ptr<CSculptNameRow>						mpNameRow;
 	Ptr<CForm>								mpRollout;
+	Ptr<CSculptPresetForm>					mpPresets;  //In mpRollout, for a kind that has some.
+	int32									maiPresets[SCULPT_NUM_KINDS];  //Each kind's last chosen, -1 for none.
 	Ptr<CModifierParameterRows>				mpRows;  //mpRollout's.
 	Ptr<CCheckBox>							mpAutoGrid;
 	Ptr<CButton>							mpCompound;  //Compound Objects, a list of their own as in Max: only this one so far.
@@ -63,6 +67,7 @@ protected:
 	CComponentEvent<CSculptCreatePanel>		mcKindClicked;
 	CComponentEvent<CSculptCreatePanel>		mcSettingChanged;
 	CComponentEvent<CSculptCreatePanel>		mcTypedClicked;
+	CComponentEvent<CSculptCreatePanel>		mcPresetChosen;
 
 public:
 	void									Init(Ptr<CWindow> pWindow, SDialogLook* psLook);
@@ -74,6 +79,8 @@ public:
 	void									SetHighlighted(int32 iKind);  //The one being made with the mouse, -1 for none.
 	Ptr<CMeshModifier>						GetSettings(void);  //The shown kind's, NULL for none.
 	void									SetSetting(int32 iSetting, float64 fValue);
+	int32									GetPreset(void) const;  //The shown kind's last chosen, -1 for none.
+	Ptr<CSculptPresetForm>					GetPresetForm(void) const;
 	Ptr<CButton>							GetKindButton(int32 iKind);
 	Ptr<CSculptNameRow>						GetNameRow(void) const;
 	Ptr<CModifierParameterRows>				GetRows(void) const;
@@ -89,10 +96,12 @@ public:
 	Ptr<CMeshModifier>						GetTyped(SFloat32Vec3* psPosition);  //What's typed, with the settings' segments.
 	CComponentEvent<CSculptCreatePanel>*	GetKindEvent(void);  //A kind's button was clicked: GetClicked.
 	CComponentEvent<CSculptCreatePanel>*	GetSettingEvent(void);  //A setting was changed in the rollout.
+	CComponentEvent<CSculptCreatePanel>*	GetPresetEvent(void);  //A preset was chosen, and the settings are its: GetPreset.
 	CComponentEvent<CSculptCreatePanel>*	GetTypedEvent(void);  //Keyboard Entry's Create was clicked.
 
 	void									KindClicked(CButton* pcButton);
 	void									SettingChanged(void);
+	void									PresetChosen(void);
 	void									TypingClicked(void);
 	void									TypedClicked(void);
 

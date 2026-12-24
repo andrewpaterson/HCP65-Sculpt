@@ -565,7 +565,7 @@ void TestSculptMaterialsList(void)
 		pMenu = OTMalloc<CMenuContainer>(sTest.pWindow, sTest.pTheme);
 		sTest.pPage->GetMaterialList()->AddItems(pMenu, sTest.pCommands);
 		pNew = pMenu->GetItem(0)->GetSubMenu();
-		AssertSize(6, pNew->NumItems());
+		AssertSize(8, pNew->NumItems());
 		pMenu->Open(SInt32Vec2(10, 10), &sTest.pPage, false);
 		pMenu->OpenSubMenu(0, false);
 		pMenu->GetOpenSubMenu()->Click(pNew->GetItem(0));

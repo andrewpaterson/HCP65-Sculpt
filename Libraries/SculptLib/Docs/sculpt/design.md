@@ -673,8 +673,8 @@ chosen stays; with neither the node editor is empty. Choosing isn't a step.
 
 The menu bar's Materials and the right button's menu have:
 
-- New Material, of the six Sculpt has ([`CSculptPage::NewMaterial`]). It's named for its kind (Marble01), and no object
-  has it yet.
+- New Material, of the eight Sculpt has ([`CSculptPage::NewMaterial`]). It's named for its kind (Marble01), and no
+  object has it yet.
 - Copy Material, the one shown with a graph of its own ([`CSculptPage::CopyMaterial`]).
 - Delete Material, or the Delete key ([`CSculptPage::DeleteMaterial`]). What had it is left with none, in its colour,
   all one step.
@@ -760,6 +760,26 @@ What differs:
   once the drag stops ([`CSculptJob::Make`]). A job that's dropped stops it part way.
 - A file whose base has fewer numbers than the generator has settings gives the rest their defaults
   ([`CSculptGeneratorBase`]). So a setting added at the end of a generator's table needs no new version of the schema.
+
+Settings its table says are advanced are in a section of the rollout that folds away, and is closed to begin with
+([`CModifierParameterRows`]). A tree has twelve above it and the rest inside.
+
+#### Presets
+
+A tree has a list of species to start from, its generator's presets
+([Generators](../libraries/procedurallib/generators.md#presets)). The list is in the Create tab's rollout and in the
+Modify tab, for any generator that has one ([`CSculptPresetForm`]).
+
+Choosing one is something done to the object, not something it is from then on. So the list goes back to showing
+nothing, and every setting can be changed afterwards. What it does is one step ([`CSculptPage::UsePreset`]):
+
+- The object's settings are the preset's. A tree keeps its age, its seed, how many trees it is and the sun.
+- Each of its slots has the preset's material for it, named for both: Oak Bark, Oak Leaf. One that isn't in the scene
+  is made. One that is is used as it is now, so every oak shares one bark, however it's been changed since.
+
+In the Modify tab it's done to every selected object of the current one's kind, and to an object's instances with it, as
+a setting is. In the Create tab it's what the next is made with ([`CSculptPage::GiveCreatePreset`]), and what was made
+last too while that's current.
 
 #### Sheets
 
@@ -1572,6 +1592,8 @@ the files of the time brought over to both.
 - A tree's leaves may pass into what it grows by, as only its stems go round, and so may a limb that thickens beside
   a wall.
 - The trees of a stand all stand at their object's height, and aren't dropped onto uneven ground.
+- The Create tab remembers a species' materials apart from its settings. So a species undone, or another chosen in the
+  Modify tab, changes the settings the next tree is made with but not the materials it's given.
 - Trees cloned with what they grow by still grow by the originals of those, and not by the clones.
 - A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
   for its material.
@@ -1602,8 +1624,8 @@ the files of the time brought over to both.
 - The steps' names are Max's where Max has a name for the same edit (Move, Rotate, Scale, Create, Delete, Object
   Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
   Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Create Compound, Add Operand,
-  Extract Operand, Operation, Blend Radius, Order of Operands, Add Surrounding, Remove Surrounding, Rename, Object
-  Colour, Hide, Unhide, Freeze and Unfreeze.
+  Extract Operand, Operation, Blend Radius, Order of Operands, Add Surrounding, Remove Surrounding, Species, Rename,
+  Object Colour, Hide, Unhide, Freeze and Unfreeze.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
 - What becomes of a reader of an `SR_Made` read when that is deleted is left to the first base that has one (G5): it

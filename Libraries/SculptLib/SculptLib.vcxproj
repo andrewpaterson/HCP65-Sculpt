@@ -23,6 +23,7 @@
     <ClCompile Include="SculptPage.cpp" />
     <ClCompile Include="SculptPageOperands.cpp" />
     <ClCompile Include="SculptPageSurroundings.cpp" />
+    <ClCompile Include="SculptPagePresets.cpp" />
     <ClCompile Include="SculptFiles.cpp" />
     <ClCompile Include="SculptGeneralPage.cpp" />
     <ClCompile Include="SculptHistory.cpp" />
@@ -44,6 +45,7 @@
     <ClCompile Include="SculptSlotList.cpp" />
     <ClCompile Include="SculptSurrounded.cpp" />
     <ClCompile Include="SculptSurroundingsForm.cpp" />
+    <ClCompile Include="SculptPresetForm.cpp" />
     <ClCompile Include="SculptJobSlots.cpp" />
     <ClCompile Include="SculptExplorer.cpp" />
     <ClCompile Include="SculptNameRow.cpp" />
@@ -91,6 +93,7 @@
     <ClInclude Include="SculptSlotList.h" />
     <ClInclude Include="SculptSurrounded.h" />
     <ClInclude Include="SculptSurroundingsForm.h" />
+    <ClInclude Include="SculptPresetForm.h" />
     <ClInclude Include="SculptJobSlots.h" />
     <ClInclude Include="SculptExplorer.h" />
     <ClInclude Include="SculptNameRow.h" />

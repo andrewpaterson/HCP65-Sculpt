@@ -46,6 +46,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCompound.h"
 #include "SculptExport.h"
 #include "SculptOperandForm.h"
+#include "SculptPresetForm.h"
 #include "SculptSurroundingsForm.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
@@ -262,6 +263,7 @@ protected:
 	Ptr<CSculptOperandForm>		mpOperandForm;  //In the Modify tab while the current object is a compound or an operand.
 	Ptr<CSculptSlotList>		mpSlots;  //In the Modify tab while the current object has several material slots.
 	Ptr<CSculptSurroundingsForm>	mpSurroundings;  //In the Modify tab while the current object grows by what's about it.
+	Ptr<CSculptPresetForm>		mpPresets;  //In the Modify tab while the current object's generator has presets.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
 	bool						mbShowing;  //The Modify tab is being given the selected objects' editors, which it takes for a change.
@@ -444,6 +446,9 @@ public:
 	void						AddSurroundingAt(int32 x, int32 y);
 	bool						IsAddingSurroundings(void);
 	Ptr<CSculptSurroundingsForm>	GetSurroundingsForm(void) const;
+	void						UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int32 iPreset);
+	void						PresetChosen(CSculptPresetForm* pcForm);
+	Ptr<CSculptPresetForm>		GetPresetForm(void) const;
 	bool						SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation eOperation, float32 fBlend);
 	bool						MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo);
 	Ptr<CSculptInstance>		FindCompound(Ptr<CSculptInstance> pObject);
@@ -498,6 +503,7 @@ public:
 	void						ExplorerCommand(void);
 	void						CreateClicked(CSculptCreatePanel* pcPanel);
 	void						CreateSettingChanged(CSculptCreatePanel* pcPanel);
+	void						CreatePresetChosen(CSculptCreatePanel* pcPanel);
 	void						CreateTyped(CSculptCreatePanel* pcPanel);
 	void						NameEdited(CSculptNameRow* pcRow);
 	void						ColourEdited(CSculptNameRow* pcRow);
@@ -544,10 +550,15 @@ protected:
 	size						FindMaterial(Ptr<CSculptMaterial> pMaterial);
 	void						ShowMaterial(Ptr<CSculptMaterial> pMaterial);
 	bool						HasFlag(ESculptObjectFlag eFlag);
+	void						ShowModifyRow(Ptr<CComponent> pRow, int32 iRow, bool bShown);
 	void						ShowUnique(void);
 	void						ShowOperandForm(void);
 	void						ShowSlots(void);
 	void						ShowSurroundings(void);
+	void						ShowPresets(void);
+	Ptr<CSculptMaterial>		MakeMaterial(const char* szName, Ptr<CSculptGraph> pGraph);
+	void						AddPresetMaterials(Ptr<CSculptStep> pStep, CArray<CSculptObject>* papObjects, CMeshGenerator* pcGenerator, int32 iPreset);
+	void						GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
 	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);

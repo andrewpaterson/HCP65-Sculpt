@@ -204,23 +204,8 @@ void CSculptPage::AddSurroundingAt(int32 x, int32 y)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowSurroundings(void)
 {
-	bool	bShown;
-
-	bShown = mpSurroundings->Show(mpCurrent);
+	ShowModifyRow(mpSurroundings, 5, mpSurroundings->Show(mpCurrent));
 	mpSurroundings->SetAdding(IsAddingSurroundings());
-	if (bShown == mpSurroundings->GetParent().IsNotNull())
-	{
-		return;
-	}
-	if (bShown)
-	{
-		mpModify->AddComponent(mpSurroundings, 0, 5, 1, 1, 1, 0);
-	}
-	else
-	{
-		mpModify->RemoveComponent(mpSurroundings);
-	}
-	LayoutChanged();
 }
 
 

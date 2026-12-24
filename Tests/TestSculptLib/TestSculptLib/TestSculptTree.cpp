@@ -406,7 +406,8 @@ void TestSculptTreeExported(void)
 //
 // Seconds to make trees of several ages with a material, and collapsed:
 // SCULPT_TREE_REPORT.  A picture of the last: SCULPT_TREE_PICTURE=file,
-// nearer by SCULPT_TREE_ZOOM times.
+// nearer by SCULPT_TREE_ZOOM times.  SCULPT_TREE_SPECIES=n has them of the
+// n'th species, with its bark and leaf.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection TestWithoutAssert: a report of times, for a person to read
@@ -425,6 +426,7 @@ void TestSculptTreeReport(void)
 		CTimer					cTimer;
 		float64					fMade;
 		int32					iAge;
+		CArray<CSculptObject>	apTree;
 
 		s.Init();
 		cTimer.Init();
@@ -434,6 +436,15 @@ void TestSculptTreeReport(void)
 			pTree = TestSculptTreeAdd(&s, iAge, 100000, MakeSolidWood(LT_Persistent, 1));
 			sPosition.Init((iAge - 14) * 0.7f, 0, 0);
 			s.pPage->PlaceObject(pTree, &sPosition, NULL, NULL);
+			if (getenv("SCULPT_TREE_SPECIES") != NULL)
+			{
+				sPosition.Init((iAge - 14) * 1.0f, 0, 0);
+				s.pPage->PlaceObject(pTree, &sPosition, NULL, NULL);
+				apTree.Init();
+				apTree.Add(pTree->mpObject);
+				s.pPage->UsePreset(&apTree, pTree->mpObject->mpBase->GetKind(), atoi(getenv("SCULPT_TREE_SPECIES")));
+				apTree.Kill();
+			}
 			s.pPage->SetTexelsPerUnit(64.0f);
 			cTimer.Update();
 			pMesh = TestSculptTreeMesh(&s);

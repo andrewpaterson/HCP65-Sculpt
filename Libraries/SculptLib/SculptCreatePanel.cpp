@@ -49,12 +49,14 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	miClicked = -1;
 	mcKindClicked.Init();
 	mcSettingChanged.Init();
+	mcPresetChosen.Init();
 
 	iGap = psLook->pcTheme->GetMetric(TM_DialogRowGap);
 	for (i = 0; i < SCULPT_NUM_KINDS; i++)
 	{
 		mapSettings.Add(GetSculptKind(i).fMakeSource(LT_Transient));
 		mapTyped.Add(GetSculptKind(i).fMakeSource(LT_Transient));
+		maiPresets[i] = -1;
 	}
 
 	pKinds = OTMalloc<CForm>(pWindow, psLook);
@@ -84,6 +86,8 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpRollout = OTMalloc<CForm>(pWindow, psLook);
 	mpRows = OTMalloc<CModifierParameterRows>(mpRollout, psLook->pcTheme);
 	mpRows->GetChangeEvent()->Add(this, &CSculptCreatePanel::SettingChanged);
+	mpPresets = OTMalloc<CSculptPresetForm>(pWindow, psLook);
+	mpPresets->GetChosenEvent()->Add(this, &CSculptCreatePanel::PresetChosen);
 
 	AddComponent(pKinds, 0, 0, 1, 1, 1, 0);
 	AddGap(0, 1, 1, iGap);
@@ -148,6 +152,8 @@ void CSculptCreatePanel::Class(void)
 	M_Pointer(mpNameRow);
 	M_Pointer(mpRollout);
 	M_Pointer(mpRows);
+	M_Pointer(mpPresets);
+	U_Data(int32[SCULPT_NUM_KINDS], maiPresets);
 	M_Pointer(mpAutoGrid);
 	M_Pointer(mpCompound);
 	M_Pointer(mpTyped);
@@ -162,6 +168,7 @@ void CSculptCreatePanel::Class(void)
 	U_Unknown(CComponentEvent<CSculptCreatePanel>, mcKindClicked);
 	U_Unknown(CComponentEvent<CSculptCreatePanel>, mcSettingChanged);
 	U_Unknown(CComponentEvent<CSculptCreatePanel>, mcTypedClicked);
+	U_Unknown(CComponentEvent<CSculptCreatePanel>, mcPresetChosen);
 }
 
 
@@ -177,6 +184,10 @@ void CSculptCreatePanel::Free(void)
 	{
 		mpRows->GetChangeEvent()->Remove(this);
 	}
+	if (mpPresets.IsNotNull())
+	{
+		mpPresets->GetChosenEvent()->Remove(this);
+	}
 	if (mpTyping.IsNotNull())
 	{
 		mpTyping->GetClickEvent()->Remove(this);
@@ -185,6 +196,7 @@ void CSculptCreatePanel::Free(void)
 	{
 		mpCreateTyped->GetClickEvent()->Remove(this);
 	}
+	mcPresetChosen.Kill();
 	mcTypedClicked.Kill();
 	mcSettingChanged.Kill();
 	mcKindClicked.Kill();
@@ -207,6 +219,10 @@ void CSculptCreatePanel::ShowKind(int32 iKind)
 	mpRollout->RemoveAllRows();
 	mpRows->Forget();
 	mpRollout->AddDivider(GetSculptKind(iKind).szName);
+	if (mpPresets->Show(iKind))
+	{
+		mpRollout->AddRow(NULL, mpPresets);
+	}
 	mpRows->Add(mapSettings.Get(iKind));
 	mpRollout->InvalidateLayout();
 	ShowTyped();
@@ -312,6 +328,9 @@ void CSculptCreatePanel::SetSetting(int32 iSetting, float64 fValue)
 }
 
 
+int32 CSculptCreatePanel::GetPreset(void) const { return (miKind == -1) ? -1 : maiPresets[miKind]; }
+Ptr<CSculptPresetForm> CSculptCreatePanel::GetPresetForm(void) const { return mpPresets; }
+CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetPresetEvent(void) { return &mcPresetChosen; }
 int32 CSculptCreatePanel::GetKind(void) const { return miKind; }
 int32 CSculptCreatePanel::GetClicked(void) const { return miClicked; }
 Ptr<CButton> CSculptCreatePanel::GetKindButton(int32 iKind) { return mapKinds.Get(iKind); }
@@ -330,6 +349,18 @@ Ptr<CModifierParameterRows> CSculptCreatePanel::GetTypedRows(void) const { retur
 void CSculptCreatePanel::SettingChanged(void) { mcSettingChanged.Call(this); }
 void CSculptCreatePanel::TypedClicked(void) { mcTypedClicked.Call(this); }
 void CSculptCreatePanel::TypingClicked(void) { SetTyping(!mbTyping); }
+
+
+void CSculptCreatePanel::PresetChosen(void)
+{
+	Ptr<CMeshModifier>	pSettings;
+
+	pSettings = GetSettings();
+	maiPresets[miKind] = mpPresets->GetChosen();
+	static_cast<CMeshGenerator*>(&pSettings)->UsePreset(maiPresets[miKind]);
+	mpRows->ShowValues();
+	mcPresetChosen.Call(this);
+}
 
 
 void CSculptCreatePanel::KindClicked(CButton* pcButton)
