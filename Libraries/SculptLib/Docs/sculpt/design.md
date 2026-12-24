@@ -1094,7 +1094,7 @@ drawn scene has an editor without a mesh, which the renderer would make on the w
 An object removed takes its CInstance out, and its CSculptObject's editor goes with its last object. Its children stay
 where they are, linked to the world, as Max's Unlink leaves them. An object linked has its position, rotation and scale
 taken from its matrix ([`CSculptBuilder::SetPlace`]), which loses a shear a parent scaled unevenly gave it. The
-turn about y is found with `atan2`, as `asin` near a quarter turn is out by a thousandth of a radian.
+turn about y is found with `#!text atan2`, as `#!text asin` near a quarter turn is out by a thousandth of a radian.
 
 A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through
 [`CSceneCanvasDraw::PickAt`]), or the nearest there that may be selected, for a click. A pick, Zoom Extents and walking
@@ -1401,7 +1401,7 @@ Two kinds of threads make a bake, and both are the app's:
   TestSculptJobRows bakes every starting material that way. How this is safe is on [Objects and
   Threads](../libraries/standardlib/threads.md#using-objects-from-threads).
 - **The makers.** Started ([`CSculptQueue::Start`]), the queue has makers ([`CSculptMaker`]), 4 to start with
-  (`SCULPT_QUEUE_MAKERS`; `HCP65_SCULPT_MAKERS` sets another number), each a thread with an object system of its own
+  ([`SCULPT_QUEUE_MAKERS`]; `HCP65_SCULPT_MAKERS` sets another number), each a thread with an object system of its own
   ([`ObjectsWorkerInit()`]) that makes a job's mesh behind the window. The page gives it the job with a copy of the
   graph and of the user's modifiers that are on and shown ([`CSculptJob::CopyModifiers`]: each made again of its class
   from SupportLib's Modifier list and given its parameters, [`CopyListedMeshModifier`]), so the page may go on
@@ -1425,7 +1425,7 @@ The queue keeps one job waiting for each [`CSculptObject`] ([`CSculptQueue::Ask`
   made, as an object may be exported or read by another though hidden.
 - Then every coarse job before any whole one.
 - Then the higher priority first ([`CSculptJob::miPriority`]): a CSculptObject with an object in the view gains
-  `SCULPT_JOB_IN_VIEW`, and a selected object's `SCULPT_JOB_CURRENT` ([`CSculptPage::GetPriority`]). Then the order
+  [`SCULPT_JOB_IN_VIEW`], and a selected object's [`SCULPT_JOB_CURRENT`] ([`CSculptPage::GetPriority`]). Then the order
   asked.
 - A coarse job asked while every maker is making a whole job stops the one begun last, which waits again, first of
   the whole ones, and is made from the start once no coarse job waits ([`CSculptJob::Restart`]). Otherwise a setting
@@ -1480,14 +1480,14 @@ goes under it to divide the faces first.
 A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::GetRead`]), in one of three ways
 ([`ESculptRead`]):
 
-- Its settings (`SR_Settings`): its shape and where it is, which are small and copied when the job is described, as
+- Its settings ([`SR_Settings`]): its shape and where it is, which are small and copied when the job is described, as
   a compound reads its operands ([Compounds](#compounds)). The shape is made then, on the window's thread, as any
   base's is.
-- What is made of it (`SR_Made`): its mesh. The shape is made on the maker's thread once that mesh is made
+- What is made of it ([`SR_Made`]): its mesh. The shape is made on the maker's thread once that mesh is made
   ([`CSculptBase::MakeShapeFrom`]). Only the tests' base reads so: a sphere about what it reads (TestSculptReads).
-- What is made of it, where it stands from the reader (`SR_Placed`), as a tree reads its [surroundings](#surroundings)
+- What is made of it, where it stands from the reader ([`SR_Placed`]), as a tree reads its [surroundings](#surroundings)
   and a [scatter](#scatter) its surface. The meshes are its generator's, given before it makes anything
-  ([`CSculptJob::GiveSurroundings`]). One of which nothing is made is passed over, where an `SR_Made` one would leave
+  ([`CSculptJob::GiveSurroundings`]). One of which nothing is made is passed over, where an [`SR_Made`] one would leave
   the reader with nothing.
 
 The builder keeps who reads whom, found again at each Rebake for every base changed since
@@ -1701,7 +1701,7 @@ take 4.6 s and 251 MB in 32 files.
 
 ### Makers
 
-How many makers (`SCULPT_QUEUE_MAKERS`) was chosen from this (TestSculptLib with `SCULPT_MAKERS_CASE`, Release x64,
+How many makers ([`SCULPT_QUEUE_MAKERS`]) was chosen from this (TestSculptLib with `SCULPT_MAKERS_CASE`, Release x64,
 2026-12-22, an i9-9900K: 8 cores, 16 hardware threads): spheres in view, one CSculptObject each, at 4 texels a unit,
 drawn by the rasteriser. Each is the time from asking for every object coarsely until all are shown, then whole, and
 the window's longest frame meanwhile.
@@ -1767,7 +1767,7 @@ the files of the time brought over to both.
 - A displaced primitive's segments aren't greyed in the base row, only said not to be used.
 - A rock that its material displaces is meshed by the row's cells, which start at 0.05 whatever its size: too large
   for a small rock until they're made smaller.
-- A base whose shape is made from the meshes made of others (`SR_Made`) can't be collapsed. No base Sculpt has is one
+- A base whose shape is made from the meshes made of others ([`SR_Made`]) can't be collapsed. No base Sculpt has is one
   yet.
 - A tree's leaves may pass into what it grows by, as only its stems go round, and so may a limb that thickens beside
   a wall.
@@ -1822,5 +1822,5 @@ the files of the time brought over to both.
   Unfreeze.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
-- What becomes of a reader of an `SR_Made` read when that is deleted is left to the first base that has one: it
+- What becomes of a reader of an [`SR_Made`] read when that is deleted is left to the first base that has one: it
   keeps showing what it last made, and asks for nothing until it is changed.
