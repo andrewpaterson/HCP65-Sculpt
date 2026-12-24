@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SculptScene.h"
 #include "SculptCompound.h"
+#include "SculptGenerator.h"
 #include "SculptBase.h"
 
 
@@ -56,6 +57,9 @@ int32 CSculptBase::GetKind(void) { return -1; }
 size CSculptBase::NumReads(void) { return 0; }
 Ptr<CSculptObject> CSculptBase::GetRead(size uiRead) { return NULL; }
 ESculptRead CSculptBase::GetReadKind(size uiRead) { return SR_Settings; }
+Ptr<CSculptInstance> CSculptBase::GetReadInstance(size uiRead) { return NULL; }
+bool CSculptBase::UsesSurroundings(void) { return false; }
+Ptr<CSculptBase> CSculptBase::MakeLike(CMeshModifier* pcSettings) { return MakeSculptBase(GetKind(), pcSettings); }
 
 
 int32 CSculptBase::GetMeshSlot(int32 iMeshSlot)
@@ -104,13 +108,22 @@ Ptr<CShape> CSculptBase::MakeShapeFrom(CSculptJob* pcJob)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether some read is of what is made (SR_Made), so the shape waits for
-// it to be made.
+// Whether some read is of what is made (SR_Made or SR_Placed), so what
+// it makes waits for that to be made.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptBase::ReadsMade(void)
 {
-	return NumReadsMade() > 0;
+	size	i;
+
+	for (i = 0; i < NumReads(); i++)
+	{
+		if (GetReadKind(i) != SR_Settings)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -118,20 +131,18 @@ bool CSculptBase::ReadsMade(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CSculptBase::NumReadsMade(void)
+bool CSculptBase::ReadsPlaced(void)
 {
-	size	uiMade;
 	size	i;
 
-	uiMade = 0;
 	for (i = 0; i < NumReads(); i++)
 	{
-		if (GetReadKind(i) == SR_Made)
+		if (GetReadKind(i) == SR_Placed)
 		{
-			uiMade++;
+			return true;
 		}
 	}
-	return uiMade;
+	return false;
 }
 
 

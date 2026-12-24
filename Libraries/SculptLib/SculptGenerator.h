@@ -93,6 +93,7 @@ public:
 	int32				NumSheets(void) override;
 	int32				GetSheetSlot(int32 iSheet) override;
 	void				AddOutline(CArrayFloat32Vec3* pasEnds) override;
+	bool				UsesSurroundings(void) override;
 	ESculptGenerator	GetGenerator(void);
 	float64				GetValue(int32 iValue);
 	void				ForgetValues(int32 iFrom);  //As one kept before the generator had those settings.

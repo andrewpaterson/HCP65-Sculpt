@@ -110,6 +110,7 @@ void CSculptPage::AddToCompound(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pO
 	size						i;
 
 	AddDeselect(pStep, pObjects);
+	AddWithoutSurroundings(pStep, pObjects);
 	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
 	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
 	pOwn = OLMalloc<CSculptObjectsEdit>(Lifetime());

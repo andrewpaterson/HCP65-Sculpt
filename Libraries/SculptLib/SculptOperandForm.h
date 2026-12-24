@@ -47,6 +47,7 @@ protected:
 	Ptr<CButton>			mpAdd;
 	Ptr<CButton>			mpHalfSpace;
 	const char*				mszRefused;  //What Refuse was last given, NULL before.
+	const char*				mszRefusedTitle;
 	bool					mbShowing;  //It's being given an object's, which isn't the user's change.
 
 public:
@@ -56,7 +57,7 @@ public:
 
 	bool					Show(Ptr<CSculptInstance> pObject);  //False, with no rows, for one that's neither.
 	void					SetAdding(bool bAdding);
-	void					Refuse(const char* szWhyNot);  //Says so in a dialog, from a tick.  szWhyNot is a constant.
+	void					Refuse(const char* szWhyNot, const char* szTitle = "Compound");  //Says so in a dialog, from a tick.  Both are constants.
 	const char*				GetRefused(void) const;
 
 	Ptr<CComboBox>			GetOperationBox(void) const;

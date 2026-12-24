@@ -35,6 +35,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCompound.h"
 #include "SculptMeshBase.h"
 #include "SculptGenerator.h"
+#include "SculptSurrounded.h"
 #include "SculptScene.h"
 
 
@@ -519,6 +520,7 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptBase>();
 	gcObjects.AddConstructor<CSculptPrimitiveBase>();
 	gcObjects.AddConstructor<CSculptGeneratorBase>();
+	gcObjects.AddConstructor<CSculptSurroundedBase>();
 	gcObjects.AddConstructor<CSculptCompoundBase>();
 	gcObjects.AddConstructor<CSculptHalfSpaceBase>();
 	gcObjects.AddConstructor<CSculptMeshBase>();

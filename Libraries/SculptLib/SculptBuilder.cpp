@@ -54,6 +54,7 @@ void CSculptBuilt::Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
 	mapReads.Init();
 	mapReaders.Init();
 	mpReadsOf = NULL;
+	masPlacings.Init();
 	miDepth = 0;
 	mbRing = false;
 	mbToAsk = false;
@@ -83,6 +84,7 @@ void CSculptBuilt::Class(void)
 	M_Embedded(mapReads);
 	M_Embedded(mapReaders);
 	M_Pointer(mpReadsOf);
+	U_Unknown(CArraySculptPlacings, masPlacings);
 	U_Int32(miDepth);
 	U_Bool(mbRing);
 	U_Bool(mbToAsk);
@@ -92,7 +94,7 @@ void CSculptBuilt::Class(void)
 }
 
 
-void CSculptBuilt::Free(void) {}
+void CSculptBuilt::Free(void) { masPlacings.Kill(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -605,6 +607,7 @@ void CSculptBuilder::ObjectGiven(Ptr<CSculptInstance> pInstance)
 	TakeOutOfScene(pPlaced);
 	pWas = pPlaced->mpBuilt;
 	pPlaced->SetBuilt(BuiltFor(pInstance->mpObject));
+	FindReadsAgain(pInstance->mpObject);  //What reads pInstance itself reads another from now.
 	Dress(pPlaced);
 	if (pPlaced->mpBuilt.IsNotNull() && pPlaced->mpBuilt->mbMeshShown)
 	{
@@ -635,6 +638,7 @@ bool CSculptBuilder::TakeMade(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pLike
 	pBuilt->muiAsked = muiRevision;
 	pBuilt->msMinimum = pMade->msMinimum;
 	pBuilt->msMaximum = pMade->msMaximum;
+	pBuilt->masPlacings.Copy(&pMade->masPlacings);
 	pMade->mpMade->Apply(&pBuilt->mpEditor);
 	Show(pBuilt, pMade->mpMade);
 	pBuilt->muiShown = muiRevision;
@@ -2197,9 +2201,9 @@ Ptr<CSculptJob> CSculptBuilder::GetReadJob(Ptr<CSculptObject> pObject)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether every SR_Made read of pBuilt's base has a job to read
-// (GetReadJob): if not, nothing can be made of it now.  *pbCoarse is set
-// if one of those jobs is coarse, as a whole job of pBuilt's would then
-// read less than the whole.
+// (GetReadJob): if not, nothing can be made of it now.  An SR_Placed one
+// with none is only passed over.  *pbCoarse is set if one of those jobs is
+// coarse, as a whole job of pBuilt's would then read less than the whole.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptBuilder::HasReads(Ptr<CSculptBuilt> pBuilt, bool* pbCoarse)
@@ -2211,16 +2215,16 @@ bool CSculptBuilder::HasReads(Ptr<CSculptBuilt> pBuilt, bool* pbCoarse)
 	pBase = pBuilt->mpObject->mpBase;
 	for (i = 0; i < pBase->NumReads(); i++)
 	{
-		if (pBase->GetReadKind(i) == SR_Made)
+		if (pBase->GetReadKind(i) != SR_Settings)
 		{
 			pJob = GetReadJob(pBase->GetRead(i));
-			if (pJob.IsNull())
+			if (pJob.IsNotNull())
+			{
+				*pbCoarse = *pbCoarse || pJob->mbCoarse;
+			}
+			else if (pBase->GetReadKind(i) == SR_Made)
 			{
 				return false;
-			}
-			if (pJob->mbCoarse)
-			{
-				*pbCoarse = true;
 			}
 		}
 	}
@@ -2231,22 +2235,179 @@ bool CSculptBuilder::HasReads(Ptr<CSculptBuilt> pBuilt, bool* pbCoarse)
 //////////////////////////////////////////////////////////////////////////
 //
 // pJob, described for pBuilt, reads the jobs HasReads found, one for each
-// SR_Made read of its base, in order.
+// read of its base of what is made, in order, and where the placed ones
+// are is kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::GiveReads(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 {
 	Ptr<CSculptBase>	pBase;
+	Ptr<CSculptJob>		pReadJob;
+	SFloat4x4			sIdentity;
+	SFloat4x4			sFlat;
+	SFloat4x4*			psPlace;
+	size				uiPlaced;
 	size				i;
 
+	FindPlacings(pBuilt, &pBuilt->masPlacings);
+	sIdentity.Identity();
+	sFlat.Zero();
+	uiPlaced = 0;
 	pBase = pBuilt->mpObject->mpBase;
 	for (i = 0; i < pBase->NumReads(); i++)
 	{
-		if (pBase->GetReadKind(i) == SR_Made)
+		if (pBase->GetReadKind(i) == SR_Settings)
 		{
-			pJob->mapRead.Add(GetReadJob(pBase->GetRead(i)));
+			continue;
+		}
+		psPlace = &sIdentity;
+		if (pBase->GetReadKind(i) == SR_Placed)
+		{
+			psPlace = pBuilt->masPlacings.Get((int)uiPlaced);
+			uiPlaced++;
+		}
+		pReadJob = GetReadJob(pBase->GetRead(i));
+		if (pReadJob.IsNotNull() && !Float4x4Equals(psPlace, &sFlat))
+		{
+			pJob->mapRead.Add(OTMalloc<CSculptRead>(pReadJob, i, psPlace));
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object of the scene that's of pBuilt's CSculptObject: the only one,
+// of a base with SR_Placed reads.  NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptBuilder::FindInstanceOf(Ptr<CSculptBuilt> pBuilt)
+{
+	size	i;
+
+	for (i = 0; i < mapPlaced.NumElements(); i++)
+	{
+		if (mapPlaced.Get(i)->mpBuilt == pBuilt)
+		{
+			return mapPlaced.Get(i)->mpInstance;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The matrix from each of pBuilt's base's SR_Placed reads' own space to
+// its base's, which its XForms put in its object's.  All zeroes from one
+// scaled flat, which has no space of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::FindPlacings(Ptr<CSculptBuilt> pBuilt, CArraySculptPlacings* pasPlacings)
+{
+	Ptr<CSculptBase>		pBase;
+	Ptr<CSculptInstance>	pInstance;
+	SFloat4x4				sXForms;
+	SFloat4x4				sObject;
+	SFloat4x4				sWorld;
+	SFloat4x4				sRead;
+	SFloat4x4				sPlace;
+	size					i;
+
+	pasPlacings->Kill();
+	pasPlacings->Init();
+	pBase = pBuilt->mpObject->mpBase;
+	if (!pBase->ReadsPlaced())
+	{
+		return;
+	}
+	pInstance = FindInstanceOf(pBuilt);
+	CSculptJob::GetXForms(&pBuilt->mpEditor, &sXForms);
+	sObject.Identity();
+	if (pInstance.IsNotNull())
+	{
+		WorldMatrix(&pInstance, &sObject);
+	}
+	Float4x4Multiply(&sWorld, &sXForms, &sObject);
+	for (i = 0; i < pBase->NumReads(); i++)
+	{
+		if (pBase->GetReadKind(i) == SR_Placed)
+		{
+			WorldMatrix(&pBase->GetReadInstance(i), &sRead);
+			if (!LocalFromWorld(&sRead, &sWorld, &sPlace))
+			{
+				sPlace.Zero();
+			}
+			pasPlacings->Add(&sPlace);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two placings the same but for what rounding does when both objects are
+// moved together.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SameSculptPlacing(SFloat4x4* psFirst, SFloat4x4* psSecond)
+{
+	float32*	pfFirst;
+	float32*	pfSecond;
+	int32		i;
+
+	pfFirst = (float32*)psFirst;
+	pfSecond = (float32*)psSecond;
+	for (i = 0; i < 16; i++)
+	{
+		if (fabsf(pfFirst[i] - pfSecond[i]) > SCULPT_PLACING_SAME * (1.0f + fabsf(pfFirst[i])))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those with an SR_Placed read that stands elsewhere from them than when
+// they were last asked for are to be asked for (mbApplied), as they or
+// it moved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::FindMoved(void)
+{
+	Ptr<CSculptBuilt>		pBuilt;
+	CArraySculptPlacings	asPlacings;
+	size					i;
+	int						j;
+	bool					bMoved;
+	bool					bFound;
+
+	asPlacings.Init();
+	bFound = false;
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		pBuilt = mapBuilt.Get(i);
+		if (!pBuilt->mpObject->mpBase->ReadsPlaced())
+		{
+			continue;
+		}
+		FindPlacings(pBuilt, &asPlacings);
+		bMoved = (asPlacings.NumElements() != pBuilt->masPlacings.NumElements());
+		for (j = 0; !bMoved && (j < asPlacings.NumElements()); j++)
+		{
+			bMoved = !SameSculptPlacing(asPlacings.Get(j), pBuilt->masPlacings.Get(j));
+		}
+		if (bMoved)
+		{
+			pBuilt->mbApplied = true;
+			bFound = true;
+		}
+	}
+	asPlacings.Kill();
+	return bFound;
 }
 
 

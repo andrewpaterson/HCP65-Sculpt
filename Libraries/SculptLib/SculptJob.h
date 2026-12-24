@@ -104,10 +104,10 @@ enum ESculptBakeNormals
 //
 //A job for a base that reads what is made of other CSculptObjects (CSculptBase::ReadsMade) has no shape when it's
 //described: mpBase makes it on the maker's thread (CSculptBase::MakeShapeFrom), from the jobs in mapRead, one for each
-//of the base's SR_Made reads in its order, once each is made (IsReady), and Make displaces it then (Displace, by
-//mpDisplacing's height).  The queue waits for those first, and drops this job if one of them is dropped
-//(IsReadDropped).  It holds them, and so their meshes, until its asker lets go of them (LetGoOfReads) once it's made or
-//dropped: one replaced meanwhile goes then.
+//of the base's reads of what is made in its order, once each is made (IsReady), and Make displaces it then (Displace, by
+//mpDisplacing's height).  The meshes of its SR_Placed reads are its generator's surroundings (GiveSurroundings).  The queue waits
+//for those first, and drops this job if one of them is dropped (IsReadDropped).  It holds them, and so their meshes, until its
+//asker lets go of them (LetGoOfReads) once it's made or dropped: one replaced meanwhile goes then.
 //
 //A base whose mesh is its own (mpSource: CSculptBase::MakeSource) has it made by its own modifier in place of the shape's mesher, and
 //mpShape still gives it its normals.  A generator among those (CMeshGenerator) makes a coarse job's coarsely, and stops as the mesher
@@ -150,7 +150,7 @@ public:
 	float32					mfSplitAngle;  //Radians.
 	float32					mfCentreTolerance;
 	Ptr<CSculptBase>		mpBase;  //Set for a base that reads what is made: the shape is made from mapRead's meshes.
-	CArray<CSculptJob>		mapRead;  //The jobs whose meshes mpBase reads, one for each of its SR_Made reads, in order.
+	CArray<CSculptRead>		mapRead;  //The jobs whose meshes mpBase reads, in its reads' order.
 	Ptr<CSolidTexture>		mpDisplacing;  //The material's surface, whose height a Displace modifier moves the mesh by,
 	float32					mfDisplacement;  //and mpBase's shape is moved by this many times.
 	Ptr<CMesh>				mpMesh;
@@ -175,6 +175,7 @@ protected:
 	Ptr<CMaterial>		BakeSheet(CMeshGenerator* pcGenerator, int32 iSheet, CJobs* pcJobs);
 	Ptr<CSolidTexture>	PlaceTexture(CMeshGenerator* pcGenerator, int32 iSlot, Ptr<CSolidTexture> pTexture, SFloat4x4* psXForm);
 	void				GiveHeights(CMeshDisplace* pcDisplace, CMeshGenerator* pcGenerator, SFloat4x4* psXForm);
+	void				GiveSurroundings(CMeshGenerator* pcGenerator);
 	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
 	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 
@@ -196,6 +197,7 @@ public:
 	void					CopyModifiers(CMeshEditor* pcEditor);
 	Ptr<CMesh>				MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers, SFloat4x4* psXForms);
 	static void				GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDest);
+	static void				GetXForms(CMeshEditor* pcEditor, SFloat4x4* psDest);
 	void					Apply(CMeshEditor* pcEditor);
 	static Ptr<CShape>		Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, float32 fSmallest);
 	void					SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement);

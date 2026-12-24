@@ -205,6 +205,7 @@ int32 CSculptGeneratorBase::NumSlots(void) { return static_cast<CMeshGenerator*>
 const char* CSculptGeneratorBase::GetSlotName(int32 iSlot) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSlotName(iSlot); }
 int32 CSculptGeneratorBase::NumSheets(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSheets(); }
 int32 CSculptGeneratorBase::GetSheetSlot(int32 iSheet) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSheetSlot(iSheet); }
+bool CSculptGeneratorBase::UsesSurroundings(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->UsesSurroundings(); }
 
 
 Ptr<CShape> CSculptGeneratorBase::MakeShape(void)

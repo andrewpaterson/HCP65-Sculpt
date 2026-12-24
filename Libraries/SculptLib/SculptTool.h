@@ -101,6 +101,23 @@ public:
 };
 
 
+//Each object clicked is one of the current object's surroundings (CSculptPage::AddSurroundingAt), while it's one that grows by them.  A right
+//click ends it.
+class CSculptSurroundingTool : public CSculptTool
+{
+CONSTRUCTABLE(CSculptSurroundingTool);
+DESTRUCTABLE(CSculptSurroundingTool);
+public:
+	void			Init(void);
+	void			Class(void) override;
+	void			Free(void) override;
+
+	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
+	bool			CanBeUsed(CSculptPage* pcPage) override;
+	const char*		GetHelp(void) override;
+};
+
+
 //Picks what the selected objects are aligned with, Max's Align: a click on an object asks how, and then it's back to selecting.  One
 //that would be moved itself isn't picked.
 class CSculptAlignTool : public CSculptTool

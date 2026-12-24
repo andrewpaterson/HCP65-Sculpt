@@ -506,7 +506,8 @@ A clone is another object like the one selected. As in Max there are two kinds:
 - A Copy has a CSculptObject of its own ([`CSculptObject::Copy`]). It starts with the same base and modifiers, and a
   change to either object's leaves the other's as they were. Its material is the same one, so a change made to that in
   the node editor shows on both.
-- An Instance is of the same CSculptObject, so a change to either's base, modifiers or material is to both.
+- An Instance is of the same CSculptObject, so a change to either's base, modifiers or material is to both. A compound
+  is never one, nor a tree with [surroundings](#surroundings), whichever was asked for.
 
 Everything else is each object's own: its place, its pivot, its flags and its colour, which start as its original's.
 
@@ -777,6 +778,34 @@ slots: its slots', then its sheets', each of some slot's material ([`CSculptBase
 
 A slot's texture is read through where its generator puts it on the mesh, so bark runs along each branch
 ([`CSculptJob::PlaceTexture`]).
+
+#### Surroundings
+
+A tree can grow by what's about it ([Growth](../libraries/procedurallib/growth.md#surroundings)): other objects shade
+it, and its branches go round them. The user picks which. The Modify tab lists them for an object whose generator has a
+use for them ([`CSculptSurroundingsForm`]):
+
+- Add Object is down while each object clicked is added to the list ([`CSculptSurroundingTool`]). A right click ends it.
+- Remove takes the selected row off.
+
+An object that can't be one is refused, and a dialog says why ([`CSculptPage::AddSurrounding`]): the tree itself, one
+with no mesh, one already in the list, or one that itself grows by the tree, as neither could then be made first. A tree
+that has an instance is refused any until it's made unique.
+
+The list is the base's, a class of its own ([`CSculptSurroundedBase`]). A tree with none has the base Create gives it,
+and so has one whose last is taken off.
+
+Where a tree is, against what it grows by, is part of what it's made of:
+
+- Moving either grows it again. That waits for the step to be done, so it isn't while something is dragged, as a tree
+  takes longer to grow than a frame ([`CSculptBuilder::FindMoved`]). Both moved together, nothing is made again.
+- A clone is always a copy, as a compound's is. It has the same surroundings, and grows by them where it's put.
+- What it grows by being deleted, or made an operand, is taken off its list in the same step. So undo brings back both.
+
+A hidden object is still in the way, as a compound's hidden operand is still part of it. An object of which nothing is
+made is passed over.
+
+The sun is a direction in the tree's own space, so turning the tree turns its sun.
 
 #### Kinds
 
@@ -1296,17 +1325,19 @@ goes under it to divide the faces first.
 
 ### Reading other objects
 
-A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::GetRead`]), in one of two ways
+A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::GetRead`]), in one of three ways
 ([`ESculptRead`]):
 
 - Its settings (`SR_Settings`): its shape and where it is, which are small and copied when the job is described, as
   a compound reads its operands ([Compounds](#compounds)). The shape is made then, on the window's thread, as any
   base's is.
-- What is made of it (`SR_Made`): its mesh, as a scatter will read its surface and a tree its ground (G5, G6). The
-  shape is made on the maker's thread once that mesh is made ([`CSculptBase::MakeShapeFrom`]).
-
-Nothing in Sculpt reads what is made of another yet. The tests' base does: a sphere about what it reads
-(TestSculptReads).
+- What is made of it (`SR_Made`): its mesh, as a scatter will read its surface (G5). The shape is made on the maker's
+  thread once that mesh is made ([`CSculptBase::MakeShapeFrom`]). Only the tests' base reads so: a sphere about what it
+  reads (TestSculptReads).
+- What is made of it, where it stands from the reader (`SR_Placed`), as a tree reads its
+  [surroundings](#surroundings). The meshes are its generator's, given before it makes anything
+  ([`CSculptJob::GiveSurroundings`]). One of which nothing is made is passed over, where an `SR_Made` one would leave
+  the reader with nothing.
 
 The builder keeps who reads whom, found again at each Rebake for every base changed since
 ([`CSculptBuilder::FindReads`]):
@@ -1317,7 +1348,7 @@ The builder keeps who reads whom, found again at each Rebake for every base chan
 - Each object has a depth, 0 for one that reads nothing, so the page asks for what is read before what reads it
   ([`CSculptPage::Rebake`]). Without the queue's threads each job is made as it is asked for, so that order is enough.
 
-A reader's job is given the jobs it reads: the newest asked for of each, or else the one shown
+A reader's job is given the jobs it reads ([`CSculptRead`]): the newest asked for of each, or else the one shown
 ([`CSculptBuilder::GiveReads`]). A result is never changed, only replaced, so a maker reads one without a lock.
 
 The queue passes a job over until what it reads is made ([`CSculptQueue::FindReady`]). It drops the job if one of
@@ -1532,12 +1563,16 @@ the files of the time brought over to both.
   [`CShapeTransform`]. The surface is right, only denser.
 - A half space has no bounds, so a compound cut by one is meshed in the bounds of what it was before the cut.
 - An object whose base reads what is made of others isn't weathered by its own shape but as something flat: the shape
-  is made on the maker's thread, where the material's copy can't be given it. Nothing in Sculpt has such a base yet.
+  is made on the maker's thread, where the material's copy can't be given it. No base with an inside reads so yet.
 - A displaced primitive's segments aren't greyed in the base row, only said not to be used.
 - A rock that its material displaces is meshed by the row's cells, which start at 0.05 whatever its size: too large
   for a small rock until they're made smaller.
-- A base that reads the meshes made of others ([`CSculptBase::ReadsMade`]) can't be collapsed. No base Sculpt has is
-  one yet.
+- A base whose shape is made from the meshes made of others (`SR_Made`) can't be collapsed. No base Sculpt has is one
+  yet.
+- A tree's leaves may pass into what it grows by, as only its stems go round, and so may a limb that thickens beside
+  a wall.
+- The trees of a stand all stand at their object's height, and aren't dropped onto uneven ground.
+- Trees cloned with what they grow by still grow by the originals of those, and not by the clones.
 - A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
   for its material.
 - A Displace over a tree with a material grows the tree before the job can be stopped.
@@ -1567,10 +1602,9 @@ the files of the time brought over to both.
 - The steps' names are Max's where Max has a name for the same edit (Move, Rotate, Scale, Create, Delete, Object
   Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
   Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Create Compound, Add Operand,
-  Extract Operand, Operation, Blend Radius, Order of Operands, Rename, Object Colour, Hide, Unhide, Freeze and
-  Unfreeze.
+  Extract Operand, Operation, Blend Radius, Order of Operands, Add Surrounding, Remove Surrounding, Rename, Object
+  Colour, Hide, Unhide, Freeze and Unfreeze.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
-- What becomes of a reader of what is made of another when that is deleted is left to the first base that does so
-  (G5): it keeps showing what it last made, and asks for nothing until it is changed. A compound's operand is deleted by
-  changing the compound's base, so none is left reading it.
+- What becomes of a reader of an `SR_Made` read when that is deleted is left to the first base that has one (G5): it
+  keeps showing what it last made, and asks for nothing until it is changed.

@@ -87,6 +87,9 @@
     <ClCompile Include="TestSculptTree.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="TestSculptSurrounded.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="TestSculptSlots.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>

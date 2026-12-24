@@ -153,6 +153,35 @@ const char* CSculptOperandTool::GetHelp(void) { return "Click an object to make 
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CSculptSurroundingTool::Init(void)
+{
+	PreInit();
+	CSculptTool::Init();
+	PostInit();
+}
+
+
+void CSculptSurroundingTool::Class(void) { CSculptTool::Class(); }
+void CSculptSurroundingTool::Free(void) { CSculptTool::Free(); }
+
+
+void CSculptSurroundingTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
+{
+	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
+	{
+		pcPage->AddSurroundingAt(psLeft->sPressed.x, psLeft->sPressed.y);
+	}
+}
+
+
+bool CSculptSurroundingTool::CanBeUsed(CSculptPage* pcPage) { return pcPage->GetCurrent().IsNotNull() && pcPage->GetCurrent()->mpObject->mpBase->UsesSurroundings(); }
+const char* CSculptSurroundingTool::GetHelp(void) { return "Click an object to have the plant grow by it; right click ends."; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CSculptAlignTool::Init(CSculptPage* pcPage)
 {
 	PreInit();

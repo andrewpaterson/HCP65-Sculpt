@@ -62,6 +62,41 @@ void CSculptJobSlot::Free(void) {}
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptRead::Init(void)
+{
+	SFloat4x4	sPlace;
+
+	sPlace.Identity();
+	Init(NULL, 0, &sPlace);
+}
+
+
+void CSculptRead::Init(Ptr<CSculptJob> pJob, size uiRead, SFloat4x4* psPlace)
+{
+	PreInit();
+	mpJob = pJob;
+	muiRead = uiRead;
+	msPlace = *psPlace;
+	PostInit();
+}
+
+
+void CSculptRead::Class(void)
+{
+	Transient();  //Made for one job: never saved.
+	M_Pointer(mpJob);
+	U_Size(muiRead);
+	U_4x4Float32(msPlace);
+}
+
+
+void CSculptRead::Free(void) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A part of no faces.
 //
 //////////////////////////////////////////////////////////////////////////

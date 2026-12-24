@@ -168,7 +168,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpOperandForm = OTMalloc<CSculptOperandForm>(pWindow, psLook, this);
 	mpSlots = OTMalloc<CSculptSlotList>(pWindow, psLook, this);
 	mpSlots->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-	mpModify->AddComponent(mpModifiers, 0, 5, 1, 1, 1, 1);  //Under mpUniqueRow, mpOperandForm and mpSlots, while they're there.
+	mpSurroundings = OTMalloc<CSculptSurroundingsForm>(pWindow, psLook, this);
+	mpModify->AddComponent(mpModifiers, 0, 6, 1, 1, 1, 1);  //Under mpUniqueRow, mpOperandForm, mpSlots and mpSurroundings, while they're there.
 	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
 	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
@@ -245,6 +246,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpUniqueRow);
 	M_Pointer(mpOperandForm);
 	M_Pointer(mpSlots);
+	M_Pointer(mpSurroundings);
 	M_Pointer(mpUnique);
 	M_Pointer(mpClones);
 	U_Bool(mbCloneInstances);
@@ -781,6 +783,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	ShowUnique();
 	ShowOperandForm();
 	ShowSlots();
+	ShowSurroundings();
 	ShowStatus(false);
 }
 
@@ -2031,7 +2034,7 @@ void CSculptPage::KeepBaseSettings(void)
 		pSettings = mapModified.Get(i)->mpEditor->mcModifiers.GetModifier(0);
 		if (!pBase->IsSame(&pSettings))
 		{
-			pAfter = MakeSculptBase(pBase->GetKind(), &pSettings);
+			pAfter = pBase->MakeLike(&pSettings);
 			bChanged = true;
 		}
 		pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pBase, pAfter));
@@ -3093,7 +3096,7 @@ bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, 
 //////////////////////////////////////////////////////////////////////////
 //
 // One of them at least can be an instance: neither a compound nor an
-// operand is ever one.
+// operand is ever one, nor what grows by what's about it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects)
@@ -3104,7 +3107,7 @@ bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects)
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i);
-		if ((GetCompoundBase(pObject) == NULL) && CSculptCompoundBase::Of(&pObject).IsNull())
+		if ((GetCompoundBase(pObject) == NULL) && !pObject->mpObject->mpBase->ReadsPlaced() && CSculptCompoundBase::Of(&pObject).IsNull())
 		{
 			return true;
 		}
@@ -3192,6 +3195,7 @@ void CSculptPage::AddedClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pAft
 	mpExplorer->Changed(true);
 	mpHistory->Add(pStep);
 	ApplySelection(pAfter);
+	AskForMoved();  //They were drawn as their originals are.
 	mpView->GetDraw()->SceneChanged(NULL);
 }
 
@@ -3399,7 +3403,7 @@ bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 // deselected, the children placed and linked to the world, then the
 // objects removed from the last in the scene's list to the first, so
 // each goes back where it was.  An operand is taken out of its
-// compound.
+// compound, and what grew by one of them does so no more.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)
@@ -3413,6 +3417,7 @@ bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)
 
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Delete");
 	AddDeselect(pStep, pObjects);
+	AddWithoutSurroundings(pStep, pObjects);
 	uiRemoved = AddWithoutOperands(pStep, pObjects);
 	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
 	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
@@ -3607,7 +3612,7 @@ bool CSculptPage::Applied(bool bDone)
 		mbStacksApplied = false;
 		mpModifiers->StacksChanged();
 	}
-	if (mbBuiltApplied)
+	if (mpBuilder->FindMoved() || mbBuiltApplied)
 	{
 		mbBuiltApplied = false;
 		Rebake(true, SRB_Applied);
@@ -3615,6 +3620,7 @@ bool CSculptPage::Applied(bool bDone)
 	ShowUnique();
 	ShowOperandForm();
 	ShowSlots();
+	ShowSurroundings();
 	return bDone;
 }
 
@@ -4185,6 +4191,7 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
 	mpView->SetHoverTold(mpTool->WantsHover());
 	mpOperandForm->SetAdding(IsAddingOperands());
+	mpSurroundings->SetAdding(IsAddingSurroundings());
 	mpStatusBar->Changed();
 	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
 	mpCreate->SetHighlighted((pcCreate != NULL) ? pcCreate->GetKind() : -1);
@@ -4425,6 +4432,7 @@ bool CSculptPage::KeepTransform(Ptr<CSculptTransform> pTransform, const char* sz
 	{
 		mpHistory->SettingHandled();
 	}
+	AskForMoved();
 	return true;
 }
 
@@ -4622,7 +4630,7 @@ void CSculptPage::CreateSettingChanged(CSculptCreatePanel* pcPanel)
 	{
 		return;
 	}
-	pAfter = MakeSculptBase(pBase->GetKind(), &pSettings);
+	pAfter = pBase->MakeLike(&pSettings);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Parameter Change", true);
 	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), mpMade->mpObject, pBase, pAfter));
 	Do(pStep);

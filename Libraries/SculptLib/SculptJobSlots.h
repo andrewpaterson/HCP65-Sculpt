@@ -27,6 +27,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/MeshGenerator.h"
 
 
+class CSculptJob;
+
+
 //What one material slot of a job's object is baked with, for an object of several (CSculptJob::mapSlots).
 class CSculptJobSlot : public CObject
 {
@@ -40,6 +43,23 @@ public:
 
 	void	Init(void);
 	void	Init(Ptr<CSolidTexture> pTexture, Ptr<CSolidTexture> pDisplacing, float32 fTexelsPerUnit, int32 iLargestImage);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A job another reads what's made by (CSculptJob::mapRead), for one of the reads of its base.
+class CSculptRead : public CObject
+{
+CONSTRUCTABLE(CSculptRead);
+DESTRUCTABLE(CSculptRead);
+public:
+	Ptr<CSculptJob>	mpJob;
+	size			muiRead;  //Which of its base's reads (CSculptBase::GetRead).
+	SFloat4x4		msPlace;  //From its mesh's space to the reader's, for an SR_Placed one; nothing's moved for another.
+
+	void	Init(void);
+	void	Init(Ptr<CSculptJob> pJob, size uiRead, SFloat4x4* psPlace);
 	void	Class(void) override;
 	void	Free(void) override;
 };

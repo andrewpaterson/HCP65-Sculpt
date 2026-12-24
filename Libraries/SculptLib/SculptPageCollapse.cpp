@@ -33,8 +33,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 // stack the Modify tab shows: all, or the selected one and those under it,
 // none for the base row, which alone is made a mesh.  -1 if there's
 // nothing to do: it's a plain mesh already, an operand, whose shape is what
-// is wanted of it, or has nothing made of it, or is made from other
-// objects' meshes.
+// is wanted of it, or has nothing made of it, or its shape is made from
+// other objects' meshes.  One that grew by others is only a mesh after.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
@@ -46,7 +46,7 @@ int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
 
 	pBuilt = mapModified.Get(uiModified);
 	pBase = pBuilt->mpObject->mpBase;
-	if (pBuilt->mbOperand || pBase->ReadsMade() || (pBuilt->mpAsked.IsNull() && pBuilt->mpMade.IsNull()))
+	if (pBuilt->mbOperand || (pBase->ReadsMade() && !pBase->ReadsPlaced()) || (pBuilt->mpAsked.IsNull() && pBuilt->mpMade.IsNull()))
 	{
 		return -1;
 	}
@@ -159,7 +159,10 @@ bool CSculptPage::Collapse(bool bAll)
 		{
 			iModifiers = aiModifiers.GetValue(i);
 			pJob = apBuilt.Get(i)->mpAsked.IsNotNull() ? apBuilt.Get(i)->mpAsked : apBuilt.Get(i)->mpMade;
+			pJob->LetGoOfReads();
+			mpBuilder->GiveReads(apBuilt.Get(i), pJob);  //It let go of them when it was made.
 			pMesh = pJob->MakeMesh(LT_Persistent, &apBuilt.Get(i)->mpEditor, iModifiers, &sXForms);
+			pJob->LetGoOfReads();
 			pGiven = apGiven.Get(i);
 			pBase = pGiven->mpBase;
 

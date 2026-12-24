@@ -39,8 +39,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SHOW_MOST	50	//and at most this.
 
 
+#define SCULPT_PLACING_SAME		1e-4f	//Placings nearer than this are the same (CSculptBuilder::FindMoved): two objects moved together differ by rounding.
 #define SCULPT_BRACKET_SHARE	0.2f	//Of a box's side, each of the lines at its corners that says an object is selected.
 #define SCULPT_BRACKET_GAP		0.01f	//Of a box's longest side, how far they're outside it, so that they aren't in a box's own faces.
+
+
+typedef CArrayTemplate<SFloat4x4>	CArraySculptPlacings;
 
 
 //What a CSculptBuilder keeps for one CSculptObject whose base makes a mesh: its editor, whose stack is the object's
@@ -69,6 +73,7 @@ public:
 	CArray<CSculptBuilt>	mapReads;  //Those its base reads (CSculptBase::GetRead) that have a CSculptBuilt, each once.
 	CArray<CSculptBuilt>	mapReaders;  //Those whose bases read it.
 	Ptr<CSculptBase>	mpReadsOf;  //The base mapReads was found from.
+	CArraySculptPlacings	masPlacings;  //Where each SR_Placed read of its base's stood from it for the last job asked for.
 	int32				miDepth;  //0 if it reads nothing, otherwise one more than the deepest it reads.
 	bool				mbRing;  //A read of its base's would close a ring, and was refused: nothing is made of it.
 	bool				mbToAsk;  //To be asked for at the page's Rebake, now going on.
@@ -144,6 +149,9 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapScul
 //beforehand); MarkReaders marks the readers of those to be asked for, and theirs, as a change to what is read makes
 //its readers again; and each CSculptBuilt's depth (GetDeepest) lets the page ask for what is read before what reads
 //it.  HasReads and GiveReads find the jobs a reader's job reads: the newest asked for of each, or the one shown.
+//
+//Where an SR_Placed read stands from its reader is found then too, and FindMoved finds those that have moved since, which the page asks at the end
+//of each step: not while something is dragged, as growing a tree again takes longer than a frame.
 //
 //A compound's operands (CSculptCompoundBase), which aren't in the scene's list, have a CSculptPlaced and a CSculptBuilt each as an
 //object does, put in and taken out with the compound and when its base changes (FindOperands).  They're for the Modify tab, which works on
@@ -239,6 +247,7 @@ public:
 	int32					GetDeepest(void);
 	bool					HasReads(Ptr<CSculptBuilt> pBuilt, bool* pbCoarse);
 	void					GiveReads(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
+	bool					FindMoved(void);  //Marks them (CSculptBuilt::mbApplied); false for none.
 
 	static void				LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static void				WorldMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
@@ -269,6 +278,8 @@ protected:
 	int32					FindDepth(Ptr<CSculptBuilt> pBuilt);
 	void					MarkReadersOf(Ptr<CSculptBuilt> pBuilt);
 	Ptr<CSculptJob>			GetReadJob(Ptr<CSculptObject> pObject);
+	Ptr<CSculptInstance>	FindInstanceOf(Ptr<CSculptBuilt> pBuilt);
+	void					FindPlacings(Ptr<CSculptBuilt> pBuilt, CArraySculptPlacings* pasPlacings);
 	void					LetGo(Ptr<CSculptJob> pJob);
 };
 

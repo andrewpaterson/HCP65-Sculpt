@@ -36,6 +36,9 @@
     <ClCompile Include="SculptPageOperands.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptPageSurroundings.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptFiles.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -91,6 +94,12 @@
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptSlotList.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptSurrounded.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptSurroundingsForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptJobSlots.cpp">
@@ -222,6 +231,12 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptSlotList.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptSurrounded.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptSurroundingsForm.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptJobSlots.h">

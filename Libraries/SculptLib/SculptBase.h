@@ -33,9 +33,11 @@ enum ESculptRead
 {
 	SR_Settings,	//Its settings, its shape, where it is: small, and copied when the job is described (a compound's operands).
 	SR_Made,		//What is made of it, its mesh: made first, and read by the job while it's made (a scatter's surface).
+	SR_Placed,		//The same, where it stands from the reader (a tree's surroundings): read again when either moves, and passed over if there's none.
 };
 
 
+class CSculptInstance;
 class CSculptObject;
 class CSculptJob;
 
@@ -49,6 +51,9 @@ class CSculptJob;
 //of another (ReadsMade) makes its shape on a maker's thread, once those are made, from their meshes (MakeShapeFrom,
 //CSculptJob::GetMade): what it reads is never changed, only replaced, so the maker reads it without a lock.  It
 //mustn't change the meshes, nor keep them past MakeShapeFrom.
+//
+//One that reads where another is as well (SR_Placed) reads an object of the scene (GetReadInstance), and is of one itself: no two objects of
+//the scene share it.  Its generator is given those meshes (CMeshGenerator::SetSurroundings) if it has a use for them (UsesSurroundings).
 //
 //One whose mesh is its own and isn't meshed from its shape (a primitive's, CSculptPrimitiveBase) gives the modifier that makes it
 //(MakeSource), which is at the bottom of its stacks in place of the one that meshes a shape.  A maker's thread calls it too.
@@ -88,9 +93,12 @@ public:
 	virtual size					NumReads(void);
 	virtual Ptr<CSculptObject>		GetRead(size uiRead);
 	virtual ESculptRead				GetReadKind(size uiRead);
+	virtual Ptr<CSculptInstance>	GetReadInstance(size uiRead);  //The object an SR_Placed read is of; NULL for another's.
 	virtual Ptr<CShape>				MakeShapeFrom(CSculptJob* pcJob);  //On a maker's thread: what it reads is made.
-	bool							ReadsMade(void);
-	size							NumReadsMade(void);
+	virtual bool					UsesSurroundings(void);
+	virtual Ptr<CSculptBase>		MakeLike(CMeshModifier* pcSettings);  //One the same but for its settings.  Of one of Create's kinds.
+	bool							ReadsMade(void);  //Or placed.
+	bool							ReadsPlaced(void);
 	bool							CanBeDisplaced(void);  //By its material's Displacement, which moves a shape before it's meshed.
 	bool							GetBounds(CShape* pcShape, SFloat32Bounds* psDest);
 };

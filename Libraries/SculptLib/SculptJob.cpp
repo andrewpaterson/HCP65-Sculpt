@@ -565,6 +565,31 @@ void CSculptJob::GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDes
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The same of the user's modifiers in a stack, those a job made of it has
+// (CopyModifiers).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::GetXForms(CMeshEditor* pcEditor, SFloat4x4* psDest)
+{
+	int32	iShown;
+	int32	iIndex;
+	int32	i;
+
+	psDest->Identity();
+	iShown = pcEditor->mcModifiers.GetShown();
+	for (i = 0; i < NumUserModifiers(pcEditor); i++)
+	{
+		iIndex = UserModifierIndex(i);
+		if (pcEditor->mcModifiers.IsEnabled(iIndex) && ((iShown == MESH_MODIFIER_STACK_ALL) || (iIndex < iShown)))
+		{
+			AddXForm(&pcEditor->mcModifiers.GetModifier(iIndex), psDest);
+		}
+	}
+}
+
+
 //The generator that makes the stack's mesh, NULL if none does.
 static CMeshGenerator* GetGenerator(CMeshEditor* pcEditor) { return dynamic_cast<CMeshGenerator*>(&pcEditor->mcModifiers.GetModifier(0)); }
 
@@ -617,6 +642,34 @@ void CSculptJob::GiveHeights(CMeshDisplace* pcDisplace, CMeshGenerator* pcGenera
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The meshes of the base's SR_Placed reads, where they stand from it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::GiveSurroundings(CMeshGenerator* pcGenerator)
+{
+	Ptr<CSurroundings>	pSurroundings;
+	Ptr<CSculptRead>	pRead;
+	size				i;
+
+	if ((pcGenerator == NULL) || mpBase.IsNull() || !mpBase->ReadsPlaced())
+	{
+		return;
+	}
+	pSurroundings = OLMalloc<CSurroundings>(Lifetime());
+	for (i = 0; i < mapRead.NumElements(); i++)
+	{
+		pRead = mapRead.Get(i);
+		if (mpBase->GetReadKind(pRead->muiRead) == SR_Placed)
+		{
+			pSurroundings->Add(&pRead->mpJob->mpMesh, &pRead->msPlace);
+		}
+	}
+	pcGenerator->SetSurroundings(pSurroundings);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A stack that makes what this describes, with copies of papModifiers as
 // the user's: a Displace is given the material's surface, or each slot's,
 // which goes with the mesh from each XForm up.  Without bBake it neither unwraps nor
@@ -646,6 +699,7 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 
 	pEditor = MakeEditor(Lifetime(), &mpSource);
 	pcGenerator = GetGenerator(&pEditor);
+	GiveSurroundings(pcGenerator);
 	sXForm.Identity();
 	for (i = 0; i < papModifiers->NumElements(); i++)
 	{
@@ -822,7 +876,7 @@ Ptr<CShape> CSculptJob::Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface
 // The job is for pBase, which reads what is made of others: its shape is
 // made on the maker's thread, displaced by mpDisplacing's height,
 // fDisplacement times it.  The jobs it reads are added to mapRead
-// after, one for each SR_Made read.  Before the queue is given it.
+// after (CSculptBuilder::GiveReads).  Before the queue is given it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement)
@@ -841,26 +895,16 @@ void CSculptJob::SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMesh> CSculptJob::GetMade(size uiRead)
 {
-	size	uiMade;
 	size	i;
 
-	if (mpBase.IsNull() || (uiRead >= mpBase->NumReads()) || (mpBase->GetReadKind(uiRead) != SR_Made))
+	for (i = 0; i < mapRead.NumElements(); i++)
 	{
-		return NULL;
-	}
-	uiMade = 0;
-	for (i = 0; i < uiRead; i++)
-	{
-		if (mpBase->GetReadKind(i) == SR_Made)
+		if (mapRead.Get(i)->muiRead == uiRead)
 		{
-			uiMade++;
+			return mapRead.Get(i)->mpJob->mpMesh;
 		}
 	}
-	if (uiMade >= mapRead.NumElements())
-	{
-		return NULL;
-	}
-	return mapRead.Get(uiMade)->mpMesh;
+	return NULL;
 }
 
 
@@ -876,7 +920,7 @@ bool CSculptJob::IsReady(void)
 
 	for (i = 0; i < mapRead.NumElements(); i++)
 	{
-		if (!mapRead.Get(i)->IsBaked())
+		if (!mapRead.Get(i)->mpJob->IsBaked())
 		{
 			return false;
 		}
@@ -896,7 +940,7 @@ bool CSculptJob::IsReadDropped(void)
 
 	for (i = 0; i < mapRead.NumElements(); i++)
 	{
-		if (mapRead.Get(i)->IsDropped())
+		if (mapRead.Get(i)->mpJob->IsDropped())
 		{
 			return true;
 		}

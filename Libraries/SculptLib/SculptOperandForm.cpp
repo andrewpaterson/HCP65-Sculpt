@@ -47,6 +47,7 @@ void CSculptOperandForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculpt
 	mpcPage = pcPage;
 	mbShowing = false;
 	mszRefused = NULL;
+	mszRefusedTitle = NULL;
 	mpOperation = AddComboBox("Operation", gaszSculptOperations, SOO_NumOperations, SOO_Union);
 	mpOperation->GetSelectionEvent()->Add(this, &CSculptOperandForm::OperationChosen);
 	mpBlend = OTMalloc<CNumberField>(pWindow, psLook->pcTheme, "Blend Radius", SCULPT_OPERAND_BLEND);
@@ -92,6 +93,7 @@ void CSculptOperandForm::Class(void)
 	M_Pointer(mpAdd);
 	M_Pointer(mpHalfSpace);
 	U_Pointer(mszRefused);
+	U_Pointer(mszRefusedTitle);
 	U_Bool(mbShowing);
 }
 
@@ -190,9 +192,10 @@ void CSculptOperandForm::HalfSpaceClicked(void) { mpcPage->AddHalfSpace(mpShown)
 const char* CSculptOperandForm::GetRefused(void) const { return mszRefused; }
 
 
-void CSculptOperandForm::Refuse(const char* szWhyNot)
+void CSculptOperandForm::Refuse(const char* szWhyNot, const char* szTitle)
 {
 	mszRefused = szWhyNot;
+	mszRefusedTitle = szTitle;
 	mpWindow->Post(this, &CSculptOperandForm::ShowRefused);
 }
 
@@ -201,7 +204,7 @@ void CSculptOperandForm::ShowRefused(void)
 {
 	Ptr<CMessageDialog>	pMessage;
 
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, GetLook(), "Compound", mszRefused);
+	pMessage = OTMalloc<CMessageDialog>(mpWindow, GetLook(), mszRefusedTitle, mszRefused);
 	pMessage->Show();
 }
 
