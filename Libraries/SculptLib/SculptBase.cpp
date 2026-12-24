@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SculptScene.h"
+#include "SculptSelection.h"
 #include "SculptCompound.h"
 #include "SculptGenerator.h"
 #include "SculptBase.h"
@@ -59,6 +60,12 @@ Ptr<CSculptObject> CSculptBase::GetRead(size uiRead) { return NULL; }
 ESculptRead CSculptBase::GetReadKind(size uiRead) { return SR_Settings; }
 Ptr<CSculptInstance> CSculptBase::GetReadInstance(size uiRead) { return NULL; }
 bool CSculptBase::UsesSurroundings(void) { return false; }
+bool CSculptBase::CanBeShared(void) { return !ReadsPlaced(); }
+bool CSculptBase::MakesCopies(void) { return false; }
+size CSculptBase::NumCopied(void) { return 0; }
+Ptr<CSculptInstance> CSculptBase::GetCopied(size uiIndex) { return NULL; }
+Ptr<CSculptBase> CSculptBase::MakeWithout(Ptr<CSculptSelection> pObjects) { return NULL; }
+Ptr<CSculptBase> CSculptBase::MakeWith(Ptr<CSculptSelection> pObjects, Ptr<CSculptSelection> pOthers) { return NULL; }
 Ptr<CSculptBase> CSculptBase::MakeLike(CMeshModifier* pcSettings) { return MakeSculptBase(GetKind(), pcSettings); }
 
 

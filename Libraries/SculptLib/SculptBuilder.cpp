@@ -114,6 +114,8 @@ void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuil
 	mbSelected = false;
 	mbSetAside = false;
 	mbOperand = false;
+	mpCopiesOf = NULL;
+	masCopied.Init();
 
 	pConnection = OTMalloc<CConnection>();
 	pConnection->msLocalMatrix.Identity();
@@ -131,7 +133,8 @@ void CSculptPlaced::Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuil
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Its mesh is pBuilt's editor's from now on, or it has none.
+// Its mesh is pBuilt's editor's from now on, or it has none.  One that
+// shows copies has theirs, once they're made.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPlaced::SetBuilt(Ptr<CSculptBuilt> pBuilt)
@@ -139,8 +142,9 @@ void CSculptPlaced::SetBuilt(Ptr<CSculptBuilt> pBuilt)
 	Ptr<CInstanceMesh>	pMesh;
 
 	mpBuilt = pBuilt;
+	mpCopiesOf = NULL;
 	mpDrawn->mapMeshes.RemoveAll();
-	if (mpBuilt.IsNotNull())
+	if (mpBuilt.IsNotNull() && !MakesCopies())
 	{
 		pMesh = OTMalloc<CInstanceMesh>(mpBuilt->mpEditor);
 		pMesh->mapConnections.Add(GetConnection());
@@ -157,7 +161,7 @@ void CSculptPlaced::SetBuilt(Ptr<CSculptBuilt> pBuilt)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPlaced::Dress(void)
 {
-	if (mpBuilt.IsNotNull())
+	if (mpBuilt.IsNotNull() && !MakesCopies())
 	{
 		mpDrawn->mapMeshes.Get(0)->mapMaterials.RemoveAll();
 		DressMesh(&mpDrawn->mapMeshes.Get(0), &mpInstance, "");
@@ -210,12 +214,15 @@ void CSculptPlaced::Class(void)
 	U_Bool(mbSelected);
 	U_Bool(mbSetAside);
 	U_Bool(mbOperand);
+	M_Pointer(mpCopiesOf);
+	U_Unknown(CArraySculptCopied, masCopied);
 }
 
 
-void CSculptPlaced::Free(void) {}
+void CSculptPlaced::Free(void) { masCopied.Kill(); }
 Ptr<CConnection> CSculptPlaced::GetConnection(void) { return mpDrawn->mapConnections.Get(0); }
 bool CSculptPlaced::IsShown(void) { return !mpInstance->mbHidden && !mbSetAside; }
+bool CSculptPlaced::MakesCopies(void) { return mpInstance->mpObject.IsNotNull() && mpInstance->mpObject->mpBase.IsNotNull() && mpInstance->mpObject->mpBase->MakesCopies(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -231,6 +238,7 @@ void CSculptBuilder::Init(Ptr<CSceneCanvasDraw> pDraw)
 	mapBuilt.Init();
 	mapPlaced.Init();
 	mcPlaced.Init();
+	mapCopying.Init();
 	mapJobs.Init();
 	muiRevision = 0;
 	miLastShown = 0;
@@ -249,6 +257,7 @@ void CSculptBuilder::Class(void)
 	M_Embedded(mapBuilt);
 	M_Embedded(mapPlaced);
 	U_Unknown(CHashMapSculptPlaced, mcPlaced);
+	M_Embedded(mapCopying);
 	M_Embedded(mapJobs);
 	U_Size(muiRevision);
 	U_Int64(miLastShown);
@@ -292,6 +301,7 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 		LetGo(mapJobs.Get(i));
 	}
 	mcPlaced.ReInit();
+	mapCopying.RemoveAll();
 	mapPlaced.RemoveAll();
 	mapBuilt.RemoveAll();
 	mapJobs.RemoveAll();
@@ -340,6 +350,7 @@ Ptr<CSculptBuilt> CSculptBuilder::Added(Ptr<CSculptInstance> pInstance)
 	{
 		PutInScene(pPlaced);
 	}
+	FindCopies();
 	return NULL;
 }
 
@@ -358,6 +369,10 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 	pPlaced = OTMalloc<CSculptPlaced>(pInstance, BuiltFor(pInstance->mpObject));
 	mapPlaced.Add(pPlaced);
 	*mcPlaced.Put(&pInstance) = &pPlaced;
+	if (pPlaced->mpBuilt.IsNotNull() && pPlaced->MakesCopies())
+	{
+		mapCopying.Add(pPlaced);
+	}
 	Dress(pPlaced);
 	pPlaced->mbOperand = CSculptCompoundBase::Of(&pInstance).IsNotNull();
 	if (pPlaced->mbOperand && pPlaced->mpBuilt.IsNotNull())
@@ -550,8 +565,13 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 	TakeOutOfScene(pPlaced);
 	pBuilt = pPlaced->mpBuilt;
 	mcPlaced.Remove(&pInstance);
+	if (pPlaced->MakesCopies())
+	{
+		mapCopying.Remove(pPlaced);
+	}
 	mapPlaced.Remove(pPlaced);
 	DropUnused(pBuilt);
+	FindCopies();
 }
 
 
@@ -614,6 +634,7 @@ void CSculptBuilder::ObjectGiven(Ptr<CSculptInstance> pInstance)
 		PutInScene(pPlaced);
 	}
 	DropUnused(pWas);
+	FindCopies();
 }
 
 
@@ -660,6 +681,7 @@ void CSculptBuilder::Placed(Ptr<CSculptInstance> pInstance)
 	if (pPlaced.IsNotNull())
 	{
 		Hang(pPlaced);
+		FindCopies();
 	}
 }
 
@@ -677,6 +699,7 @@ void CSculptBuilder::Dress(Ptr<CSculptPlaced> pPlaced)
 	if (pPlaced->mpBuilt.IsNotNull())
 	{
 		GiveCooked(pPlaced->mpBuilt);
+		FindCopies();
 	}
 }
 
@@ -833,23 +856,50 @@ Ptr<CSculptPlaced> CSculptBuilder::FindPlaced(Ptr<CSculptInstance> pInstance)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object's mesh is on its own connection, and a copy a scatter shows on
+// one that hangs from the scatter's.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptInstance> CSculptBuilder::FindObject(Ptr<CInstanceMesh> pMesh)
 {
-	Ptr<CSculptPlaced>	pPlaced;
-	size				i;
+	CSculptPlaced*	pcPlaced;
+	CConnection*	pcConnection;
+	CConnection*	pcOwn;
+	size			i;
 
-	if (pMesh.IsNull())
+	if (pMesh.IsNull() || (pMesh->mapConnections.NumElements() == 0))
 	{
 		return NULL;
 	}
+	pcConnection = &pMesh->mapConnections.Get(0);
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
-		pPlaced = mapPlaced.Get(i);
-		if ((pPlaced->mpDrawn->mapMeshes.NumElements() > 0) && (pPlaced->mpDrawn->mapMeshes.Get(0) == pMesh))
+		pcPlaced = mapPlaced.GetPlain(i);
+		pcOwn = pcPlaced->mpDrawn->mapConnections.GetPlain(0);
+		if (pcOwn == (pcPlaced->MakesCopies() ? &pcConnection->mpParent : pcConnection))
 		{
-			return pPlaced->mpInstance;
+			return pcPlaced->mpInstance;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whose mesh pcMesh is an instance of: an object's own, or what a copy a
+// scatter shows is of.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptBuilt> CSculptBuilder::FindDrawn(CInstanceMesh* pcMesh)
+{
+	size	i;
+
+	for (i = 0; (pcMesh != NULL) && (i < mapBuilt.NumElements()); i++)
+	{
+		if (mapBuilt.Get(i)->mpEditor == pcMesh->mpEditor)
+		{
+			return mapBuilt.Get(i);
 		}
 	}
 	return NULL;
@@ -864,7 +914,6 @@ Ptr<CSculptInstance> CSculptBuilder::FindObject(Ptr<CInstanceMesh> pMesh)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptBuilder::FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal)
 {
-	Ptr<CSculptInstance>	pObject;
 	Ptr<CSculptBuilt>		pBuilt;
 	CMesh*					pcMesh;
 	int*					piCorners;
@@ -875,15 +924,14 @@ bool CSculptBuilder::FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal)
 	float32					fSize;
 	int						i;
 
-	pObject = FindObject(Ptr<CInstanceMesh>(psHit->pcInstanceMesh));
-	pBuilt = pObject.IsNull() ? Ptr<CSculptBuilt>() : FindBuilt(pObject->mpObject);
+	pBuilt = FindDrawn(psHit->pcInstanceMesh);
 	if (pBuilt.IsNull() || pBuilt->mpMade.IsNull() || pBuilt->mpMade->mpMesh.IsNull() || (psHit->iFace >= pBuilt->mpMade->mpMesh->NumFaces()))
 	{
 		return false;
 	}
 	pcMesh = &pBuilt->mpMade->mpMesh;
 	piCorners = pcMesh->GetFaceCorners(psHit->iFace);
-	WorldMatrix(&pObject, &sWorld);
+	sWorld = psHit->pcInstanceMesh->mapConnections.Get(0)->msWorldMatrix;  //The pick's own, as it's of what was drawn.
 	for (i = 0; i < 3; i++)
 	{
 		Float32Vec3TransformCoord(&asCorners[i], pcMesh->GetPosition(piCorners[i]), &sWorld);
@@ -966,6 +1014,7 @@ void CSculptBuilder::NothingToMake(Ptr<CSculptBuilt> pBuilt)
 			TakeOutOfScene(mapPlaced.Get(i));
 		}
 	}
+	FindCopies();
 }
 
 
@@ -1151,6 +1200,7 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 			}
 		}
 	}
+	ShowCopiedInView();
 	for (i = 0; i < mapBuilt.NumElements(); i++)
 	{
 		pBuilt = mapBuilt.Get(i);
@@ -1628,13 +1678,16 @@ void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 	pBuilt->muiShown = pJob->muiRevision;
 	pBuilt->mbCoarseShown = pJob->mbCoarse;
 	pBuilt->mpMade = pJob;
-	if (pJob->mpMesh.IsNull())
+	if (pJob->mpMesh.IsNotNull())
+	{
+		pBuilt->mpEditor->SetOutput(pJob->mpMesh);
+		mpDraw->SetCooked(pBuilt->mpEditor, pJob->mpCooked);
+		mpDraw->SetMade(pBuilt->mpEditor, pJob->mpPick);
+	}
+	else if (!pBuilt->mpObject->mpBase->MakesCopies())
 	{
 		return;
 	}
-	pBuilt->mpEditor->SetOutput(pJob->mpMesh);
-	mpDraw->SetCooked(pBuilt->mpEditor, pJob->mpCooked);
-	mpDraw->SetMade(pBuilt->mpEditor, pJob->mpPick);
 	pBuilt->mbMeshShown = true;
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
@@ -1643,6 +1696,7 @@ void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 			PutInScene(mapPlaced.Get(i));
 		}
 	}
+	FindCopies();
 }
 
 
@@ -1693,6 +1747,7 @@ void CSculptBuilder::TakeOutOfScene(void)
 	{
 		mapBuilt.Get(i)->mbMeshShown = false;
 	}
+	FindCopies();
 }
 
 
@@ -2421,3 +2476,259 @@ void CSculptBuilder::LetGo(Ptr<CSculptJob> pJob)
 {
 	pJob->LetGoOfReads();
 }
+
+
+size CSculptBuilder::NumCopies(Ptr<CSculptPlaced> pPlaced) { return pPlaced->mpCopiesOf.IsNull() ? 0 : (size)pPlaced->mpCopiesOf->masPlaces.NumElements(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of the objects pPlaced copies is at its uiPlace'th place, and where
+// its mesh is there in pPlaced's own space.  False if nothing is drawn
+// there, as that object has no mesh.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::GetCopy(Ptr<CSculptPlaced> pPlaced, size uiPlace, size* puiCopied, SFloat4x4* psLocal)
+{
+	SScatterPlace*	psPlace;
+	SSculptCopied*	psCopied;
+	size			uiNumCopied;
+
+	uiNumCopied = (size)pPlaced->masCopied.NumElements();
+	if (uiNumCopied == 0)
+	{
+		return false;
+	}
+	psPlace = pPlaced->mpCopiesOf->masPlaces.Get((int)uiPlace);
+	*puiCopied = (size)(psPlace->fWhich * (float32)uiNumCopied);
+	*puiCopied = (*puiCopied < uiNumCopied) ? *puiCopied : uiNumCopied - 1;
+	psCopied = pPlaced->masCopied.Get((int)*puiCopied);
+	if (psCopied->pcEditor == NULL)
+	{
+		return false;
+	}
+	Float4x4Multiply(psLocal, &psCopied->sStands, &psPlace->sPlace);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pInstance as it's copied now.  Its pivot is what stands at each place,
+// so what's before its matrix is the pivot's position the other way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::FindCopied(Ptr<CSculptInstance> pInstance, SSculptCopied* psCopied)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	SFloat32Vec3		sPivot;
+	CArrayMaterial*		papPlain;
+	size				i;
+
+	psCopied->pcEditor = NULL;
+	psCopied->pcPlain = NULL;
+	psCopied->pcMade = NULL;
+	psCopied->sStands.Identity();
+	pPlaced = FindPlaced(pInstance);
+	if (pPlaced.IsNull() || pPlaced->mpBuilt.IsNull() || pPlaced->MakesCopies() || !pPlaced->mpBuilt->mbMeshShown)
+	{
+		return;
+	}
+	psCopied->pcEditor = &pPlaced->mpBuilt->mpEditor;
+	psCopied->pcMade = &pPlaced->mpBuilt->mpMade;
+	papPlain = &pPlaced->mpDrawn->mapMeshes.Get(0)->mapMaterials;
+	for (i = 0; (psCopied->pcPlain == NULL) && (i < papPlain->NumElements()); i++)
+	{
+		psCopied->pcPlain = &papPlain->Get(i);
+	}
+	WorldMatrix(&pInstance, &psCopied->sStands);
+	psCopied->sStands.pos.x = 0.0f;
+	psCopied->sStands.pos.y = 0.0f;
+	psCopied->sStands.pos.z = 0.0f;
+	Float32Vec3TransformCoord(&sPivot, &pInstance->msPivotPosition, &psCopied->sStands);
+	psCopied->sStands.pos.x = -sPivot.x;
+	psCopied->sStands.pos.y = -sPivot.y;
+	psCopied->sStands.pos.z = -sPivot.z;
+}
+
+
+void CSculptBuilder::FindCopies(void)
+{
+	size	i;
+
+	for (i = 0; i < mapCopying.NumElements(); i++)
+	{
+		FindCopies(mapCopying.Get(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pPlaced's copies are of what its base copies as that is now, where its
+// job shown put them.  Nothing if they are already.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::FindCopies(Ptr<CSculptPlaced> pPlaced)
+{
+	Ptr<CSculptBase>	pBase;
+	CArraySculptCopied	asCopied;
+	SSculptCopied*		psNow;
+	SSculptCopied*		psWas;
+	bool				bOthers;
+	bool				bMoved;
+	int					i;
+
+	pBase = pPlaced->mpInstance->mpObject->mpBase;
+	asCopied.Init();
+	bOthers = (pPlaced->mpCopiesOf != pPlaced->mpBuilt->mpMade) || (pBase->NumCopied() != (size)pPlaced->masCopied.NumElements());
+	bMoved = false;
+	for (i = 0; i < (int)pBase->NumCopied(); i++)
+	{
+		psNow = asCopied.Add();
+		FindCopied(pBase->GetCopied(i), psNow);
+		if (!bOthers)
+		{
+			psWas = pPlaced->masCopied.Get(i);
+			bOthers = (psNow->pcEditor != psWas->pcEditor) || (psNow->pcPlain != psWas->pcPlain);
+			bMoved = bMoved || (psNow->pcMade != psWas->pcMade) || !Float4x4Equals(&psNow->sStands, &psWas->sStands);
+		}
+	}
+	if (bOthers || bMoved)
+	{
+		pPlaced->masCopied.Copy(&asCopied);
+	}
+	if (bOthers)
+	{
+		MakeCopies(pPlaced);
+	}
+	if (bOthers || bMoved)
+	{
+		PlaceCopies(pPlaced);
+	}
+	asCopied.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance mesh and its connection for each copy, in the places' order,
+// with the materials what it's a copy of is drawn with, so the renderers have nothing
+// more to make of the mesh.  They're where PlaceCopies puts them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::MakeCopies(Ptr<CSculptPlaced> pPlaced)
+{
+	Ptr<CSculptBase>	pBase;
+	Ptr<CConnection>	pOwn;
+	Ptr<CConnection>	pConnection;
+	Ptr<CInstanceMesh>	pMesh;
+	CArrayMaterial*		papPlain;
+	SFloat4x4			sLocal;
+	size				uiCopied;
+	size				i;
+	size				j;
+
+	pBase = pPlaced->mpInstance->mpObject->mpBase;
+	pPlaced->mpCopiesOf = pPlaced->mpBuilt->mpMade;
+	pOwn = pPlaced->GetConnection();
+	pPlaced->mpDrawn->mapMeshes.RemoveAll();
+	pPlaced->mpDrawn->mapConnections.RemoveAll();
+	pPlaced->mpDrawn->mapConnections.Add(pOwn);
+	for (i = 0; i < NumCopies(pPlaced); i++)
+	{
+		if (!GetCopy(pPlaced, i, &uiCopied, &sLocal))
+		{
+			continue;
+		}
+		pConnection = OTMalloc<CConnection>();
+		pConnection->mpParent = pOwn;
+		pPlaced->mpDrawn->mapConnections.Add(pConnection);
+		pMesh = OTMalloc<CInstanceMesh>(Ptr<CMeshEditor>(pPlaced->masCopied.Get((int)uiCopied)->pcEditor));
+		pMesh->mapConnections.Add(pConnection);
+		papPlain = &FindPlaced(pBase->GetCopied(uiCopied))->mpDrawn->mapMeshes.Get(0)->mapMaterials;
+		for (j = 0; j < papPlain->NumElements(); j++)
+		{
+			pMesh->mapMaterials.Add(papPlain->Get(j));
+		}
+		pPlaced->mpDrawn->mapMeshes.Add(pMesh);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The copies MakeCopies made are where they stand, and the box round theirs
+// is the object's bounds, for all that's found by them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::PlaceCopies(Ptr<CSculptPlaced> pPlaced)
+{
+	CConnection*	pcConnection;
+	SFloat32Bounds	sBounds;
+	SFloat4x4		sLocal;
+	SFloat4x4*		psWorld;
+	CSculptJob*		pcMade;
+	size			uiCopied;
+	size			uiConnection;
+	size			i;
+
+	sBounds.Init();
+	psWorld = &pPlaced->GetConnection()->msWorldMatrix;
+	uiConnection = 1;  //The first is the object's own.
+	for (i = 0; i < NumCopies(pPlaced); i++)
+	{
+		if (!GetCopy(pPlaced, i, &uiCopied, &sLocal))
+		{
+			continue;
+		}
+		pcConnection = pPlaced->mpDrawn->mapConnections.GetPlain(uiConnection);
+		uiConnection++;
+		pcConnection->msLocalMatrix = sLocal;
+		Float4x4Multiply(&pcConnection->msWorldMatrix, &sLocal, psWorld);
+		pcMade = pPlaced->masCopied.Get((int)uiCopied)->pcMade;
+		if ((pcMade != NULL) && pcMade->mpPick.IsNotNull())
+		{
+			sBounds.AddTransformed(&pcMade->mpPick->msBounds, &sLocal);
+		}
+	}
+	pPlaced->mpBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);
+	pPlaced->mpBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	if (!sBounds.IsEmpty())
+	{
+		pPlaced->mpBuilt->msMinimum = sBounds.sMinimum;
+		pPlaced->mpBuilt->msMaximum = sBounds.sMaximum;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a scatter that's shown copies is as much in the view as it is, and
+// isn't hidden, though the object itself may be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::ShowCopiedInView(void)
+{
+	Ptr<CSculptPlaced>	pPlaced;
+	Ptr<CSculptPlaced>	pCopied;
+	Ptr<CSculptBase>	pBase;
+	size				i;
+	size				j;
+
+	for (i = 0; i < mapCopying.NumElements(); i++)
+	{
+		pPlaced = mapCopying.Get(i);
+		pBase = pPlaced->mpInstance->mpObject->mpBase;
+		for (j = 0; pPlaced->IsShown() && (j < pBase->NumCopied()); j++)
+		{
+			pCopied = FindPlaced(pBase->GetCopied(j));
+			if (pCopied.IsNotNull() && pCopied->mpBuilt.IsNotNull())
+			{
+				pCopied->mpBuilt->mbAllHidden = false;
+				pCopied->mpBuilt->mbInView = pCopied->mpBuilt->mbInView || pPlaced->mpBuilt->mbInView;
+			}
+		}
+	}
+}
+

@@ -130,6 +130,22 @@ bool CSculptSelection::Has(Ptr<CSculptInstance> pObject)
 }
 
 
+Ptr<CSculptInstance> CSculptSelection::FindMatch(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pOthers, bool* pbFound)
+{
+	size	i;
+
+	for (i = 0; pObject.IsNotNull() && (i < mapObjects.NumElements()); i++)
+	{
+		if (mapObjects.Get(i) == pObject)
+		{
+			*pbFound = true;
+			return pOthers->GetObjectAt(i);
+		}
+	}
+	return pObject;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the two are of the same objects in the same order.

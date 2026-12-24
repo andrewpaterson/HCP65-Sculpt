@@ -34,6 +34,7 @@ enum ESculptGenerator
 	SG_Tree,
 	SG_Plant,
 	SG_Climber,
+	SG_Scatter,
 
 	SG_NumGenerators,
 };
@@ -46,7 +47,7 @@ struct SSculptKind
 	const char*					szName;
 	Ptr<CMeshModifier>			(*fMakeSource)(ELifetime eLifetime);
 	const SSculptCreateStep*	pasSteps;
-	int32						iNumSteps;
+	int32						iNumSteps;  //0 for one that isn't made with the mouse alone: a scatter, of objects there are.
 	const char*					szHelp;
 };
 

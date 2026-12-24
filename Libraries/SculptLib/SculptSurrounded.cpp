@@ -130,3 +130,21 @@ Ptr<CSculptBase> CSculptSurroundedBase::MakeWithout(Ptr<CSculptSelection> pObjec
 	}
 	return pWithout;
 }
+
+
+Ptr<CSculptBase> CSculptSurroundedBase::MakeWith(Ptr<CSculptSelection> pObjects, Ptr<CSculptSelection> pOthers)
+{
+	Ptr<CSculptSurroundedBase>	pWith;
+	bool						bChanged;
+	size						i;
+
+	pWith = OPMalloc<CSculptSurroundedBase>(this);
+	pWith->mapSurroundings.RemoveAll();
+	bChanged = false;
+	for (i = 0; i < mapSurroundings.NumElements(); i++)
+	{
+		pWith->mapSurroundings.Add(pObjects->FindMatch(mapSurroundings.Get(i), pOthers, &bChanged));
+	}
+	return bChanged ? Ptr<CSculptBase>(pWith) : Ptr<CSculptBase>();
+}
+

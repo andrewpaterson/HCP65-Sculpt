@@ -47,6 +47,19 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 typedef CArrayTemplate<SFloat4x4>	CArraySculptPlacings;
 
 
+//One of the objects a scatter copies, as it was when the copies were last made (CSculptBuilder::FindCopies).
+struct SSculptCopied
+{
+	CMeshEditor*	pcEditor;  //Whose mesh its copies are; NULL while it has none, and then there are no copies of it.
+	CMaterial*		pcPlain;  //Its colour's, NULL if it has a material.
+	CSculptJob*		pcMade;  //What the mesh is, for its bounds.
+	SFloat4x4		sStands;  //Its turn and its scale in the world, about its pivot, which stands at each place.
+};
+
+
+typedef CArrayTemplate<SSculptCopied>	CArraySculptCopied;
+
+
 //What a CSculptBuilder keeps for one CSculptObject whose base makes a mesh: its editor, whose stack is the object's
 //(the Modify tab's, for the current object's), which of the jobs asked for it was asked last and which is shown, and
 //its shape's bounds, in its own space, as the last job asked for had it.  And who reads whom:
@@ -89,6 +102,9 @@ public:
 
 //What a CSculptBuilder keeps for one object of the scene: its CInstance in the drawn scene, with one connection, which
 //hangs from its parent's, and the CSculptBuilt of its CSculptObject (NULL for a base of no mesh).
+//
+//One that shows copies of others (CSculptBase::MakesCopies) has an instance mesh for each, with a connection of its own that hangs from
+//the object's.
 class CSculptPlaced : public CObject
 {
 CONSTRUCTABLE(CSculptPlaced);
@@ -101,6 +117,8 @@ public:
 	bool					mbSelected;  //It's in the selection last given (CSculptBuilder::SetSelected).
 	bool					mbSetAside;  //Not shown while others are isolated (CSculptBuilder::Isolate), whatever its own flag says.
 	bool					mbOperand;  //It's a compound's operand (CSculptCompoundBase), and so never in the drawn scene.
+	Ptr<CSculptJob>			mpCopiesOf;  //The job whose places its copies are at; NULL for none.
+	CArraySculptCopied		masCopied;  //What its base copies, in its order, as they were then.
 
 	void				Init(Ptr<CSculptInstance> pInstance, Ptr<CSculptBuilt> pBuilt);
 	void				Class(void) override;
@@ -109,6 +127,7 @@ public:
 	Ptr<CConnection>	GetConnection(void);
 	void				SetBuilt(Ptr<CSculptBuilt> pBuilt);
 	bool				IsShown(void);
+	bool				MakesCopies(void);
 	void				Dress(void);  //Its colour's plain material is its own, if its object has no material.
 	static void			DressMesh(CInstanceMesh* pcMesh, CSculptInstance* pcInstance, const char* szName);
 };
@@ -168,6 +187,11 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapScul
 //rectangle round the box as the eye sees it (GetPictureBounds).  GetSelectedBounds is the box in the world round all of theirs,
 //and GetWorldBounds the one round an object with no gap.
 //
+//An object that shows copies of others (CSculptBase::MakesCopies) is drawn with an instance of their meshes at each place its job
+//found, as the others are drawn.  FindCopies makes those that aren't as they should be, after each change to
+//any object: made again if there's another job, or something copied has another mesh or colour, and only moved if it was turned or scaled.
+//Something copied that's hidden is copied all the same, and is made as soon as what's seen is.
+//
 //Isolate hides every object that isn't selected without touching its own hidden flag, until EndIsolate or another scene; an object
 //made meanwhile is shown.
 //Design page: Docs/sculpt/design.md
@@ -182,6 +206,7 @@ protected:
 	CArray<CSculptBuilt>	mapBuilt;
 	CArray<CSculptPlaced>	mapPlaced;  //In the scene's order,
 	CHashMapSculptPlaced	mcPlaced;  //and each by its CSculptInstance, which it holds.
+	CArray<CSculptPlaced>	mapCopying;  //Those of them that show copies of others.
 	CArray<CSculptJob>		mapJobs;  //Asked for and not yet shown, let go of or dropped, the oldest first.
 	size					muiRevision;  //The newest job's revision.
 	int64					miLastShown;  //When ShowMade last looked, in milliseconds (GetDebugTickCount); 0 before.
@@ -215,6 +240,8 @@ public:
 	size					NumPlaced(void);
 	Ptr<CSculptPlaced>		GetPlaced(size uiIndex);
 	Ptr<CSculptPlaced>		FindPlaced(Ptr<CSculptInstance> pInstance);
+	size					NumCopies(Ptr<CSculptPlaced> pPlaced);  //How many places it has copies at.
+	bool					GetCopy(Ptr<CSculptPlaced> pPlaced, size uiPlace, size* puiCopied, SFloat4x4* psLocal);
 	Ptr<CSculptInstance>	FindObject(Ptr<CInstanceMesh> pMesh);  //The object a picked mesh is of; NULL for none.
 	bool					FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal);
 
@@ -281,6 +308,13 @@ protected:
 	Ptr<CSculptInstance>	FindInstanceOf(Ptr<CSculptBuilt> pBuilt);
 	void					FindPlacings(Ptr<CSculptBuilt> pBuilt, CArraySculptPlacings* pasPlacings);
 	void					LetGo(Ptr<CSculptJob> pJob);
+	Ptr<CSculptBuilt>		FindDrawn(CInstanceMesh* pcMesh);
+	void					FindCopied(Ptr<CSculptInstance> pInstance, SSculptCopied* psCopied);
+	void					FindCopies(void);
+	void					FindCopies(Ptr<CSculptPlaced> pPlaced);
+	void					MakeCopies(Ptr<CSculptPlaced> pPlaced);
+	void					PlaceCopies(Ptr<CSculptPlaced> pPlaced);
+	void					ShowCopiedInView(void);
 };
 
 

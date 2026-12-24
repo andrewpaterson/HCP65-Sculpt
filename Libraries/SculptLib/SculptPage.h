@@ -47,6 +47,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptExport.h"
 #include "SculptOperandForm.h"
 #include "SculptPresetForm.h"
+#include "SculptScatterForm.h"
 #include "SculptSurroundingsForm.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
@@ -262,7 +263,8 @@ protected:
 	Ptr<CButton>				mpUnique;  //Make Unique.
 	Ptr<CSculptOperandForm>		mpOperandForm;  //In the Modify tab while the current object is a compound or an operand.
 	Ptr<CSculptSlotList>		mpSlots;  //In the Modify tab while the current object has several material slots.
-	Ptr<CSculptSurroundingsForm>	mpSurroundings;  //In the Modify tab while the current object grows by what's about it.
+	Ptr<CSculptSurroundingsForm>	mpSurroundings;  //In the Modify tab while the current object grows by what's about it,
+	Ptr<CSculptScatterForm>		mpScatterForm;  //and while it's a scatter.
 	Ptr<CSculptPresetForm>		mpPresets;  //In the Modify tab while the current object's generator has presets.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
@@ -446,6 +448,15 @@ public:
 	void						AddSurroundingAt(int32 x, int32 y);
 	bool						IsAddingSurroundings(void);
 	Ptr<CSculptSurroundingsForm>	GetSurroundingsForm(void) const;
+	const char*					MakeScatter(Ptr<CSculptInstance> pSurface);  //These three return why they can't, NULL if they did.
+	const char*					SetSurface(Ptr<CSculptInstance> pScatter, Ptr<CSculptInstance> pSurface);
+	const char*					AddCopied(Ptr<CSculptInstance> pScatter, Ptr<CSculptInstance> pObject);
+	bool						RemoveCopied(Ptr<CSculptInstance> pScatter, size uiIndex);
+	void						ScatterCommand(void);
+	void						PickScatter(ESculptScatterPick ePick);
+	void						PickScatterAt(ESculptScatterPick ePick, int32 x, int32 y);
+	bool						IsScatterPicking(ESculptScatterPick ePick);
+	Ptr<CSculptScatterForm>		GetScatterForm(void) const;
 	void						UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int32 iPreset);
 	void						PresetChosen(CSculptPresetForm* pcForm);
 	Ptr<CSculptPresetForm>		GetPresetForm(void) const;
@@ -555,6 +566,8 @@ protected:
 	void						ShowOperandForm(void);
 	void						ShowSlots(void);
 	void						ShowSurroundings(void);
+	void						ShowScatter(void);
+	const char*					WhyNotScattered(Ptr<CSculptInstance> pObject);
 	void						ShowPresets(void);
 	Ptr<CSculptMaterial>		MakeMaterial(const char* szName, Ptr<CSculptGraph> pGraph);
 	void						AddPresetMaterials(Ptr<CSculptStep> pStep, CArray<CSculptObject>* papObjects, CMeshGenerator* pcGenerator, int32 iPreset);

@@ -31,6 +31,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ScenePick.h"
 #include "SupportLib/Shape.h"
 #include "SupportLib/SolidTexture.h"
+#include "ProceduralLib/MeshScatter.h"
 #include "ProceduralLib/MeshShapeEditor.h"
 #include "RenderLib/CookedMesh.h"
 #include "SculptJobSlots.h"
@@ -119,6 +120,9 @@ enum ESculptBakeNormals
 //(CMeshSheet): the faces of a sheet aren't unwrapped, as they have UVs in its image, which is baked from the sheet's own mesh with its
 //slot's texture.  A generator's textures are read through where it puts them on its mesh (CMeshGenerator::PlaceTexture).
 //
+//A base that shows copies of others (CSculptBase::MakesCopies) has no mesh made: ScatterCopies finds where each copy goes, masPlaces, on the
+//mesh of the surface it reads, as thick as mpDisplacing, its material's surface, is bright there.
+//
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
 //given it, and mpMesh by the queue's thread before it says SJS_Baked.  Its priority changes while it waits only through
 //the queue (CSculptQueue::SetPriority), which reads it under its mutex.
@@ -156,6 +160,7 @@ public:
 	Ptr<CMesh>				mpMesh;
 	Ptr<CCookedMesh>		mpCooked;
 	Ptr<CScenePickMade>		mpPick;
+	CArrayScatterPlaces		masPlaces;  //In mpBase's own space, for one that makes copies.
 
 protected:
 	int32					miState;
@@ -176,6 +181,7 @@ protected:
 	Ptr<CSolidTexture>	PlaceTexture(CMeshGenerator* pcGenerator, int32 iSlot, Ptr<CSolidTexture> pTexture, SFloat4x4* psXForm);
 	void				GiveHeights(CMeshDisplace* pcDisplace, CMeshGenerator* pcGenerator, SFloat4x4* psXForm);
 	void				GiveSurroundings(CMeshGenerator* pcGenerator);
+	bool				ScatterCopies(void);
 	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
 	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 

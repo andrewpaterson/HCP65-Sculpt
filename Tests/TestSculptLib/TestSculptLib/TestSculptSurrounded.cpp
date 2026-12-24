@@ -380,6 +380,7 @@ void TestSculptSurroundedClone(void)
 		Ptr<CSculptInstance>	pTree;
 		Ptr<CSculptInstance>	pWall;
 		Ptr<CSculptInstance>	pClone;
+		SSculptCloneOptions		sOptions;
 		STestSculptSurrounded	sWalled;
 		STestSculptSurrounded	sNow;
 
@@ -399,6 +400,18 @@ void TestSculptSurroundedClone(void)
 		sNow = TestSculptSurroundedMeasure(&s, pClone);
 		AssertInt(0, sNow.iInWall);
 		AssertFalse(sWalled.iFaces == sNow.iFaces);
+
+		//Cloned with its wall, it grows by the wall's clone.
+		s.Select(pTree, pWall);
+		s.pPage->BeginClones();
+		sOptions.Init();
+		sOptions.iCopies = 1;
+		s.pPage->KeepClones(&sOptions);
+		sOptions.Kill();
+		AssertSize(2, s.pPage->GetSelection()->NumObjects());
+		AssertPointer(&s.pPage->GetSelection()->GetObjectAt(1), &s.pPage->GetSelection()->GetObjectAt(0)->mpObject->mpBase->GetReadInstance(0));
+		AssertPointer(&pWall, &pTree->mpObject->mpBase->GetReadInstance(0));
+		AssertTrue(s.pPage->Undo());
 
 		s.Select(pTree);
 		s.Run("Edit.CollapseAll");

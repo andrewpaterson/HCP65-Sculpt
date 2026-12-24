@@ -43,6 +43,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
 #define SCULPT_DISPLACED_NOTE	"Displaced by its material, so meshed from\nits shape, by the cells below."
 #define SCULPT_NO_INSIDE_NOTE	"This has no inside: add\na Displace modifier."  //In a node, which is narrow.
+#define SCULPT_SCATTER_NOTE		"A scatter has no mesh for the Displacement to move."
 #define SCULPT_SLOTS_NOTE		"Not one of several: add\na Displace modifier."
 #define SCULPT_MESH_NOTE		"This is a plain mesh: add\na Displace modifier."
 #define SCULPT_LEAST_PERCENT	0.01f	//The least an object can be scaled to by a number: at 0 it would be flat, with no way back.
@@ -145,6 +146,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpCreate->GetPresetEvent()->Add(this, &CSculptPage::CreatePresetChosen);
 	mpCreate->GetTypedEvent()->Add(this, &CSculptPage::CreateTyped);
 	mpCreate->GetCompoundButton()->GetClickEvent()->Add(this, &CSculptPage::CompoundCommand);
+	mpCreate->GetScatterButton()->GetClickEvent()->Add(this, &CSculptPage::ScatterCommand);
 	mpCreatePane = OTMalloc<CScrollPane>(pWindow, psLook->pcTheme);
 	mpCreatePane->SetContent(mpCreate);
 	mpCreatePane->SetPolicy(SBO_Horizontal, SPP_Never);
@@ -170,10 +172,11 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpSlots = OTMalloc<CSculptSlotList>(pWindow, psLook, this);
 	mpSlots->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 	mpSurroundings = OTMalloc<CSculptSurroundingsForm>(pWindow, psLook, this);
+	mpScatterForm = OTMalloc<CSculptScatterForm>(pWindow, psLook, this);
 	mpPresets = OTMalloc<CSculptPresetForm>(pWindow, psLook);
 	mpPresets->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 	mpPresets->GetChosenEvent()->Add(this, &CSculptPage::PresetChosen);
-	mpModify->AddComponent(mpModifiers, 0, 7, 1, 1, 1, 1);  //Under the rows ShowModifyRow puts there.
+	mpModify->AddComponent(mpModifiers, 0, 8, 1, 1, 1, 1);  //Under the rows ShowModifyRow puts there.
 	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
 	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
@@ -251,6 +254,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpOperandForm);
 	M_Pointer(mpSlots);
 	M_Pointer(mpSurroundings);
+	M_Pointer(mpScatterForm);
 	M_Pointer(mpPresets);
 	M_Pointer(mpUnique);
 	M_Pointer(mpClones);
@@ -789,6 +793,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	ShowOperandForm();
 	ShowSlots();
 	ShowSurroundings();
+	ShowScatter();
 	ShowPresets();
 	ShowStatus(false);
 }
@@ -839,7 +844,7 @@ void CSculptPage::ShowDisplaced(void)
 		pBase = mpCurrent->mpObject->mpBase;
 		if (!pBase->CanBeDisplaced())
 		{
-			szNote = pBase->GetMesh().IsNotNull() ? SCULPT_MESH_NOTE : ((pBase->NumSlots() > 1) ? SCULPT_SLOTS_NOTE : SCULPT_NO_INSIDE_NOTE);
+			szNote = pBase->GetMesh().IsNotNull() ? SCULPT_MESH_NOTE : ((pBase->NumSlots() > 1) ? SCULPT_SLOTS_NOTE : (pBase->MakesCopies() ? SCULPT_SCATTER_NOTE : SCULPT_NO_INSIDE_NOTE));
 		}
 	}
 	mpNodes->ShowNote(szNote);
@@ -943,6 +948,7 @@ void CSculptPage::ShowStacks(void)
 	}
 	mbShowing = true;
 	mpModifiers->SetEditors(&apEditors, SCULPT_STACK_SIZE);
+	mpModifiers->SetAddable(mpCurrent.IsNull() || !mpCurrent->mpObject->mpBase->MakesCopies());
 	mbShowing = false;
 	apEditors.Kill();
 }
@@ -961,6 +967,10 @@ void CSculptPage::AddModified(Ptr<CSculptInstance> pObject)
 		return;
 	}
 	pBuilt = mpBuilder->FindBuilt(pObject->mpObject);
+	if (pBuilt.IsNotNull() && pObject->mpObject->mpBase->MakesCopies() && (pObject != mpCurrent))
+	{
+		return;  //It has no modifiers, so there's nothing of its stack to share.
+	}
 	if (pBuilt.IsNotNull() && !pBuilt->mbModified)
 	{
 		pBuilt->mbModified = true;
@@ -1296,6 +1306,9 @@ static void MoveBounds(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
 // one has nothing to read, or a read of the base's was refused as a
 // ring, there's nothing to make.
 //
+// A scatter's has no surface to go over with nothing it reads, and is of no
+// mesh: its bounds are for the builder to find (CSculptBuilder::FindCopies).
+//
 // Nothing is made of a compound's operand but the shape its compound
 // reads, which is asked for after it (CSculptBuilder::MarkReaders).
 //
@@ -1317,6 +1330,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	bool				bReadCoarse;
 	bool				bOwnMesh;
 	bool				bDisplaced;
+	bool				bCopies;
 
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == GetCurrentObject());
@@ -1339,9 +1353,10 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		mpBuilder->NothingToMake(pBuilt);
 		return;
 	}
-	if (!pObject->HasAnyMaterial() && (dynamic_cast<CSculptGeneratorBase*>(&pObject->mpBase) == NULL))
+	bCopies = pObject->mpBase->MakesCopies();
+	if (bCopies || (!pObject->HasAnyMaterial() && (dynamic_cast<CSculptGeneratorBase*>(&pObject->mpBase) == NULL)))
 	{
-		bCoarse = false;  //Nothing is baked, and its mesh is the same either way, so it's whole at once.
+		bCoarse = false;  //Nothing is baked, and what's made is the same either way, so it's whole at once.
 	}
 	if (bReadCoarse && !bCoarse)
 	{
@@ -1382,7 +1397,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		ShowShapeInStack(pShape);
 	}
 
-	if (pShape.IsNull() && !bReader && !bOwnMesh)
+	if (pShape.IsNull() && !bReader && (!bOwnMesh || bCopies))
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		if (bCurrent)
@@ -1396,8 +1411,11 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 		pJob->SetReads(pObject->mpBase, fDisplacement);
 		mpBuilder->GiveReads(pBuilt, pJob);
 	}
-	pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
-	pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	if (!bCopies)  //The builder has a scatter's, of its copies as they are.
+	{
+		pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
+		pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	}
 	pJob->CopyModifiers(&pBuilt->mpEditor);
 	if (pObject->mpBase->GetBounds(&pShape, &sBounds))
 	{
@@ -1580,6 +1598,7 @@ void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
 	Ptr<CSculptBuilt>	pBuilt;
 	bool				bCoarse;
 	size				uiMaking;
+	size				uiCopies;
 
 	pBuilt = mpBuilder->FindBuilt(GetCurrentObject());
 	bCoarse = bNothing ? mbCoarse : (pBuilt.IsNotNull() && pBuilt->mbCoarseShown);
@@ -1596,6 +1615,13 @@ void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
 	else
 	{
 		pszName->Append("a material");
+	}
+	if (pBuilt.IsNotNull() && pBuilt->mpObject->mpBase->MakesCopies())
+	{
+		uiCopies = mpBuilder->NumCopies(mpBuilder->FindPlaced(mpCurrent));
+		pszName->Append(", ");
+		pszName->Append(uiCopies);
+		pszName->Append((uiCopies == 1) ? " copy" : " copies");
 	}
 	if (bCoarse)
 	{
@@ -3124,7 +3150,7 @@ bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, 
 //////////////////////////////////////////////////////////////////////////
 //
 // One of them at least can be an instance: neither a compound nor an
-// operand is ever one, nor what grows by what's about it.
+// operand is ever one, nor what depends on where it stands from others.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects)
@@ -3135,7 +3161,7 @@ bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects)
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i);
-		if ((GetCompoundBase(pObject) == NULL) && !pObject->mpObject->mpBase->ReadsPlaced() && CSculptCompoundBase::Of(&pObject).IsNull())
+		if ((GetCompoundBase(pObject) == NULL) && pObject->mpObject->mpBase->CanBeShared() && CSculptCompoundBase::Of(&pObject).IsNull())
 		{
 			return true;
 		}
@@ -3634,6 +3660,7 @@ bool CSculptPage::Applied(bool bDone)
 	ShowOperandForm();
 	ShowSlots();
 	ShowSurroundings();
+	ShowScatter();
 	ShowPresets();
 	return bDone;
 }
@@ -4208,6 +4235,9 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 	mpView->SetHoverTold(mpTool->WantsHover());
 	mpOperandForm->SetAdding(IsAddingOperands());
 	mpSurroundings->SetAdding(IsAddingSurroundings());
+	mpScatterForm->SetAdding(IsScatterPicking(SCP_Copied));
+	mpScatterForm->SetPicking(IsScatterPicking(SCP_Surface));
+	mpCreate->GetScatterButton()->SetHighlighted(IsScatterPicking(SCP_Make));
 	mpStatusBar->Changed();
 	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
 	mpCreate->SetHighlighted((pcCreate != NULL) ? pcCreate->GetKind() : -1);
@@ -4804,6 +4834,8 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand = AddViewCommand(pCommands, "Edit.Unlink", "Unlink Selection", NULL, &CSculptPage::UnlinkCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasLinked);
 	pCommand = pCommands->AddPosted("Edit.MakeCompound", "Make Compound", NULL, Ptr<CImageCel>(), this, &CSculptPage::CompoundCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
+	pCommand = pCommands->AddPosted("Edit.Scatter", "Scatter", NULL, Ptr<CImageCel>(), this, &CSculptPage::ScatterCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	pCommand = AddViewCommand(pCommands, "Edit.ExtractOperand", "Extract Operand", NULL, &CSculptPage::ExtractCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasOperand);

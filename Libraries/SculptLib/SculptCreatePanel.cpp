@@ -33,6 +33,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 {
 	Ptr<CForm>			pKinds;
+	Ptr<CGridContainer>	pCompounds;
 	int32				iGap;
 	int32				i;
 	static const char*	aszAxes[3] = { "X", "Y", "Z" };
@@ -68,7 +69,16 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	pKinds->AddDivider("Compound Objects");
 	mpCompound = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Compound");
 	mpCompound->SetAlignment(CSH_Stretch, CSV_Center);
-	pKinds->AddRow(NULL, mpCompound);
+	mpCompound->SetDesiredSize(0, -1);
+	mpScatter = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Scatter");
+	mpScatter->SetDesiredSize(0, -1);
+	mpScatter->SetAlignment(CSH_Stretch, CSV_Center);
+	pCompounds = OTMalloc<CGridContainer>(pWindow);
+	pCompounds->SetAlignment(CSH_Stretch, CSV_Center);
+	pCompounds->AddComponent(mpCompound, 0, 0, 1, 1, 1, 0);
+	pCompounds->AddGap(1, 0, iGap, 1);
+	pCompounds->AddComponent(mpScatter, 2, 0, 1, 1, 1, 0);
+	pKinds->AddRow(NULL, pCompounds);
 	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
 	mpTyped = OTMalloc<CForm>(pWindow, psLook);
 	mpTypedRows = OTMalloc<CModifierParameterRows>(mpTyped, psLook->pcTheme);
@@ -105,24 +115,32 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A button for each of the kinds from iFirst, in columns as wide as each
-// other.
+// A button for each of the kinds from iFirst that's made with the mouse, in
+// columns as wide as each other.  A kind that isn't has none.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CGridContainer> CSculptCreatePanel::AddKinds(SDialogLook* psLook, int32 iFirst, int32 iNumKinds)
 {
 	Ptr<CGridContainer>	pButtons;
 	Ptr<CButton>		pButton;
+	int32				iButton;
 	int32				iColumn;
 	int32				iRow;
 	int32				i;
 
 	pButtons = OTMalloc<CGridContainer>(mpWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Center);
+	iButton = 0;
 	for (i = 0; i < iNumKinds; i++)
 	{
-		iColumn = i % SCULPT_CREATE_COLUMNS;
-		iRow = i / SCULPT_CREATE_COLUMNS;
+		if (GetSculptKind(iFirst + i).iNumSteps == 0)
+		{
+			mapKinds.Add(Ptr<CButton>());
+			continue;
+		}
+		iColumn = iButton % SCULPT_CREATE_COLUMNS;
+		iRow = iButton / SCULPT_CREATE_COLUMNS;
+		iButton++;
 		pButton = OTMalloc<CButton>(mpWindow, psLook->pcTheme, GetSculptKind(iFirst + i).szName);
 		pButton->SetDesiredSize(0, -1);  //So the columns are as wide as each other.
 		pButton->SetAlignment(CSH_Stretch, CSV_Center);
@@ -156,6 +174,7 @@ void CSculptCreatePanel::Class(void)
 	U_Data(int32[SCULPT_NUM_KINDS], maiPresets);
 	M_Pointer(mpAutoGrid);
 	M_Pointer(mpCompound);
+	M_Pointer(mpScatter);
 	M_Pointer(mpTyped);
 	M_Pointer(mpTyping);
 	M_Pointer(mapPlace[0]);
@@ -178,7 +197,10 @@ void CSculptCreatePanel::Free(void)
 
 	for (i = 0; i < mapKinds.NumElements(); i++)
 	{
-		mapKinds.Get(i)->GetClickEvent()->Remove(this);
+		if (mapKinds.Get(i).IsNotNull())
+		{
+			mapKinds.Get(i)->GetClickEvent()->Remove(this);
+		}
 	}
 	if (mpRows.IsNotNull())
 	{
@@ -298,7 +320,10 @@ void CSculptCreatePanel::SetHighlighted(int32 iKind)
 
 	for (i = 0; i < SCULPT_NUM_KINDS; i++)
 	{
-		mapKinds.Get(i)->SetHighlighted(i == iKind);
+		if (mapKinds.Get(i).IsNotNull())
+		{
+			mapKinds.Get(i)->SetHighlighted(i == iKind);
+		}
 	}
 }
 
@@ -342,6 +367,7 @@ CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetTypedEvent(void) { r
 bool CSculptCreatePanel::IsAutoGrid(void) { return mpAutoGrid->IsTicked(); }
 Ptr<CCheckBox> CSculptCreatePanel::GetAutoGrid(void) const { return mpAutoGrid; }
 Ptr<CButton> CSculptCreatePanel::GetCompoundButton(void) const { return mpCompound; }
+Ptr<CButton> CSculptCreatePanel::GetScatterButton(void) const { return mpScatter; }
 Ptr<CButton> CSculptCreatePanel::GetTypingButton(void) const { return mpTyping; }
 Ptr<CButton> CSculptCreatePanel::GetCreateTypedButton(void) const { return mpCreateTyped; }
 Ptr<CNumberField> CSculptCreatePanel::GetPlaceField(int32 iAxis) const { return mapPlace[iAxis]; }

@@ -56,7 +56,8 @@ protected:
 	int32									maiPresets[SCULPT_NUM_KINDS];  //Each kind's last chosen, -1 for none.
 	Ptr<CModifierParameterRows>				mpRows;  //mpRollout's.
 	Ptr<CCheckBox>							mpAutoGrid;
-	Ptr<CButton>							mpCompound;  //Compound Objects, a list of their own as in Max: only this one so far.
+	Ptr<CButton>							mpCompound;  //Compound Objects, a list of their own as in Max,
+	Ptr<CButton>							mpScatter;  //and the other of them.
 	Ptr<CForm>								mpTyped;  //Keyboard Entry: its button, and under it while it's open
 	Ptr<CButton>							mpTyping;
 	Ptr<CNumberField>						mapPlace[3];  //where, x, y and z,
@@ -88,6 +89,7 @@ public:
 	bool									IsAutoGrid(void);
 	Ptr<CCheckBox>							GetAutoGrid(void) const;
 	Ptr<CButton>							GetCompoundButton(void) const;  //The page listens to its clicks.
+	Ptr<CButton>							GetScatterButton(void) const;  //The page listens to its clicks.
 	void									SetTyping(bool bTyping);  //Keyboard Entry is open.
 	Ptr<CButton>							GetTypingButton(void) const;
 	Ptr<CButton>							GetCreateTypedButton(void) const;

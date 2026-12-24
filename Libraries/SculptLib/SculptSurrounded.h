@@ -29,7 +29,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //moved (CSculptBuilder::FindMoved).
 //
 //Without any it's a CSculptGeneratorBase again, which is what Create makes.  Where it stands is its object's, so two objects can't share one: a
-//clone is always a copy, with the same surroundings.
+//clone is always a copy, with the same surroundings, or their clones if they're cloned with it.
 //Design page: Docs/sculpt/design.md
 class CSculptSurroundedBase : public CSculptGeneratorBase
 {
@@ -49,10 +49,11 @@ public:
 	ESculptRead					GetReadKind(size uiRead) override;
 	Ptr<CSculptInstance>		GetReadInstance(size uiRead) override;
 	Ptr<CSculptBase>			MakeLike(CMeshModifier* pcSettings) override;
+	Ptr<CSculptBase>			MakeWithout(Ptr<CSculptSelection> pObjects) override;
+	Ptr<CSculptBase>			MakeWith(Ptr<CSculptSelection> pObjects, Ptr<CSculptSelection> pOthers) override;
 
 	size						FindSurrounding(CSculptInstance* pcInstance);  //ARRAY_ELEMENT_NOT_FOUND for one that isn't.
 	void						Add(Ptr<CSculptInstance> pInstance);  //While it's being made, before it's any object's.
-	Ptr<CSculptBase>			MakeWithout(Ptr<CSculptSelection> pObjects);  //NULL if none of them is one of its surroundings.
 };
 
 

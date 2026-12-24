@@ -40,6 +40,7 @@ enum ESculptRead
 class CSculptInstance;
 class CSculptObject;
 class CSculptJob;
+class CSculptSelection;
 
 
 //What a CSculptObject's stack starts from: Max's base object, at the bottom of its modifier stack.  A base is never
@@ -65,6 +66,9 @@ class CSculptJob;
 //
 //Its mesh may have more materials than it has slots, as a generator's faces that share an image are of a sheet (ProceduralLib's
 //CMeshSheet): the mesh's (NumMeshSlots) are its slots, then its sheets, each of some slot's material (GetMeshSlot).
+//
+//One may show copies of other objects' meshes in place of one of its own (MakesCopies: CSculptScatterBase): its job finds where they go.  It
+//isn't read or copied itself, and has no modifiers, though it has settings and a material as others do.
 class CSculptBase : public CObject
 {
 CONSTRUCTABLE(CSculptBase);
@@ -97,6 +101,12 @@ public:
 	virtual Ptr<CShape>				MakeShapeFrom(CSculptJob* pcJob);  //On a maker's thread: what it reads is made.
 	virtual bool					UsesSurroundings(void);
 	virtual Ptr<CSculptBase>		MakeLike(CMeshModifier* pcSettings);  //One the same but for its settings.  Of one of Create's kinds.
+	virtual bool					CanBeShared(void);  //By two objects: not one that reads where it stands from others.
+	virtual bool					MakesCopies(void);
+	virtual size					NumCopied(void);
+	virtual Ptr<CSculptInstance>	GetCopied(size uiIndex);
+	virtual Ptr<CSculptBase>		MakeWithout(Ptr<CSculptSelection> pObjects);  //The same without any of them it reads or copies: NULL if it does none.
+	virtual Ptr<CSculptBase>		MakeWith(Ptr<CSculptSelection> pObjects, Ptr<CSculptSelection> pOthers);  //The same with pOthers' in place of pObjects': NULL if it has none.
 	bool							ReadsMade(void);  //Or placed.
 	bool							ReadsPlaced(void);
 	bool							CanBeDisplaced(void);  //By its material's Displacement, which moves a shape before it's meshed.

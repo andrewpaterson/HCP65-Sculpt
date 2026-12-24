@@ -94,7 +94,7 @@ Ptr<CScene> CSculptExport::MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pc
 		pInstance = pcScene->GetObjectAt(i);
 		if (mpOnly.IsNull() || mpOnly->Has(pInstance))
 		{
-			pMade->mapInstances.Add(MakeInstance(pcBuilder->FindPlaced(pInstance)));
+			pMade->mapInstances.Add(MakeInstance(pcBuilder, pcBuilder->FindPlaced(pInstance)));
 		}
 	}
 	for (i = 0; i < pcScene->NumObjects(); i++)
@@ -109,7 +109,7 @@ Ptr<CScene> CSculptExport::MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pc
 }
 
 
-Ptr<CInstance> CSculptExport::MakeInstance(Ptr<CSculptPlaced> pPlaced)
+Ptr<CInstance> CSculptExport::MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced)
 {
 	Ptr<CInstance>			pMade;
 	Ptr<CInstanceMesh>		pMesh;
@@ -128,7 +128,7 @@ Ptr<CInstance> CSculptExport::MakeInstance(Ptr<CSculptPlaced> pPlaced)
 	*mcConnections.Put(pcInstance) = &pConnection;
 
 	pEditor = GetMesh(pPlaced);
-	if (pEditor.IsNull())
+	if (pEditor.IsNull() && !pPlaced->MakesCopies())
 	{
 		return pMade;
 	}
@@ -142,10 +142,77 @@ Ptr<CInstance> CSculptExport::MakeInstance(Ptr<CSculptPlaced> pPlaced)
 		pMade->mapConnections.Add(pBack);
 		pConnection = pBack;
 	}
+	if (pPlaced->MakesCopies())
+	{
+		AddCopies(pcBuilder, pPlaced, pMade, pConnection);
+		return pMade;
+	}
 	pMesh = pMade->AddMesh(pEditor);
 	pMesh->mapConnections.Add(pConnection);
 	CSculptPlaced::DressMesh(&pMesh, pcInstance, pcInstance->mszName.Text());
 	return pMade;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The copies pPlaced, a scatter, shows: an instance of its mesh each, on a
+// connection of its own from pConnection, all of one object with the same
+// materials.  The object copied needn't be written itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptExport::AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced, Ptr<CInstance> pMade, Ptr<CConnection> pConnection)
+{
+	Ptr<CSculptBase>		pBase;
+	Ptr<CSculptInstance>	pCopied;
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CInstanceMesh>		pMesh;
+	Ptr<CInstanceMesh>		pFirst;
+	Ptr<CConnection>		pCopy;
+	CArray<CInstanceMesh>	apFirst;  //Of each object copied, in the base's order, NULL until there's one.
+	SFloat4x4				sLocal;
+	size					uiCopied;
+	size					i;
+	size					j;
+
+	pBase = pPlaced->mpInstance->mpObject->mpBase;
+	apFirst.Init();
+	for (i = 0; i < pBase->NumCopied(); i++)
+	{
+		apFirst.Add(Ptr<CInstanceMesh>());
+	}
+	for (i = 0; i < pcBuilder->NumCopies(pPlaced); i++)
+	{
+		if (!pcBuilder->GetCopy(pPlaced, i, &uiCopied, &sLocal))
+		{
+			continue;
+		}
+		pCopied = pBase->GetCopied(uiCopied);
+		pEditor = GetMesh(pcBuilder->FindPlaced(pCopied));
+		if (pEditor.IsNull())
+		{
+			continue;
+		}
+		pCopy = OTMalloc<CConnection>();
+		pCopy->mszName.Set(pCopied->mszName.Text());
+		pCopy->mpParent = pConnection;
+		pCopy->msLocalMatrix = sLocal;
+		pMade->mapConnections.Add(pCopy);
+		pMesh = pMade->AddMesh(pEditor);
+		pMesh->mapConnections.Add(pCopy);
+		pFirst = apFirst.Get(uiCopied);
+		if (pFirst.IsNull())
+		{
+			CSculptPlaced::DressMesh(&pMesh, &pCopied, pCopied->mszName.Text());
+			apFirst.Set(uiCopied, pMesh);
+			continue;
+		}
+		for (j = 0; j < pFirst->mapMaterials.NumElements(); j++)
+		{
+			pMesh->mapMaterials.Add(pFirst->mapMaterials.Get(j));
+		}
+	}
+	apFirst.Kill();
 }
 
 

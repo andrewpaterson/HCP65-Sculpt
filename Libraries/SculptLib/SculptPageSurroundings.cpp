@@ -59,7 +59,7 @@ const char* CSculptPage::WhyNotSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CScu
 	{
 		return "It can't grow round itself.";
 	}
-	if (!pObject->mpObject->mpBase->MakesMesh())
+	if (!pObject->mpObject->mpBase->MakesMesh() || pObject->mpObject->mpBase->MakesCopies())
 	{
 		return "It has no mesh to be in the way.";
 	}
@@ -128,25 +128,23 @@ bool CSculptPage::RemoveSurrounding(Ptr<CSculptInstance> pPlant, size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 //
 // Added to pStep: what grows by any of pObjects, which are leaving the
-// scene, does so no more.  Those leaving too are left as they are.
+// scene, or copies them or is scattered over them, does so no more.  Those leaving too are left as they are.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddWithoutSurroundings(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects)
 {
 	Ptr<CSculptInstance>	pObject;
 	Ptr<CSculptBase>		pWithout;
-	CSculptSurroundedBase*	pcBase;
 	size					i;
 
 	for (i = 0; i < mpScene->NumObjects(); i++)
 	{
 		pObject = mpScene->GetObjectAt(i);
-		pcBase = dynamic_cast<CSculptSurroundedBase*>(&pObject->mpObject->mpBase);
-		if ((pcBase == NULL) || pObjects->Has(pObject))
+		if (pObjects->Has(pObject))
 		{
 			continue;
 		}
-		pWithout = pcBase->MakeWithout(pObjects);
+		pWithout = pObject->mpObject->mpBase->MakeWithout(pObjects);
 		if (pWithout.IsNotNull())
 		{
 			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject->mpObject, pObject->mpObject->mpBase, pWithout));

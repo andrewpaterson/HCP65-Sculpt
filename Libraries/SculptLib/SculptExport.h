@@ -74,7 +74,8 @@ public:
 	static bool		IsOBJ(const char* szFilename);
 
 protected:
-	Ptr<CInstance>	MakeInstance(Ptr<CSculptPlaced> pPlaced);
+	Ptr<CInstance>	MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced);
+	void				AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced, Ptr<CInstance> pMade, Ptr<CConnection> pConnection);
 	void			Hang(CSculptInstance* pcInstance);
 	Ptr<CMeshEditor>	GetMesh(Ptr<CSculptPlaced> pPlaced);
 	static bool		PivotMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);

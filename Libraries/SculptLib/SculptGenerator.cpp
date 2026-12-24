@@ -23,8 +23,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/MeshClimber.h"
 #include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshRock.h"
+#include "ProceduralLib/MeshScatter.h"
 #include "ProceduralLib/MeshTree.h"
 #include "SculptGenerator.h"
+#include "SculptScatter.h"
 
 
 #define SCULPT_TREE_JOINT	0.043	//A tree's joints, a share of how far out it's dragged: about where its branches reach at its first settings.
@@ -43,6 +45,7 @@ static Ptr<CMeshModifier> MakeRockSource(ELifetime eLifetime) { return OLMalloc<
 static Ptr<CMeshModifier> MakeTreeSource(ELifetime eLifetime) { return OLMalloc<CMeshTree>(eLifetime); }
 static Ptr<CMeshModifier> MakePlantSource(ELifetime eLifetime) { return OLMalloc<CMeshPlant>(eLifetime); }
 static Ptr<CMeshModifier> MakeClimberSource(ELifetime eLifetime) { return OLMalloc<CMeshClimber>(eLifetime); }
+static Ptr<CMeshModifier> MakeScatterSource(ELifetime eLifetime) { return OLMalloc<CMeshScatter>(eLifetime); }
 
 
 static const SSculptCreateStep gasSculptRockSteps[] =
@@ -75,6 +78,7 @@ static const SSculptGenerator gasSculptGenerators[SG_NumGenerators] =
 	{ { "Tree",	MakeTreeSource,	gasSculptTreeSteps,	1,	"Drag a tree from its foot to how far its branches reach; right click ends." },	false },
 	{ { "Plant",	MakePlantSource,	gasSculptPlantSteps,	1,	"Drag a plant from its foot, as far as it's to be tall; right click ends." },	false },
 	{ { "Climber",	MakeClimberSource,	gasSculptClimberSteps,	1,	"Drag a climber from its foot, beside what it's to climb, to how far it goes; right click ends." },	false },
+	{ { "Scatter",	MakeScatterSource,	NULL,	0,	"" },	false },
 };
 
 
@@ -116,6 +120,10 @@ SSculptKind GetSculptKind(int32 iKind)
 
 Ptr<CSculptBase> MakeSculptBase(int32 iKind, CMeshModifier* pcSettings)
 {
+	if (iKind == SculptGeneratorKind(SG_Scatter))
+	{
+		return OPMalloc<CSculptScatterBase>(pcSettings);
+	}
 	if (iKind >= SP_NumPrimitives)
 	{
 		return OPMalloc<CSculptGeneratorBase>((ESculptGenerator)(iKind - SP_NumPrimitives), pcSettings);

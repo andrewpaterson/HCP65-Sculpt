@@ -52,7 +52,8 @@ The shapes are SupportLib's ([Shapes](../libraries/supportlib/shapes.md)): a pri
 its operands' ([`CShapeUnion`], [`CShapeSmoothUnion`] and the rest).
 
 What's made from settings and a seed, a rock, a tree, a plant or a climber, is a generator of ProceduralLib's
-([Generators](../libraries/procedurallib/generators.md)).
+([Generators](../libraries/procedurallib/generators.md)), and so are the places a scatter's copies go
+([Scatter](../libraries/procedurallib/scatter.md)).
 
 The Modify tab is SceneViewLib's [`CModifierStackPanel`]. What it adds between the shape and the unwrap is from
 SupportLib's Modifier list, is undone with the rest and is kept in the Sculpt file. Its bottom row, the shape, has the

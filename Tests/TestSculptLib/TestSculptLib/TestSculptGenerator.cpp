@@ -116,7 +116,7 @@ void TestSculptGeneratorKinds(void)
 			AssertInt(i, pBase->GetKind());
 			AssertString(GetSculptKind(i).szName, pBase->GetKindName());
 			AssertTrue(pBase->IsSame(&GetSculptKind(i).fMakeSource(LT_Transient)));
-			AssertTrue(GetSculptKind(i).iNumSteps > 0);
+			AssertTrue((GetSculptKind(i).iNumSteps > 0) || (i == SculptGeneratorKind(SG_Scatter)));
 		}
 		AssertInt(SP_NumPrimitives, SculptGeneratorKind(SG_Rock));
 		AssertString("Rock", GetSculptKind(SculptGeneratorKind(SG_Rock)).szName);

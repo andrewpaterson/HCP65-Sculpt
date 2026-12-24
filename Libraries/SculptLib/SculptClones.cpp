@@ -120,13 +120,15 @@ Ptr<CSculptSelection> CSculptClones::Make(bool bInstances, int32 iTimes)
 //
 // A set where the originals are, which is in no scene yet.  The clones are
 // in their originals' order, and drawn once all are made,
-// as one may be under another that comes after it.
+// as one may be under another that comes after it.  One that reads or copies
+// others that are cloned with it does their clones, as Max's references do.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptSelection> CSculptClones::MakeSet(bool bInstances)
 {
 	Ptr<CSculptSelection>	pSet;
 	Ptr<CSculptInstance>	pParent;
+	Ptr<CSculptBase>		pWith;
 	size					i;
 	size					j;
 
@@ -147,6 +149,14 @@ Ptr<CSculptSelection> CSculptClones::MakeSet(bool bInstances)
 			}
 		}
 	}
+	for (i = 0; i < pSet->NumObjects(); i++)
+	{
+		pWith = pSet->GetObjectAt(i)->mpObject->mpBase->MakeWith(mpOf, pSet);
+		if (pWith.IsNotNull())
+		{
+			pSet->GetObjectAt(i)->mpObject->mpBase = pWith;  //Its own, as it can't be shared.
+		}
+	}
 	for (i = 0; i < mpOf->NumObjects(); i++)
 	{
 		mpcPage->DrawObject(pSet->GetObjectAt(i), mpOf->GetObjectAt(i)->mpObject);
@@ -160,8 +170,8 @@ Ptr<CSculptSelection> CSculptClones::MakeSet(bool bInstances)
 // A copy's base and stack values are its original's, as neither is ever
 // changed once made: a change to either's is another in its place.  But a
 // compound's operands are its own, so a clone of one is always a copy, with
-// copies of them, and so is a clone of an operand.  So is one of what grows
-// by where it stands from others.
+// copies of them, and so is a clone of an operand.  So is one of what depends
+// on where it stands from others (CSculptBase::CanBeShared).
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bool bInstance)
@@ -172,7 +182,7 @@ Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bo
 
 	pcCompound = dynamic_cast<CSculptCompoundBase*>(&pOriginal->mpObject->mpBase);
 	pObject = pOriginal->mpObject;
-	if (!bInstance || (pcCompound != NULL) || pObject->mpBase->ReadsPlaced() || CSculptCompoundBase::Of(&pOriginal).IsNotNull())
+	if (!bInstance || (pcCompound != NULL) || !pObject->mpBase->CanBeShared() || CSculptCompoundBase::Of(&pOriginal).IsNotNull())
 	{
 		pObject = pObject->Copy();
 	}

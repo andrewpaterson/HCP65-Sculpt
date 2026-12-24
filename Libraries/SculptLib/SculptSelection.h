@@ -58,6 +58,7 @@ public:
 	bool					Remove(Ptr<CSculptInstance> pObject);
 
 	bool					Has(Ptr<CSculptInstance> pObject);
+	Ptr<CSculptInstance>	FindMatch(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pOthers, bool* pbFound);  //The one of pOthers' that's where pObject is in this, and *pbFound set; pObject itself if it isn't.
 	bool					IsSame(Ptr<CSculptSelection> pOther);
 	size					NumObjects(void);
 	Ptr<CSculptInstance>	GetObjectAt(size uiIndex);

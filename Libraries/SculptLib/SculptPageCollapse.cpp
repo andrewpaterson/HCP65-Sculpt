@@ -34,7 +34,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 // none for the base row, which alone is made a mesh.  -1 if there's
 // nothing to do: it's a plain mesh already, an operand, whose shape is what
 // is wanted of it, or has nothing made of it, or its shape is made from
-// other objects' meshes.  One that grew by others is only a mesh after.
+// other objects' meshes, as a scatter is.  One that grew by others is only a mesh after.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
@@ -46,7 +46,7 @@ int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
 
 	pBuilt = mapModified.Get(uiModified);
 	pBase = pBuilt->mpObject->mpBase;
-	if (pBuilt->mbOperand || (pBase->ReadsMade() && !pBase->ReadsPlaced()) || (pBuilt->mpAsked.IsNull() && pBuilt->mpMade.IsNull()))
+	if (pBuilt->mbOperand || pBase->MakesCopies() || (pBase->ReadsMade() && !pBase->ReadsPlaced()) || (pBuilt->mpAsked.IsNull() && pBuilt->mpMade.IsNull()))
 	{
 		return -1;
 	}

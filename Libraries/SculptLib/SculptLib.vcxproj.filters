@@ -39,6 +39,9 @@
     <ClCompile Include="SculptPageSurroundings.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptPageScatter.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptPagePresets.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -102,7 +105,16 @@
     <ClCompile Include="SculptSurrounded.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptScatter.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptSurroundingsForm.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptObjectsForm.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptScatterForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
     <ClCompile Include="SculptPresetForm.cpp">
@@ -242,7 +254,16 @@
     <ClInclude Include="SculptSurrounded.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
+    <ClInclude Include="SculptScatter.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
     <ClInclude Include="SculptSurroundingsForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptObjectsForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptScatterForm.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptPresetForm.h">

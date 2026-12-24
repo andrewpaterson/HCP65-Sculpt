@@ -182,6 +182,51 @@ const char* CSculptSurroundingTool::GetHelp(void) { return "Click an object to h
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CSculptScatterTool::Init(ESculptScatterPick ePick)
+{
+	PreInit();
+	CSculptTool::Init();
+	mePick = ePick;
+	PostInit();
+}
+
+
+void CSculptScatterTool::Class(void)
+{
+	CSculptTool::Class();
+	U_Enum(mePick);
+}
+
+
+void CSculptScatterTool::Free(void) { CSculptTool::Free(); }
+ESculptScatterPick CSculptScatterTool::GetPick(void) const { return mePick; }
+
+
+void CSculptScatterTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
+{
+	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
+	{
+		pcPage->PickScatterAt(mePick, psLeft->sPressed.x, psLeft->sPressed.y);
+	}
+}
+
+
+bool CSculptScatterTool::CanBeUsed(CSculptPage* pcPage)
+{
+	return pcPage->GetCurrent().IsNotNull() && ((mePick == SCP_Make) || pcPage->GetCurrent()->mpObject->mpBase->MakesCopies());
+}
+
+
+const char* CSculptScatterTool::GetHelp(void)
+{
+	return (mePick == SCP_Copied) ? "Click an object to have copies of it scattered too; right click ends." : "Click the object to scatter the copies over; right click ends.";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CSculptAlignTool::Init(CSculptPage* pcPage)
 {
 	PreInit();

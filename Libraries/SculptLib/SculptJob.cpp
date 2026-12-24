@@ -71,6 +71,7 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mpMesh = NULL;
 	mpCooked = NULL;
 	mpPick = NULL;
+	masPlaces.Init();
 	miState = SJS_Described;
 	miStop = 0;
 	PostInit();
@@ -112,6 +113,7 @@ void CSculptJob::Class(void)
 	M_Pointer(mpMesh);
 	M_TransientPointer(mpCooked);  //Not saved: after a load the draw cooks the mesh itself (CRenderSceneMesh::GetCooked).
 	M_TransientPointer(mpPick);  //Nor this: the draw asks the editor.
+	U_Unknown(CArrayScatterPlaces, masPlaces);
 	U_Int32(miState);
 	U_Int32(miStop);
 }
@@ -121,9 +123,7 @@ void CSculptJob::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptJob::Free(void)
-{
-}
+void CSculptJob::Free(void) { masPlaces.Kill(); }
 
 
 static Ptr<CMeshShapeEditor> MakeMeshing(ELifetime eLifetime) { return OLMalloc<CMeshShapeEditor>(eLifetime, Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL); }
@@ -785,6 +785,10 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	Ptr<CCookedMesh>		pCooked;
 	Ptr<CScenePickMade>		pPick;
 
+	if (mpBase.IsNotNull() && mpBase->MakesCopies())
+	{
+		return ScatterCopies();
+	}
 	pEditor = MakeStack(&mapModifiers, mpTexture.IsNotNull() && (mapSlots.NumElements() == 0));
 	if (pEditor.IsNull())
 	{
@@ -841,6 +845,49 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	mpPick = pPick;
 	SetState(SJS_Baked);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where mpBase's copies go: nowhere if its surface has no mesh.  The
+// material is read where it would be on the surface were it the surface's
+// own, which goes with the mesh from an XForm up.  False if stopped, as
+// Make's is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptJob::ScatterCopies(void)
+{
+	Ptr<CMeshModifier>	pSource;
+	Ptr<CSculptRead>	pRead;
+	Ptr<CSolidTexture>	pTexture;
+	CMeshScatter*		pcScatter;
+	CArrayScatterPlaces	asPlaces;
+	SFloat4x4			sXForm;
+
+	if (!IsReady())
+	{
+		return false;
+	}
+	pSource = mpBase->MakeSource(Lifetime());
+	pcScatter = static_cast<CMeshScatter*>(&pSource);
+	asPlaces.Init();
+	if ((mapRead.NumElements() > 0) && mapRead.Get(0)->mpJob->mpMesh.IsNotNull())
+	{
+		pRead = mapRead.Get(0);
+		GetXForms(&pRead->mpJob->mapModifiers, &sXForm);
+		pTexture = CSculptPlacedTexture::Place(Lifetime(), mpDisplacing, &sXForm);
+		pcScatter->SetStop(&miStop);
+		pcScatter->Scatter(&pRead->mpJob->mpMesh, &pRead->msPlace, &pTexture, &asPlaces);
+		pcScatter->SetStop(NULL);
+	}
+	if (!IsStopped())
+	{
+		masPlaces.Copy(&asPlaces);
+		SetState(SJS_Baked);
+	}
+	asPlaces.Kill();
+	return IsBaked();
 }
 
 

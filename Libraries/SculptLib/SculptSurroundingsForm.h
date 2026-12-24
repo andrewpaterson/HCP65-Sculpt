@@ -20,47 +20,27 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_SURROUNDINGS_FORM_H__
 #define __SCULPT_SURROUNDINGS_FORM_H__
-#include "WindowLib/Button.h"
-#include "WindowLib/GridContainer.h"
-#include "WindowLib/TreeTable.h"
-#include "WindowLib/WindowTheme.h"
-#include "SculptScene.h"
+#include "SculptObjectsForm.h"
 
 
-class CSculptPage;
-
-
-//The Modify tab's rows for the current object while it's one that grows by what's about it (CMeshGenerator::UsesSurroundings): the names of
-//its surroundings, Add Object, which is down while the next object clicked is to be one (CSculptSurroundingTool), and Remove, of
-//the row selected.  What they do they ask their page to, which makes a step of it.
-class CSculptSurroundingsForm : public CGridContainer
+//The Modify tab's rows for the current object while it's one that grows by what's about it (CMeshGenerator::UsesSurroundings): its
+//surroundings, added to by clicking them (CSculptSurroundingTool).
+class CSculptSurroundingsForm : public CSculptObjectsForm
 {
 CONSTRUCTABLE(CSculptSurroundingsForm);
 DESTRUCTABLE(CSculptSurroundingsForm);
-protected:
-	CSculptPage*			mpcPage;  //Which has it.
-	Ptr<CWindowTheme>		mpTheme;
-	Ptr<CSculptInstance>	mpShown;
-	Ptr<CTreeTable>			mpTable;
-	Ptr<CTreeContainer>		mpTree;  //mpTable's.
-	Ptr<CButton>			mpAdd;
-	Ptr<CButton>			mpRemove;
-
 public:
 	void					Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage);
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Show(Ptr<CSculptInstance> pObject);  //False, with no rows, for one that doesn't, or NULL.
-	void					SetAdding(bool bAdding);
+	void					AddClicked(void) override;
 
-	Ptr<CTreeTable>			GetTable(void) const;
-	Ptr<CTreeContainer>		GetTree(void) const;
-	Ptr<CButton>			GetAddButton(void) const;
-	Ptr<CButton>			GetRemoveButton(void) const;
-
-	void					AddClicked(void);
-	void					RemoveClicked(void);
+protected:
+	bool					HasList(CSculptBase* pcBase) override;
+	size					NumListed(CSculptBase* pcBase) override;
+	Ptr<CSculptInstance>	GetListed(CSculptBase* pcBase, size uiIndex) override;
+	void					Remove(size uiIndex) override;
 };
 
 

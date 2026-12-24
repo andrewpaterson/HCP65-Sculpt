@@ -507,7 +507,7 @@ A clone is another object like the one selected. As in Max there are two kinds:
   change to either object's leaves the other's as they were. Its material is the same one, so a change made to that in
   the node editor shows on both.
 - An Instance is of the same CSculptObject, so a change to either's base, modifiers or material is to both. A compound
-  is never one, nor a tree with [surroundings](#surroundings), whichever was asked for.
+  is never one, nor a tree with [surroundings](#surroundings), nor a [scatter](#scatter), whichever was asked for.
 
 Everything else is each object's own: its place, its pivot, its flags and its colour, which start as its original's.
 
@@ -823,13 +823,65 @@ Where a tree is, against what it grows by, is part of what it's made of:
 
 - Moving either grows it again. That waits for the step to be done, so it isn't while something is dragged, as a tree
   takes longer to grow than a frame ([`CSculptBuilder::FindMoved`]). Both moved together, nothing is made again.
-- A clone is always a copy, as a compound's is. It has the same surroundings, and grows by them where it's put.
+- A clone is always a copy, as a compound's is. It has the same surroundings, and grows by them where it's put. Cloned
+  with some of them, it has the clones of those ([`CSculptBase::MakeWith`]).
 - What it grows by being deleted, or made an operand, is taken off its list in the same step. So undo brings back both.
 
 A hidden object is still in the way, as a compound's hidden operand is still part of it. An object of which nothing is
 made is passed over.
 
 The sun is a direction in the tree's own space, so turning the tree turns its sun.
+
+#### Scatter
+
+A scatter is copies of some objects over the surface of another: rocks on a hill, or a wood. It's an object of its own
+([`CSculptScatterBase`]), with the settings of ProceduralLib's scatter
+([Scatter](../libraries/procedurallib/scatter.md)).
+
+It's made as Max's is. The objects to copy are selected, then Scatter is pressed, under Compound Objects in the Create
+tab, and the surface is clicked ([`CSculptPage::MakeScatter`]). It's linked to the surface, so it goes where that goes.
+Unlink frees it, and then moving either finds the places again.
+
+The Modify tab has its settings, and under them ([`CSculptScatterForm`]):
+
+- Pick Surface, which says which surface it has. The next object clicked takes its place ([`CSculptScatterTool`]).
+- The objects copied, with Add Object and Remove as a tree's surroundings have.
+
+An operand can't be copied or be the surface, nor can another scatter, as neither has a mesh of its own.
+
+What's drawn is the objects copied, as they are:
+
+- Every copy of one is its mesh and its look, so a thousand trees are one mesh in memory.
+- Each stands at its place by its pivot, with the turn and scale it has in the world. Where the object itself is, and
+  whether it's hidden, are nothing to its copies.
+- Its shape, scale or colour changed, the copies change at once. The places aren't found again, as they don't depend
+  on it.
+
+Changing the surface's shape does find them again.
+
+A material thins the copies out: there are as many as it's bright, and none where it's black. It's assigned as any
+other is, but is read at the surface's points and never seen or baked ([`CSculptJob::ScatterCopies`]). It lies on the
+surface as the surface's own material would.
+
+It has no mesh of its own:
+
+- It has no modifiers, isn't collapsed, and is no operand and no surrounding.
+- A click on any copy selects it.
+- A clone is always a copy. Cloned with its surface or with what it copies, it has the clones of those.
+- Its surface deleted, it shows nothing. An object it copies deleted, it does without. Undo brings back both.
+- A scene file has a mesh and a connection for each copy, all of one object. An OBJ has every copy written out. The
+  objects copied needn't be exported themselves.
+
+A job finds the places on a maker's thread, and the builder keeps the copies as they should be after each change to any
+object ([`CSculptBuilder::FindCopies`]).
+
+What it takes, Release x64, a ball of radius 1 with copies of one object over it, the view 1,000 by 700:
+
+| Copies | Made | Boxes, a frame, rasteriser | Vulkan | Rocks of 4,164 faces, rasteriser | Vulkan |
+|---|---|---|---|---|---|
+| 100 | 1 ms | 11 ms | 10 ms | 19 ms | 11 ms |
+| 1,000 | 4 ms | 13 ms | 13 ms | 95 ms | 13 ms |
+| 10,000 | 31 ms | 60 ms | 50 ms | 874 ms | 55 ms |
 
 #### Kinds
 
@@ -1355,11 +1407,10 @@ A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::
 - Its settings (`SR_Settings`): its shape and where it is, which are small and copied when the job is described, as
   a compound reads its operands ([Compounds](#compounds)). The shape is made then, on the window's thread, as any
   base's is.
-- What is made of it (`SR_Made`): its mesh, as a scatter will read its surface (G5). The shape is made on the maker's
-  thread once that mesh is made ([`CSculptBase::MakeShapeFrom`]). Only the tests' base reads so: a sphere about what it
-  reads (TestSculptReads).
-- What is made of it, where it stands from the reader (`SR_Placed`), as a tree reads its
-  [surroundings](#surroundings). The meshes are its generator's, given before it makes anything
+- What is made of it (`SR_Made`): its mesh. The shape is made on the maker's thread once that mesh is made
+  ([`CSculptBase::MakeShapeFrom`]). Only the tests' base reads so: a sphere about what it reads (TestSculptReads).
+- What is made of it, where it stands from the reader (`SR_Placed`), as a tree reads its [surroundings](#surroundings)
+  and a [scatter](#scatter) its surface. The meshes are its generator's, given before it makes anything
   ([`CSculptJob::GiveSurroundings`]). One of which nothing is made is passed over, where an `SR_Made` one would leave
   the reader with nothing.
 
@@ -1601,7 +1652,10 @@ the files of the time brought over to both.
 - A kind of plant chosen while the plant just made is current gives that one the kind's size, in place of the size it
   was dragged to.
 - A climber made beside something doesn't climb it until it's added to its surroundings by hand.
-- Trees cloned with what they grow by still grow by the originals of those, and not by the clones.
+- A scatter's places are on its surface's faces. So a change to the surface's mesh, its detail or its being coarse for
+  a moment, moves the copies about.
+- A material of a scatter that depends on a shape, dirt or wear, is read as it would be on something flat.
+- Where a scatter's copies go can't be painted by hand.
 - A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
   for its material.
 - A Displace over a tree with a material grows the tree before the job can be stopped.
@@ -1631,9 +1685,10 @@ the files of the time brought over to both.
 - The steps' names are Max's where Max has a name for the same edit (Move, Rotate, Scale, Create, Delete, Object
   Properties); the rest are Sculpt's own and not yet confirmed: Setting, Link, Unlink, Move Nodes, Add Node, Delete
   Nodes, Duplicate Nodes, Displacement, Parameter Change, Modifier Stack, Create Compound, Add Operand,
-  Extract Operand, Operation, Blend Radius, Order of Operands, Add Surrounding, Remove Surrounding, Species, Rename,
-  Object Colour, Hide, Unhide, Freeze and Unfreeze.
+  Extract Operand, Operation, Blend Radius, Order of Operands, Add Surrounding, Remove Surrounding, Create Scatter,
+  Pick Surface, Add Copied Object, Remove Copied Object, Species, Rename, Object Colour, Hide, Unhide, Freeze and
+  Unfreeze.
 - A graph's edit holds the whole graph before and after. An edit for each thing done to a graph (a setting, a link, a
   node added) can take its place later, a kind at a time, the history unchanged.
-- What becomes of a reader of an `SR_Made` read when that is deleted is left to the first base that has one (G5): it
+- What becomes of a reader of an `SR_Made` read when that is deleted is left to the first base that has one: it
   keeps showing what it last made, and asks for nothing until it is changed.

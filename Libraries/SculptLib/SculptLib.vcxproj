@@ -23,6 +23,7 @@
     <ClCompile Include="SculptPage.cpp" />
     <ClCompile Include="SculptPageOperands.cpp" />
     <ClCompile Include="SculptPageSurroundings.cpp" />
+    <ClCompile Include="SculptPageScatter.cpp" />
     <ClCompile Include="SculptPagePresets.cpp" />
     <ClCompile Include="SculptFiles.cpp" />
     <ClCompile Include="SculptGeneralPage.cpp" />
@@ -44,7 +45,10 @@
     <ClCompile Include="SculptMaterialList.cpp" />
     <ClCompile Include="SculptSlotList.cpp" />
     <ClCompile Include="SculptSurrounded.cpp" />
+    <ClCompile Include="SculptScatter.cpp" />
     <ClCompile Include="SculptSurroundingsForm.cpp" />
+    <ClCompile Include="SculptObjectsForm.cpp" />
+    <ClCompile Include="SculptScatterForm.cpp" />
     <ClCompile Include="SculptPresetForm.cpp" />
     <ClCompile Include="SculptJobSlots.cpp" />
     <ClCompile Include="SculptExplorer.cpp" />
@@ -92,7 +96,10 @@
     <ClInclude Include="SculptMaterialList.h" />
     <ClInclude Include="SculptSlotList.h" />
     <ClInclude Include="SculptSurrounded.h" />
+    <ClInclude Include="SculptScatter.h" />
     <ClInclude Include="SculptSurroundingsForm.h" />
+    <ClInclude Include="SculptObjectsForm.h" />
+    <ClInclude Include="SculptScatterForm.h" />
     <ClInclude Include="SculptPresetForm.h" />
     <ClInclude Include="SculptJobSlots.h" />
     <ClInclude Include="SculptExplorer.h" />

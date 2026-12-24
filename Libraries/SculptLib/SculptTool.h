@@ -118,6 +118,35 @@ public:
 };
 
 
+//What an object clicked with CSculptScatterTool is for.
+enum ESculptScatterPick
+{
+	SCP_Make,		//A new scatter of the selected objects is over it.
+	SCP_Surface,	//The current object, a scatter, is over it,
+	SCP_Copied,		//or copies it too.
+};
+
+
+//The object clicked is what a scatter is over, or one it copies (CSculptPage::PickScatterAt).  A right click ends it.
+class CSculptScatterTool : public CSculptTool
+{
+CONSTRUCTABLE(CSculptScatterTool);
+DESTRUCTABLE(CSculptScatterTool);
+protected:
+	ESculptScatterPick	mePick;
+
+public:
+	void				Init(ESculptScatterPick ePick);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	void				Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
+	bool				CanBeUsed(CSculptPage* pcPage) override;
+	const char*			GetHelp(void) override;
+	ESculptScatterPick	GetPick(void) const;
+};
+
+
 //Picks what the selected objects are aligned with, Max's Align: a click on an object asks how, and then it's back to selecting.  One
 //that would be moved itself isn't picked.
 class CSculptAlignTool : public CSculptTool

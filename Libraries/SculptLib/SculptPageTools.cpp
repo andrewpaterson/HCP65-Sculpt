@@ -55,6 +55,10 @@ static size NumAbove(CSculptInstance* pcObject)
 }
 
 
+//Turned or scaled, and of what has modifiers: not an operand or a scatter.
+static bool CanHaveXForm(CSculptInstance* pcObject) { return IsPlaceTurned(pcObject) && CSculptCompoundBase::Of(pcObject).IsNull() && !pcObject->mpObject->mpBase->MakesCopies(); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // An operand's modifiers aren't its compound's to use, so its place can't
@@ -67,7 +71,7 @@ bool CSculptPage::CanResetXForm(void)
 
 	for (i = 0; i < mpSelection->NumObjects(); i++)
 	{
-		if (IsPlaceTurned(&mpSelection->GetObjectAt(i)) && CSculptCompoundBase::Of(&mpSelection->GetObjectAt(i)).IsNull())
+		if (CanHaveXForm(&mpSelection->GetObjectAt(i)))
 		{
 			return true;
 		}
@@ -167,7 +171,7 @@ void CSculptPage::FindXForms(CArray<CSculptInstance>* papObjects, CArray<CMeshMo
 				continue;
 			}
 			uiLeft--;
-			if (IsPlaceTurned(&pObject) && CSculptCompoundBase::Of(&pObject).IsNull())
+			if (CanHaveXForm(&pObject))
 			{
 				sTurn.Init(fmodf(pObject->msRotation.x, 2.0f * (float32)N_PI), fmodf(pObject->msRotation.y, 2.0f * (float32)N_PI), fmodf(pObject->msRotation.z, 2.0f * (float32)N_PI));
 				pXForm = OLMalloc<CMeshXForm>(Lifetime(), &sMove, &sTurn, &pObject->msScale);
