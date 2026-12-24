@@ -1,6 +1,6 @@
-Status: in progress 2026-12-24 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), answered (a) 2026-12-23, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries d27da7b1d), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), answered (a) 2026-12-23, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels), and F6b (several makers, what is in view first: CSculptMaker, four of them, chosen by measuring; RenderLib's mesh lookup by a hash map, CommonLibraries cfdd56733), which raised question E55 (E40 again, with the times measured), answered (a) 2026-12-23, and F6c (an object that reads what another made: a base's reads, the builder's links between objects, the queue waiting for what a job reads), so every step of Stage 2 is built; its measures taken 2026-12-23 and recorded on the design page (all but the memory besides images), so Stage 2 is done; Stage 3 read through twice against the code 2026-12-23 at the user's asking, and planned in full with the user the same day, a decision at a time (questions E56 to E66, all answered): its order (groundwork S0 first, Create early with Box and Sphere), each step's parts, tests and cost, and three version raises; the user, 2026-12-23: "Build all of Stage 3": S0 (Sculpt 4.0), S1, S3, S2 with S11, S9, S4, S5 (all but its Collapse, which is built with M6) and S6 to S8 built the same day, which raised questions E67 and E68, the rest of S9 and S10 with F3 (Clone and instances), which raised E69 and E70, and S5a (Sculpt 5.0), which raised E71 and E72, S9a (compounds; Sculpt 6.0), M6 (Displace) with S5's Collapse, S10a (Mirror, Array, Align, Object Properties, Reset XForm), which raised E73 and E74, and S12 (Export), which raised E75, so every step of Stage 3 is built; E67 to E75 answered by the user the same day, all (a), as built, and then two of them added to at the user's word (Align's Move as One, Export asking which images to write); its last measures taken 2026-12-24 and recorded on the design page, so Stage 3 is done
-Next: Stage 4, to be planned with the user before it's built
-Waiting on the user: question E12 (which other generators), when the user raises it
+Status: in progress 2026-12-24 — planned with the user and approved 2026-12-19 ("The plan is good"): questions E1 to E23 answered but E12, left open by the user; read through again and checked against the code the same day, which changed steps and added E19 to E22; Stage 1 built 2026-12-20 (the user 2026-12-19: M1 to M5, F1, F7, F8 and V1 to V3), and its outstanding work the same day (F1b, E31's removal of SculptUpgrade, E32's folding of the classes, drive-by fixes D1 to D3); F9 added 2026-12-20 (the Displacement onto the Output node), not built; read through again 2026-12-22, against the code and CommonLibraries' schema work of 2026-12-21: stale text corrected, Stage 2 put in order (what is left first), problems noted in the steps as "Found 2026-12-22", and questions E37 to E46 added; E37 answered 2026-12-22 (a file from before F2 fails to open; New gives Max's empty scene) and E38 (the evolver is being built now; Sculpt's schema named, "Sculpt" at 1.0, built 2026-12-22, and TestSculptLib's OlderSculpt.DRG deleted) and E39 (Max's materials, brought forward to Stage 3 as S5a) E40 (a file keeps settings alone, for now), E41 (a compound's operands are its own, apart from linked children), E42 (F3 moved to Stage 3), E43 (a scene file is imported as it is, animations kept), E44 (mesh export is Stage 3's last step, S12), E45 (Max's shell sorted into steps and "Not in it") and E46 ("the scene", CSculptScene from F2): all ten answered; Stage 2 planned in full the same day (the classes, the build order F9, F2a, F6a, F2b, F4, F5, F6b, F6c, each part's tests and costs), which raised questions E47 to E49; E47 answered the same day (CSculptInstance, what is placed and listed, and CSculptObject, what instances share) and E48 (a number of undo steps in Preferences, 100 to start with) and E49 (a graph change kept as that graph before and after): all three answered; read through again the same day once Stage 2 was planned, which corrected three things in it (what Open does with a material's file, which edits are one undo step, what F9 costs exported materials), added what it lacked and raised questions E50 and E51; both answered the same day (E50: File's Import Material, Open reading scenes alone; E51: exported materials stay of Sculpt's schema and are evolved at each raise); Stage 2's step 0 begun 2026-12-22 on the user's word: 0.1 built (the evolver was built that day, so its rules are written against its code; F9 gains Sculpt's evolver program; question E52 answered the same day, it keeps each file as it was), 0.2 built the same day (TestSculptBaseline.cpp; the baseline in D:\gameengine\SculptStage2Baseline\Stage1.txt), so step 0 is done; the user, 2026-12-22: "Build all of Stage 2": F9 built the same day (Sculpt 2.0, SculptEvolver), and F2a (Sculpt 3.0, the scene's classes), which raised question E53 (the Shape a step of the history), answered (a) 2026-12-23, and F6a (the queue on one thread; ProceduralLib's mesher takes the stop, CommonLibraries d27da7b1d), and F2b (the builder: every object drawn, made by the queue), which raised question E54 (a removed object's children), answered (a) 2026-12-23, and F4 (New, Open and Save of a scene, unsaved work, recent files: CSculptFiles), and F5 (one history of records: CSculptHistory; Preferences' General page with the undo levels), and F6b (several makers, what is in view first: CSculptMaker, four of them, chosen by measuring; RenderLib's mesh lookup by a hash map, CommonLibraries cfdd56733), which raised question E55 (E40 again, with the times measured), answered (a) 2026-12-23, and F6c (an object that reads what another made: a base's reads, the builder's links between objects, the queue waiting for what a job reads), so every step of Stage 2 is built; its measures taken 2026-12-23 and recorded on the design page (all but the memory besides images), so Stage 2 is done; Stage 3 read through twice against the code 2026-12-23 at the user's asking, and planned in full with the user the same day, a decision at a time (questions E56 to E66, all answered): its order (groundwork S0 first, Create early with Box and Sphere), each step's parts, tests and cost, and three version raises; the user, 2026-12-23: "Build all of Stage 3": S0 (Sculpt 4.0), S1, S3, S2 with S11, S9, S4, S5 (all but its Collapse, which is built with M6) and S6 to S8 built the same day, which raised questions E67 and E68, the rest of S9 and S10 with F3 (Clone and instances), which raised E69 and E70, and S5a (Sculpt 5.0), which raised E71 and E72, S9a (compounds; Sculpt 6.0), M6 (Displace) with S5's Collapse, S10a (Mirror, Array, Align, Object Properties, Reset XForm), which raised E73 and E74, and S12 (Export), which raised E75, so every step of Stage 3 is built; E67 to E75 answered by the user the same day, all (a), as built, and then two of them added to at the user's word (Align's Move as One, Export asking which images to write); its last measures taken 2026-12-24 and recorded on the design page, so Stage 3 is done; Stage 4 planned in full with the user 2026-12-24, a decision at a time (questions E76 to E82, all answered), after reading the literature on trees, forests and land: trees and foliage are built in it (T1 to T9), the virtual texture moves to the landscapes plan, and one version raise (7.0, at T1); question E83 raised the same day, open
+Next: Stage 4, planned in full (G0, groundwork, first), when question E83 is answered and the user says to build it
+Waiting on the user: question E83 (how much of the trees and foliage to build now); question E12 (which other generators), when the user raises it
 
 Sculpt as a 3D editor for procedural content: the plan
 ======================================================
@@ -9,7 +9,8 @@ of Stage 2 from 2026-12-22, on the user's word.  SculptPlan.txt, beside it, is t
 holds Stage 1's steps (the modifier stack, M1 to M5, M6 having moved to Stage 3, and the Value and RGB nodes, V1 to
 V3).  Its questions are E1 to E23, E24 to E36 from building Stage 1, E37 to E46 from reading it again on 2026-12-22, E47
 to E51 from planning Stage 2 the same day and reading that again, E52 to E55 from building Stage 2, E56 to E66
-from planning Stage 3 on 2026-12-23, and E67 on from building it, SculptPlan.txt having its own 1 to 23.
+from planning Stage 3 on 2026-12-23, E67 to E75 from building it, and E76 to E83 from planning Stage 4 on 2026-12-24,
+SculptPlan.txt having its own 1 to 23.
 
 CommonLibraries' SchemaPlan.txt, which this plan cites by its rulings and steps, was deleted on 2026-12-22, finished:
 its design is StandardLib's objects.md ("Files hold their schema") and evolver.md, and the plan itself is in its
@@ -20,8 +21,8 @@ The aim
 
 - A general 3D editor in the style of 3ds Max, with Blender's node editors (question E1).
 - Its main use is making things procedurally: shapes, rocks, landscapes, trees, textures, and scenes built from them.
-- This plan is the editor and its generator framework. Landscapes (geological simulation, erosion, weather) and trees
-  (growth aware of its environment and energy) are plans of their own, built on it.
+- This plan is the editor, its generator framework, and trees and foliage (growth aware of its environment and energy;
+  question E77). Landscapes (geological simulation, erosion, weather) are a plan of their own, built on it.
 - It is the editor only. No ray tracer and no offline renderer: the views are the Vulkan renderer and the rasteriser
   there are now.
 - It grows out of Sculpt (the user's choice of 2026-12-19), keeping its view, navigation, material nodes, undo, files
@@ -80,7 +81,7 @@ Principles
   images.
 - Slow work (meshing, baking, generating) runs behind the window, coarse first and whole after, as the bake does now.
 - Sculpt must be able to use the virtual texture (the user, 2026-12-19). Objects have an image each first, and the
-  virtual texture comes in at G3 for large scenes (question E23).
+  virtual texture comes in with landscapes, for large scenes (questions E23 and E76).
 - Every generator is seeded: the same settings and seed make the same bytes, so tests can hold them to it.
 
 Stage 1: what is already planned (SculptPlan.txt)
@@ -569,8 +570,8 @@ The steps, in the order they are built:
       100 undos and redos of it took no longer (TestSculptHistoryMany).
 - F6. The baker becomes a job queue: one job per object that changed, the newest replacing the one waiting, progress in
   the status bar. An object may read others (a compound its operands in S9a, a scatter its surface in G5, a tree its
-  ground in G6): what is read is made first, a change to it makes its readers again, and a ring of them is refused when
-  it is made.
+  surroundings in T5): what is read is made first, a change to it makes its readers again, and a ring of them is
+  refused when it is made.
   - Settled as planned (the four things found on 2026-12-22):
     - A job is for a CSculptObject, not for each object that has it: instances share theirs (F3) and are made
       once.
@@ -696,7 +697,7 @@ The steps, in the order they are built:
     - Reading is of two kinds. A compound reads its operands' settings, their shapes and where they are (S9a), which
       are small and are copied into its job: it needs a change to an operand to make the compound again, and a ring
       refused (a compound may be an operand of another). A scatter reads a made thing, its surface's mesh (G5), as a
-      tree does its ground (G6): they need that made first as well.
+      tree does its surroundings (T5): they need that made first as well.
     - A base says which CSculptObjects its own reads, and whether their settings or what is made of them. The builder
       keeps who reads whom. A link that would close a ring is refused when it is made; a change to a CSculptObject
       makes its readers again, and theirs.
@@ -708,8 +709,8 @@ The steps, in the order they are built:
     - Built here all the same (the user 2026-12-22: "(a)", against moving it to G1), as the plan had it from
       2026-12-19 ("F6 now orders the jobs from the start"), since "a result is never changed" is what the queue is
       built round and is best proved while the queue is new. Since question E41's answer nothing before Stage 4
-      reads a made thing, so a fault in it may go unseen until G5: G1's plan looks at it again with a real reader.
-    - To settle with the first step that needs it (S9a, G5): what becomes of a reader when what it reads is deleted.
+      reads a made thing, so a fault in it may go unseen until T5, the first real reader.
+    - What becomes of a reader when what it reads is deleted is said where each is built (T5, T9, G5).
     - Tests: what is read is made first; a change runs down a chain of three; a ring is refused; a result replaced
       while it is read (run many times, and under the thread sanitizer).
     - Cost: about 400 lines and 400 of tests.
@@ -1505,75 +1506,315 @@ at the end of Stage 2); none and all selected, with 1,024 objects alone; a click
 with 1,000; the export of 100 and its files' sizes; and a sphere's image, at 128 texels a unit. Found on the way: a
 thousand instances added one at a time take 450 ms, against 128 ms at the end of Stage 2, not looked into.
 
-Stage 4: generators, the point of it
-------------------------------------
+Stage 4: generators, trees and foliage
+--------------------------------------
 
-- G1. The generator framework in ProceduralLib: a settings table, a seed, a coarse and a whole result, a stop flag, one
-  or more meshes with material slots, or instances.
-- G2. Rocks, the first generator: its settings (size, how rough, how flat, how many facets, a seed) make a shape, a
-  sphere or hull displaced by its own noise, through the class M4 makes; the shape is meshed as any other. It is small
-  because M4 did the work, and it proves the framework: settings table, seed, coarse then whole, stop.
-- G3. A material per object: materials are named and shared, and the node editor shows the selected object's (the last
-  selected of several; nothing with none).
-  - Unwrapping and baking are done once for what instances share (question E19): the bake stays a modifier in the stack.
-    Giving one of several instances another material offers to make it a copy first.
-  - The bake's density is 128 texels a unit for everything today (SCULPT_TEXELS_PER_UNIT): a thing 100 units across
-    would want a texture 12,800 texels a side. So an object's image density becomes a setting of its material rollout,
-    with a largest size it stops at.
-  - The virtual texture comes in here, for large scenes (question E23, the user 2026-12-19: an image per object first).
-    The scene can draw through it instead of images: a material change marks its meshes' pages
-    (CVirtualTexture::Changed) and only the pages in view are baked again, coarse levels first, on the virtual texture's
-    own jobs. Its density is the scene's (CScene::mfTexelsPerUnit), one for every object, as the virtual texture has it,
-    and the bake leaves the stack while it is used.
-  - Sculpt is then the virtual texture's first program: what it lacks is added to SupportLib first, among it drawing
-    unlit, which Show's normals as colours needs. Whether a scene switches between images and the virtual texture, or
-    switches once for good, is asked when G3 is planned, and what a file keeps of an object again (question E55).
-  - Found 2026-12-22, question E39, answered the same day: named materials, their list, giving one to an object and
-    the image's density and largest size are brought forward to Stage 3 as S5a. What is left of G3 is baking once
-    for what instances share and the virtual texture. (As drafted G3 was the first step to say how an object comes
-    by a material, two stages after objects are first made, with every object baked at 128 texels a unit until it,
-    and with no list of the materials anywhere.)
-  - Found 2026-12-23: baking once for what instances share is built already (F2b: one editor and one job for a
-    CSculptObject), so the virtual texture is what is left. And nothing now moves the Settings tab's Samples, Relief
-    and light, which F2's classes leave to "H7 and G3": to settle when G3 is planned.
-- G3a. The material as rollouts (question E15), after G3: a Material section of the command panel for the selected
-  object, as Blender's Material tab. The node linked to the output is shown with its settings, and each linked input
-  opens to show the node feeding it. It is made of the rows the node boxes already make, edits the same graph through
-  the same undo, and needs one new WindowLib component, a section that folds away.
-- G4. Landscapes are a plan of their own (question E7, the user 2026-12-19): full geological simulation, with erosion
-  and weather systems. Not planned here. What this plan leaves ready for it:
-  - the generator framework (G1) takes work that runs for minutes in stages, with progress, a stop, and results kept
-    between stages;
-  - a generator's result is saved in the file with its settings, as a modifier stack's output is today, so opening a
-    file doesn't run a simulation again;
-    (Found 2026-12-22: a Sculpt file keeps no output today. It holds the stack as values, CSculptModifiers, and the
-    mesh and its image are made again when it is opened. Question E40, answered the same day "(a) for now": that
-    stays so for every object, and a result is kept only where its generator marks it as kept, as here. A kept
-    result's class changing is a major version, E38. What a file keeps is asked again here, question E55.)
-  - a generator may hold large grids (heights, water, sediment, rock kinds) and hand a material masks made from them;
-  - scatter (G5) works on any surface, so it serves landscapes when they come;
-  - undo: a step that changes a generator's settings keeps the result there was, while memory allows, so undoing doesn't
-    run minutes of work again.
-- G5. Scatter: instances of an object over any surface by a density mask, with seeded turns and sizes. Proposed: the
-  mask is a material graph's value read on the surface, with limits of slope and height beside it. Rocks on a shape now;
-  forests on landscapes when those come.
-- G6. Trees are a plan of their own (question E8, the user 2026-12-19): growth that knows its environment and its energy
-  (light, neighbours, what the landscape gives it). Not planned here. What this plan leaves ready for it, beyond G4's
-  list:
-  - a generator's result may be several meshes with a material slot each (bark, leaves) and instances of them;
-  - a generator may read other objects of the scene (the ground it stands on, what shades it), which the job queue (F6)
-    orders: what is read is made first.
-  - Found 2026-12-22: growth by light needs a light to read, and lights are R1, in Stage 6, while question E11's answer
-    lets the tree plan start once G1 is built. Nothing to build for it here: the tree plan says where its sun comes
-    from (a direction of its own, or R1's lights brought forward), and R1 is written so a generator can read a light.
+Planned in full 2026-12-24 with the user, a decision at a time (questions E76 to E82, all answered), after reading what
+is published on growing trees, forests and land. Nothing of it is built, and it's built only when the user says.
+Question E83, open, may leave some of it to the landscapes plan.
+
+Until now the user places shapes by hand. This stage has Sculpt make things from settings and a seed. Trees and foliage
+were to be a plan of their own (question E8) and are now here (question E77). Landscapes stay a plan of their own, and
+the virtual texture goes with them (question E76).
+
+The order it is built in:
+
+    G0    groundwork: measuring
+    G1    the generator framework; G2, rocks
+    T1    objects of several materials                                    Sculpt's major version 7
+    T2    growth
+    T3    bark: the blended trunk and the tubes
+    T4    leaves
+    T5    surroundings: light, shade and what is in the way
+    T6    species, and the tree generator's settings
+    T7    plants; T8, flowers
+    T9    climbers
+    G5    scatter
+    G7    textures: Export Maps, noise that repeats, the Tile
+    G3a   the material as rollouts
+
+- Scatter is after trees, so that it's tried on a wood as well as on rocks.
+- Each is a commit or a few, with its tests and its part of the design page, and Sculpt works after each.
+- Growth, leaves, bark and the rock's shape go in ProceduralLib, for any program and tested with no window. Drawing's
+  parts go in SupportLib and RenderLib. Other sessions are told before a change there, and its tests are that library's.
+- The baseline (TestSculptBaseline, SCULPT_BASELINE, Stage3S9a.txt) is compared after every step. Nothing here should
+  change it, and one that does is explained before the next step is built.
+
+What changes in the files: one raise.
+
+- 6 to 7, at T1: a CSculptObject has a list of materials where it has one now. The rule puts its one first in the list.
+- New bases cost no raise. A generator's settings are kept as numbers in its table's order, as a modifier's are
+  (CSculptModifiers), so a setting added at the end costs none either: a file without it gets the default, which has to
+  make what was made before. A setting whose meaning changes is a raise.
+- A file keeps a generator's settings and not its result (question E40), so everything is made again when it's opened.
+
+The classes when Stage 4 is done, beside Stage 3's:
+
+- CSculptObject: its materials, one for each slot its base has, where it had mpMaterial.
+- Bases: one for each generator (rock, tree, plant, climber), the scatter's and the Tile's.
+- ProceduralLib: a generator (its table of settings, seed, stop and coarse or whole), and one for each of the four; the
+  growth; the branches as one solid; a leaf's outline.
+- WindowLib: a section that folds away.
+
+What the literature says, and what is taken from it:
+
+- Growth is Palubicki 2009's ("Self-organizing tree models for image synthesis"). Every bud gathers light, the light
+  becomes growth shared out from the trunk, and a branch that doesn't earn its keep is shed. So a tree beside a wall, or
+  among others, comes out different with no settings of its own for it, which is question E8's "environment (energy)
+  aware growth". 225,000 branch segments took 21 seconds on a 2.4 GHz Pentium 4.
+- One number takes a tree from a spreading oak to a fir with one straight trunk. But with every setting showing, finding
+  a species is trial and error (Stava 2014, which has 24), hence T6's list and its few settings.
+- Filling a crown's shape with branches (Runions 2007) is simpler, but doesn't use light. Not taken.
+- Branches made of strands (Li 2024) have the best joints, at 1.3 seconds for 5,700 points and 15 for 41,000. Not taken
+  (question E79).
+- Leaves are real shapes in the newest systems (Kuth 2025, Unreal), which cut the detail with distance: one tree goes
+  from 3.6 million triangles to 8,700. Sculpt has nothing that does that ("Later", level of detail).
+- A plant is a length of stem with its leaves and flowers, repeated (Bailey 2025).
+- A climber's tips turn to the nearest surface, hold on to it and still lean to the light (Hädrich 2017). Its authors
+  say the overall result is hard to predict.
+- Learned models need training data and a large graphics card. Not taken.
+
+Read in the parts used:
+
+- https://www.algorithmicbotany.org/papers/selforg.sig2009.small.pdf (Palubicki 2009)
+- https://algorithmicbotany.org/papers/colonization.egwnp2007.pdf (Runions 2007)
+- https://www.cs.purdue.edu/homes/bbenes/papers/Stava14CGF.pdf (Stava 2014)
+- https://wp.faculty.wmi.amu.edu.pl/papers/Makowski.etal-2019-Synthetic-Silviculture.pdf (Makowski 2019, forests)
+- https://cs.purdue.edu/homes/bbenes/papers/Li24ToG.pdf (Li 2024)
+- https://gpuopen.com/download/Real-Time_GPU_Tree_Generation.pdf (Kuth 2025)
+- https://cs.purdue.edu/homes/bbenes/papers/Cordonnier17ToG.pdf (Cordonnier 2017, land and what grows on it)
+- https://www.cs.purdue.edu/homes/bbenes/papers/Haedrich2017EG.pdf (Hädrich 2017)
+- https://arxiv.org/pdf/2512.17966v1 (Bailey 2025)
+- https://www.algorithmicbotany.org/papers/inflorescence.sig16.pdf (Owens 2016, flower heads)
+
+Known from abstracts or a code page only: Schott 2023 (https://github.com/H-Schott/StreamPowerErosion), Tzathas 2024
+(https://diglib.eg.org/handle/10.1111/cgf15033), learned growth 2025 (https://arxiv.org/pdf/2502.04762). Not read:
+Ecoclimates 2022, EcoBrush 2017, Kapp 2020, and Galin's 2019 review of terrain.
+
+The steps, in the order they are built:
+
+- G0. Groundwork: measuring, with nothing to see.
+  - A thousand instances added one at a time take 450 ms, against 128 at the end of Stage 2. Found out why, and mended
+    if it's a fault: scatter and woods stand on it.
+  - How many triangles each renderer draws in a frame of 33 ms, in one mesh and in a hundred. It says how many leaves a
+    tree may have, and it's what T4 and G5 are judged against.
+  - Tests: a report, run when asked for, as TestSculptBuilderMakersReport is.
+  - Cost: about 200 lines, and what the 450 ms turns out to need.
+
+- G1. The generator framework.
+  - A generator has a table of settings (SMeshModifierParameter's, so the stack panel shows it as it does a
+    modifier's), a seed, a coarse result and a whole one, and a stop it looks at as it works.
+  - It makes a shape, for Sculpt's mesher, or a mesh with a material slot for each face.
+  - The same settings and seed make the same bytes, whichever maker's thread makes it. The seed is a row of the table,
+    with a button that takes another.
+  - Create has a Generators list, and each is dragged out as a primitive is.
+  - A setting dragged is one undo step, as a primitive's is.
+  - Not in it: work that runs for minutes in stages, and results kept in the file. Landscapes need them, and nothing
+    here does (question E77).
+  - F6c's reads of what is made have had no real reader yet. G1's tests read a generator's mesh with the tests' own
+    base, and T5 is the first true one.
+  - Tests: the same bytes twice and on another thread; a stop part way; a setting changed, undone, and through a file;
+    a file with fewer numbers than the table.
+  - Cost: about 900 lines and 500 of tests.
+
+- G2. Rocks, the first generator (question E80: carved as a solid).
+  - A block has planes cut off it at random, then is roughened by noise, and goes through the mesher Sculpt has (dual
+    contouring on an octree). The cuts are SupportLib's half spaces and intersection, and the roughening is
+    ProceduralLib's CShapeDisplaced, which a material's Displacement uses.
+  - Settings: size, how flat, how many cuts, how sharp they are, how rough, how large the roughness is, a seed.
+  - Its smallest cell is a share of its size. Sculpt's starts at 0.05, which would make a rock 0.2 across four cells
+    wide.
+  - While a setting is dragged the coarse result has larger cells.
+  - It has a shape, so it can be a compound's operand, and take dirt and wear (CSolidCavity).
+  - A half space has no bounds, so a cut doesn't tighten the rock's (S9a found the same). The generator gives the bounds
+    itself, or the mesher looks at empty space.
+  - Tests: the volume and the bounds for some seeds; two seeds differ; every mesh closed; a rock in a compound.
+  - To measure: seconds for a rock at each roughness (0.2 to 8 is a guess from the displaced shapes').
+  - Cost: about 500 lines and 300 of tests.
+
+- T1. Objects of several materials. Sculpt 7.0, with the evolver's rule (above).
+  - Found on writing this: it needs no object of several meshes. A mesh has a material slot for each face
+    (CMeshMaterials) and a cooked mesh is already split by it (CCookedMesh's submeshes), so a tree is one mesh with a
+    slot for bark, one for leaves and one for flowers. Selecting, placing and picking stay as they are.
+  - The modifier stack works on the whole mesh, so what moves the trunk moves the leaves. Each modifier has to keep a
+    face's slot: each is checked, and mended where it doesn't.
+  - The unwrap and the bake come after the stack and are done for each slot: its faces, its image, its material. Today
+    the bake gives every face one material.
+  - Proposed: a base says how many slots it has and their names. The Modify tab lists them with the material each has.
+    The one selected is what the node editor shows, and what a material is given to from the Materials list. An object
+    of one slot looks as it does now.
+  - Collapse keeps the slots. An object of several can't be a compound's operand, as it has no one shape.
+  - Export writes each slot's material and image: a scene file's per face, and an OBJ's usemtl.
+  - Weathering and the Output node's Displacement need a shape. A tree has none, so they do nothing on it, as on a plane
+    now, and the node says so.
+  - Tests: a base of two slots written for the tests, in both renderers; each modifier keeps them; each slot given a
+    material, undone; through a file; Collapse; both exports read back; a file of version 6 evolved.
+  - Cost: about 1,200 lines and 700 of tests.
+
+- T2. Growth, in ProceduralLib: Palubicki 2009.
+  - It grows a year at a time. Each year light is found for every bud (a grid of shade that each part of the tree adds
+    to), passed down to the trunk and shared out again; buds grow by their share, thin branches are shed, and each
+    branch's thickness is made from those it carries.
+  - What comes out is a skeleton: points with a position, a direction, a thickness, a parent and an age, and where the
+    leaves go. T3, T4, T8 and T9 are made of it.
+  - Settings: age, seed, how strong the main trunk is, branch angles, pull towards light, droop, how readily shaded
+    branches drop, the length of a year's growth.
+  - A tree of 20 years passes through what one of 10 is, the same settings and seed, so a drag of Age shows it growing.
+  - It's one thread's work, with a stop looked at each year.
+  - Tests: the same skeleton twice; one grown to 20 is, at its tenth year, one grown to 10; shade on one side makes less
+    grow there; a strong main trunk makes one straight stem, a weak one doesn't; no branch thicker than its parent.
+  - To measure: an ordinary tree is about a second or less by the paper's figures (a guess).
+  - Cost: about 900 lines and 500 of tests.
+
+- T3. Bark (question E79: the trunk and thick limbs blended as one solid, tubes for the rest).
+  - First, before the rest is built, the blended trunk is measured on a skeleton of T2's with about 100 limbs: its time,
+    its triangles, and how the join looks where a tube leaves the solid. If it's too slow or the join shows, the user
+    is told, and tubes that flare where they join are what's left.
+  - The solid is a new shape: tapering rounded lengths blended smoothly, the roots' flare among them. It asks only the
+    branches near a point how far away they are; SupportLib's group asks every shape. The distance has to be a bound, as
+    the mesher skips empty space by it.
+  - A tube is a ring of points at each step along a branch, joined to the next, with fewer points the thinner it is.
+    Anything thinner than the mesher's smallest cell can vanish, so the change from solid to tube is where a branch is a
+    few cells thick. The tube starts inside the solid.
+  - While a setting is dragged the whole tree is tubes, and the blended trunk takes their place when it stops.
+  - The bark's grain runs along each branch. A material is read by position, so it would run up the trunk and across the
+    limbs. Each corner is given the place it's read at, as if its branch stood upright, and the bake reads there. Where
+    branches blend, the places blend too: how that looks is to find out.
+  - Found on writing this: a tree's thousands of twigs can't each have their own part of an image, as an unwrap gives.
+    The solid is unwrapped as any mesh. The tubes are given their texture coordinates as they're made, and those of
+    about one thickness share a strip.
+  - Tests: the solid's distance is never more than the true one; each mesh closed; the volume near the skeleton's; no
+    gap where a tube starts; the grain's direction on a level limb.
+  - Cost: about 1,300 lines and 700 of tests.
+
+- T4. Leaves, in the leaf slot. They are real shapes: neither renderer can cut a leaf out of a picture.
+  - An outline from a few settings: length, width, where it's widest, its tip, lobes, teeth; then a fold down the
+    middle, a curl, and how many triangles. Needles are a kind of leaf.
+  - A few variants, four to start with, are made and baked once, and every leaf is a copy of one with a turn and a size
+    of its own. So 50,000 leaves share four leaves' images, and a leaf's material is read in the leaf's own space.
+  - Backs: both renderers skip the backs of faces. Either each leaf has its faces twice, or a material says it's drawn
+    from both sides, in both renderers (the rasteriser has the switch, for everything at once). Whichever measures
+    better.
+  - How many leaves: a setting, with what G0 measured to set its start. The coarse result has fewer and larger ones.
+  - If a wood is too slow, less detail with distance is put to the user as a question.
+  - Tests: outlines closed and never crossing themselves over each setting's range; four images whatever the number of
+    leaves; a back drawn, in both renderers; the same leaves twice.
+  - Cost: about 900 lines and 400 of tests.
+
+- T5. Surroundings.
+  - A tree reads the objects the user picks: they shade it, and it doesn't grow into them. Picking is as a compound's
+    Add Operand is.
+  - They are read as made (F6c's SR_Made): the mesh and its tree of faces. Shade is rays towards the sky and the sun
+    through it. What is in the way needs the nearest point of a mesh, which SupportLib's CMeshFaceTree doesn't give: a
+    query is added, which T9 needs as well.
+  - The sun is a direction of the tree's own until lights come (R1, in Stage 6).
+  - Where a tree is, against what it reads, now matters. So moving either grows it again, once the drag ends; and a tree
+    that reads something is cloned as a Copy only, as a compound is, since an instance would be in two places.
+  - A ring is refused (F6c), so two trees can't each answer to the other. Trees that compete are grown together: a
+    tree object has a number of trees and how far they spread, 1 to start with.
+  - Something it reads being deleted: it grows as if it weren't there, and undo brings back both. F6c left that open.
+  - Tests: a wall beside a tree leaves fewer branches on that side and none inside the wall; the wall moved, deleted and
+    undone; a ring refused; three trees close together come out unlike three apart; a clone.
+  - Cost: about 700 lines and 400 of tests.
+
+- T6. Species, and the tree generator's settings.
+  - A list to start from: oak, birch, fir, willow, bush. Choosing one gives its settings to the object, one undo step,
+    and there's no link to it afterwards.
+  - About ten settings show and the rest are under Advanced, a section that folds away. WindowLib has none: it is built
+    here and G3a uses it again.
+  - Each has a bark and a leaf material, made in the scene when it's chosen, if they aren't there. How they look is the
+    user's to tune.
+  - A species keeps its needs (light, and later water and warmth) apart from its shape, for a forest to use.
+  - Tests: each species made at three ages, with its height, its spread and its number of branches in a range; choosing
+    one undone; a species's settings through a file.
+  - Cost: about 400 lines and 200 of tests.
+
+- T7. Plants, a second generator, for what isn't a tree (question E78).
+  - A length of stem with its leaves, repeated, or blades from one point. T4's leaves, and tubes for the stems.
+  - A list of kinds to start from: grass, reeds, fern, leafy plant, palm. A fern's and a palm's leaves are made of
+    leaflets, and a palm's stem is its trunk.
+  - A tuft of grass is one object of many blades. A field of it is G5's.
+  - Tests: as T6's, for each kind.
+  - Cost: about 700 lines and 350 of tests.
+
+- T8. Flowers.
+  - Petals are leaves of another shape and material, in rings round a centre, one flower to a stalk or many. A plant has
+    them, and a tree as blossom.
+  - Petals may pass through each other where a head is crowded.
+  - Tests: the numbers of petals and rings; a slot of their own; a tree in blossom.
+  - Cost: about 400 lines and 200 of tests.
+
+- T9. Climbers, a third generator, and the least certain to look right, so it's last of the plants.
+  - T2's growth, with tips that turn to the nearest surface of the objects picked, hold on to it and lean to the light.
+  - Settings: how closely it clings, how far it spreads, how much it hangs, a seed and its age. Where it starts is where
+    it's put. Painting where it goes isn't in it.
+  - Tests: every held point within a stem's thickness of the surface, and none inside it; over an edge and round a
+    corner; the surface moved, deleted and undone.
+  - Cost: about 600 lines and 350 of tests.
+
+- G5. Scatter: copies of objects over a surface (question E81).
+  - It reads the surface's mesh and the objects it copies, one or several. The copies share what is made of them, so a
+    thousand trees are one mesh in memory.
+  - Settings: how many, a seed, the least distance apart, limits of slope and height, how much they clump, how much
+    they turn, lean and vary in size, and whether they stand straight up or along the surface.
+  - A material can be given as well: more grow where its colour is bright, and none where it's black. It's read at the
+    points of the surface, not baked. It is in the Materials list among the others.
+  - Painting by hand isn't in it, and can be added.
+  - An object is one instance in the view today (CSculptPlaced). A scatter is many, of other objects' meshes: the
+    builder is changed for it. A click on any copy selects the scatter.
+  - It has no mesh of its own, so no modifiers, no Collapse and no use as an operand.
+  - Its surface deleted, it shows nothing; an object it copies deleted, it does without; undo brings back both. It's
+    cloned as a Copy only, as T5's trees are.
+  - Export: in a scene file its copies are instances of one mesh; an OBJ has no instances, so they're written out.
+  - Each copy is drawn by a call of its own: 1,000 took 17 ms with Vulkan and 77 with the rasteriser. 10,000 is
+    measured first, and the renderers are improved if they need it, which is sized then.
+  - Tests: none nearer than the least distance; none past the limits; none where the material is black; the same twice;
+    the surface changed; a click; both exports; a scatter of trees on a rock.
+  - Cost: about 1,100 lines and 600 of tests, without the renderers.
+
 - G7. Textures as products (question E14, the user 2026-12-19: both):
-  - Export Maps writes an object's baked maps as images (colour, height, normals, shine, gloss, glow), at a size chosen;
-  - a Tile object, a flat square slice through a material, for 2D textures, exported the same way;
-  - a tile that repeats without a seam needs noise that repeats, which isn't there (checked: GradientNoise, FractalNoise
-    and CellularNoise take no period). A period is added to the three, and to each generator built on them a setting for
-    it, before the Tile object.
-- G8. More generators in the order the user chooses (question E12).
-- Until docking, G3a's Material is one more tab of the command panel.
+  - Export Maps writes an object's baked maps as images (colour, height, normals, shine, gloss, glow), at a size
+    chosen; for an object of several slots, each slot's.
+  - A Tile object, a flat square slice through a material, for 2D textures, exported the same way.
+  - A tile that repeats without a seam needs noise that repeats. GradientNoise, FractalNoise and CellularNoise take no
+    period: one is added to the three.
+  - Found on writing this: a period saved in each noise node would be another major version. Proposed: it's the tile's,
+    given to a copy of the material's graph while it bakes, and not saved, as CMeshUnwrap's largest layout isn't.
+  - Some materials can't repeat: Wood's rings round an axis, and any node placed at an angle or at a scale that doesn't
+    go into the tile. The Tile says so, and blends its edges over a width the user sets (question E82); at 0 the seam
+    shows. In the blended strip Wood's rings are seen twice.
+  - Tests: a repeating tile's opposite edges are the same; each noise with a period and without, the second as before to
+    the byte; a blended edge; the maps read back.
+  - Cost: about 1,300 lines and 600 of tests.
+
+- G3a. The material as rollouts (question E15): a Material section of the command panel for the selected object, as
+  Blender's Material tab. The node linked to the output is shown with its settings, and each linked input opens to show
+  the node feeding it. It is made of the rows the node boxes already make, and edits the same graph through the same
+  undo, in T6's folding section. Until docking it is one more tab of the command panel.
+  - Tests: a setting changed there changes the node, undone; a link followed and folded; a slot chosen shows its own.
+  - Cost: about 700 lines and 350 of tests.
+
+- G8. More generators in the order the user chooses (question E12), which nothing here waits for.
+
+Where the older steps went: G3's named materials were built in Stage 3 (S5a), its baking once for what instances share
+in Stage 2 (F2b), and its virtual texture is the landscapes plan's (question E76). G4 was what is left ready for
+landscapes, now under "Later". G6 was trees, now T1 to T9. The Settings tab's Samples, Relief, Show and light stay
+there until Stages 5 and 6 give them homes (Show is H7's, the light R1's; Samples and Relief to settle when Stage 5 is
+planned).
+
+Left ready for forests: papers on them keep, for each patch of ground, how many trees there are, how old and how tall,
+and growth is held back by whichever is scarcest of warmth, water and sun (Cordonnier 2017). So a tree can be asked for
+by species, age and light, and a scatter takes several seeds and ages of one species.
+
+What Stage 4 comes to: about 11,800 lines new or changed and about 6,200 of tests, in Sculpt and CommonLibraries
+(guesses, each corrected as its step is built), and what G0 and G5 find the renderers need; one major version, with its
+rule; and these, recorded on the design page when it ends, Release x64, with the shadows off:
+
+- a tree of each species: the time to grow, mesh and bake it, coarse and whole, its triangles and its memory;
+- a rock at three roughnesses, the same;
+- a frame of one tree near, of 100 trees and of 1,000 rocks scattered, in both renderers;
+- the time to open a file of ten different trees, since none is kept (question E40);
+- the export of a wood, its time and its size.
 
 Stage 5: the shell and the viewports
 ------------------------------------
@@ -1644,9 +1885,20 @@ Later, each a plan of its own when reached
 ------------------------------------------
 
 - Landscapes: geological simulation with erosion and weather systems (question E7), planned with the user from the
-  start.
-- Trees: growth that knows its environment and its energy (question E8), planned with the user from the start, after
-  landscapes or beside them.
+  start. What it takes over from this plan, or is left ready for it:
+  - the virtual texture (questions E23 and E76): a scene drawn through it instead of images, only the pages in view
+    baked (CVirtualTexture::Changed), at a density of the scene's (CScene::mfTexelsPerUnit), the bake leaving the stack.
+    Sculpt is its first program, so what it lacks is added to SupportLib first, among it drawing unlit, for Show.
+    Whether a scene can switch between images and it is asked then;
+  - the framework (G1) taking work that runs for minutes in stages, with progress and results kept between stages;
+  - a result kept in the file where its generator marks it as kept (question E40), so that opening one doesn't run a
+    simulation again; what a file keeps is asked again then (question E55). A kept result's class changing is a major
+    version;
+  - large grids (heights, water, sediment, rock kinds), and material masks made from them;
+  - undo keeping the result there was, while memory allows;
+  - scatter (G5) works on any surface, and T6's species keep their needs apart from their shape;
+  - erosion worked out from uplift and rivers looks the best fit so far (Schott 2023, Tzathas 2024; abstracts only).
+- Forests: many species competing over a landscape, after it. Single trees, and a few together, are T1 to T9.
 - Shadows in both renderers, Vulkan and the rasteriser (question E13).
 - Editing meshes by hand (question E5), and animation (question E6).
 - Level of detail and culling for large scenes, when measurements ask for them.
@@ -1748,6 +2000,7 @@ Questions for the user (the recommended answer is always (a))
   And leaves: (a) cards with a leaf image the user supplies; (b) procedural leaf shapes.
   Answered 2026-12-19: neither here. "We'll come back to trees in their own plan. We're going for full environment
   (energy) aware growth." Both asked again in that plan.
+  Changed 2026-12-24 (question E77): trees and foliage are built in Stage 4, T1 to T9.
 - E9. Viewports: (a) Max's four with Alt+W; (b) one, switched between views.
   Answered 2026-12-19: (a).
 - E10. Creating an object: (a) click its button, drag in the view for place and size, then its rollout for the rest; (b)
@@ -1760,7 +2013,7 @@ Questions for the user (the recommended answer is always (a))
   roads and rivers, planets and asteroids, clouds, caves and dungeons, something else? For each: in this plan, a plan of
   its own, or not now.
   Left open 2026-12-19: "I'll come back to those when I'm ready." Not asked again until the user raises it; G8 waits for
-  it and nothing else does.
+  it and nothing else does. (Grass and plants came into Stage 4 on 2026-12-24, as T7: question E78.)
 - E13. Shadows were "not now at all" (2026-12-01). (a) still not now; (b) wanted for landscapes and trees.
   Answered 2026-12-19: a plan of their own, for both renderers. "Plan them both in (vulkan and the rasteriser) in their
   own plan. As before keep in mind that will need to be added later." See "Kept open for shadows".
@@ -1814,7 +2067,7 @@ Questions for the user (the recommended answer is always (a))
   (b) Stage 1: Sculpt's one shape is drawn through it straight away, before the editor has objects. Cost: the same as
   (a), sooner, with M1's stack and bake changed again by F2. (c) As drafted: an image per object first, the virtual
   texture at G3 for large scenes. Cost: an image size cap on every object until then, and two ways of texturing written.
-  Answered 2026-12-19: (c). Step G3.
+  Answered 2026-12-19: (c). Step G3, moved to the landscapes plan 2026-12-24 (question E76).
 
 Questions from building Stage 1
 -------------------------------
@@ -2300,6 +2553,49 @@ brackets of a thousand objects (S2), where the commands are until Stage 5 (S10),
 file (S5), Export waiting for what is being made (S12), and the gaps between steps (Delete with Create's first part;
 New's six materials until the Materials list; the Shape row until S9a). What is marked "proposed" in the steps was
 shown to the user too and not overruled.
+
+Questions from planning Stage 4 (2026-12-24)
+--------------------------------------------
+
+Put to the user one at a time as Stage 4 was planned. E81 was answered with "Let's got with your recommendation for all
+the questions", which settled E82 before it was put; it was then shown in the plan and in the reply. Nothing is built.
+
+- E76. Where the virtual texture goes, left over from G3 (question E23).
+  (a) To the landscapes plan, the first thing too large for an image of its own; (b) here.
+  Answered 2026-12-24: (a).
+- E77. How much of the framework is built. (a) What rocks and scatter use; (b) also what later generators need: runs of
+  minutes in stages, results kept in the file, and objects of several meshes for trees.
+  Answered 2026-12-24: "(a) with only trees and foliage out of (b). Plan tree and foliage carefully". Taken to mean that
+  trees and foliage are built in this stage, where E8 had them a plan of their own; said to the user, not overruled.
+- E78. Which foliage.
+  Answered 2026-12-24: (c), all of it: trees, bushes, grass, ferns, leafy plants, flowers, reeds, palms and climbers.
+- E79. How branches join. (a) Tubes that flare where they join; (b) tubes for thin branches, with the trunk and thick
+  limbs blended as one solid by the mesher Sculpt has; (c) strands (Li 2024).
+  Answered 2026-12-24: (b), after the user asked whether the mesher there is shouldn't be used. It's measured first.
+- E80. How a rock is made. (a) Carved as a solid; (b) pushed out from a ball, in milliseconds but with no ledges or
+  hollows; (c) either, by a setting.
+  Answered 2026-12-24: (a).
+- E81. How the user says where scatter goes. (a) Simple settings, and a material if one is wanted; (b) the settings
+  alone; (c) as (a), and painting by hand.
+  Answered 2026-12-24: (a).
+- E82. A tile of a material that can't repeat. (a) Its edges are blended, over a width the user sets; (b) its seam
+  shows.
+  Answered 2026-12-24: (a).
+- E83. Open. The user, 2026-12-24, as this was written into the plan: "all of the objects built now are probably just
+  going to be used for testing sculpt. They're going to be either refined or discarded as I plan out full landscape
+  generation. I don't know if that changes the plan at all". What lasts is the editor's part: G0, G1, T1, scatter, G7
+  and G3a. What may be thrown away is how good the plants are.
+  (a) One plain generator of each sort, to try Sculpt on: rocks, and one tree (T2's growth, tubes for all its branches,
+  simple leaves), then scatter, textures and the Material tab. The blended trunk, surroundings, species, plants, flowers
+  and climbers stay written here for the landscapes plan to take. About 3,700 lines and 2,000 of tests fewer. Cost:
+  Sculpt has one kind of plant until then, and E78's and E79's answers wait. (b) (a) and T5 to T7: a tree that answers
+  to what is round it, species, and plants. (c) All of it, as planned.
+
+Settled without asking, and shown to the user the same day: leaves are real shapes, as in both recent systems and as
+neither renderer can cut one out of a picture; trees that compete are one object; what becomes of a reader when what it
+reads is deleted. Found when this was written into the plan, after that: an object of several materials needs one mesh
+and not several (T1); twigs share strips of an image (T3); a tree that reads others is cloned as a Copy only (T5); the
+folding section is built at T6, not G3a; and a noise's period isn't saved (G7).
 
 Found on reading it again (2026-12-19)
 --------------------------------------
