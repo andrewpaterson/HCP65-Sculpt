@@ -395,7 +395,7 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 - [`CSculptBase`] is what the stack starts from. The base class makes no mesh, for the lights, cameras and dummies to
   come. There are three kinds that do:
   - [`CSculptPrimitiveBase`] is one of 3ds Max's Standard Primitives ([Primitives](#primitives)).
-  - [`CSculptGeneratorBase`] is something made from settings and a seed, a rock ([Generators](#generators)).
+  - [`CSculptGeneratorBase`] is something made from settings and a seed ([Generators](#generators)).
   - [`CSculptCompoundBase`] is made of other objects' shapes ([Compounds](#compounds)).
 - [`CSculptMaterial`] is a name, a graph, and how large the image baked of it is: a density and a largest size.
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
@@ -743,9 +743,10 @@ Tube, Torus, Capsule, Plane, Disc and Ring.
 ### Generators
 
 A generator is ProceduralLib's ([Generators](../libraries/procedurallib/generators.md)): a table of settings with a
-seed among them, and a mesh made from them. Sculpt has two, a rock and a tree
-([Wood](../libraries/procedurallib/wood.md)). A generator is an object's base as a primitive is, and most of what's said
-of a primitive holds:
+seed among them, and a mesh made from them. Sculpt has three, a rock, a tree
+([Wood](../libraries/procedurallib/wood.md)) and a plant that isn't a tree
+([Plants](../libraries/procedurallib/plants.md)). A generator is an object's base as a primitive is, and most of what's
+said of a primitive holds:
 
 - The base holds which generator it is and its settings as numbers, and a setting changed is another base.
 - Its modifier is at the bottom of the object's stack, so the Modify tab's base row shows its settings.
@@ -766,7 +767,7 @@ Settings its table says are advanced are in a section of the rollout that folds 
 
 #### Presets
 
-A tree has a list of species to start from, its generator's presets
+A tree has a list of species to start from and a plant a list of kinds, their generators' presets
 ([Generators](../libraries/procedurallib/generators.md#presets)). The list is in the Create tab's rollout and in the
 Modify tab, for any generator that has one ([`CSculptPresetForm`]).
 
@@ -779,7 +780,7 @@ nothing, and every setting can be changed afterwards. What it does is one step (
 
 In the Modify tab it's done to every selected object of the current one's kind, and to an object's instances with it, as
 a setting is. In the Create tab it's what the next is made with ([`CSculptPage::GiveCreatePreset`]), and what was made
-last too while that's current.
+last too while that's current. What's typed there under Keyboard Entry has the preset's lengths.
 
 #### Sheets
 
@@ -843,7 +844,7 @@ another tab.
   The one tool plays them all, so a new kind is a row and not a routine.
 - The first step is a drag on the ground, the home grid's plane: a box's base from corner to corner (with Control a
   square), or a sphere from its middle. A tree has no setting for how far its branches reach, so its drag sets how long
-  its joints are, a share of the drag ([`SCA_Share`]).
+  its joints are, a share of the drag ([`SCA_Share`]). A plant's drag is its size.
 - Each step after it follows the pointer with the button up, and a click ends it: a box's height. The height is where
   the upright line through the pointer's place on the ground passes nearest the line of sight. Looked at from above,
   that line is a point, and the height is how far the pointer has gone up the picture.
@@ -1594,6 +1595,8 @@ the files of the time brought over to both.
 - The trees of a stand all stand at their object's height, and aren't dropped onto uneven ground.
 - The Create tab remembers a species' materials apart from its settings. So a species undone, or another chosen in the
   Modify tab, changes the settings the next tree is made with but not the materials it's given.
+- A kind of plant chosen while the plant just made is current gives that one the kind's size, in place of the size it
+  was dragged to.
 - Trees cloned with what they grow by still grow by the originals of those, and not by the clones.
 - A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
   for its material.

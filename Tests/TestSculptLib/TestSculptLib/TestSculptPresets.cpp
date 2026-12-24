@@ -18,10 +18,17 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdio.h>
+#include <stdlib.h>
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/PNGWriter.h"
+#include "WindowLib/Canvas.h"
+#include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshTree.h"
+#include "ProceduralLib/PlantKinds.h"
 #include "ProceduralLib/TreeSpecies.h"
+#include "SculptTestJobs.h"
 #include "SculptTestStack.h"
 #include "TestLib/Assert.h"
 
@@ -39,41 +46,43 @@ static void TestSculptPresetsChoose(Ptr<CSculptPresetForm> pForm, int32 iPreset)
 }
 
 
-//The object's a tree of the species, iAge years old, and has its bark and its leaf.
-static void TestSculptPresetsCheck(Ptr<CSculptInstance> pObject, int32 iSpecies, int32 iAge)
+//The object has the settings pSame has once it's been given the preset too, and the preset's materials.
+static void TestSculptPresetsAre(Ptr<CSculptInstance> pObject, int32 iPreset, Ptr<CMeshGenerator> pSame)
 {
 	Ptr<CMeshModifier>	pSettings;
-	CMeshTree*			pcTree;
-	Ptr<CMeshTree>		pSame;
 	CChars				szName;
 	int32				i;
 
 	pSettings = pObject->mpObject->mpBase->MakeSource(LT_Transient);
-	pcTree = dynamic_cast<CMeshTree*>(&pSettings);
-	AssertNotNull(pcTree);
-	if (pcTree == NULL)
+	pSame->UsePreset(iPreset);
+	AssertInt(pSame->NumParameters(), pSettings->NumParameters());
+	for (i = 0; i < pSettings->NumParameters(); i++)
 	{
-		return;
+		AssertDouble(pSame->GetParameterValue(i), pSettings->GetParameterValue(i), 5);
 	}
-	pSame = OTMalloc<CMeshTree>();
-	pSame->SetParameterValue(MTS_Age, iAge);
-	pSame->UsePreset(iSpecies);
-	for (i = 0; i < pcTree->NumParameters(); i++)
-	{
-		AssertDouble(pSame->GetParameterValue(i), pcTree->GetParameterValue(i), 5);
-	}
-	for (i = 0; i < pcTree->NumSlots(); i++)
+	for (i = 0; i < pSame->NumSlots(); i++)
 	{
 		AssertTrue(pObject->mpObject->GetMaterial(i).IsNotNull());
 		if (pObject->mpObject->GetMaterial(i).IsNotNull())
 		{
-			szName.Init(pcTree->GetPresetName(iSpecies));
+			szName.Init(pSame->GetPresetName(iPreset));
 			szName.Append(' ');
-			szName.Append(pcTree->GetSlotName(i));
+			szName.Append(pSame->GetSlotName(i));
 			AssertString(szName.Text(), pObject->mpObject->GetMaterial(i)->mszName.Text());
 			szName.Kill();
 		}
 	}
+}
+
+
+//The object's a tree of the species, iAge years old, and has its bark and its leaf.
+static void TestSculptPresetsCheck(Ptr<CSculptInstance> pObject, int32 iSpecies, int32 iAge)
+{
+	Ptr<CMeshGenerator>	pSame;
+
+	pSame = OTMalloc<CMeshTree>();
+	pSame->SetParameterValue(MTS_Age, iAge);
+	TestSculptPresetsAre(pObject, iSpecies, pSame);
 }
 
 
@@ -236,6 +245,89 @@ void TestSculptPresetsModify(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each kind of plant, chosen in Create and made there, is that kind with its
+// stem's and leaf's materials.  Its sheets are drawn with those, and one
+// with no stem has no faces of that.  Choosing another kind is undone.  All
+// are the same from a file.  A picture of them: SCULPT_PLANT_PICTURE=file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptPresetsPlants(void)
+{
+	CFileUtil	cFileUtil;
+	const char	szDirectory[] = "Output" _FS_ "SculptPlants";
+	const char	szFile[] = "Output" _FS_ "SculptPlants" _FS_ "Plants.DRG";
+
+	AssertTrue(cFileUtil.MakeDir(szDirectory));
+	ObjectsInit();
+	{
+		STestSculptStack			s;
+		Ptr<CSculptCreatePanel>		pPanel;
+		Ptr<CSculptInstance>		pPlant;
+		Ptr<CMesh>					pMesh;
+		size						uiFirst;
+		uint64						auiHashes[16];
+		int32						iKind;
+
+		s.Init();
+		uiFirst = s.pPage->GetScene()->NumObjects();
+		pPanel = s.pPage->GetCreatePanel();
+		pPanel->ShowKind(SculptGeneratorKind(SG_Plant));
+		pPanel->SetTyping(true);
+		AssertSize(NumPlantKinds(), pPanel->GetPresetForm()->GetBox()->NumItems());
+		for (iKind = 0; iKind < NumPlantKinds(); iKind++)
+		{
+			s.pPage->SetCurrent(Ptr<CSculptInstance>());
+			TestSculptPresetsChoose(pPanel->GetPresetForm(), iKind);
+			pPanel->GetPlaceField(0)->SetValue(iKind * 1.5 - 3.0);
+			pPlant = TestSculptPresetsMake(&s);
+			TestSculptPresetsAre(pPlant, iKind, OTMalloc<CMeshPlant>());
+			AssertSize((iKind + 1) * 2, s.pPage->GetScene()->NumMaterials());
+			s.pPage->BakeFine();
+			pMesh = s.pPage->GetMeshEditor()->GetOutput();
+			AssertTrue(pMesh->NumFaces() > 500);
+			auiHashes[iKind] = TestSculptBaselineMeshHash(&pMesh);
+		}
+		if (getenv("SCULPT_PLANT_PICTURE") != NULL)
+		{
+			s.pPage->GetView()->GetDraw()->ZoomExtents();
+			s.pWindow->Show();
+			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_PLANT_PICTURE"));
+		}
+
+		//The last again, as another kind.
+		TestSculptPresetsChoose(s.pPage->GetPresetForm(), 0);
+		TestSculptPresetsAre(pPlant, 0, OTMalloc<CMeshPlant>());
+		AssertTrue(s.pPage->Undo());
+		TestSculptPresetsAre(pPlant, NumPlantKinds() - 1, OTMalloc<CMeshPlant>());
+
+		AssertTrue(s.pPage->Save(szFile));
+		pPlant = NULL;
+		pMesh = NULL;
+		AssertTrue(s.pPage->Open(szFile));
+		for (iKind = 0; iKind < NumPlantKinds(); iKind++)
+		{
+			pPlant = s.pPage->GetScene()->GetObjectAt(uiFirst + iKind);
+			TestSculptPresetsAre(pPlant, iKind, OTMalloc<CMeshPlant>());
+			s.pPage->SetCurrent(pPlant);
+			s.pPage->BakeFine();
+			pMesh = s.pPage->GetMeshEditor()->GetOutput();
+			AssertTrue(auiHashes[iKind] == TestSculptBaselineMeshHash(&pMesh));
+		}
+
+		pPlant = NULL;
+		pMesh = NULL;
+		pPanel = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptPresets(void)
@@ -244,6 +336,7 @@ void TestSculptPresets(void)
 
 	TestSculptPresetsCreate();
 	TestSculptPresetsModify();
+	TestSculptPresetsPlants();
 
 	TestStatistics();
 }

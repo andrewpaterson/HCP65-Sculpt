@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
 #include "ProceduralLib/MeshRock.h"
+#include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshTree.h"
 #include "WindowLib/Canvas.h"
 #include "SculptLib/SculptCreateTool.h"
@@ -1275,6 +1276,13 @@ void TestSculptCreateGenerators(void)
 			sBounds.Add(pMesh->GetPosition(i));
 		}
 		AssertTrue((sBounds.sMaximum.x > 0.9f) && (sBounds.sMaximum.x < 2.0f));
+
+		//A plant's size is how far it's dragged.
+		pPanel->GetKindButton(SculptGeneratorKind(SG_Plant))->Click();
+		TestSculptCreateDrag(pPage, 0, 0, 0.8f, 0);
+		AssertString("Plant01", pPage->GetCurrent()->mszName.Text());
+		pBase = pPage->GetCurrentObject()->mpBase;
+		AssertTrue(fabs(pBase->GetValue(MPS_Size) - 0.8) < 0.05);
 
 		pMesh = NULL;
 		pField = NULL;

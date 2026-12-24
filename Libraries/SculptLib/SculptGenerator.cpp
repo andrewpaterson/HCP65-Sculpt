@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshRock.h"
 #include "ProceduralLib/MeshTree.h"
 #include "SculptGenerator.h"
@@ -38,6 +39,7 @@ struct SSculptGenerator
 
 static Ptr<CMeshModifier> MakeRockSource(ELifetime eLifetime) { return OLMalloc<CMeshRock>(eLifetime); }
 static Ptr<CMeshModifier> MakeTreeSource(ELifetime eLifetime) { return OLMalloc<CMeshTree>(eLifetime); }
+static Ptr<CMeshModifier> MakePlantSource(ELifetime eLifetime) { return OLMalloc<CMeshPlant>(eLifetime); }
 
 
 static const SSculptCreateStep gasSculptRockSteps[] =
@@ -52,10 +54,17 @@ static const SSculptCreateStep gasSculptTreeSteps[] =
 };
 
 
+static const SSculptCreateStep gasSculptPlantSteps[] =
+{
+	{ SCA_Radius,	MPS_Size,	-1,	1.0 },
+};
+
+
 static const SSculptGenerator gasSculptGenerators[SG_NumGenerators] =
 {
 	{ { "Rock",	MakeRockSource,	gasSculptRockSteps,	1,	"Drag a rock from its middle; right click ends." },	true },
 	{ { "Tree",	MakeTreeSource,	gasSculptTreeSteps,	1,	"Drag a tree from its foot to how far its branches reach; right click ends." },	false },
+	{ { "Plant",	MakePlantSource,	gasSculptPlantSteps,	1,	"Drag a plant from its foot, as far as it's to be tall; right click ends." },	false },
 };
 
 
