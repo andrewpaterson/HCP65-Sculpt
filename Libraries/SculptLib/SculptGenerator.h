@@ -96,12 +96,14 @@ public:
 	const char*			GetSlotName(int32 iSlot) override;
 	int32				NumSheets(void) override;
 	int32				GetSheetSlot(int32 iSheet) override;
+	bool				IsSheetTwoSided(int32 iSheet) override;
 	void				AddOutline(CArrayFloat32Vec3* pasEnds) override;
 	bool				UsesSurroundings(void) override;
 	bool				GetTilePeriod(SSolidPeriod* psDest, bool* pbBlended) override;
 	ESculptGenerator	GetGenerator(void);
 	float64				GetValue(int32 iValue);
 	void				ForgetValues(int32 iFrom);  //As one kept before the generator had those settings.
+	void				HalveValue(int32 iValue);  //One given, of a whole number: the evolver's.
 };
 
 

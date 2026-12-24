@@ -421,6 +421,7 @@ void CSculptMaterialProperties::Init(Ptr<CSculptMaterial> pMaterial)
 	mszName.Init(pMaterial->mszName.Text());
 	mfTexelsPerUnit = pMaterial->mfTexelsPerUnit;
 	miLargestImage = pMaterial->miLargestImage;
+	mbTwoSided = pMaterial->mbTwoSided;
 	PostInit();
 }
 
@@ -431,6 +432,7 @@ void CSculptMaterialProperties::Class(void)
 	U_String(mszName);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
+	U_Bool(mbTwoSided);
 }
 
 

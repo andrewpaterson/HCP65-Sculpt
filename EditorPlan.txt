@@ -1751,12 +1751,12 @@ The steps, in the order they are built:
   - Cost: about 900 lines and 400 of tests.
   - As built (2026-12-24): CommonLibraries df8aeef0c, ProceduralLib's leaves.md. Sculpt needed no change but its tests.
     - A tree's leaves are at the joints of its last years' stems, and take 0.1 to 0.2 s. Its default is 100,000
-      triangles
-      of them at most, as G0 measured; with more there are fewer leaves and larger. Coarse, it has a quarter.
+      triangles of them at most, as G0 measured; with more there are fewer leaves and larger. Coarse, it has a quarter.
+      (50,000 since question E86, for as many leaves.)
     - Backs: each leaf has its faces twice. Drawing both sides was tried, once, while other programs were busy: the
       rasteriser took 1.6 times as long and Vulkan 0.8 to 0.9. The repeat, on a quiet machine at the stage's end, says
       otherwise: from 300,000 triangles up, both sides takes about 0.7 of the time with the rasteriser and 0.5 to 0.8
-      with Vulkan. So the choice was made on a wrong measure: question E86.
+      with Vulkan. So the choice was made on a wrong measure: question E86, by which a leaf has them once.
     - A fir's needles are a leaf of many leaflets, a sprig, and not a needle each.
     - A leaf's starting material, and a bark, come with T6's species: the tests use a plain green.
 
@@ -2766,12 +2766,21 @@ Kept as they came up, to be put to the user one at a time at the stage's end. Wo
   (a) Left until landscapes are planned, when it's known what trees they have. Costs: a wood is drawn slower than it
   need be until then. (b) Built now: a material says it's drawn from both sides, and both renderers turn the normal for
   a back. Costs: a field in CMaterial, so Sculpt goes to 8.0, and a change to both renderers. [(a)]
+  Answered (b) (the user, 2026-12-24), and built the same day:
+  - A material has 2-Sided, Max's name for it, a tick on its Output node and in the Material tab. Both renderers draw
+    such a material's backs, each lit as if it were a face of its own facing the other way.
+  - A leaf and a petal have their faces once. Their sheet says it's two sided, whatever the material says, so they need
+    no tick and stay so with no material, after an Unwrap, collapsed and in a scene file. An OBJ can't say it.
+  - The most faces a tree, a plant and a climber start with is halved, 50,000 of leaves, for as many leaves as before.
+  - A pick meets a two sided face from behind, and AutoGrid stands what's made on the side that's seen.
+  - Sculpt is at 8.0. The evolver's rules leave what there was one sided and halve the grown objects' most faces.
+    Checked with two files the program at 7.0 wrote, ten trees and a collapsed tree, as well as the tests' own.
 - E87. A wood's frame. 100 trees, 19 million triangles, take 255 ms with Vulkan and 780 with the rasteriser.
   (a) Left until landscapes are planned, as what's far off is drawn with less detail there for everything. Costs: a wood
   is slow to turn in Sculpt until then. (b) Each tree's coarse mesh, with a quarter of its leaves, is kept too, and
   drawn while the tree is small in the view: a guess is three times as fast, and a tree is seen to change as it nears.
-  (c) A tree starts with 30,000 triangles of leaves, not 100,000: a guess is twice as fast, and trees are thinner near
-  to. [(a)]
+  (c) A tree starts with 30,000 triangles of leaves, not 100,000 (15,000 and 50,000 since E86): a guess is twice as
+  fast, and trees are thinner near to. [(a)]
 
 Found on reading it again (2026-12-19)
 --------------------------------------

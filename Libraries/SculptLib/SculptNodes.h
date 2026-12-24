@@ -55,7 +55,7 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //
 //The Material tab (CSculptMaterialForm) shows the same graph as rows.  It's told when the graph shown is another or is
 //linked otherwise (the graph shown event) and when a setting or the image's size is (the values shown event), and what
-//it changes is an edit of these nodes' (FieldChanged, SetDisplacement, SetImageSize).
+//it changes is an edit of these nodes' (FieldChanged, SetDisplacement, SetImageSize, SetTwoSided).
 //
 //Nodes are added from an Add menu (MakeAddMenu), a menu of the kinds of node with the classes of each under it, as
 //Blender's is: the editor's own, which Shift+A (or the right button) opens under the pointer, and any other made, for
@@ -75,9 +75,9 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //node (CSculptNode), so a graph has it and each step of the history has it with the graph; its box's number field sets
 //it as a setting.  A note stands under it when it doesn't move the object the material is shown for (ShowNote).
 //
-//It has too how large the image baked of the material is, its texels to a unit and the most a side, which
-//are the material's (CSculptMaterial) and no part of the graph: the editor is told them (ShowImageSize), and calls the image
-//size event when one is set, for its owner to give the material.
+//It has too how large the image baked of the material is, its texels to a unit and the most a side, and whether the material is two sided
+//("2-Sided"), which are the material's (CSculptMaterial) and no part of the graph: the editor is told them (ShowImageSize,
+//ShowTwoSided), and calls the output set event when one is set, for its owner to give the material.
 //
 //A box's data is its node (the graph holds it).  Nodes that haven't been placed are arranged by SupportLib's
 //CGraphLayout in columns by their longest path to the output, the output on the right, as Blender's graphs read.
@@ -92,8 +92,10 @@ protected:
 	Ptr<CNumberField>				mpDisplacement;  //The Output node's Displacement's field, in its box.
 	Ptr<CNumberField>				mpTexelsPerUnit;  //Under it, the material's image's texels to a unit
 	Ptr<CNumberField>				mpLargestImage;  //and most a side.
+	Ptr<CCheckBox>					mpTwoSided;  //Whether the material is, under those.
 	float32							mfTexelsPerUnit;
 	int32							miLargestImage;
+	bool							mbTwoSided;
 	CChars							mszNote;  //Under the Displacement, empty for none.
 	CChars							mszEdit;  //The last edit's name,
 	bool							mbSettingEdit;  //and whether it was a setting's.
@@ -103,7 +105,7 @@ protected:
 	bool							mbAddAtPointer;  //It's where Shift+A was pressed; otherwise the middle of the editor.
 	CComponentEvent<CSculptNodes>	mcChanged;
 	CComponentEvent<CSculptNodes>	mcEdited;
-	CComponentEvent<CSculptNodes>	mcImageSized;
+	CComponentEvent<CSculptNodes>	mcOutputSet;
 	CComponentEvent<CSculptNodes>	mcGraphShown;
 	CComponentEvent<CSculptNodes>	mcValuesShown;
 
@@ -122,15 +124,19 @@ public:
 	void							SetImageSize(float32 fTexelsPerUnit, int32 iLargestImage);
 	float32							GetTexelsPerUnit(void) const;
 	int32							GetLargestImage(void) const;
+	void							ShowTwoSided(bool bTwoSided);
+	void							SetTwoSided(bool bTwoSided);
+	bool							IsTwoSided(void) const;
 	Ptr<CNumberField>				GetTexelsPerUnitField(void) const;
 	Ptr<CNumberField>				GetLargestImageField(void) const;
+	Ptr<CCheckBox>					GetTwoSidedBox(void) const;
 	void							ChangeGraph(Ptr<CSculptGraph> pGraph, const char* szName);
 	void							ShowGraph(Ptr<CSculptGraph> pGraph);
 	Ptr<CSculptGraph>				GetGraph(void) const;
 	Ptr<CNodeEditor>				GetEditor(void) const;
 	CComponentEvent<CSculptNodes>*	GetChangeEvent(void);
 	CComponentEvent<CSculptNodes>*	GetEditEvent(void);
-	CComponentEvent<CSculptNodes>*	GetImageSizeEvent(void);
+	CComponentEvent<CSculptNodes>*	GetOutputSetEvent(void);
 	CComponentEvent<CSculptNodes>*	GetGraphShownEvent(void);
 	CComponentEvent<CSculptNodes>*	GetValuesShownEvent(void);
 	const char*						GetEditName(void);
@@ -147,6 +153,7 @@ public:
 	void							FieldChanged(void);
 	void							DisplacementChanged(CNumberField* pcField);
 	void							ImageSizeChanged(CNumberField* pcField);
+	void							TwoSidedTicked(CCheckBox* pcBox);
 	size							NumFields(void);
 	Ptr<CSculptField>				GetField(size uiIndex);
 	Ptr<CSculptValue>				FindValue(CSculptNode* pcNode, size uiInput);

@@ -28,12 +28,14 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptTestShape.h"
+#include "SculptTestStack.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
 
 #define TEST_SCULPT_MATERIALS_DIRECTORY		"Output" _FS_ "TestSculptMaterials"
 #define TEST_SCULPT_MATERIALS_TEXELS		16.0f	//A unit, of the weathered.
+#define TEST_SCULPT_MATERIALS_STONE			2	//Of the starting materials.
 
 
 void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
@@ -96,6 +98,116 @@ static void TestSculptMaterialsSet(Ptr<CSculptPage> pPage, Ptr<CNumberField> pFi
 	pField->SetValue(fValue);
 	pPage->GetNodes()->ImageSizeChanged(&pField);
 	pPage->BakeFine();
+}
+
+
+//Whether what's made of pInstance is drawn from both sides, by its mesh and as it's cooked.
+static bool TestSculptMaterialsTwoSidedMade(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pInstance)
+{
+	Ptr<CSculptJob>	pMade;
+	bool			bTwoSided;
+
+	pPage->BakeFine();
+	pMade = pPage->GetBuilder()->FindBuilt(pInstance->mpObject)->mpMade;
+	bTwoSided = pMade->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbTwoSided;
+	AssertTrue(bTwoSided == pMade->mpCooked->masSubmeshes.Get(0)->bTwoSided);
+	return bTwoSided;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 2-Sided ticked on a material's Output node: a step each time, what's of
+// the material is made drawn from both sides and nothing else is, undone
+// it isn't, and a file keeps it.  With AutoGrid a face's back stands
+// what's made on it the way it's seen from.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptMaterialsTwoSided(void)
+{
+	char		szFile[] = TEST_SCULPT_MATERIALS_DIRECTORY _FS_ "TwoSided";
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MATERIALS_DIRECTORY));
+	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MATERIALS_DIRECTORY));
+	ObjectsInit();
+	{
+		STestSculptStack			s;
+		Ptr<CSculptNodes>			pNodes;
+		Ptr<CSculptMaterial>		pMaterial;
+		Ptr<CSculptInstance>		pPlane;
+		Ptr<CSculptInstance>		pOther;
+		SFloat32Vec3				sRotation;
+		SFloat32Vec3				sPoint;
+		SFloat32Vec3				sNormal;
+		size						uiDone;
+		int							iX;
+		int							iY;
+
+		s.Init();
+		s.pPage->SetTexelsPerUnit(TEST_SCULPT_STACK_TEXELS);
+		pNodes = s.pPage->GetNodes();
+		pMaterial = s.pPage->NewMaterial(TEST_SCULPT_MATERIALS_STONE);
+		pOther = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Box), OPMalloc<CSculptModifiers>(), s.pPage->NewMaterial(TEST_SCULPT_MATERIALS_STONE)), Ptr<CSculptInstance>());
+		sPoint.Init(20, 0, 0);
+		s.pPage->PlaceObject(pOther, &sPoint, NULL, NULL);
+		pPlane = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Plane), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+		s.pPage->SetCurrent(pPlane);
+		AssertTrue(s.pPage->GetMaterial() == pMaterial);
+		AssertFalse(pNodes->GetTwoSidedBox()->IsTicked());
+		AssertFalse(TestSculptMaterialsTwoSidedMade(s.pPage, pPlane));
+
+		//Turned over, its back is seen: it isn't there to be drawn on until it's two sided.
+		sRotation.Init(N_PI, 0, 0);
+		s.pPage->PlaceObject(pPlane, NULL, &sRotation, NULL);
+		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
+		iX = s.pPage->GetView()->GetActualSize().x / 2;
+		iY = s.pPage->GetView()->GetActualSize().y / 2;
+		AssertFalse(s.pPage->FindSurface(iX, iY, &sPoint, &sNormal));
+
+		uiDone = s.pPage->GetHistory()->NumDone();
+		pNodes->GetTwoSidedBox()->Toggle();
+		AssertTrue(pMaterial->mbTwoSided);
+		AssertSize(uiDone + 1, s.pPage->GetHistory()->NumDone());
+		AssertString("2-Sided", s.pPage->GetHistory()->GetUndoName());
+		AssertTrue(TestSculptMaterialsTwoSidedMade(s.pPage, pPlane));
+		AssertFalse(TestSculptMaterialsTwoSidedMade(s.pPage, pOther));
+		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
+		AssertTrue(s.pPage->FindSurface(iX, iY, &sPoint, &sNormal));
+		AssertFloat(0.0f, sPoint.y, 4);
+		AssertFloat(1.0f, sNormal.y, 4);
+		AssertTrue(s.pPage->Save(szFile));
+
+		pNodes->GetTwoSidedBox()->Toggle();
+		AssertFalse(pMaterial->mbTwoSided);
+		AssertSize(uiDone + 2, s.pPage->GetHistory()->NumDone());
+		AssertFalse(TestSculptMaterialsTwoSidedMade(s.pPage, pPlane));
+		AssertTrue(s.pPage->Undo());
+		AssertTrue(pMaterial->mbTwoSided);
+		AssertTrue(pNodes->GetTwoSidedBox()->IsTicked());
+		AssertTrue(TestSculptMaterialsTwoSidedMade(s.pPage, pPlane));
+		AssertTrue(s.pPage->Undo());
+		AssertFalse(pNodes->GetTwoSidedBox()->IsTicked());
+		AssertFalse(TestSculptMaterialsTwoSidedMade(s.pPage, pPlane));
+
+		pPlane = NULL;
+		pOther = NULL;
+		pMaterial = NULL;
+		AssertTrue(s.pPage->Open(szFile));
+		pPlane = s.pPage->GetScene()->GetObjectAt(s.pPage->GetScene()->NumObjects() - 1);
+		s.pPage->SetCurrent(pPlane);
+		AssertTrue(pPlane->mpObject->GetMaterial()->mbTwoSided);
+		AssertTrue(pNodes->GetTwoSidedBox()->IsTicked());
+		AssertTrue(TestSculptMaterialsTwoSidedMade(s.pPage, pPlane));
+
+		pPlane = NULL;
+		pNodes = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MATERIALS_DIRECTORY));
 }
 
 
@@ -670,11 +782,13 @@ void TestSculptMaterialsList(void)
 		//Copied: named like it, with a graph and an image's size of its own.
 		sTest.pPage->ChooseMaterial(pMarble);
 		pMarble->miLargestImage = 512;
+		pMarble->mbTwoSided = true;
 		sTest.Run("Material.Copy");
 		sTest.ListIs("Marble01 Oak Marble02* ");
 		AssertTrue(sTest.pPage->GetMaterial()->mpGraph != pMarble->mpGraph);
 		AssertSize(uiNodes, sTest.pPage->GetMaterial()->mpGraph->NumNodes());
 		AssertInt(512, sTest.pPage->GetMaterial()->miLargestImage);
+		AssertTrue(sTest.pPage->GetMaterial()->mbTwoSided);
 		AssertTrue(sTest.pPage->Undo());
 		sTest.ListIs("Marble01 Oak ");
 
@@ -890,6 +1004,7 @@ void TestSculptMaterials(void)
 	BeginTests();
 
 	TestSculptMaterialsImageSize();
+	TestSculptMaterialsTwoSided();
 	TestSculptMaterialsWeathered();
 	TestSculptMaterialsList();
 	TestSculptMaterialsInstances();

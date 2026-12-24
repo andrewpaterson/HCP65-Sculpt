@@ -212,6 +212,15 @@ void CSculptGeneratorBase::ForgetValues(int32 iFrom)
 }
 
 
+void CSculptGeneratorBase::HalveValue(int32 iValue)
+{
+	if (iValue < miValues)
+	{
+		mafValues[iValue] = floor(mafValues[iValue] * 0.5);
+	}
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The generator with the settings given, and any it has gained since at
@@ -241,6 +250,7 @@ int32 CSculptGeneratorBase::NumSlots(void) { return static_cast<CMeshGenerator*>
 const char* CSculptGeneratorBase::GetSlotName(int32 iSlot) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSlotName(iSlot); }
 int32 CSculptGeneratorBase::NumSheets(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSheets(); }
 int32 CSculptGeneratorBase::GetSheetSlot(int32 iSheet) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSheetSlot(iSheet); }
+bool CSculptGeneratorBase::IsSheetTwoSided(int32 iSheet) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->IsSheetTwoSided(iSheet); }
 bool CSculptGeneratorBase::UsesSurroundings(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->UsesSurroundings(); }
 
 

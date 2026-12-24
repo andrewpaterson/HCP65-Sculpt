@@ -161,6 +161,7 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 		psz->Append(pMaterial->mszName.Text());
 		psz->Append(" texels "); TestSculptSceneAppend(psz, pMaterial->mfTexelsPerUnit);
 		psz->Append(" at most "); psz->Append(pMaterial->miLargestImage);
+		psz->Append(pMaterial->mbTwoSided ? " two sided" : " one sided");
 		if (pMaterial->mpGraph.IsNotNull())
 		{
 			psz->Append(" nodes "); psz->Append((int32)pMaterial->mpGraph->NumNodes());
@@ -287,6 +288,7 @@ void TestSculptSceneSaveOpen(void)
 				pPage->GetScene()->GetObjectAt(5)->msPivotRotation.Init(0.1f, -0.2f, 0.3f);
 				pPage->GetScene()->GetMaterialAt(1)->mfTexelsPerUnit = 32.0f;
 				pPage->GetScene()->GetMaterialAt(1)->miLargestImage = 512;
+				pPage->GetScene()->GetMaterialAt(1)->mbTwoSided = true;
 				AssertSize(3, pPage->GetScene()->NumMaterials());
 				AssertString("Material01", pPage->GetScene()->GetMaterialAt(1)->mszName.Text());  //The first is Marble01, as New names it.
 				AssertString("Sphere02", pPage->GetScene()->GetObjectAt(2)->mszName.Text());

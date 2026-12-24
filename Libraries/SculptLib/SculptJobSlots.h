@@ -40,9 +40,10 @@ public:
 	Ptr<CSolidTexture>	mpDisplacing;  //Its material's surface, whose height a Displace modifier moves its faces by.
 	float32				mfTexelsPerUnit;  //As CSculptJob's, and so is its largest image.
 	int32				miLargestImage;
+	bool				mbTwoSided;
 
 	void	Init(void);
-	void	Init(Ptr<CSolidTexture> pTexture, Ptr<CSolidTexture> pDisplacing, float32 fTexelsPerUnit, int32 iLargestImage);
+	void	Init(Ptr<CSolidTexture> pTexture, Ptr<CSolidTexture> pDisplacing, float32 fTexelsPerUnit, int32 iLargestImage, bool bTwoSided);
 	void	Class(void) override;
 	void	Free(void) override;
 };

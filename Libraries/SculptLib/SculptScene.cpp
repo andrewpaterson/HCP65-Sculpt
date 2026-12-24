@@ -57,6 +57,7 @@ void CSculptMaterial::Init(const char* szName, Ptr<CSculptGraph> pGraph)
 	mpGraph = pGraph;
 	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
 	miLargestImage = SCULPT_LARGEST_IMAGE;
+	mbTwoSided = false;
 	PostInit();
 }
 
@@ -67,6 +68,7 @@ void CSculptMaterial::Class(void)
 	M_Pointer(mpGraph);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
+	U_Bool(mbTwoSided);
 }
 
 

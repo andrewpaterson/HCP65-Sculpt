@@ -64,7 +64,7 @@ public:
 //Under the material's name, and the object's slots while it has several (CSculptSlotList, as the Modify tab has), is the Surface: the
 //node linked to the output, its settings in the rows its box has (CSculptNodeRows).  Each of its inputs is its own value,
 //or while a node feeds it a section titled with the input and the node, which opens to that node's settings and inputs, and so on.
-//Last is the output's own, its Displacement and the image's size.
+//Last is the output's own, its Displacement, the image's size and 2-Sided.
 //
 //A section is kept open while the same material is shown, whatever an undo or the node editor does to the graph; the Surface and
 //the output's are open to begin with (CloseAll).  Nodes that feed nothing aren't here, and links are made in the node editor.
@@ -85,6 +85,7 @@ protected:
 	Ptr<CNumberField>				mpDisplacement;  //The output's settings, NULL with no material.
 	Ptr<CNumberField>				mpTexelsPerUnit;
 	Ptr<CNumberField>				mpLargestImage;
+	Ptr<CCheckBox>					mpTwoSided;
 
 public:
 	void							Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage, Ptr<CSculptNodes> pNodes);
@@ -106,6 +107,7 @@ public:
 	Ptr<CNumberField>				GetDisplacementField(void) const;
 	Ptr<CNumberField>				GetTexelsPerUnitField(void) const;
 	Ptr<CNumberField>				GetLargestImageField(void) const;
+	Ptr<CCheckBox>					GetTwoSidedBox(void) const;
 
 	void							GraphShown(void);
 	void							ValuesShown(void);
@@ -113,6 +115,7 @@ public:
 	void							SectionClicked(CForm* pcForm);
 	void							DisplacementChanged(CNumberField* pcField);
 	void							ImageSizeChanged(CNumberField* pcField);
+	void							TwoSidedTicked(CCheckBox* pcBox);
 
 protected:
 	void							RemoveRows(void);

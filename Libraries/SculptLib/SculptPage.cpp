@@ -123,7 +123,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpNodes = OTMalloc<CSculptNodes>(mpEditor);
 	mpNodes->GetChangeEvent()->Add(this, &CSculptPage::MaterialChanged);
 	mpNodes->GetEditEvent()->Add(this, &CSculptPage::NodesEdited);
-	mpNodes->GetImageSizeEvent()->Add(this, &CSculptPage::ImageSized);
+	mpNodes->GetOutputSetEvent()->Add(this, &CSculptPage::OutputSet);
 	AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);  //Wherever in the page the focus is, the node editor too.
 	AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
 	mpEditorUndo = mpEditor->AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);
@@ -332,7 +332,7 @@ void CSculptPage::Free(void)
 	{
 		mpNodes->GetChangeEvent()->Remove(this);
 		mpNodes->GetEditEvent()->Remove(this);
-		mpNodes->GetImageSizeEvent()->Remove(this);
+		mpNodes->GetOutputSetEvent()->Remove(this);
 	}
 	if (mpEditor.IsNotNull())
 	{
@@ -822,6 +822,7 @@ void CSculptPage::ShowMaterial(Ptr<CSculptMaterial> pMaterial)
 	{
 		pGraph = pMaterial->mpGraph;
 		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
+		mpNodes->ShowTwoSided(pMaterial->mbTwoSided);
 	}
 	mpMaterialForm->ShowName(pMaterial);
 	if (mpNodes->GetGraph() != pGraph)
@@ -1165,6 +1166,7 @@ Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMateria
 			(eShow == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
 			(eShow == SSH_LitBumps) ? SBN_Bumps : ((eShow == SSH_Normals) ? SBN_Colours : SBN_None));
 	pBake->miLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
+	pBake->mbTwoSided = pMaterial.IsNotNull() && pMaterial->mbTwoSided;
 	pBake->mfDensityShare = fShare;
 	pBake->mpDisplacing = pSurface;
 	pBake->CopyMeshing(&pEditor);
@@ -1488,6 +1490,7 @@ void CSculptPage::DescribeSlots(Ptr<CSculptJob> pJob, Ptr<CSculptObject> pObject
 	Ptr<CSolidTexture>		pSurface;
 	float32					fTexelsPerUnit;
 	int32					iLargestImage;
+	bool					bTwoSided;
 	int32					i;
 
 	for (i = 0; i < iNumSlots; i++)
@@ -1496,7 +1499,8 @@ void CSculptPage::DescribeSlots(Ptr<CSculptJob> pJob, Ptr<CSculptObject> pObject
 		pSurface = GetJobSurface(GetGraph(pMaterial), pInside, pCopied, pCopy);
 		fTexelsPerUnit = (pMaterial.IsNull() ? SCULPT_TEXELS_PER_UNIT : pMaterial->mfTexelsPerUnit) * pJob->mfDensityShare;
 		iLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
-		pJob->mapSlots.Add(OTMalloc<CSculptJobSlot>(GetShown(pSurface), pSurface, fTexelsPerUnit, iLargestImage));
+		bTwoSided = pMaterial.IsNotNull() && pMaterial->mbTwoSided;
+		pJob->mapSlots.Add(OTMalloc<CSculptJobSlot>(GetShown(pSurface), pSurface, fTexelsPerUnit, iLargestImage, bTwoSided));
 	}
 }
 
@@ -2401,6 +2405,7 @@ Ptr<CSculptMaterial> CSculptPage::CopyMaterial(Ptr<CSculptMaterial> pMaterial)
 	szName.Kill();
 	pCopy->mfTexelsPerUnit = pMaterial->mfTexelsPerUnit;
 	pCopy->miLargestImage = pMaterial->miLargestImage;
+	pCopy->mbTwoSided = pMaterial->mbTwoSided;
 	ChooseMaterial(pCopy);
 	return pCopy;
 }
@@ -3585,8 +3590,9 @@ Ptr<CSculptInstance> CSculptPage::PickObject(int32 x, int32 y, bool bSelectable)
 bool CSculptPage::FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32Vec3* psNormal)
 {
 	SScenePickHit	sHit;
+	SFloat32Ray		sRay;
 
-	if (mpView->GetDraw()->PickAt(x, y, &sHit).IsNull() || !mpBuilder->FindFacing(&sHit, psNormal))
+	if (mpView->GetDraw()->PickAt(x, y, &sHit).IsNull() || !mpView->GetDraw()->ScreenRay(x, y, &sRay) || !mpBuilder->FindFacing(&sHit, &sRay.sDirection, psNormal))
 	{
 		return false;
 	}
@@ -3622,22 +3628,28 @@ void CSculptPage::NodesEdited(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The Output node's Texels per Unit or Largest Image was set: the
-// material's, a setting's step.
+// material's, a setting's step.  Or its 2-Sided was ticked, a step each
+// time.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ImageSized(void)
+void CSculptPage::OutputSet(void)
 {
 	Ptr<CSculptMaterialProperties>	pAfter;
 	Ptr<CSculptStep>				pStep;
+	const char*						szName;
+	bool							bTicked;
 
 	pAfter = OLMalloc<CSculptMaterialProperties>(Lifetime(), mpMaterial);
+	pAfter->mbTwoSided = mpNodes->IsTwoSided();
 	pAfter->mfTexelsPerUnit = mpNodes->GetTexelsPerUnit();
 	pAfter->miLargestImage = mpNodes->GetLargestImage();
-	if ((pAfter->mfTexelsPerUnit == mpMaterial->mfTexelsPerUnit) && (pAfter->miLargestImage == mpMaterial->miLargestImage))
+	bTicked = (pAfter->mbTwoSided != mpMaterial->mbTwoSided);
+	if ((pAfter->mfTexelsPerUnit == mpMaterial->mfTexelsPerUnit) && (pAfter->miLargestImage == mpMaterial->miLargestImage) && !bTicked)
 	{
 		return;
 	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), (pAfter->miLargestImage != mpMaterial->miLargestImage) ? "Largest Image" : "Texels per Unit", true);
+	szName = bTicked ? "2-Sided" : ((pAfter->miLargestImage != mpMaterial->miLargestImage) ? "Largest Image" : "Texels per Unit");
+	pStep = OLMalloc<CSculptStep>(Lifetime(), szName, !bTicked);
 	pStep->Add(OLMalloc<CSculptMaterialEdit>(Lifetime(), mpMaterial, pAfter));
 	Do(pStep);
 	mpHistory->SettingHandled();
@@ -3756,30 +3768,33 @@ void CSculptPage::ApplyGraph(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Its name and its image's size are pProperties'.  What it's on is baked
-// again if the size is another.
+// Its name, its image's size and 2-Sided are pProperties'.  What it's on is
+// made again if either of the last two is another.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pProperties)
 {
-	bool	bSized;
+	bool	bAnother;
 	bool	bNamed;
 
 	bNamed = !pMaterial->mszName.Equals(pProperties->mszName);
-	bSized = (pMaterial->mfTexelsPerUnit != pProperties->mfTexelsPerUnit) || (pMaterial->miLargestImage != pProperties->miLargestImage);
+	bAnother = (pMaterial->mfTexelsPerUnit != pProperties->mfTexelsPerUnit) || (pMaterial->miLargestImage != pProperties->miLargestImage) ||
+			(pMaterial->mbTwoSided != pProperties->mbTwoSided);
 	pMaterial->mszName.Set(pProperties->mszName.Text());
 	pMaterial->mfTexelsPerUnit = pProperties->mfTexelsPerUnit;
 	pMaterial->miLargestImage = pProperties->miLargestImage;
+	pMaterial->mbTwoSided = pProperties->mbTwoSided;
 	if (pMaterial == mpMaterial)
 	{
 		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
+		mpNodes->ShowTwoSided(pMaterial->mbTwoSided);
 		mpMaterialForm->ShowName(pMaterial);
 	}
 	if (bNamed)
 	{
 		mpMaterialList->Changed(true);
 	}
-	if (bSized)
+	if (bAnother)
 	{
 		RebakeMaterial(pMaterial);
 	}

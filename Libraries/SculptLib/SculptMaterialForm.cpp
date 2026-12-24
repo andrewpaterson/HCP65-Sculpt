@@ -136,6 +136,7 @@ void CSculptMaterialForm::Class(void)
 	M_Pointer(mpDisplacement);
 	M_Pointer(mpTexelsPerUnit);
 	M_Pointer(mpLargestImage);
+	M_Pointer(mpTwoSided);
 }
 
 
@@ -167,9 +168,11 @@ Ptr<CSculptMaterialSection> CSculptMaterialForm::GetSection(size uiIndex) { retu
 Ptr<CNumberField> CSculptMaterialForm::GetDisplacementField(void) const { return mpDisplacement; }
 Ptr<CNumberField> CSculptMaterialForm::GetTexelsPerUnitField(void) const { return mpTexelsPerUnit; }
 Ptr<CNumberField> CSculptMaterialForm::GetLargestImageField(void) const { return mpLargestImage; }
+Ptr<CCheckBox> CSculptMaterialForm::GetTwoSidedBox(void) const { return mpTwoSided; }
 void CSculptMaterialForm::RowChanged(void) { mpNodes->FieldChanged(); }  //Which has ValuesShown called.
 void CSculptMaterialForm::DisplacementChanged(CNumberField* pcField) { mpNodes->SetDisplacement((float32)pcField->GetValue()); }
 void CSculptMaterialForm::ImageSizeChanged(CNumberField* pcField) { mpNodes->SetImageSize((float32)mpTexelsPerUnit->GetValue(), (int32)mpLargestImage->GetValue()); }
+void CSculptMaterialForm::TwoSidedTicked(CCheckBox* pcBox) { mpNodes->SetTwoSided(pcBox->IsTicked()); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -287,6 +290,7 @@ void CSculptMaterialForm::RemoveRows(void)
 	mpDisplacement = NULL;
 	mpTexelsPerUnit = NULL;
 	mpLargestImage = NULL;
+	mpTwoSided = NULL;
 }
 
 
@@ -324,6 +328,7 @@ void CSculptMaterialForm::ValuesShown(void)
 		mpDisplacement->SetValue(mpNodes->GetDisplacement());
 		mpTexelsPerUnit->SetValue(mpNodes->GetTexelsPerUnit());
 		mpLargestImage->SetValue(mpNodes->GetLargestImage());
+		mpTwoSided->SetTicked(mpNodes->IsTwoSided());
 	}
 }
 
@@ -442,6 +447,8 @@ void CSculptMaterialForm::AddOutput(Ptr<CForm> pForm)
 	mpLargestImage = AddNumber(pForm, "Largest Image", mpNodes->GetLargestImage(), SCULPT_IMAGE_LEAST, SCULPT_IMAGE_MOST);
 	mpLargestImage->SetWhole(true);
 	mpLargestImage->GetChangeEvent()->Add(this, &CSculptMaterialForm::ImageSizeChanged);
+	mpTwoSided = pForm->AddCheckBox("2-Sided", mpNodes->IsTwoSided());
+	mpTwoSided->GetChangeEvent()->Add(this, &CSculptMaterialForm::TwoSidedTicked);
 }
 
 

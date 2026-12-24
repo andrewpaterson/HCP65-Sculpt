@@ -274,6 +274,12 @@ void TestSculptMaterialFormChanged(void)
 		AssertInt(256, pMarble->miLargestImage);
 		AssertDouble(256.0, pNodes->GetLargestImageField()->GetValue(), 6);
 		AssertString("Largest Image", s.pPage->GetHistory()->GetUndoName());
+		pForm->GetTwoSidedBox()->Toggle();
+		AssertTrue(pMarble->mbTwoSided);
+		AssertTrue(pNodes->GetTwoSidedBox()->IsTicked());
+		AssertString("2-Sided", s.pPage->GetHistory()->GetUndoName());
+		AssertTrue(s.pPage->Undo());
+		AssertFalse(pForm->GetTwoSidedBox()->IsTicked());
 		TestSculptMaterialFormSet(pForm->GetTexelsPerUnitField(), 8.0);
 		AssertFloat(8.0f, pMarble->mfTexelsPerUnit, 6);
 		AssertTrue(s.pPage->Undo());

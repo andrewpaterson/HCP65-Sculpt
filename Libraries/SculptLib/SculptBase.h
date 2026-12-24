@@ -66,7 +66,8 @@ class CSculptSelection;
 //CSculptObject has a material for each.  One that does has no Displacement by its material, nor is it an operand.
 //
 //Its mesh may have more materials than it has slots, as a generator's faces that share an image are of a sheet (ProceduralLib's
-//CMeshSheet): the mesh's (NumMeshSlots) are its slots, then its sheets, each of some slot's material (GetMeshSlot).
+//CMeshSheet): the mesh's (NumMeshSlots) are its slots, then its sheets, each of some slot's material (GetMeshSlot).  A sheet of leaves
+//is drawn from behind too, whatever that material says (IsSheetTwoSided).
 //
 //One may show copies of other objects' meshes in place of one of its own (MakesCopies: CSculptScatterBase): its job finds where they go.  It
 //isn't read or copied itself, and has no modifiers, though it has settings and a material as others do.
@@ -91,8 +92,10 @@ public:
 	virtual const char*		GetSlotName(int32 iSlot);
 	virtual int32			NumSheets(void);
 	virtual int32			GetSheetSlot(int32 iSheet);
+	virtual bool			IsSheetTwoSided(int32 iSheet);
 	int32					NumMeshSlots(void);
 	int32					GetMeshSlot(int32 iMeshSlot);  //Which of its slots that one's material is of.
+	bool					IsMeshSlotTwoSided(int32 iMeshSlot);  //Whatever its material says.
 	bool					IsSame(CMeshModifier* pcSettings);  //pcSettings, a source of its kind, has its settings.
 	virtual void			AddOutline(CArrayFloat32Vec3* pasEnds);  //Adds both ends of each line, in its own space, it's drawn with as an operand.
 	virtual size					NumReads(void);

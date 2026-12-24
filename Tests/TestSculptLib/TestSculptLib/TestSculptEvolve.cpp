@@ -24,12 +24,19 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/Objects.h"
 #include "BaseLib/TransientSequence.h"
+#include "SupportLib/Material.h"
 #include "SupportLib/MeshEdgeCollapse.h"
 #include "SupportLib/SolidChecker.h"
+#include "ProceduralLib/MeshClimber.h"
+#include "ProceduralLib/MeshPlant.h"
+#include "ProceduralLib/MeshSheet.h"
+#include "ProceduralLib/MeshTree.h"
 #include "ProceduralLib/SolidCavity.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
+#include "SculptLib/SculptGenerator.h"
 #include "SculptLib/SculptJob.h"
+#include "SculptLib/SculptMeshBase.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptEvolve.h"
 #include "SculptLib/SculptPage.h"
@@ -38,25 +45,124 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define TEST_SCULPT_EVOLVE_DIRECTORY	"Output" _FS_ "TestSculptEvolve"
+#define TEST_SCULPT_EVOLVE_OBJECTS		8
 
 
-//What objects shared until major version 7, as it was then: of the name of one Sculpt has now, which no program has both of.
-namespace SculptSix
+//Classes as they were until major version 8, of the names of ones Sculpt has now, which no program has both of.
+namespace SculptSeven
 {
 
-class CSculptObject : public CObject
+class CMaterial : public CObject
 {
-CONSTRUCTABLE(CSculptObject);
-DESTRUCTABLE(CSculptObject);
+CONSTRUCTABLE(CMaterial);
+DESTRUCTABLE(CMaterial);
 public:
-	Ptr<CSculptBase>		mpBase;
-	Ptr<CSculptModifiers>	mpModifiers;
-	Ptr<CSculptMaterial>	mpMaterial;
+	CChars				mszName;
+	CMaterialProperties	msProperties;
+	CMaterialImage		msDiffuse;
+	CMaterialImage		msDiffuseLevel;
+	CMaterialImage		msSpecular;
+	CMaterialImage		msIllumination;
+	CMaterialImage		msOpacity;
+	CMaterialImage		msBump;
+	CMaterialImage		msDetail;
+	CMaterialImage		msDecal;
+	CMaterialImage		msReflection;
 
-	void	Init(void) { Init(NULL, NULL, NULL); }
-	void	Init(Ptr<CSculptBase> pBase, Ptr<CSculptModifiers> pModifiers, Ptr<CSculptMaterial> pMaterial) { PreInit(); mpBase = pBase; mpModifiers = pModifiers; mpMaterial = pMaterial; PostInit(); }
-	void	Class(void) override { M_Pointer(mpBase); M_Pointer(mpModifiers); M_Pointer(mpMaterial); }
+	void	Init(void) { Init(""); }
+	void	Init(const char* szName);
+	void	Class(void) override;
+	void	Free(void) override { msProperties.Kill(); mszName.Kill(); }
+};
+
+
+void CMaterial::Init(const char* szName)
+{
+	PreInit();
+	mszName.Init(szName);
+	msProperties.Init();
+	msDiffuse.Init();
+	msDiffuseLevel.Init();
+	msSpecular.Init();
+	msIllumination.Init();
+	msOpacity.Init();
+	msBump.Init();
+	msDetail.Init();
+	msDecal.Init();
+	msReflection.Init();
+	PostInit();
+}
+
+
+void CMaterial::Class(void)
+{
+	U_String(mszName);
+	U_Float32(msProperties.mcDiffuseColour.mfAlpha);
+	U_Float32(msProperties.mcDiffuseColour.mfRed);
+	U_Float32(msProperties.mcDiffuseColour.mfGreen);
+	U_Float32(msProperties.mcDiffuseColour.mfBlue);
+	U_Float32(msProperties.mcAmbientColour.mfAlpha);
+	U_Float32(msProperties.mcAmbientColour.mfRed);
+	U_Float32(msProperties.mcAmbientColour.mfGreen);
+	U_Float32(msProperties.mcAmbientColour.mfBlue);
+	U_Float32(msProperties.mcEmissiveColour.mfAlpha);
+	U_Float32(msProperties.mcEmissiveColour.mfRed);
+	U_Float32(msProperties.mcEmissiveColour.mfGreen);
+	U_Float32(msProperties.mcEmissiveColour.mfBlue);
+	U_Float32(msProperties.mcSpecularColour.mfAlpha);
+	U_Float32(msProperties.mcSpecularColour.mfRed);
+	U_Float32(msProperties.mcSpecularColour.mfGreen);
+	U_Float32(msProperties.mcSpecularColour.mfBlue);
+	U_Float32(msProperties.mfShininessPower);
+	U_Float32(msProperties.mfShininessBase);
+	U_Bool(msProperties.mbLit);
+	U_Bool(msProperties.mbUnlit);
+	U_Enum(msProperties.meBumpSpace);
+	U_Enum(msProperties.meOpacity);
+	M_Embedded(msDiffuse);
+	M_Embedded(msDiffuseLevel);
+	M_Embedded(msSpecular);
+	M_Embedded(msIllumination);
+	M_Embedded(msOpacity);
+	M_Embedded(msBump);
+	M_Embedded(msDetail);
+	M_Embedded(msDecal);
+	M_Embedded(msReflection);
+}
+
+
+class CMeshSheet : public CObject
+{
+CONSTRUCTABLE(CMeshSheet);
+DESTRUCTABLE(CMeshSheet);
+public:
+	Ptr<CMesh>	mpMesh;
+	float32		mfWidth;
+	float32		mfHeight;
+	float32		mfFiner;
+	int32		miSlot;
+
+	void	Init(void) { Init(NULL); }
+	void	Init(::CMeshSheet* pcLike) { PreInit(); mpMesh = (pcLike == NULL) ? Ptr<CMesh>() : pcLike->mpMesh; mfWidth = (pcLike == NULL) ? 1.0f : pcLike->mfWidth; mfHeight = (pcLike == NULL) ? 1.0f : pcLike->mfHeight; mfFiner = (pcLike == NULL) ? 1.0f : pcLike->mfFiner; miSlot = 0; PostInit(); }
+	void	Class(void) override { M_Pointer(mpMesh); U_Float32(mfWidth); U_Float32(mfHeight); U_Float32(mfFiner); U_Int32(miSlot); }
 	void	Free(void) override {}
+};
+
+
+class CSculptMaterial : public CObject
+{
+CONSTRUCTABLE(CSculptMaterial);
+DESTRUCTABLE(CSculptMaterial);
+public:
+	CChars				mszName;
+	Ptr<CSculptGraph>	mpGraph;
+	float32				mfTexelsPerUnit;
+	int32				miLargestImage;
+
+	void	Init(void) { Init("", NULL); }
+	void	Init(const char* szName, Ptr<CSculptGraph> pGraph) { PreInit(); mszName.Init(szName); mpGraph = pGraph; mfTexelsPerUnit = 64.0f; miLargestImage = 1024; PostInit(); }
+	void	Class(void) override { U_String(mszName); M_Pointer(mpGraph); U_Float32(mfTexelsPerUnit); U_Int32(miLargestImage); }
+	void	Free(void) override { mszName.Kill(); }
 };
 
 }
@@ -64,55 +170,109 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file as major version 6 wrote it, with its own object system
-// and constructors, as CSculptObject there is another class of the name:
+// A base of eGenerator with 100,001 leaf faces and 2,000 flower faces, its
+// settings iLeafFaces and iFlowerFaces.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptBase> TestSculptEvolveGrown(ESculptGenerator eGenerator, int32 iLeafFaces, int32 iFlowerFaces)
+{
+	Ptr<CMeshModifier>	pSettings;
+
+	pSettings = GetSculptKind(SculptGeneratorKind(eGenerator)).fMakeSource(LT_Transient);
+	pSettings->SetParameterValue(iLeafFaces, 100001.0);
+	pSettings->SetParameterValue(iFlowerFaces, 2000.0);
+	return MakeSculptBase(SculptGeneratorKind(eGenerator), &pSettings);
+}
+
+
+//The mesh of one triangle, of the second of two slots' sheet, as one collapsed from a tree has.
+static Ptr<CSculptBase> TestSculptEvolveCollapsed(void)
+{
+	Ptr<CMesh>						pMesh;
+	Ptr<CMeshSheet>					pLike;
+	Ptr<SculptSeven::CMeshSheet>	pSheet;
+	Ptr<CArray<CMeshSheet>>			pSheets;
+	Ptr<SculptSeven::CMaterial>		pMaterial;
+
+	pMesh = OPMalloc<CMesh>();
+	pMesh->AddCorner(0, 0, 0);
+	pMesh->AddCorner(1, 0, 0);
+	pMesh->AddCorner(0, 1, 0);
+	pMesh->AddFace(0, 1, 2);
+	pMesh->mcMaterials.mbInUse = true;
+	pMaterial = OPMalloc<SculptSeven::CMaterial>("Bark");
+	pMesh->mcMaterials.mapMaterials.Add(CPointer(pMaterial));
+	pMaterial = OPMalloc<SculptSeven::CMaterial>("Leaf");
+	pMaterial->msProperties.mfShininessPower = 3.5f;
+	pMesh->mcMaterials.mapMaterials.Add(CPointer(pMaterial));
+	pMesh->mcMaterials.mcFaces.Resize(1);
+	pMesh->mcMaterials.mcFaces.SetValue(0, 2);
+	pLike = OPMalloc<CMeshSheet>(2.0f, 3.0f, 4.0f);
+	pSheet = OPMalloc<SculptSeven::CMeshSheet>(&pLike);
+	pSheet->miSlot = 1;
+	pSheets = OPMalloc<CArray<CMeshSheet>>();
+	pSheets->Add(CPointer(pSheet));
+	return OPMalloc<CSculptSheetsBase>(pMesh, Ptr<CShape>(), pSheets);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Sculpt file as major version 7 wrote it, with its own object system
+// and constructors, as three of its classes are others of their names:
 // Box01, a box of a checker's graph, its output and node placed and its
 // Displacement 12.5, with an edge collapse, hidden and casting nothing;
-// Sphere01, linked to it, with no material; Box02, of Box01's object; and
-// Box03, whose material is marble weathered.  The panel's settings, and a
+// Sphere01, linked to it, with no material; Box02, of Box01's object;
+// a tree, a plant and a climber, with settings of leaves' and flowers'
+// faces; a rock; and a tree's mesh collapsed.  The panel's settings, and a
 // view turned.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptEvolveWriteSix(const char* szFilename)
+static bool TestSculptEvolveWriteSeven(const char* szFilename)
 {
 	CConstructors	cConstructors;
 	CUnknowns		cUnknowns;
 	bool			bWritten;
 
 	cConstructors.Init();
-	cUnknowns.Init("Six", &cConstructors);
+	cUnknowns.Init("Seven", &cConstructors);
 	ObjectsInit(&cUnknowns, NULL, &gcTransientSequence);
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 6, 0);
-	gcObjects.AddConstructor<SculptSix::CSculptObject>();  //First, as one there already isn't replaced.
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 7, 0);
+	gcObjects.AddConstructor<SculptSeven::CMaterial>();  //First, as one there already isn't replaced.
+	gcObjects.AddConstructor<SculptSeven::CMeshSheet>();
+	gcObjects.AddConstructor<SculptSeven::CSculptMaterial>();
 	AddSculptConstructors();
 	{
-		Ptr<CSculptScene>				pScene;
-		Ptr<CSculptMaterial>			pMaterial;
-		Ptr<CSculptMaterial>			pWeathered;
-		Ptr<CSculptInstance>			pInstance;
-		Ptr<SculptSix::CSculptObject>	apObjects[4];
-		Ptr<CSolidChecker>				pChecker;
-		Ptr<CMeshEditor>				pEditor;
-		const char*						aszNames[4] = { "Box01", "Sphere01", "Box02", "Box03" };
-		ARGB32							uiRed;
-		ARGB32							uiBlue;
-		int32							i;
+		Ptr<CSculptScene>					pScene;
+		Ptr<SculptSeven::CSculptMaterial>	pMaterial;
+		Ptr<CSculptGraph>					pGraph;
+		Ptr<CSculptInstance>				pInstance;
+		Ptr<CSculptObject>					apObjects[TEST_SCULPT_EVOLVE_OBJECTS];
+		Ptr<CMeshEditor>					pEditor;
+		const char*							aszNames[TEST_SCULPT_EVOLVE_OBJECTS] = { "Box01", "Sphere01", "Box02", "Tree01", "Plant01", "Climber01", "Rock01", "Mesh01" };
+		ARGB32								uiRed;
+		ARGB32								uiBlue;
+		int32								i;
 
 		uiRed = Set32BitColour((uint32)255, (uint32)0, (uint32)0, (uint32)255);
 		uiBlue = Set32BitColour((uint32)0, (uint32)0, (uint32)255, (uint32)255);
-		pChecker = OPMalloc<CSolidChecker>(0.5f, uiRed, uiBlue);
-		pMaterial = OPMalloc<CSculptMaterial>("Material01", OPMalloc<CSculptGraph>(pChecker));
-		pMaterial->mpGraph->GetOutput()->Place(300, 40);
-		pMaterial->mpGraph->GetNode(1)->Place(10, 20);
-		pMaterial->mpGraph->GetOutput()->mfDisplacement = 12.5f;
-		pWeathered = OPMalloc<CSculptMaterial>("Weathered", OPMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, MakeSolidMarble(LT_Persistent, 1), Ptr<CShape>(), 1)));
+		pGraph = OPMalloc<CSculptGraph>(OPMalloc<CSolidChecker>(0.5f, uiRed, uiBlue));
+		pGraph->GetOutput()->Place(300, 40);
+		pGraph->GetNode(1)->Place(10, 20);
+		pGraph->GetOutput()->mfDisplacement = 12.5f;
+		pMaterial = OPMalloc<SculptSeven::CSculptMaterial>("Material01", pGraph);
 		pEditor = CSculptJob::MakeEditor();
 		pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
 
-		apObjects[0] = OPMalloc<SculptSix::CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Box), OPMalloc<CSculptModifiers>(&pEditor), pMaterial);
-		apObjects[1] = OPMalloc<SculptSix::CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		apObjects[0] = OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Box), OPMalloc<CSculptModifiers>(&pEditor), Ptr<CSculptMaterial>());
+		apObjects[0]->mpMaterials->Add(CPointer(pMaterial));
+		apObjects[1] = OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
 		apObjects[2] = apObjects[0];
-		apObjects[3] = OPMalloc<SculptSix::CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Box), OPMalloc<CSculptModifiers>(), pWeathered);
+		apObjects[3] = OPMalloc<CSculptObject>(TestSculptEvolveGrown(SG_Tree, MTS_LeafFaces, MTS_FlowerFaces), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		apObjects[4] = OPMalloc<CSculptObject>(TestSculptEvolveGrown(SG_Plant, MPS_LeafFaces, MPS_FlowerFaces), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		apObjects[5] = OPMalloc<CSculptObject>(TestSculptEvolveGrown(SG_Climber, MCS_LeafFaces, MCS_FlowerFaces), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		apObjects[6] = OPMalloc<CSculptObject>(MakeSculptBase(SculptGeneratorKind(SG_Rock)), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		apObjects[7] = OPMalloc<CSculptObject>(TestSculptEvolveCollapsed(), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
 
 		pScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
 		pScene->miShow = SSH_Height;
@@ -120,14 +280,12 @@ static bool TestSculptEvolveWriteSix(const char* szFilename)
 		pScene->mfRelief = 0.25f;
 		pScene->msLight.Init(1, 0, 0);
 		pScene->msView.fYaw = 0.7f;
-		pScene->mpMaterials->Add(pMaterial);
-		pScene->mpMaterials->Add(pWeathered);
-		for (i = 0; i < 4; i++)
+		pScene->mpMaterials->Add(CPointer(pMaterial));
+		for (i = 0; i < TEST_SCULPT_EVOLVE_OBJECTS; i++)
 		{
-			pInstance = OPMalloc<CSculptInstance>(aszNames[i], Ptr<CSculptObject>(), (i == 1) ? pScene->GetObjectAt(0) : Ptr<CSculptInstance>());
-			pInstance->mpObject = CPointer(apObjects[i]);
+			pInstance = OPMalloc<CSculptInstance>(aszNames[i], apObjects[i], (i == 1) ? pScene->GetObjectAt(0) : Ptr<CSculptInstance>());
 			pInstance->msPosition.Init(1.0f + i, 2.0f, 3.0f);
-			pInstance->mbHidden = (i == 0);
+			pInstance->mbHidden = (i != 1);
 			pInstance->mbCastShadows = (i != 0);
 			pScene->mpObjects->Add(pInstance);
 		}
@@ -142,6 +300,24 @@ static bool TestSculptEvolveWriteSix(const char* szFilename)
 	cUnknowns.Kill();
 	cConstructors.Kill();
 	return bWritten;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pObject's generator has at iSetting now, and has kept at another.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptEvolveHalved(Ptr<CSculptInstance> pInstance, int32 iLeafFaces, int32 iFlowerFaces, int32 iOther)
+{
+	Ptr<CSculptGeneratorBase>	pBase;
+	Ptr<CSculptBase>			pDefault;
+
+	pBase = pInstance->mpObject->mpBase;
+	pDefault = MakeSculptBase(pBase->GetKind());
+	AssertDouble(50000.0, pBase->GetValue(iLeafFaces), 6);
+	AssertDouble(1000.0, pBase->GetValue(iFlowerFaces), 6);
+	AssertDouble(static_cast<CSculptGeneratorBase*>(&pDefault)->GetValue(iOther), pBase->GetValue(iOther), 6);
 }
 
 
@@ -198,9 +374,9 @@ static bool TestSculptEvolveNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvDa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file of major version 6 doesn't open.  Evolved, it does: an
-// object's material is its first slot's, one with none has none, and
-// everything else is as it was.  The file as it was is kept
+// A Sculpt file of major version 7 doesn't open.  Evolved, it does: no
+// material is two sided, nor a collapsed tree's leaves, a tree, a plant and
+// a climber may have half the faces, and everything else is as it was.  The file as it was is kept
 // beside it, and refused as it was.  The evolved file, given again with
 // the copy moved away, is refused and left as it is.
 //
@@ -216,12 +392,12 @@ void TestSculptEvolveFile(void)
 
 	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-	AssertTrue(TestSculptEvolveWriteSix(szFile));
+	AssertTrue(TestSculptEvolveWriteSeven(szFile));
 	SculptEvolvedCopyName(szFile, &szCopy);
-	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v6", szCopy.Text());
+	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v7", szCopy.Text());
 
 	AssertTrue(EvolveSculptFile(szFile, &szMessage));
-	AssertString("Evolved to version 7; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v6.", szMessage.Text());
+	AssertString("Evolved to version 8; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v7.", szMessage.Text());
 	szMessage.Kill();
 	AssertTrue(cFileUtil.Exists(szCopy.Text()));
 
@@ -238,6 +414,8 @@ void TestSculptEvolveFile(void)
 		Ptr<CSculptInstance>		pInstance;
 		Ptr<CSculptObject>			pObject;
 		Ptr<CSculptPrimitiveBase>	pBase;
+		Ptr<CSculptBase>			pCollapsed;
+		Ptr<CMaterial>				pLeaf;
 		SDialogLook					sLook;
 		SFloat32Vec3				sLight;
 		ESculptOpen					eOpen;
@@ -249,7 +427,7 @@ void TestSculptEvolveFile(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
-		//The copy is the file as major version 6 wrote it: put back as a DRG file, it doesn't open.
+		//The copy is the file as major version 7 wrote it: put back as a DRG file, it doesn't open.
 		AssertTrue(cFileUtil.Copy(szCopy.Text(), szRestored));
 		eOpen = SOP_Opened;
 		sLogConfig = gcLogger.SetSilent();
@@ -257,7 +435,7 @@ void TestSculptEvolveFile(void)
 		gcLogger.SetConfig(&sLogConfig);
 		AssertInt(SOP_Old, eOpen);
 
-		//The evolved file does, all of it as it was written, the one object's things in it.
+		//The evolved file does, all of it as it was written.
 		eOpen = SOP_None;
 		AssertTrue(pPage->Open(szFile, &eOpen));
 		SculptTestSelectFirst(pPage);
@@ -288,8 +466,8 @@ void TestSculptEvolveFile(void)
 		pScene = pPage->GetScene();
 		AssertString(SCULPT_SCENE_NAME, pScene->GetName());
 		AssertString("CSculptScene", pScene->ClassName());
-		AssertSize(2, pScene->NumMaterials());
-		AssertSize(4, pScene->NumObjects());
+		AssertSize(1, pScene->NumMaterials());
+		AssertSize(TEST_SCULPT_EVOLVE_OBJECTS, pScene->NumObjects());
 		pInstance = pScene->GetObjectAt(0);
 		AssertTrue(pPage->GetCurrent() == pInstance);
 		AssertString("Box01", pInstance->mszName.Text());
@@ -302,14 +480,16 @@ void TestSculptEvolveFile(void)
 		AssertTrue(pObject->GetMaterial() == pScene->GetMaterialAt(0));
 		AssertString("Material01", pObject->GetMaterial()->mszName.Text());
 		AssertTrue(pObject->GetMaterial()->mpGraph == pGraph);
-		AssertFloat(128.0f, pObject->GetMaterial()->mfTexelsPerUnit, 6);
-		AssertInt(2048, pObject->GetMaterial()->miLargestImage);
+		AssertFloat(64.0f, pObject->GetMaterial()->mfTexelsPerUnit, 6);
+		AssertInt(1024, pObject->GetMaterial()->miLargestImage);
+		AssertFalse(pObject->GetMaterial()->mbTwoSided);
+		AssertFalse(pPage->GetNodes()->IsTwoSided());
 		AssertInt(1, pObject->mpModifiers->NumModifiers());
 		pBase = pObject->mpBase;
 		AssertInt(SP_Box, pBase->GetPrimitive());
 		AssertTrue(pScene->GetObjectAt(2)->mpObject == pObject);
 
-		//One that had no material has a list with none.
+		//One with no material.
 		pInstance = pScene->GetObjectAt(1);
 		AssertFalse(pInstance->mbHidden);
 		AssertTrue(pInstance->mpParent == pScene->GetObjectAt(0));
@@ -320,9 +500,26 @@ void TestSculptEvolveFile(void)
 		AssertInt(SP_Sphere, pBase->GetPrimitive());
 		pBase = NULL;
 
-		pObject = pScene->GetObjectAt(3)->mpObject;
-		AssertTrue(pObject->GetMaterial() == pScene->GetMaterialAt(1));
-		AssertInt(1, TestSculptEvolveCavities(pScene->GetMaterialAt(1)->mpGraph));
+		//The grown ones have half the faces, rounded down, and a rock's settings are its own.
+		TestSculptEvolveHalved(pScene->GetObjectAt(3), MTS_LeafFaces, MTS_FlowerFaces, MTS_Leaves);
+		TestSculptEvolveHalved(pScene->GetObjectAt(4), MPS_LeafFaces, MPS_FlowerFaces, MPS_Leaves);
+		TestSculptEvolveHalved(pScene->GetObjectAt(5), MCS_LeafFaces, MCS_FlowerFaces, MCS_Leaves);
+		pCollapsed = MakeSculptBase(SculptGeneratorKind(SG_Rock));
+		AssertTrue(pScene->GetObjectAt(6)->mpObject->mpBase->IsSame(&pCollapsed->MakeSource(LT_Transient)));
+
+		//The collapsed one's sheet and materials are as they were, one sided.
+		pCollapsed = pScene->GetObjectAt(7)->mpObject->mpBase;
+		AssertInt(2, pCollapsed->NumSlots());
+		AssertString("Leaf", pCollapsed->GetSlotName(1));
+		AssertInt(1, pCollapsed->NumSheets());
+		AssertInt(1, pCollapsed->GetSheetSlot(0));
+		AssertFalse(pCollapsed->IsSheetTwoSided(0));
+		AssertInt(1, pCollapsed->GetMesh()->NumFaces());
+		pLeaf = pCollapsed->GetMesh()->mcMaterials.mapMaterials.Get(1);
+		AssertFloat(3.5f, pLeaf->msProperties.mfShininessPower, 6);
+		AssertFalse(pLeaf->msProperties.mbTwoSided);
+		pLeaf = NULL;
+		pCollapsed = NULL;
 
 		//Saved again, it opens again with it.
 		AssertTrue(pPage->Save(szSaved));
@@ -347,7 +544,7 @@ void TestSculptEvolveFile(void)
 	ObjectsFlush();
 	ObjectsKill();
 
-	//The file, of version 7 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
+	//The file, of version 8 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
 	//was and no copy is made.
 	AssertTrue(cFileUtil.Copy(szFile, szSaved));
 	AssertFalse(EvolveSculptFile(szFile, &szMessage));
@@ -368,9 +565,9 @@ void TestSculptEvolveFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A material's file Sculpt exported at major version 6 is refused.
+// A material's file Sculpt exported at major version 7 is refused.
 // Evolved, it reads with its Displacement, as it was.  One of major
-// version 5 is two behind, and isn't evolved.
+// version 6 is two behind, and isn't evolved.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptEvolveMaterial(void)
@@ -387,10 +584,10 @@ void TestSculptEvolveMaterial(void)
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 
 	ObjectsInit();
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 6, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 7, 0);
 	AddSculptConstructors();
 	AssertTrue(WriteSolidMaterial(MakeSolidWeathered(LT_Persistent, MakeSolidRust(LT_Persistent, 4), Ptr<CShape>(), 1), szFile, 3.0f));
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 5, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 6, 0);
 	AssertTrue(WriteSolidMaterial(MakeSolidRust(LT_Persistent, 4), szFirst, 3.0f));
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();

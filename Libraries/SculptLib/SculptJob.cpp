@@ -48,6 +48,7 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mapSlots.Init();
 	mfTexelsPerUnit = fTexelsPerUnit;
 	miLargestImage = 0;
+	mbTwoSided = false;
 	mfDensityShare = 1.0f;
 	miSamples = iSamples;
 	mfRelief = fRelief;
@@ -90,6 +91,7 @@ void CSculptJob::Class(void)
 	M_Embedded(mapSlots);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
+	U_Bool(mbTwoSided);
 	U_Float32(mfDensityShare);
 	U_SInt(miSamples);
 	U_Float32(mfRelief);
@@ -766,6 +768,32 @@ Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int3
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each of a made mesh's materials is two sided if the slot it's of has a
+// material that is, or its base says it's drawn so whatever that says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::GiveTwoSided(CMesh* pcMesh)
+{
+	Ptr<CMaterial>	pMaterial;
+	int32			iSlot;
+	int32			i;
+	bool			bTwoSided;
+
+	for (i = 0; i < (int32)pcMesh->mcMaterials.mapMaterials.NumElements(); i++)
+	{
+		pMaterial = pcMesh->mcMaterials.mapMaterials.Get(i);
+		iSlot = mpSource.IsNull() ? i : mpSource->GetMeshSlot(i);
+		bTwoSided = (iSlot < (int32)mapSlots.NumElements()) ? mapSlots.Get(iSlot)->mbTwoSided : mbTwoSided;
+		if (pMaterial.IsNotNull())
+		{
+			pMaterial->msProperties.mbTwoSided = bTwoSided || (mpSource.IsNotNull() && mpSource->IsMeshSlotTwoSided(i));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The mesh is made by a stack of the calling thread's own, which it lets
 // go of, with copies of its own of the user's modifiers.  On a worker the stack and what it makes on the way are the
 // worker's objects, freed there; the mesh, with its material and images,
@@ -831,6 +859,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 		return false;
 	}
 
+	GiveTwoSided(&pMesh);
 	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
 	pPick = OTMalloc<CScenePickMade>(pMesh);

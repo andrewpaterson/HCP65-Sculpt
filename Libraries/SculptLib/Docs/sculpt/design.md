@@ -825,6 +825,9 @@ has slots: its slots', then its sheets', each of some slot's material ([`CSculpt
   colour, whatever Show says, because one bump image can't suit faces that lie every way.
 - An Unwrap in the stack lays every face out again. The twigs then have parts of their own in the bark's image, as the
   rest of the mesh does, and the leaves in the leaf's.
+- Leaves and petals have their faces once and are drawn from both sides ([`CSculptBase::IsMeshSlotTwoSided`]): with no
+  material, after an Unwrap, collapsed, and in a scene file. An OBJ can't say it, so another program shows them as it
+  shows any face.
 - In an export the sheet's material has the slot's material's name; an OBJ, whose materials are told apart by name, puts
   a number after it.
 
@@ -965,7 +968,8 @@ segments, is what the next one is made with. While the one made last is current 
 step of that object, and undoing it changes the tab back.
 
 With AutoGrid ticked, a drag begun on an object is on the face there instead of the ground
-([`CSculptPage::FindSurface`]): what's made stands on that face, its y out of it. One begun on nothing is on the ground.
+([`CSculptPage::FindSurface`]): what's made stands on that face, its y out of it, on the side it's seen from. One begun
+on nothing is on the ground.
 
 Keyboard Entry, a button of the tab, opens fields for a place and the kind's dimensions. Its Create makes one there, of
 those and the settings' segments, as one step ([`CSculptPage::CreateTyped`]). The tab scrolls when it's taller than its
@@ -1136,12 +1140,12 @@ lists are objects it points to, not embedded in it, so a scene the evolver makes
 any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
 read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 7.0
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 8.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
-2.0 until the scene's classes, 3.0 until objects had colours and pivots, 4.0 until a cavity had no shape of its own,
-5.0 until every base was a primitive or a compound, and 6.0 until an object had a material for each slot. The page's
-Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks
-for them.
+2.0 until the scene's classes, 3.0 until objects had colours and pivots, 4.0 until a cavity had no shape of its own, 5.0
+until every base was a primitive or a compound, 6.0 until an object had a material for each slot, and 7.0 until a
+material could be two sided. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save and
+Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([Evolver](../libraries/standardlib/evolver.md)).
@@ -1170,7 +1174,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v6`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v7`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -1180,9 +1184,15 @@ exported materials alike, and evolves each from the major version before Sculpt'
   for a raise before is built from the commit that made it.
 - An exported material holds none of Sculpt's own classes, but the rules are for the classes it does hold too.
 
-The row from 6 to 7 makes an object's one material the first of its list, and an object with none has a list of none.
+The rows from 7 to 8:
 
-(The rows before it are in HCP65-Sculpt's history: those from 5 to 6, which made the four shapes there were primitives
+- No material there was is two sided, and nor is the sheet of a collapsed tree's leaves, whose mesh has each leaf's
+  faces both ways.
+- A tree, a plant and a climber have half the Leaf faces and Flower faces they had. A leaf has its faces once now, so
+  that's as many leaves.
+
+(The rows before them are in HCP65-Sculpt's history: that from 6 to 7, which made an object's one material the first of
+its list, at b04e5f2; those from 5 to 6, which made the four shapes there were primitives
 and compounds, at 49759ba; that from 4 to 5, which took the shape out of every cavity, at 4a43520; those from 3 to 4,
 which gave objects colours and pivots and materials an image's size, at 8303f30; those from 2 to 3, which made the scene
 of a CSculptDocument, at 7af94a0; and those from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)
@@ -1353,6 +1363,11 @@ The material is baked into the mesh's texels on the processor, not worked out a 
 as Blender does.  A whole bake's size needn't be a power of two: its mip levels halve rounding down, as a GPU's do
 ([`CTextureLevels::Init`]); rounding up, Vulkan lost the device.
 
+2-Sided, a tick on the Output node, draws the backs of what the material is on as well, lit as they face
+([Two sided materials](../libraries/supportlib/scenes.md#two-sided-materials)). It's off in a new material, and named as
+Max's is. It's for cloth, paper and a plane seen from below. A tree's leaves are drawn from both sides whatever their
+material says ([Sheets](#sheets)). Ticking it is a step, and makes what the material is on again.
+
 How large an image is, is the material's, two numbers on its Output node under the Displacement:
 
 - Texels per Unit is its density, 128 in a new material, so a material is as sharp on everything it's on.
@@ -1360,7 +1375,7 @@ How large an image is, is the material's, two numbers on its Output node under t
   texels a unit as fit ([`CMeshUnwrap::SetLargestLayout`]), so one 100 units across isn't baked 12,800 a side.
 
 They are no part of the graph ([`CSculptMaterial`] has them), so the node editor is told them and says when one is set
-([`CSculptNodes::ShowImageSize`], [`CSculptNodes::GetImageSizeEvent`]). Its smaller sizes included, an image is
+([`CSculptNodes::ShowImageSize`], [`CSculptNodes::GetOutputSetEvent`]). Its smaller sizes included, an image is
 22 MB at 2,048 a side and 358 MB at 8,192, the most that can be set, and as much again with a bump image. No sphere,
 box or panel's shape of a unit or so comes to 2,048 at 128 texels a unit: the largest of the baseline's images is 1,680
 by 1,800, rust displaced on the sculpted shape, and most are 840 by 960.

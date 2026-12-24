@@ -173,14 +173,15 @@ void CSculptPlaced::Dress(void)
 //
 // pcMesh, which has no materials of its own, is given pcInstance's
 // colour's, named szName, over each of the mesh's that is of a slot with
-// no material.
+// no material.  One the object's kind has two sided stays so.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPlaced::DressMesh(CInstanceMesh* pcMesh, CSculptInstance* pcInstance, const char* szName)
 {
 	CSculptObject*	pcObject;
-	Ptr<CMaterial>	pPlain;
+	Ptr<CMaterial>	apPlain[2];  //One sided, and two.
 	int32			iNumSlots;
+	int32			iTwoSided;
 	int32			i;
 
 	pcObject = &pcInstance->mpObject;
@@ -189,16 +190,18 @@ void CSculptPlaced::DressMesh(CInstanceMesh* pcMesh, CSculptInstance* pcInstance
 	{
 		if (pcObject->GetMaterial(pcObject->mpBase->GetMeshSlot(i)).IsNull())
 		{
-			if (pPlain.IsNull())
+			iTwoSided = pcObject->mpBase->IsMeshSlotTwoSided(i) ? 1 : 0;
+			if (apPlain[iTwoSided].IsNull())
 			{
-				pPlain = CSculptJob::MakePlainMaterial(LT_Transient, pcInstance->muiColour);
-				pPlain->mszName.Set(szName);
+				apPlain[iTwoSided] = CSculptJob::MakePlainMaterial(LT_Transient, pcInstance->muiColour);
+				apPlain[iTwoSided]->mszName.Set(szName);
+				apPlain[iTwoSided]->msProperties.mbTwoSided = (iTwoSided != 0);
 			}
 			while (pcMesh->mapMaterials.NumElements() < (size)i)
 			{
 				pcMesh->mapMaterials.Add(Ptr<CMaterial>());  //The mesh's own.
 			}
-			pcMesh->mapMaterials.Add(pPlain);
+			pcMesh->mapMaterials.Add(apPlain[iTwoSided]);
 		}
 	}
 }
@@ -908,11 +911,13 @@ Ptr<CSculptBuilt> CSculptBuilder::FindDrawn(CInstanceMesh* pcMesh)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The way out of the face a pick met, in the world, a unit long.  False if
-// it isn't an object's or the face has no area.
+// The way out of the face a pick met, in the world, a unit long, on the
+// side the pick came from: its way was psWay, and it may have met the back
+// of a two sided face.  False if it isn't an object's or the face has no
+// area.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptBuilder::FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal)
+bool CSculptBuilder::FindFacing(SScenePickHit* psHit, SFloat32Vec3* psWay, SFloat32Vec3* psNormal)
 {
 	Ptr<CSculptBuilt>		pBuilt;
 	CMesh*					pcMesh;
@@ -944,7 +949,7 @@ bool CSculptBuilder::FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal)
 	{
 		return false;
 	}
-	*psNormal /= (sWorld.Determinant() < 0.0f) ? -fSize : fSize;  //A mirrored object's faces are still drawn from outside.
+	*psNormal /= (Float32Vec3Dot(psNormal, psWay) > 0.0f) ? -fSize : fSize;
 	return true;
 }
 

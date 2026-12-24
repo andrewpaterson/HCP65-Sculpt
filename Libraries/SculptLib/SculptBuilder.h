@@ -243,7 +243,7 @@ public:
 	size					NumCopies(Ptr<CSculptPlaced> pPlaced);  //How many places it has copies at.
 	bool					GetCopy(Ptr<CSculptPlaced> pPlaced, size uiPlace, size* puiCopied, SFloat4x4* psLocal);
 	Ptr<CSculptInstance>	FindObject(Ptr<CInstanceMesh> pMesh);  //The object a picked mesh is of; NULL for none.
-	bool					FindFacing(SScenePickHit* psHit, SFloat32Vec3* psNormal);
+	bool					FindFacing(SScenePickHit* psHit, SFloat32Vec3* psWay, SFloat32Vec3* psNormal);
 
 	void					Sync(Ptr<CSculptBuilt> pBuilt);
 	void					Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);

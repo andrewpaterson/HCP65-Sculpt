@@ -46,11 +46,12 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	mbAddAtPointer = false;
 	mcChanged.Init();
 	mcEdited.Init();
-	mcImageSized.Init();
+	mcOutputSet.Init();
 	mcGraphShown.Init();
 	mcValuesShown.Init();
 	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
 	miLargestImage = SCULPT_LARGEST_IMAGE;
+	mbTwoSided = false;
 	mpEditor->SetListener(this);
 	mpAddMenu = MakeAddMenu();
 	mpEditor->SetContextMenu(mpAddMenu);
@@ -72,8 +73,10 @@ void CSculptNodes::Class(void)
 	M_Pointer(mpDisplacement);
 	M_Pointer(mpTexelsPerUnit);
 	M_Pointer(mpLargestImage);
+	M_Pointer(mpTwoSided);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
+	U_Bool(mbTwoSided);
 	U_String(mszNote);
 	U_String(mszEdit);
 	U_Bool(mbSettingEdit);
@@ -83,7 +86,7 @@ void CSculptNodes::Class(void)
 	U_Bool(mbAddAtPointer);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcChanged);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcEdited);
-	U_Unknown(CComponentEvent<CSculptNodes>, mcImageSized);
+	U_Unknown(CComponentEvent<CSculptNodes>, mcOutputSet);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcGraphShown);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcValuesShown);
 }
@@ -108,7 +111,7 @@ void CSculptNodes::Free(void)
 	masAddItems.Kill();
 	mcChanged.Kill();
 	mcEdited.Kill();
-	mcImageSized.Kill();
+	mcOutputSet.Kill();
 	mcGraphShown.Kill();
 	mcValuesShown.Kill();
 	mszNote.Kill();
@@ -120,7 +123,7 @@ Ptr<CSculptGraph> CSculptNodes::GetGraph(void) const { return mpGraph; }
 Ptr<CNodeEditor> CSculptNodes::GetEditor(void) const { return mpEditor; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetChangeEvent(void) { return &mcChanged; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetEditEvent(void) { return &mcEdited; }
-CComponentEvent<CSculptNodes>* CSculptNodes::GetImageSizeEvent(void) { return &mcImageSized; }
+CComponentEvent<CSculptNodes>* CSculptNodes::GetOutputSetEvent(void) { return &mcOutputSet; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetGraphShownEvent(void) { return &mcGraphShown; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetValuesShownEvent(void) { return &mcValuesShown; }
 const char* CSculptNodes::GetEditName(void) { return mszEdit.Text(); }
@@ -238,19 +241,46 @@ void CSculptNodes::ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the Output node says of the material's image set, as its fields set
-// it: the image size event is called, for the material to be given it.
+// it: the output set event is called, for the material to be given it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::SetImageSize(float32 fTexelsPerUnit, int32 iLargestImage)
 {
 	ShowImageSize(fTexelsPerUnit, iLargestImage);
-	mcImageSized.Call(this);
+	mcOutputSet.Call(this);
 }
 
 
 void CSculptNodes::ImageSizeChanged(CNumberField* pcField) { SetImageSize((float32)mpTexelsPerUnit->GetValue(), (int32)mpLargestImage->GetValue()); }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the Output node says the material is two sided, shown and set as
+// the image's size is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::ShowTwoSided(bool bTwoSided)
+{
+	mbTwoSided = bTwoSided;
+	if (mpTwoSided.IsNotNull())
+	{
+		mpTwoSided->SetTicked(bTwoSided);
+	}
+	mcValuesShown.Call(this);
+}
+
+
+void CSculptNodes::SetTwoSided(bool bTwoSided)
+{
+	ShowTwoSided(bTwoSided);
+	mcOutputSet.Call(this);
+}
+
+
+void CSculptNodes::TwoSidedTicked(CCheckBox* pcBox) { SetTwoSided(pcBox->IsTicked()); }
+bool CSculptNodes::IsTwoSided(void) const { return mbTwoSided; }
+Ptr<CCheckBox> CSculptNodes::GetTwoSidedBox(void) const { return mpTwoSided; }
 float32 CSculptNodes::GetTexelsPerUnit(void) const { return mfTexelsPerUnit; }
 int32 CSculptNodes::GetLargestImage(void) const { return miLargestImage; }
 Ptr<CNumberField> CSculptNodes::GetTexelsPerUnitField(void) const { return mpTexelsPerUnit; }
@@ -302,6 +332,7 @@ void CSculptNodes::Rebuild(void)
 	mpDisplacement = NULL;
 	mpTexelsPerUnit = NULL;
 	mpLargestImage = NULL;
+	mpTwoSided = NULL;
 	if (mpGraph.IsNotNull())
 	{
 		for (i = 0; i < mpGraph->NumNodes(); i++)
@@ -318,8 +349,8 @@ void CSculptNodes::Rebuild(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A node's box: its title and kind's colour, its output (the output
-// node has none), its texture's settings (the output's Displacement and
-// its image's size) and its inputs, each with its own value to show while nothing is linked to
+// node has none), its texture's settings (the output's Displacement,
+// its image's size and 2-Sided) and its inputs, each with its own value to show while nothing is linked to
 // it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -379,6 +410,9 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 		mpLargestImage->SetRange(SCULPT_IMAGE_LEAST, SCULPT_IMAGE_MOST);
 		mpLargestImage->GetChangeEvent()->Add(this, &CSculptNodes::ImageSizeChanged);
 		pBox->AddRow(mpLargestImage);
+		mpTwoSided = OTMalloc<CCheckBox>(mpEditor->GetWindow(), mpEditor->GetTheme(), "2-Sided", mbTwoSided);
+		mpTwoSided->GetChangeEvent()->Add(this, &CSculptNodes::TwoSidedTicked);
+		pBox->AddRow(mpTwoSided);
 	}
 	for (i = 0; i < mpGraph->NumInputs(&pNode); i++)
 	{

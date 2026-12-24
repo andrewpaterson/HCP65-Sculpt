@@ -483,7 +483,7 @@ public:
 	bool						FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32Vec3* psNormal);
 	void						PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName);
 	void						NodesEdited(void);
-	void						ImageSized(void);
+	void						OutputSet(void);
 	Ptr<CSculptHistory>			GetHistory(void) const;
 	void						Do(Ptr<CSculptStep> pStep);
 	bool						Undo(bool bStep = false);

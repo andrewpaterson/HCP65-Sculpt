@@ -97,6 +97,7 @@ void CSculptSheetsSource::Generate(CMeshEditor* pcMeshEditor) {}  //Modify copie
 int32 CSculptSheetsSource::NumSlots(void) { return miNumSlots; }
 int32 CSculptSheetsSource::NumSheets(void) { return (int32)mpSheets->NumElements(); }
 int32 CSculptSheetsSource::GetSheetSlot(int32 iSheet) { return mpSheets->GetPlain(iSheet)->miSlot; }
+bool CSculptSheetsSource::IsSheetTwoSided(int32 iSheet) { return mpSheets->GetPlain(iSheet)->mbTwoSided; }
 Ptr<CMeshSheet> CSculptSheetsSource::MakeSheet(ELifetime eLifetime, int32 iSheet) { return mpSheets->GetPlain(iSheet)->Copy(eLifetime); }
 
 
@@ -239,6 +240,7 @@ void CSculptSheetsBase::Free(void) { CSculptMeshBase::Free(); }
 Ptr<CMeshModifier> CSculptSheetsBase::MakeSource(ELifetime eLifetime) { return OLMalloc<CSculptSheetsSource>(eLifetime, mpMesh, mpSheets, NumSlots()); }
 int32 CSculptSheetsBase::NumSheets(void) { return (int32)mpSheets->NumElements(); }
 int32 CSculptSheetsBase::GetSheetSlot(int32 iSheet) { return mpSheets->GetPlain(iSheet)->miSlot; }
+bool CSculptSheetsBase::IsSheetTwoSided(int32 iSheet) { return mpSheets->GetPlain(iSheet)->mbTwoSided; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -262,6 +264,10 @@ Ptr<CSculptBase> MakeSculptMeshBase(Ptr<CMesh> pMesh, Ptr<CShape> pShape, CSculp
 	pMesh->mcPolygons.mbInUse = false;
 	iNumSheets = pcFrom->NumSheets();
 	bSheets = false;
+	for (i = 0; i < iNumSheets; i++)
+	{
+		bSheets = bSheets || pcFrom->IsSheetTwoSided(i);  //With no faces of its own now it still says its slot's are.
+	}
 	for (iFace = 0; (iNumSheets > 0) && !bSheets && (iFace < pMesh->NumFaces()); iFace++)
 	{
 		bSheets = pMesh->mcMaterials.mcFaces.GetValue(iFace) >= pcFrom->NumSlots();
@@ -276,6 +282,7 @@ Ptr<CSculptBase> MakeSculptMeshBase(Ptr<CMesh> pMesh, Ptr<CShape> pShape, CSculp
 	{
 		pSheet = static_cast<CMeshGenerator*>(&pSource)->MakeSheet(LT_Persistent, i);
 		pSheet->miSlot = pcFrom->GetSheetSlot(i);
+		pSheet->mbTwoSided = pcFrom->IsSheetTwoSided(i);
 		pSheets->Add(pSheet);
 	}
 	return OPMalloc<CSculptSheetsBase>(pMesh, pShape, pSheets);

@@ -22,22 +22,75 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/MemoryFile.h"
 #include "StandardLib/EvolverFile.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/Material.h"
+#include "ProceduralLib/MeshClimber.h"
+#include "ProceduralLib/MeshPlant.h"
+#include "ProceduralLib/MeshSheet.h"
+#include "ProceduralLib/MeshTree.h"
+#include "SculptGenerator.h"
 #include "SculptScene.h"
 #include "SculptEvolve.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 6 to 7: an object's one material is the first in the list of its slots'.
+// 7 to 8: no material was two sided, nor a sheet's faces, whose mesh has a
+// leaf's faces both ways.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveObject(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+static bool SculptEvolveMaterial(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
 {
-	CSculptObject*	pcSculpt;
+	((CMaterial*)pcObject)->msProperties.mbTwoSided = false;
+	return CEvolver::EvolveLoadBlock(pcOld, pcObject, pcEvolver);  //Its images'.
+}
 
-	pcSculpt = (CSculptObject*)pcObject;
-	pcSculpt->mpMaterials = OPMalloc<CArray<CSculptMaterial>>();
-	pcSculpt->SetMaterial(0, pcOld->GetPointer("mpMaterial"));
+
+static bool SculptEvolveSculptMaterial(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	((CSculptMaterial*)pcObject)->mbTwoSided = false;
+	return true;
+}
+
+
+static bool SculptEvolveSheet(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	((CMeshSheet*)pcObject)->mbTwoSided = false;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 7 to 8: Leaf faces and Flower faces counted both sides of each, and count
+// one, so half as many are as many leaves.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SculptEvolveGenerator(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CSculptGeneratorBase*	pcBase;
+	int32					iLeafFaces;
+	int32					iFlowerFaces;
+
+	pcBase = (CSculptGeneratorBase*)pcObject;
+	switch (pcBase->GetGenerator())
+	{
+	case SG_Tree:
+		iLeafFaces = MTS_LeafFaces;
+		iFlowerFaces = MTS_FlowerFaces;
+		break;
+	case SG_Plant:
+		iLeafFaces = MPS_LeafFaces;
+		iFlowerFaces = MPS_FlowerFaces;
+		break;
+	case SG_Climber:
+		iLeafFaces = MCS_LeafFaces;
+		iFlowerFaces = MCS_FlowerFaces;
+		break;
+	default:
+		return true;
+	}
+	pcBase->HalveValue(iLeafFaces);
+	pcBase->HalveValue(iFlowerFaces);
 	return true;
 }
 
@@ -48,7 +101,10 @@ static bool SculptEvolveObject(CEvolverFields* pcOld, CBaseObject* pcObject, CEv
 //////////////////////////////////////////////////////////////////////////
 void AddSculptEvolverRows(CEvolver* pcEvolver)
 {
-	pcEvolver->AddFieldChange("CSculptObject", SculptEvolveObject);
+	pcEvolver->AddFieldChange("CMaterial", SculptEvolveMaterial);
+	pcEvolver->AddFieldChange("CSculptMaterial", SculptEvolveSculptMaterial);
+	pcEvolver->AddFieldChange("CMeshSheet", SculptEvolveSheet);
+	pcEvolver->AddFieldChange("CSculptGeneratorBase", SculptEvolveGenerator);
 }
 
 

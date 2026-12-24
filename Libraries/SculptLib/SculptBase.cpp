@@ -49,6 +49,7 @@ int32 CSculptBase::NumSlots(void) { return 1; }
 const char* CSculptBase::GetSlotName(int32 iSlot) { return "Material"; }
 int32 CSculptBase::NumSheets(void) { return 0; }
 int32 CSculptBase::GetSheetSlot(int32 iSheet) { return 0; }
+bool CSculptBase::IsSheetTwoSided(int32 iSheet) { return false; }
 int32 CSculptBase::NumMeshSlots(void) { return NumSlots() + NumSheets(); }
 void CSculptBase::AddOutline(CArrayFloat32Vec3* pasEnds) {}
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
@@ -76,6 +77,33 @@ int32 CSculptBase::GetMeshSlot(int32 iMeshSlot)
 
 	iNumSlots = NumSlots();
 	return (iMeshSlot < iNumSlots) ? iMeshSlot : GetSheetSlot(iMeshSlot - iNumSlots);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sheet's, as it says; a slot's own, if any of its sheets is, as an
+// Unwrap that lays a sheet's faces out again makes them the slot's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBase::IsMeshSlotTwoSided(int32 iMeshSlot)
+{
+	int32	iNumSlots;
+	int32	i;
+
+	iNumSlots = NumSlots();
+	if (iMeshSlot >= iNumSlots)
+	{
+		return IsSheetTwoSided(iMeshSlot - iNumSlots);
+	}
+	for (i = 0; i < NumSheets(); i++)
+	{
+		if ((GetSheetSlot(i) == iMeshSlot) && IsSheetTwoSided(i))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

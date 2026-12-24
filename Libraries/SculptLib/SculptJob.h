@@ -140,6 +140,7 @@ public:
 	CArray<CSculptJobSlot>	mapSlots;  //One for each slot of an object of several; empty for one of one.
 	float32					mfTexelsPerUnit;
 	int32					miLargestImage;  //Texels a side: an object too large for it is baked at fewer a unit.  0 for any size.
+	bool					mbTwoSided;  //Its material is, for one with no slots in mapSlots.
 	float32					mfDensityShare;  //How much of the whole density mfTexelsPerUnit is: a coarse job's is less than 1.
 	int						miSamples;  //CMeshBake's: the most each way in a texel.
 	float32					mfRelief;
@@ -185,6 +186,7 @@ protected:
 	void				GiveHeights(CMeshDisplace* pcDisplace, CMeshGenerator* pcGenerator, SFloat4x4* psXForm);
 	void				GiveSurroundings(CMeshGenerator* pcGenerator);
 	bool				ScatterCopies(void);
+	void				GiveTwoSided(CMesh* pcMesh);
 	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
 	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 

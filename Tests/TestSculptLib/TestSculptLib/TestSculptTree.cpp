@@ -123,6 +123,21 @@ static int32 TestSculptTreeFaces(CMesh* pcMesh, int32 iSlot, bool bUVs)
 }
 
 
+//Whether pcMesh's leaves' and petals' materials are two sided, their slots' and their sheets', and no other is.
+static bool TestSculptTreeTwoSided(CMesh* pcMesh)
+{
+	int32	i;
+	int32	iWrong;
+
+	iWrong = 0;
+	for (i = 0; i < TEST_SCULPT_TREE_ALL; i++)
+	{
+		iWrong += (pcMesh->mcMaterials.mapMaterials.Get(i)->msProperties.mbTwoSided == ((i == PSL_Leaf) || (i == PSL_Petal) || (i == TEST_SCULPT_TREE_LEAVES) || (i == PSL_NumSlots + MGH_Petals))) ? 0 : 1;
+	}
+	return iWrong == 0;
+}
+
+
 static Ptr<CImage> TestSculptTreeImage(CMesh* pcMesh, int32 iSlot, EMaterialImage eImage)
 {
 	return pcMesh->mcMaterials.mapMaterials.Get(iSlot)->GetImage(eImage)->mpImage;
@@ -174,8 +189,11 @@ void TestSculptTreeSheet(void)
 		AssertTrue(iLeaves > TEST_SCULPT_TREE_FACES / 2);
 		pDrawn = s.pPage->GetBuilder()->FindPlaced(pTree)->mpDrawn->mapMeshes.Get(0);
 		AssertSize(TEST_SCULPT_TREE_ALL, pDrawn->mapMaterials.NumElements());
-		AssertTrue(pDrawn->mapMaterials.Get(0) == pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_LEAVES));
-		AssertTrue(pDrawn->mapMaterials.Get(0).IsNotNull());
+		AssertTrue(pDrawn->mapMaterials.Get(0) == pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_TWIGS));
+		AssertTrue(pDrawn->mapMaterials.Get(PSL_Leaf) == pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_LEAVES));
+		AssertFalse(pDrawn->mapMaterials.Get(0)->msProperties.mbTwoSided);
+		AssertTrue(pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_LEAVES)->msProperties.mbTwoSided);
+		AssertTrue(TestSculptTreeTwoSided(&pMesh));
 
 		s.pPage->SetTexelsPerUnit(TEST_SCULPT_STACK_TEXELS);
 		s.pPage->GetPanel()->SetShow(SSH_LitBumps);
@@ -184,6 +202,7 @@ void TestSculptTreeSheet(void)
 		s.pPage->ChooseSlot(PSL_Leaf);
 		s.pPage->SetMaterial(MakeSolidWood(LT_Persistent, 1));
 		pMesh = TestSculptTreeMesh(&s);
+		AssertTrue(TestSculptTreeTwoSided(&pMesh));
 		AssertTrue(pDrawn->mapMaterials.Get(PSL_Stem).IsNull());
 		AssertTrue(pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_TWIGS).IsNull());
 		AssertTrue(pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_LEAVES).IsNull());
@@ -229,7 +248,7 @@ void TestSculptTreeSheet(void)
 // Under the user's modifiers.  A Displace moves twigs and trunk alike, by
 // the one material, and leaves by theirs, which is flat.  An Unwrap lays the twigs and the
 // leaves out as it does the rest, so they're their slots', and stay so when
-// that's collapsed.
+// that's collapsed.  The leaves are drawn from both sides all the while.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptTreeStack(void)
@@ -268,13 +287,15 @@ void TestSculptTreeStack(void)
 		pTree = TestSculptTreeAdd(&s, 4, TEST_SCULPT_TREE_FACES / 4, MakeSolidStone(LT_Persistent, 1));
 		s.AddRow("Unwrap");
 		pMesh = TestSculptTreeMesh(&s);
+		AssertTrue(TestSculptTreeTwoSided(&pMesh));
 		AssertSize(TEST_SCULPT_TREE_ALL, pMesh->mcMaterials.mapMaterials.NumElements());
 		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, PSL_Stem, true) + TestSculptTreeFaces(&pMesh, PSL_Leaf, true));
 
 		s.Run("Edit.CollapseAll");
-		AssertInt(PSL_NumSlots, pTree->mpObject->mpBase->NumMeshSlots());
+		AssertInt(TEST_SCULPT_TREE_ALL, pTree->mpObject->mpBase->NumMeshSlots());
 		pMesh = TestSculptTreeMesh(&s);
-		AssertSize(PSL_NumSlots, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertSize(TEST_SCULPT_TREE_ALL, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertTrue(TestSculptTreeTwoSided(&pMesh));
 		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, PSL_Stem, true) + TestSculptTreeFaces(&pMesh, PSL_Leaf, true));
 
 		pMesh = NULL;
@@ -356,6 +377,7 @@ void TestSculptTreeCollapsed(void)
 			AssertString("Leaf", pTree->mpObject->mpBase->GetSlotName(PSL_Leaf));
 			pMesh = TestSculptTreeMesh(&s);
 			AssertInt(iFaces, pMesh->NumFaces());
+			AssertTrue(TestSculptTreeTwoSided(&pMesh));
 			AssertInt(iTwigs, TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_TWIGS, true));
 			AssertInt(iLeaves, TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_LEAVES, true));
 			AssertInt(iFaces - iTwigs - iLeaves, TestSculptTreeFaces(&pMesh, PSL_Stem, true));
@@ -452,7 +474,7 @@ void TestSculptTreeReport(void)
 		printf("\nAge     Faces    Made  Collapsed\n");
 		for (iAge = 8; iAge <= 20; iAge += 6)
 		{
-			pTree = TestSculptTreeAdd(&s, iAge, 100000, MakeSolidWood(LT_Persistent, 1));
+			pTree = TestSculptTreeAdd(&s, iAge, 50000, MakeSolidWood(LT_Persistent, 1));
 			sPosition.Init((iAge - 14) * 0.7f, 0, 0);
 			s.pPage->PlaceObject(pTree, &sPosition, NULL, NULL);
 			if (getenv("SCULPT_TREE_SPECIES") != NULL)

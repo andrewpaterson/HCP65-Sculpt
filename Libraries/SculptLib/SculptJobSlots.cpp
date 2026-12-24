@@ -35,17 +35,18 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CSculptJobSlot::Init(void)
 {
-	Init(NULL, NULL, SCULPT_TEXELS_PER_UNIT, 0);
+	Init(NULL, NULL, SCULPT_TEXELS_PER_UNIT, 0, false);
 }
 
 
-void CSculptJobSlot::Init(Ptr<CSolidTexture> pTexture, Ptr<CSolidTexture> pDisplacing, float32 fTexelsPerUnit, int32 iLargestImage)
+void CSculptJobSlot::Init(Ptr<CSolidTexture> pTexture, Ptr<CSolidTexture> pDisplacing, float32 fTexelsPerUnit, int32 iLargestImage, bool bTwoSided)
 {
 	PreInit();
 	mpTexture = pTexture;
 	mpDisplacing = pDisplacing;
 	mfTexelsPerUnit = fTexelsPerUnit;
 	miLargestImage = iLargestImage;
+	mbTwoSided = bTwoSided;
 	PostInit();
 }
 
@@ -56,6 +57,7 @@ void CSculptJobSlot::Class(void)
 	M_Pointer(mpDisplacing);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
+	U_Bool(mbTwoSided);
 }
 
 

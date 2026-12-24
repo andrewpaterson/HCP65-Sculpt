@@ -45,12 +45,13 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
 //it when Sculpt does something else with the same classes; a file of another minor version still opens.
 #define SCULPT_SCHEMA_NAME		"Sculpt"
-#define SCULPT_SCHEMA_MAJOR		7	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.  7: an object has a material for each of its slots.
+#define SCULPT_SCHEMA_MAJOR		8	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.  7: an object has a material for each of its slots.  8: a material may be two sided, and a leaf has its faces once.
 #define SCULPT_SCHEMA_MINOR		0
 
 
 //A material: a name, its graph (its nodes where they were, its Displacement on its Output node), and how large the
-//image baked of it for an object is: so many texels a unit, or as many as fit if that's more than so many a side.
+//image baked of it for an object is: so many texels a unit, or as many as fit if that's more than so many a side.  2-Sided, as Max's
+//is, draws the backs of its faces too: a leaf's are whatever it says (CSculptBase::IsSheetTwoSided).
 class CSculptMaterial : public CObject
 {
 CONSTRUCTABLE(CSculptMaterial);
@@ -60,6 +61,7 @@ public:
 	Ptr<CSculptGraph>	mpGraph;
 	float32				mfTexelsPerUnit;
 	int32				miLargestImage;
+	bool				mbTwoSided;
 
 	void	Init(void);
 	void	Init(const char* szName, Ptr<CSculptGraph> pGraph);

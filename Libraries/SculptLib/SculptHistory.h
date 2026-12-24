@@ -191,7 +191,7 @@ public:
 };
 
 
-//What a material is besides its graph: its name and how large its image is.
+//What a material is besides its graph: its name, how large its image is and whether it's two sided.
 class CSculptMaterialProperties : public CObject
 {
 CONSTRUCTABLE(CSculptMaterialProperties);
@@ -200,6 +200,7 @@ public:
 	CChars		mszName;
 	float32		mfTexelsPerUnit;
 	int32		miLargestImage;
+	bool		mbTwoSided;
 
 	void	Init(Ptr<CSculptMaterial> pMaterial);
 	void	Class(void) override;
