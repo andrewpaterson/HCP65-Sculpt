@@ -36,9 +36,8 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	PreInit();
 
 	mpEditor = pEditor;
-	mapFields.Init();
-	mapValues.Init();
-	mapRamps.Init();
+	mpRows = OTMalloc<CSculptNodeRows>(mpEditor->GetWindow(), mpEditor->GetTheme());
+	mpRows->GetChangeEvent()->Add(this, &CSculptNodes::FieldChanged);
 	mszNote.Init();
 	mszEdit.Init();
 	mbSettingEdit = false;
@@ -48,6 +47,8 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	mcChanged.Init();
 	mcEdited.Init();
 	mcImageSized.Init();
+	mcGraphShown.Init();
+	mcValuesShown.Init();
 	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
 	miLargestImage = SCULPT_LARGEST_IMAGE;
 	mpEditor->SetListener(this);
@@ -67,9 +68,7 @@ void CSculptNodes::Class(void)
 	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpEditor);
 	M_Pointer(mpGraph);
-	M_Embedded(mapFields);
-	M_Embedded(mapValues);
-	M_Embedded(mapRamps);
+	M_Pointer(mpRows);
 	M_Pointer(mpDisplacement);
 	M_Pointer(mpTexelsPerUnit);
 	M_Pointer(mpLargestImage);
@@ -85,6 +84,8 @@ void CSculptNodes::Class(void)
 	U_Unknown(CComponentEvent<CSculptNodes>, mcChanged);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcEdited);
 	U_Unknown(CComponentEvent<CSculptNodes>, mcImageSized);
+	U_Unknown(CComponentEvent<CSculptNodes>, mcGraphShown);
+	U_Unknown(CComponentEvent<CSculptNodes>, mcValuesShown);
 }
 
 
@@ -100,10 +101,16 @@ void CSculptNodes::Free(void)
 		mpEditor->SetListener(NULL);
 		mpEditor->SetContextMenu(Ptr<CMenuContainer>());
 	}
+	if (mpRows.IsNotNull())
+	{
+		mpRows->GetChangeEvent()->Remove(this);
+	}
 	masAddItems.Kill();
 	mcChanged.Kill();
 	mcEdited.Kill();
 	mcImageSized.Kill();
+	mcGraphShown.Kill();
+	mcValuesShown.Kill();
 	mszNote.Kill();
 	mszEdit.Kill();
 }
@@ -114,12 +121,16 @@ Ptr<CNodeEditor> CSculptNodes::GetEditor(void) const { return mpEditor; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetChangeEvent(void) { return &mcChanged; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetEditEvent(void) { return &mcEdited; }
 CComponentEvent<CSculptNodes>* CSculptNodes::GetImageSizeEvent(void) { return &mcImageSized; }
+CComponentEvent<CSculptNodes>* CSculptNodes::GetGraphShownEvent(void) { return &mcGraphShown; }
+CComponentEvent<CSculptNodes>* CSculptNodes::GetValuesShownEvent(void) { return &mcValuesShown; }
 const char* CSculptNodes::GetEditName(void) { return mszEdit.Text(); }
 bool CSculptNodes::IsSettingEdit(void) const { return mbSettingEdit; }
 Ptr<CNumberField> CSculptNodes::GetDisplacementField(void) const { return mpDisplacement; }
 CSculptNode* CSculptNodes::GetNode(CNodeBox* pcBox) { return (CSculptNode*)pcBox->GetData(); }
-size CSculptNodes::NumFields(void) { return mapFields.NumElements(); }
-Ptr<CSculptField> CSculptNodes::GetField(size uiIndex) { return mapFields.Get(uiIndex); }
+size CSculptNodes::NumFields(void) { return mpRows->NumFields(); }
+Ptr<CSculptField> CSculptNodes::GetField(size uiIndex) { return mpRows->GetField(uiIndex); }
+Ptr<CSculptValue> CSculptNodes::FindValue(CSculptNode* pcNode, size uiInput) { return mpRows->FindValue(pcNode, uiInput); }
+Ptr<CSculptRamp> CSculptNodes::FindRamp(CSolidTexture* pcTexture) { return mpRows->FindRamp(pcTexture); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -170,6 +181,7 @@ void CSculptNodes::SetDisplacement(float32 fDisplacement)
 	{
 		mpDisplacement->SetValue(fDisplacement);
 	}
+	mcValuesShown.Call(this);
 	Edited("Displacement", true);
 	mcChanged.Call(this);
 }
@@ -219,15 +231,24 @@ void CSculptNodes::ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage)
 		mpTexelsPerUnit->SetValue(fTexelsPerUnit);
 		mpLargestImage->SetValue(iLargestImage);
 	}
+	mcValuesShown.Call(this);
 }
 
 
-void CSculptNodes::ImageSizeChanged(CNumberField* pcField)
+//////////////////////////////////////////////////////////////////////////
+//
+// What the Output node says of the material's image set, as its fields set
+// it: the image size event is called, for the material to be given it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptNodes::SetImageSize(float32 fTexelsPerUnit, int32 iLargestImage)
 {
-	mfTexelsPerUnit = (float32)mpTexelsPerUnit->GetValue();
-	miLargestImage = (int32)mpLargestImage->GetValue();
+	ShowImageSize(fTexelsPerUnit, iLargestImage);
 	mcImageSized.Call(this);
 }
+
+
+void CSculptNodes::ImageSizeChanged(CNumberField* pcField) { SetImageSize((float32)mpTexelsPerUnit->GetValue(), (int32)mpLargestImage->GetValue()); }
 
 
 float32 CSculptNodes::GetTexelsPerUnit(void) const { return mfTexelsPerUnit; }
@@ -277,22 +298,20 @@ void CSculptNodes::Rebuild(void)
 	size	i;
 
 	mpEditor->RemoveAllNodes();
-	mapFields.RemoveAll();
-	mapValues.RemoveAll();
-	mapRamps.RemoveAll();
+	mpRows->Forget();
 	mpDisplacement = NULL;
 	mpTexelsPerUnit = NULL;
 	mpLargestImage = NULL;
-	if (mpGraph.IsNull())
+	if (mpGraph.IsNotNull())
 	{
-		return;
+		for (i = 0; i < mpGraph->NumNodes(); i++)
+		{
+			mpEditor->AddNode(MakeBox(mpGraph->GetNode(i)));
+		}
+		MakeLinks();
+		Arrange();
 	}
-	for (i = 0; i < mpGraph->NumNodes(); i++)
-	{
-		mpEditor->AddNode(MakeBox(mpGraph->GetNode(i)));
-	}
-	MakeLinks();
-	Arrange();
+	mcGraphShown.Call(this);
 }
 
 
@@ -306,8 +325,8 @@ void CSculptNodes::Rebuild(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 {
+	CArray<CComponent>	apRows;
 	Ptr<CNodeBox>		pBox;
-	Ptr<CSculptValue>	pValue;
 	Ptr<CLabel>			pNote;
 	CChars				szText;
 	ESolidNodeKind		eKind;
@@ -331,7 +350,13 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 	if (!pNode->IsOutput())
 	{
 		pBox->AddOutput("Texture", SOLID_SOCKET_COLOUR);
-		MakeSettings(pBox, pNode->mpTexture);
+		apRows.Init();
+		mpRows->MakeSettings(pNode->mpTexture, &apRows);
+		for (i = 0; i < apRows.NumElements(); i++)
+		{
+			pBox->AddRow(apRows.Get(i));
+		}
+		apRows.Kill();
 	}
 	else
 	{
@@ -359,9 +384,7 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 	{
 		szText.Clear();
 		mpGraph->GetInputLabel(&szText, &pNode, i);
-		pValue = OTMalloc<CSculptValue>(mpGraph, pNode, i, this);
-		mapValues.Add(pValue);
-		pBox->AddInput(szText.Text(), SOLID_SOCKET_COLOUR, pValue->Make(mpEditor->GetWindow(), mpEditor->GetTheme(), szText.Text()));
+		pBox->AddInput(szText.Text(), SOLID_SOCKET_COLOUR, mpRows->MakeValue(mpGraph, pNode, i, szText.Text()));
 	}
 	szText.Kill();
 	return pBox;
@@ -370,160 +393,14 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A row in pBox for each of pTexture's fields that a node can show and
-// that isn't hidden, in the order its Class() names them: a number, a
-// tick, a vector's three numbers under its label, or an enum's names to
-// choose from (an enum with no names said of it isn't shown).
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptNodes::MakeSettings(Ptr<CNodeBox> pBox, Ptr<CSolidTexture> pTexture)
-{
-	static const char*	aszAxes[3] = { "X", "Y", "Z" };
-	Ptr<CWindow>		pWindow;
-	Ptr<CWindowTheme>	pTheme;
-	Ptr<CSculptField>	pField;
-	Ptr<CComboBox>		pChoice;
-	Ptr<CSolidRamp>		pRampTexture;
-	Ptr<CSculptRamp>	pRamp;
-	CArrayVoidPtr*		papcFields;
-	CUnmanagedField*	pcField;
-	SSolidFieldShow*	psShow;
-	ESculptFieldKind	eKind;
-	CChars				szLabel;
-	size				i;
-	size				j;
-
-	pWindow = mpEditor->GetWindow();
-	pTheme = mpEditor->GetTheme();
-	szLabel.Init();
-	papcFields = pTexture->GetClass()->GetUnmanagedFields();
-	for (i = 0; i < papcFields->NumElements(); i++)
-	{
-		pcField = (CUnmanagedField*)papcFields->GetPtr(i);
-		psShow = FindSolidFieldShow(&pTexture, pcField->GetName());
-		eKind = CSculptField::Kind(pcField);
-		if ((psShow != NULL) && (psShow->eShow == SFS_Hidden))
-		{
-			continue;
-		}
-
-		szLabel.Clear();
-		SolidFieldLabel(&szLabel, &pTexture, pcField->GetName());
-		if ((eKind == SFK_Number) || (eKind == SFK_Whole))
-		{
-			pBox->AddRow(AddField(pTexture, pcField, 0)->MakeNumber(pWindow, pTheme, szLabel.Text()));
-		}
-		else if (eKind == SFK_Tick)
-		{
-			pBox->AddRow(AddField(pTexture, pcField, 0)->MakeTick(pWindow, pTheme, szLabel.Text()));
-		}
-		else if (eKind == SFK_Enum)
-		{
-			pField = AddField(pTexture, pcField, 0);
-			pChoice = pField->MakeChoice(pWindow, pTheme);
-			if (pChoice.IsNotNull())
-			{
-				pChoice->SetAlignment(CSH_Stretch, CSV_Center);
-				pBox->AddRow(pChoice);
-			}
-			else
-			{
-				mapFields.Remove(pField);
-			}
-		}
-		else if ((eKind == SFK_Vector) && (psShow != NULL) && (psShow->eShow == SFS_Colour))
-		{
-			pBox->AddRow(AddField(pTexture, pcField, 0)->MakeColour(pWindow, pTheme, szLabel.Text()));
-		}
-		else if (eKind == SFK_Vector)
-		{
-			pBox->AddRow(OTMalloc<CLabel>(pWindow, pTheme->GetFont(), szLabel.Text()));
-			for (j = 0; j < 3; j++)
-			{
-				pBox->AddRow(AddField(pTexture, pcField, j)->MakeNumber(pWindow, pTheme, aszAxes[j]));
-			}
-		}
-	}
-	szLabel.Kill();
-
-	//A ramp's keys aren't a field a node can show: they have a bar.
-	pRampTexture = Ptr<CSolidRamp>(dynamic_cast<CSolidRamp*>(&pTexture));
-	if (pRampTexture.IsNotNull())
-	{
-		pRamp = OTMalloc<CSculptRamp>(pRampTexture, this);
-		mapRamps.Add(pRamp);
-		pRamp->AddRows(pBox, pWindow, pTheme);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The keys of the ramp pcTexture: NULL if it isn't one of the graph's
-// ramps.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptRamp> CSculptNodes::FindRamp(CSolidTexture* pcTexture)
-{
-	Ptr<CSculptRamp>	pRamp;
-	size				i;
-
-	for (i = 0; i < mapRamps.NumElements(); i++)
-	{
-		pRamp = mapRamps.Get(i);
-		if (&pRamp->GetRamp() == pcTexture)
-		{
-			return pRamp;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A setting of pTexture's the nodes hold.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptField> CSculptNodes::AddField(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement)
-{
-	Ptr<CSculptField>	pField;
-
-	pField = OTMalloc<CSculptField>(pTexture, pcField, uiElement, this);
-	mapFields.Add(pField);
-	return pField;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The value of pcNode's uiInput'th input: NULL if it has none.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptValue> CSculptNodes::FindValue(CSculptNode* pcNode, size uiInput)
-{
-	Ptr<CSculptValue>	pValue;
-	size				i;
-
-	for (i = 0; i < mapValues.NumElements(); i++)
-	{
-		pValue = mapValues.Get(i);
-		if ((&pValue->GetNode() == pcNode) && (pValue->GetInput() == uiInput))
-		{
-			return pValue;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A setting or a value was changed: the material is another.
+// A setting or a value was changed, by a row of a box or by the Material
+// tab's: the material is another.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::FieldChanged(void)
 {
+	mpRows->ShowValues();
+	mcValuesShown.Call(this);
 	Edited("Setting", true);
 	mcChanged.Call(this);
 }
@@ -685,6 +562,7 @@ bool CSculptNodes::CanLink(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, size
 void CSculptNodes::Linked(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, size uiInput)
 {
 	mpGraph->Link(GetNode(pcFrom), GetNode(pcTo), uiInput);
+	mcGraphShown.Call(this);
 	Edited("Link", false);
 	mcChanged.Call(this);
 }
@@ -704,6 +582,7 @@ void CSculptNodes::Unlinked(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, siz
 	{
 		pValue->Show();  //The input has a new value of its own.
 	}
+	mcGraphShown.Call(this);
 	Edited("Unlink", false);
 	mcChanged.Call(this);
 }

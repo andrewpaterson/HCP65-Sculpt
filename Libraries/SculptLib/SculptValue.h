@@ -27,7 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptGraph.h"
 
 
-class CSculptNodes;
+class CSculptNodeRows;
 
 
 //An input's own value, as a node shows it while nothing is linked to the input: the flat texture the input points at
@@ -45,10 +45,10 @@ protected:
 	size				muiInput;
 	Ptr<CNumberField>	mpNumber;  //One of these two is what it's shown with.
 	Ptr<CColourField>	mpColour;
-	CSculptNodes*		mpcNodes;  //Not held: they hold this.
+	CSculptNodeRows*		mpcRows;  //Not held: they hold this.
 
 public:
-	void				Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size uiInput, CSculptNodes* pcNodes);
+	void				Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size uiInput, CSculptNodeRows* pcRows);
 	void				Class(void) override;
 	void				Free(void) override;
 

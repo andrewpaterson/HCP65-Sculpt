@@ -49,6 +49,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPresetForm.h"
 #include "SculptScatterForm.h"
 #include "SculptTileForm.h"
+#include "SculptMaterialForm.h"
 #include "SculptSurroundingsForm.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
@@ -268,6 +269,7 @@ protected:
 	Ptr<CSculptSurroundingsForm>	mpSurroundings;  //In the Modify tab while the current object grows by what's about it,
 	Ptr<CSculptScatterForm>		mpScatterForm;  //and while it's a scatter,
 	Ptr<CSculptTileForm>		mpTileForm;  //and a tile with a material.
+	Ptr<CSculptMaterialForm>	mpMaterialForm;  //The Material tab.
 	Ptr<CSculptPresetForm>		mpPresets;  //In the Modify tab while the current object's generator has presets.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
@@ -463,6 +465,7 @@ public:
 	bool						IsScatterPicking(ESculptScatterPick ePick);
 	Ptr<CSculptScatterForm>		GetScatterForm(void) const;
 	Ptr<CSculptTileForm>		GetTileForm(void) const;
+	Ptr<CSculptMaterialForm>	GetMaterialForm(void) const;
 	void						UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int32 iPreset);
 	void						PresetChosen(CSculptPresetForm* pcForm);
 	Ptr<CSculptPresetForm>		GetPresetForm(void) const;

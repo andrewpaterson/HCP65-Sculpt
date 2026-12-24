@@ -123,6 +123,12 @@
     <ClCompile Include="SculptTileForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptMaterialForm.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptNodeRows.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptRepeat.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -279,6 +285,12 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptTileForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptMaterialForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptNodeRows.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptRepeat.h">

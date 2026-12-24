@@ -21,7 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SolidShow.h"
-#include "SculptNodes.h"
+#include "SculptNodeRows.h"
 #include "SculptValue.h"
 
 
@@ -29,14 +29,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptValue::Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size uiInput, CSculptNodes* pcNodes)
+void CSculptValue::Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size uiInput, CSculptNodeRows* pcRows)
 {
 	PreInit();
 
 	mpGraph = pGraph;
 	mpNode = pNode;
 	muiInput = uiInput;
-	mpcNodes = pcNodes;
+	mpcRows = pcRows;
 
 	PostInit();
 }
@@ -54,13 +54,13 @@ void CSculptValue::Class(void)
 	U_Size(muiInput);
 	M_Pointer(mpNumber);
 	M_Pointer(mpColour);
-	U_Pointer(mpcNodes);
+	U_Pointer(mpcRows);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The components may outlive this (their box holds them): they're no
+// The components may outlive this (what they're in holds them): they're no
 // longer listened to.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -164,7 +164,7 @@ void CSculptValue::SetColour(float32 fRed, float32 fGreen, float32 fBlue)
 		pFlat->msSample.sColour.x = fRed;
 		pFlat->msSample.sColour.y = fGreen;
 		pFlat->msSample.sColour.z = fBlue;
-		mpcNodes->FieldChanged();
+		mpcRows->RowChanged(this);
 	}
 }
 

@@ -13,16 +13,17 @@ the rest (the app's start, about 500 lines) is written again.
 ## Page
 
 The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
-(the view has 550 of 1000 of the height to start), and to their right four tabs, as 3ds Max's command panel has them:
+(the view has 550 of 1000 of the height to start), and to their right five tabs, as 3ds Max's command panel has them:
 
 - Create ([`CSculptCreatePanel`], shown first): what can be made with the mouse ([Creating](#creating)).
 - Modify: the current object's name and colour ([`CSculptNameRow`]) and its modifier stack
   ([`CModifierStackPanel`]).
 - Hierarchy: moving the pivots ([Pivots](#pivots)).
+- Material: the current object's material as rollouts ([Material tab](#material-tab)).
 - Settings: the panel [`CSculptPanel`].
 
-The column is the stack panel's 280 pixels wide ([`MODIFIER_STACK_PANEL_WIDTH`]), and the tab shown isn't kept in the
-file. At the left, 240 pixels wide, is the [Scene Explorer](#scene-explorer). At the bottom is the [status
+The column is 350 pixels wide ([`SCULPT_PANEL_WIDTH`]), so that the five titles fit, and the tab shown isn't kept in the
+file. At the left, 320 pixels wide, is the [Scene Explorer](#scene-explorer). At the bottom is the [status
 bar](#status-bar).
 
 The Modify tab's stack is the current object's mesh editor's ([`CSculptPage::GetMeshEditor`]):
@@ -212,6 +213,10 @@ it is linked in. Nodes not yet placed are arranged by SupportLib's layered graph
 [Graph Layout](../libraries/supportlib/graph-layout.md)): in columns by their longest path to the output, the output on
 the right, each column ordered to cross fewer links and its nodes level with what they feed
 ([`CSculptNodes::Arrange`]).
+
+The rows themselves are made by [`CSculptNodeRows`], which the boxes and the [Material tab](#material-tab) each have one
+of. When a row is changed its [`CSculptNodeRows::RowChanged`] says so, and every other row of the same texture, in
+either place, shows what the texture has now ([`CSculptNodeRows::ShowValues`]).
 
 Every socket is one colour: Blender's link carries one thing and a texture node has a socket for each, but ours
 carries a whole sample (colour, height, shine, gloss, glow) and an operator reads the lot. Taking one channel out,
@@ -689,6 +694,29 @@ Instances share their material. When only some of an object's instances are sele
 - Make a Copy: those selected are of a copy, instances of each other still, and the rest are as they were.
 - All Instances: every instance has it, selected or not.
 
+#### Material tab
+
+The Material tab ([`CSculptMaterialForm`]) shows the material the node editor shows as rollouts, as Blender's Material
+tab does. Under the material's name, from the top down, it has:
+
+- The object's slots, while it has several: the same list as the Modify tab's ([Material slots](#material-slots)).
+- The Surface: the node linked to the output, in a section titled with its name, open to begin with. In it are the rows
+  the node's box has, then its inputs.
+- An input with nothing linked is its own value. One that a node feeds is a section titled with both ("Fac: Warp"),
+  which opens to that node's rows and inputs, and so on down.
+- Material Output: the Displacement and the image's size, as the Output node has them.
+
+The tab keeps no graph of its own. It listens to the node editor's nodes ([`CSculptNodes`]): the rows are made again
+when the graph is another or is linked otherwise ([`CSculptNodes::GetGraphShownEvent`]), and show their values again
+when one is changed ([`CSculptNodes::GetValuesShownEvent`]). What the tab changes goes through the nodes
+([`CSculptNodes::FieldChanged`]), so it is baked, and is a step to undo, as a box's setting is.
+
+A section's rows are made when it is first opened. A node that feeds several inputs is under each of them, and with
+every section filled from the start a graph that shares its nodes would have far more rows than nodes.
+
+A section is known by the inputs followed from the output to it. So the sections left open are still open after an undo,
+whose graph is another copy, and are closed when another material is shown ([`CSculptMaterialForm::CloseAll`]).
+
 #### Material slots
 
 A base may have several material slots, as a tree has bark, leaves and petals ([`CSculptBase::NumSlots`],
@@ -696,8 +724,9 @@ A base may have several material slots, as a tree has bark, leaves and petals ([
 a material for each ([`CSculptObject::GetMaterial`]). Most bases have one slot, and an object of one looks as it always
 did. The primitives, the rock and a compound each have one.
 
-An object of several lists them in the Modify tab, over the modifiers: each slot's name and the material it has
-([`CSculptSlotList`]). The row selected is the page's slot ([`CSculptPage::ChooseSlot`]):
+An object of several lists them in the Modify tab, over the modifiers, and in the [Material tab](#material-tab): each
+slot's name and the material it has ([`CSculptSlotList`]). The row selected is the page's slot
+([`CSculptPage::ChooseSlot`]):
 
 - The node editor shows its material.
 - Assign to Selection and Take Off Selection are of it, for every selected object that has as many slots, and of the
@@ -1730,6 +1759,8 @@ the files of the time brought over to both.
   in ProceduralLib's SolidMaterials.cpp, with the gallery made again.  Tuning is by eye on a
   screen.
 - The node editor doesn't zoom (for now: [Nodes](#nodes)).
+- A node can't be linked, added or taken off in the Material tab, as it can from an input's menu in Blender's, and a
+  node that feeds nothing isn't in it. Both are done in the node editor.
 - A game controller has been tried only through the tests' programmatic devices and recorded events: none was on
   the machine it was built on.  One plugged in while Sculpt runs isn't found until it starts again.
 - None of these is in Sculpt: groups of nodes, frames and reroutes, a colour wheel, muting and collapsing nodes, and

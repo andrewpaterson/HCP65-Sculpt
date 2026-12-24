@@ -51,6 +51,8 @@
     <ClCompile Include="SculptObjectsForm.cpp" />
     <ClCompile Include="SculptScatterForm.cpp" />
     <ClCompile Include="SculptTileForm.cpp" />
+    <ClCompile Include="SculptMaterialForm.cpp" />
+    <ClCompile Include="SculptNodeRows.cpp" />
     <ClCompile Include="SculptRepeat.cpp" />
     <ClCompile Include="SculptPresetForm.cpp" />
     <ClCompile Include="SculptJobSlots.cpp" />
@@ -105,6 +107,8 @@
     <ClInclude Include="SculptObjectsForm.h" />
     <ClInclude Include="SculptScatterForm.h" />
     <ClInclude Include="SculptTileForm.h" />
+    <ClInclude Include="SculptMaterialForm.h" />
+    <ClInclude Include="SculptNodeRows.h" />
     <ClInclude Include="SculptRepeat.h" />
     <ClInclude Include="SculptPresetForm.h" />
     <ClInclude Include="SculptJobSlots.h" />

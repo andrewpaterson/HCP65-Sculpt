@@ -338,7 +338,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 		size						uiWhole;
 		float32						fDisplacement;
 
-		pWindow = SculptTestWindow(pFactory, 600, TEST_SCULPT_BASELINE_WINDOW_HEIGHT, TestSculptBaselineTick, &sTest);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_BASELINE_VIEW_WIDTH + SCULPT_PANEL_WIDTH, TEST_SCULPT_BASELINE_WINDOW_HEIGHT, TestSculptBaselineTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetJobs(pcJobs);

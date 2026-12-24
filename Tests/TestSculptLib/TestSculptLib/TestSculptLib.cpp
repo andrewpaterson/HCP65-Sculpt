@@ -47,6 +47,10 @@ void TestSculptMapsDrawn(void);
 void TestSculptMapsSlots(void);
 void TestSculptMapsTile(void);
 void TestSculptMapsWaits(void);
+void TestSculptMaterialFormFollowed(void);
+void TestSculptMaterialFormChanged(void);
+void TestSculptMaterialFormLinked(void);
+void TestSculptMaterialFormSlots(void);
 void TestSculptPresets(void);
 void TestSculptSlots(void);
 void TestSculptCreate(void);
@@ -101,6 +105,10 @@ static STestSculpt	gasTests[] =
 	{ "TestSculptMapsSlots", TestSculptMapsSlots },
 	{ "TestSculptMapsTile", TestSculptMapsTile },
 	{ "TestSculptMapsWaits", TestSculptMapsWaits },
+	{ "TestSculptMaterialFormFollowed", TestSculptMaterialFormFollowed },
+	{ "TestSculptMaterialFormChanged", TestSculptMaterialFormChanged },
+	{ "TestSculptMaterialFormLinked", TestSculptMaterialFormLinked },
+	{ "TestSculptMaterialFormSlots", TestSculptMaterialFormSlots },
 	{ "TestSculptPresets", TestSculptPresets },
 	{ "TestSculptSlots", TestSculptSlots },
 	{ "TestSculptCreate", TestSculptCreate },

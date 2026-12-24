@@ -205,8 +205,10 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpTabs->AddTab("Create", mpCreatePane);
 	mpTabs->AddTab("Modify", mpModify);
 	mpTabs->AddTab("Hierarchy", mpHierarchy);
+	mpMaterialForm = OTMalloc<CSculptMaterialForm>(pWindow, psLook, this, mpNodes);
+	mpTabs->AddTab("Material", mpMaterialForm);
 	mpTabs->AddTab("Settings", mpPanel);
-	mpTabs->SetDesiredSize(MODIFIER_STACK_PANEL_WIDTH, -1);
+	mpTabs->SetDesiredSize(SCULPT_PANEL_WIDTH, -1);
 	mpTabs->SetAlignment(CSH_Right, CSV_Stretch);
 
 	mpExplorer = OTMalloc<CSculptExplorer>(pWindow, psLook, this);
@@ -258,6 +260,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpSurroundings);
 	M_Pointer(mpScatterForm);
 	M_Pointer(mpTileForm);
+	M_Pointer(mpMaterialForm);
 	M_Pointer(mpPresets);
 	M_Pointer(mpUnique);
 	M_Pointer(mpClones);
@@ -820,8 +823,10 @@ void CSculptPage::ShowMaterial(Ptr<CSculptMaterial> pMaterial)
 		pGraph = pMaterial->mpGraph;
 		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
 	}
+	mpMaterialForm->ShowName(pMaterial);
 	if (mpNodes->GetGraph() != pGraph)
 	{
+		mpMaterialForm->CloseAll();
 		mpNodes->SetGraph(pGraph);
 	}
 	ShowDisplaced();
@@ -941,7 +946,11 @@ void CSculptPage::ShowTile(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowSlots(void)
 {
-	ShowModifyRow(mpSlots, 4, mpSlots->Show(mpCurrent, mpCurrent.IsNull() ? 0 : GetSlotOf(mpCurrent->mpObject)));
+	int32	iSlot;
+
+	iSlot = mpCurrent.IsNull() ? 0 : GetSlotOf(mpCurrent->mpObject);
+	ShowModifyRow(mpSlots, 4, mpSlots->Show(mpCurrent, iSlot));
+	mpMaterialForm->ShowSlots(mpCurrent, iSlot);
 }
 
 
@@ -3764,6 +3773,7 @@ void CSculptPage::ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMater
 	if (pMaterial == mpMaterial)
 	{
 		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
+		mpMaterialForm->ShowName(pMaterial);
 	}
 	if (bNamed)
 	{

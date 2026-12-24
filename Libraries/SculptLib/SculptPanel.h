@@ -30,7 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneViewLib/ModifierStackPanel.h"
 
 
-#define SCULPT_PANEL_WIDTH			MODIFIER_STACK_PANEL_WIDTH	//As wide as the Modify tab's, beside it in the page's tabs.
+#define SCULPT_PANEL_WIDTH			350	//Of the command panel this is a tab of: the titles of its five tabs fit.
 #define SCULPT_LOOK_SPEED_MINIMUM	0.1		//The look speed's range: of what orbiting turns for a drag.
 #define SCULPT_LOOK_SPEED_MAXIMUM	4.0
 

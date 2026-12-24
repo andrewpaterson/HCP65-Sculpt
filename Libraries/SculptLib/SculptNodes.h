@@ -25,10 +25,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ComponentEvent.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/NodeEditor.h"
-#include "SculptField.h"
 #include "SculptGraph.h"
-#include "SculptRamp.h"
-#include "SculptValue.h"
+#include "SculptNodeRows.h"
 
 
 #define SCULPT_NODES_COLUMN_GAP		60	//Between a column of nodes and the next, when they're arranged.
@@ -51,13 +49,13 @@ typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 //a link for each input that's fed by one.  It is the editor's listener: a link made, taken off or not allowed, and a node
 //moved, are the graph's.  Its change event is called whenever the material would be baked differently.
 //
-//Under a box's output are its texture's settings, a row for each field its Class() names that a node can show
-//(CSculptField): a number field for a number, three for a vector, a tick for a bool, a combo box for an enum.  A ramp's
-//keys, which are an array and no field of that kind, are a colour ramp bar (CSculptRamp).  A setting changed is put in the
-//texture and the change event called.
+//Under a box's output are its texture's settings (CSculptNodeRows), and an input shows its own value while nothing is
+//linked to it: a colour, or a number for a factor.  A setting or a value changed is put in the texture and the change
+//event called.
 //
-//An input shows its own value while nothing is linked to it (CSculptValue): a colour, or a number for a factor.  A value
-//changed is the material's too.
+//The Material tab (CSculptMaterialForm) shows the same graph as rows.  It's told when the graph shown is another or is
+//linked otherwise (the graph shown event) and when a setting or the image's size is (the values shown event), and what
+//it changes is an edit of these nodes' (FieldChanged, SetDisplacement, SetImageSize).
 //
 //Nodes are added from an Add menu (MakeAddMenu), a menu of the kinds of node with the classes of each under it, as
 //Blender's is: the editor's own, which Shift+A (or the right button) opens under the pointer, and any other made, for
@@ -90,9 +88,7 @@ DESTRUCTABLE(CSculptNodes);
 protected:
 	Ptr<CNodeEditor>				mpEditor;
 	Ptr<CSculptGraph>				mpGraph;
-	CArray<CSculptField>			mapFields;  //The settings the boxes show.
-	CArray<CSculptValue>			mapValues;  //The inputs' own values.
-	CArray<CSculptRamp>				mapRamps;  //The ramps' keys.
+	Ptr<CSculptNodeRows>			mpRows;  //The settings and the inputs' own values the boxes show.
 	Ptr<CNumberField>				mpDisplacement;  //The Output node's Displacement's field, in its box.
 	Ptr<CNumberField>				mpTexelsPerUnit;  //Under it, the material's image's texels to a unit
 	Ptr<CNumberField>				mpLargestImage;  //and most a side.
@@ -108,6 +104,8 @@ protected:
 	CComponentEvent<CSculptNodes>	mcChanged;
 	CComponentEvent<CSculptNodes>	mcEdited;
 	CComponentEvent<CSculptNodes>	mcImageSized;
+	CComponentEvent<CSculptNodes>	mcGraphShown;
+	CComponentEvent<CSculptNodes>	mcValuesShown;
 
 public:
 	void							Init(Ptr<CNodeEditor> pEditor);
@@ -121,6 +119,7 @@ public:
 	void							ShowNote(const char* szNote);
 	const char*						GetNote(void);
 	void							ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage);
+	void							SetImageSize(float32 fTexelsPerUnit, int32 iLargestImage);
 	float32							GetTexelsPerUnit(void) const;
 	int32							GetLargestImage(void) const;
 	Ptr<CNumberField>				GetTexelsPerUnitField(void) const;
@@ -132,6 +131,8 @@ public:
 	CComponentEvent<CSculptNodes>*	GetChangeEvent(void);
 	CComponentEvent<CSculptNodes>*	GetEditEvent(void);
 	CComponentEvent<CSculptNodes>*	GetImageSizeEvent(void);
+	CComponentEvent<CSculptNodes>*	GetGraphShownEvent(void);
+	CComponentEvent<CSculptNodes>*	GetValuesShownEvent(void);
 	const char*						GetEditName(void);
 	bool							IsSettingEdit(void) const;
 
@@ -161,8 +162,6 @@ public:
 
 protected:
 	Ptr<CNodeBox>					MakeBox(Ptr<CSculptNode> pNode);
-	void							MakeSettings(Ptr<CNodeBox> pBox, Ptr<CSolidTexture> pTexture);
-	Ptr<CSculptField>				AddField(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement);
 	void							Edited(const char* szName, bool bSetting);
 	void							MakeLinks(void);
 };

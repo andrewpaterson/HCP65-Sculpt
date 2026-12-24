@@ -20,7 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "SculptNodes.h"
+#include "SculptNodeRows.h"
 #include "SculptRamp.h"
 
 
@@ -31,12 +31,12 @@ const char* gaszSculptRampExtras[SCULPT_RAMP_EXTRAS] = { "Height", "Shine", "Glo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptRamp::Init(Ptr<CSolidRamp> pRamp, CSculptNodes* pcNodes)
+void CSculptRamp::Init(Ptr<CSolidRamp> pRamp, CSculptNodeRows* pcRows)
 {
 	PreInit();
 
 	mpRamp = pRamp;
-	mpcNodes = pcNodes;
+	mpcRows = pcRows;
 
 	PostInit();
 }
@@ -55,13 +55,13 @@ void CSculptRamp::Class(void)
 	M_Pointer(mapExtras[1]);
 	M_Pointer(mapExtras[2]);
 	M_Pointer(mapExtras[3]);
-	U_Pointer(mpcNodes);
+	U_Pointer(mpcRows);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The components may outlive this (their box holds them): they're no
+// The components may outlive this (what they're in holds them): they're no
 // longer listened to.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -108,25 +108,19 @@ float32* CSculptRamp::Extra(SSolidSample* psSample, size uiExtra)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bar, a stop for each key, and the chosen key's other numbers, as
-// rows of the ramp's box.
+// The bar, a stop for each key, and the chosen key's other numbers, added
+// to papRows.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptRamp::AddRows(Ptr<CNodeBox> pBox, Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
+void CSculptRamp::MakeRows(CArray<CComponent>* papRows, Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 {
-	SSolidRampKey*	psKey;
-	size			i;
+	size	i;
 
 	mpBar = OTMalloc<CColourRampBar>(pWindow, pTheme);
-	for (i = 0; i < mpRamp->masKeys.NumElements(); i++)
-	{
-		psKey = mpRamp->masKeys.Get(i);
-		mpBar->AddStop(psKey->fValue, psKey->sSample.sColour.x, psKey->sSample.sColour.y, psKey->sSample.sColour.z, (int32)i);
-	}
-	mpBar->Choose(0);
+	ShowStops(0);
 	mpBar->GetChangeEvent()->Add(this, &CSculptRamp::BarChanged);
 	mpBar->GetChoiceEvent()->Add(this, &CSculptRamp::BarChosen);
-	pBox->AddRow(mpBar);
+	papRows->Add(mpBar);
 
 	for (i = 0; i < SCULPT_RAMP_EXTRAS; i++)
 	{
@@ -136,8 +130,42 @@ void CSculptRamp::AddRows(Ptr<CNodeBox> pBox, Ptr<CWindow> pWindow, Ptr<CWindowT
 			mapExtras[i]->SetRange(0.0, 1.0);
 		}
 		mapExtras[i]->GetChangeEvent()->Add(this, &CSculptRamp::ExtraChanged);
-		pBox->AddRow(mapExtras[i]);
+		papRows->Add(mapExtras[i]);
 	}
+	ShowExtras();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stop of the bar for each key, iChosen'th chosen, or the last if there
+// are fewer.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptRamp::ShowStops(int32 iChosen)
+{
+	SSolidRampKey*	psKey;
+	size			i;
+
+	mpBar->RemoveAllStops();
+	for (i = 0; i < mpRamp->masKeys.NumElements(); i++)
+	{
+		psKey = mpRamp->masKeys.Get(i);
+		mpBar->AddStop(psKey->fValue, psKey->sSample.sColour.x, psKey->sSample.sColour.y, psKey->sSample.sColour.z, (int32)i);
+	}
+	mpBar->Choose((iChosen < (int32)mpBar->NumStops()) ? iChosen : (int32)mpBar->NumStops() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bar and the numbers show the keys the ramp has now, the same one
+// chosen.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptRamp::Show(void)
+{
+	ShowStops((mpBar->GetChosen() < 0) ? 0 : mpBar->GetChosen());
 	ShowExtras();
 }
 
@@ -208,7 +236,7 @@ void CSculptRamp::BarChanged(CColourRampBar* pcBar)
 
 	mpRamp->Changed();
 	ShowExtras();
-	mpcNodes->FieldChanged();
+	mpcRows->RowChanged(this);
 }
 
 
@@ -244,6 +272,6 @@ void CSculptRamp::ExtraChanged(CNumberField* pcNumber)
 			*Extra(&psKey->sSample, i) = (float32)pcNumber->GetValue();
 		}
 	}
-	mpcNodes->FieldChanged();
+	mpcRows->RowChanged(this);
 }
 
