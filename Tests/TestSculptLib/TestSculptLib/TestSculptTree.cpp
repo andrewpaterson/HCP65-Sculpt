@@ -41,6 +41,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_TREE_AGE	8
 #define TEST_SCULPT_TREE_TWIGS	(MTL_NumSlots + MTH_Twigs)
 #define TEST_SCULPT_TREE_LEAVES	(MTL_NumSlots + MTH_Leaves)
+#define TEST_SCULPT_TREE_ALL	(MTL_NumSlots + MTH_NumSheets)
 #define TEST_SCULPT_TREE_FACES	2000	//Of leaves, so the tests are quick.
 
 
@@ -115,8 +116,8 @@ static Ptr<CImage> TestSculptTreeImage(CMesh* pcMesh, int32 iSlot, EMaterialImag
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A tree has two slots, and its mesh four materials, as its twigs share a
-// sheet and so do its leaves.  Plain, all are its object's colour.  Given
+// A tree's mesh has a material for each slot and one for each sheet, as its
+// twigs share one and so do its leaves.  Plain, all are its object's colour.  Given
 // materials, each slot with faces and each sheet has an image, a sheet's
 // with its relief in its colour and no bump image.  Each setting's change makes it again, and undone it's as it was.
 //
@@ -140,8 +141,8 @@ void TestSculptTreeSheet(void)
 		s.Init();
 		pTree = TestSculptTreeAdd(&s, TEST_SCULPT_TREE_AGE, TEST_SCULPT_TREE_FACES, NULL);
 		AssertString("Tree01", pTree->mszName.Text());
-		AssertInt(2, pTree->mpObject->NumSlots());
-		AssertInt(4, pTree->mpObject->mpBase->NumMeshSlots());
+		AssertInt(MTL_NumSlots, pTree->mpObject->NumSlots());
+		AssertInt(TEST_SCULPT_TREE_ALL, pTree->mpObject->mpBase->NumMeshSlots());
 		AssertInt(MTL_Leaf, pTree->mpObject->mpBase->GetMeshSlot(MTL_Leaf));
 		AssertInt(MTL_Bark, pTree->mpObject->mpBase->GetMeshSlot(TEST_SCULPT_TREE_TWIGS));
 		AssertInt(MTL_Leaf, pTree->mpObject->mpBase->GetMeshSlot(TEST_SCULPT_TREE_LEAVES));
@@ -149,7 +150,7 @@ void TestSculptTreeSheet(void)
 		AssertFalse(pTree->mpObject->mpBase->CanBeOperand());
 		AssertTrue(s.pPage->GetSlotList()->GetParent().IsNotNull());
 		pMesh = TestSculptTreeMesh(&s);
-		AssertSize(4, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertSize(TEST_SCULPT_TREE_ALL, pMesh->mcMaterials.mapMaterials.NumElements());
 		AssertTrue(TestSculptTreeFaces(&pMesh, MTL_Bark, false) > 1000);
 		AssertInt(0, TestSculptTreeFaces(&pMesh, MTL_Leaf, false));
 		iTwigs = TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_TWIGS, true);
@@ -157,7 +158,7 @@ void TestSculptTreeSheet(void)
 		iLeaves = TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_LEAVES, true);
 		AssertTrue(iLeaves > TEST_SCULPT_TREE_FACES / 2);
 		pDrawn = s.pPage->GetBuilder()->FindPlaced(pTree)->mpDrawn->mapMeshes.Get(0);
-		AssertSize(4, pDrawn->mapMaterials.NumElements());
+		AssertSize(TEST_SCULPT_TREE_ALL, pDrawn->mapMaterials.NumElements());
 		AssertTrue(pDrawn->mapMaterials.Get(0) == pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_LEAVES));
 		AssertTrue(pDrawn->mapMaterials.Get(0).IsNotNull());
 
@@ -168,7 +169,10 @@ void TestSculptTreeSheet(void)
 		s.pPage->ChooseSlot(MTL_Leaf);
 		s.pPage->SetMaterial(MakeSolidWood(LT_Persistent, 1));
 		pMesh = TestSculptTreeMesh(&s);
-		AssertSize(0, pDrawn->mapMaterials.NumElements());
+		AssertTrue(pDrawn->mapMaterials.Get(MTL_Bark).IsNull());
+		AssertTrue(pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_TWIGS).IsNull());
+		AssertTrue(pDrawn->mapMaterials.Get(TEST_SCULPT_TREE_LEAVES).IsNull());
+		AssertTrue(pDrawn->mapMaterials.Get(MTL_Petal).IsNotNull());  //It has no blossom, so no faces of that.
 		AssertInt(iTwigs, TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_TWIGS, true));
 		AssertInt(iLeaves, TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_LEAVES, true));
 		AssertInt(pMesh->NumFaces(), iTwigs + iLeaves + TestSculptTreeFaces(&pMesh, MTL_Bark, true));
@@ -249,13 +253,13 @@ void TestSculptTreeStack(void)
 		pTree = TestSculptTreeAdd(&s, 4, TEST_SCULPT_TREE_FACES / 4, MakeSolidStone(LT_Persistent, 1));
 		s.AddRow("Unwrap");
 		pMesh = TestSculptTreeMesh(&s);
-		AssertSize(4, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertSize(TEST_SCULPT_TREE_ALL, pMesh->mcMaterials.mapMaterials.NumElements());
 		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, MTL_Bark, true) + TestSculptTreeFaces(&pMesh, MTL_Leaf, true));
 
 		s.Run("Edit.CollapseAll");
-		AssertInt(2, pTree->mpObject->mpBase->NumMeshSlots());
+		AssertInt(MTL_NumSlots, pTree->mpObject->mpBase->NumMeshSlots());
 		pMesh = TestSculptTreeMesh(&s);
-		AssertSize(2, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertSize(MTL_NumSlots, pMesh->mcMaterials.mapMaterials.NumElements());
 		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, MTL_Bark, true) + TestSculptTreeFaces(&pMesh, MTL_Leaf, true));
 
 		pMesh = NULL;
@@ -331,8 +335,8 @@ void TestSculptTreeCollapsed(void)
 				s.Run("Edit.CollapseAll");
 			}
 			AssertTrue(s.Mesh(pTree).IsNotNull());
-			AssertInt(2, pTree->mpObject->NumSlots());
-			AssertInt(4, pTree->mpObject->mpBase->NumMeshSlots());
+			AssertInt(MTL_NumSlots, pTree->mpObject->NumSlots());
+			AssertInt(TEST_SCULPT_TREE_ALL, pTree->mpObject->mpBase->NumMeshSlots());
 			AssertInt(MTL_Leaf, pTree->mpObject->mpBase->GetMeshSlot(TEST_SCULPT_TREE_LEAVES));
 			AssertString("Leaf", pTree->mpObject->mpBase->GetSlotName(MTL_Leaf));
 			pMesh = TestSculptTreeMesh(&s);

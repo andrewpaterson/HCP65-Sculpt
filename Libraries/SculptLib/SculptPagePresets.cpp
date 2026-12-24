@@ -29,12 +29,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 // Added to pStep: papObjects, whose bases are pcGenerator's kind, have its
 // iPreset'th preset's materials.  A material is called for the preset and
 // the slot, Oak Bark, and made if the scene has none of that name, so all
-// the oaks share one, as the user has since made it.
+// the oaks share one, as the user has since made it.  A slot the preset
+// has no material for, a tree with no blossom's petals, is left as it is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddPresetMaterials(Ptr<CSculptStep> pStep, CArray<CSculptObject>* papObjects, CMeshGenerator* pcGenerator, int32 iPreset)
 {
 	Ptr<CSculptMaterial>	pMaterial;
+	Ptr<CSolidTexture>		pTexture;
 	CChars					szName;
 	size					uiNew;
 	int32					iSlot;
@@ -47,13 +49,18 @@ void CSculptPage::AddPresetMaterials(Ptr<CSculptStep> pStep, CArray<CSculptObjec
 	uiNew = 0;
 	for (iSlot = 0; iSlot < pcGenerator->NumSlots(); iSlot++)
 	{
+		pTexture = pcGenerator->MakePresetMaterial(LT_Persistent, iPreset, iSlot);
+		if (pTexture.IsNull())
+		{
+			continue;
+		}
 		szName.Init(pcGenerator->GetPresetName(iPreset));
 		szName.Append(' ');
 		szName.Append(pcGenerator->GetSlotName(iSlot));
 		pMaterial = mpScene->GetMaterialNamed(szName.Text());
 		if (pMaterial.IsNull())
 		{
-			pMaterial = MakeMaterial(szName.Text(), OPMalloc<CSculptGraph>(pcGenerator->MakePresetMaterial(LT_Persistent, iPreset, iSlot)));
+			pMaterial = MakeMaterial(szName.Text(), OPMalloc<CSculptGraph>(pTexture));
 			pStep->Add(OLMalloc<CSculptMaterialListEdit>(Lifetime(), pMaterial, mpScene->NumMaterials() + uiNew, true));
 			uiNew++;
 		}

@@ -691,7 +691,7 @@ Instances share their material. When only some of an object's instances are sele
 
 #### Material slots
 
-A base may have several material slots, as a tree has bark and leaves ([`CSculptBase::NumSlots`],
+A base may have several material slots, as a tree has bark, leaves and petals ([`CSculptBase::NumSlots`],
 [`CSculptBase::GetSlotName`]). It makes one mesh, each face of one slot ([`CMeshMaterials`]), and its CSculptObject has
 a material for each ([`CSculptObject::GetMaterial`]). Most bases have one slot, and an object of one looks as it always
 did. The primitives, the rock and a compound each have one.
@@ -763,7 +763,7 @@ What differs:
   ([`CSculptGeneratorBase`]). So a setting added at the end of a generator's table needs no new version of the schema.
 
 Settings its table says are advanced are in a section of the rollout that folds away, and is closed to begin with
-([`CModifierParameterRows`]). A tree has twelve above it and the rest inside.
+([`CModifierParameterRows`]). A tree has fourteen above it and the rest inside.
 
 #### Presets
 
@@ -776,7 +776,8 @@ nothing, and every setting can be changed afterwards. What it does is one step (
 
 - The object's settings are the preset's. A tree keeps its age, its seed, how many trees it is and the sun.
 - Each of its slots has the preset's material for it, named for both: Oak Bark, Oak Leaf. One that isn't in the scene
-  is made. One that is is used as it is now, so every oak shares one bark, however it's been changed since.
+  is made. One that is is used as it is now, so every oak shares one bark, however it's been changed since. A slot the
+  preset has no material for, an oak's petals, is left as it was.
 
 In the Modify tab it's done to every selected object of the current one's kind, and to an object's instances with it, as
 a setting is. In the Create tab it's what the next is made with ([`CSculptPage::GiveCreatePreset`]), and what was made
@@ -784,9 +785,9 @@ last too while that's current. What's typed there under Keyboard Entry has the p
 
 #### Sheets
 
-A tree's twigs are too many to have a part of an image each, and so are its leaves. Each sort shares one, a sheet
-([Generators](../libraries/procedurallib/generators.md#sheets)). So a mesh may have more materials than its object has
-slots: its slots', then its sheets', each of some slot's material ([`CSculptBase::NumMeshSlots`],
+A tree's twigs are too many to have a part of an image each, and so are its leaves and petals. Each sort shares one, a
+sheet ([Generators](../libraries/procedurallib/generators.md#sheets)). So a mesh may have more materials than its object
+has slots: its slots', then its sheets', each of some slot's material ([`CSculptBase::NumMeshSlots`],
 [`CSculptBase::GetMeshSlot`]). The user sees the slots alone.
 
 - A sheet's faces aren't unwrapped, as their generator gave them UVs in the sheet's image.

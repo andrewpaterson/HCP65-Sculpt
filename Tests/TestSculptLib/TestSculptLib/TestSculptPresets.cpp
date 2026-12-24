@@ -62,6 +62,10 @@ static void TestSculptPresetsAre(Ptr<CSculptInstance> pObject, int32 iPreset, Pt
 	}
 	for (i = 0; i < pSame->NumSlots(); i++)
 	{
+		if (pSame->MakePresetMaterial(LT_Transient, iPreset, i).IsNull())
+		{
+			continue;
+		}
 		AssertTrue(pObject->mpObject->GetMaterial(i).IsNotNull());
 		if (pObject->mpObject->GetMaterial(i).IsNotNull())
 		{
@@ -265,11 +269,13 @@ void TestSculptPresetsPlants(void)
 		Ptr<CSculptInstance>		pPlant;
 		Ptr<CMesh>					pMesh;
 		size						uiFirst;
+		size						uiMaterials;
 		uint64						auiHashes[16];
 		int32						iKind;
 
 		s.Init();
 		uiFirst = s.pPage->GetScene()->NumObjects();
+		uiMaterials = 0;
 		pPanel = s.pPage->GetCreatePanel();
 		pPanel->ShowKind(SculptGeneratorKind(SG_Plant));
 		pPanel->SetTyping(true);
@@ -281,11 +287,14 @@ void TestSculptPresetsPlants(void)
 			pPanel->GetPlaceField(0)->SetValue(iKind * 1.5 - 3.0);
 			pPlant = TestSculptPresetsMake(&s);
 			TestSculptPresetsAre(pPlant, iKind, OTMalloc<CMeshPlant>());
-			AssertSize((iKind + 1) * 2, s.pPage->GetScene()->NumMaterials());
+			uiMaterials += (GetPlantKind(iKind)->psFlower == NULL) ? 2 : 4;
+			AssertSize(uiMaterials, s.pPage->GetScene()->NumMaterials());
+			AssertBool(GetPlantKind(iKind)->psFlower != NULL, pPlant->mpObject->GetMaterial(MPL_Petal).IsNotNull());
 			s.pPage->BakeFine();
 			pMesh = s.pPage->GetMeshEditor()->GetOutput();
 			AssertTrue(pMesh->NumFaces() > 500);
 			auiHashes[iKind] = TestSculptBaselineMeshHash(&pMesh);
+			AssertBool(GetPlantKind(iKind)->psFlower != NULL, pMesh->mcMaterials.mapMaterials.Get(MPL_NumSlots + MPH_Petals)->GetImage(MI_Diffuse)->mpImage.IsNotNull());
 		}
 		if (getenv("SCULPT_PLANT_PICTURE") != NULL)
 		{
