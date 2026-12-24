@@ -32,6 +32,7 @@ static void TestSculptPresetsChoose(Ptr<CSculptPresetForm> pForm, int32 iPreset)
 	Ptr<CComboBox>	pBox;
 
 	pBox = pForm->GetBox();
+	AssertInt(-1, pBox->GetSelected());
 	pBox->PopupItemClicked(pBox->GetMenu(), pBox->GetMenu()->GetItem(iPreset));
 	AssertInt(iPreset, pForm->GetChosen());
 	AssertInt(-1, pBox->GetSelected());

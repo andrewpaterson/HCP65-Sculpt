@@ -104,6 +104,7 @@ bool CSculptPresetForm::Show(int32 iKind)
 	{
 		mpPresets->AddItem(pcGenerator->GetPresetName(i));
 	}
+	mpPresets->Select(-1);  //The first item added was selected.
 	mpPresets->GetSelectionEvent()->Add(this, &CSculptPresetForm::PresetChosen);
 	return true;
 }

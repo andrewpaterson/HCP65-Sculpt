@@ -359,6 +359,9 @@ void CSculptCreatePanel::PresetChosen(void)
 	maiPresets[miKind] = mpPresets->GetChosen();
 	static_cast<CMeshGenerator*>(&pSettings)->UsePreset(maiPresets[miKind]);
 	mpRows->ShowValues();
+	pSettings = mapTyped.Get(miKind);
+	static_cast<CMeshGenerator*>(&pSettings)->UsePreset(maiPresets[miKind]);
+	mpTypedRows->ShowValues();
 	mcPresetChosen.Call(this);
 }
 
