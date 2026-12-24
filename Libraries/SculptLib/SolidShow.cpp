@@ -168,7 +168,7 @@ static SSolidNodeShow* FindSolidNodeShow(CSolidTexture* pcTexture)
 	szClass = pcTexture->GetClass()->GetName();
 	for (i = 0; i < sizeof(gasSolidNodeShow) / sizeof(SSolidNodeShow); i++)
 	{
-		if (strcmp(gasSolidNodeShow[i].szClass, szClass) == 0)
+		if (StringCompare(gasSolidNodeShow[i].szClass, szClass) == 0)
 		{
 			return &gasSolidNodeShow[i];
 		}
@@ -232,7 +232,7 @@ SSolidFieldShow* FindSolidFieldShow(CSolidTexture* pcTexture, const char* szFiel
 	for (i = 0; i < sizeof(gasSolidFieldShow) / sizeof(SSolidFieldShow); i++)
 	{
 		psShow = &gasSolidFieldShow[i];
-		if ((strcmp(psShow->szField, szField) == 0) && ((strcmp(psShow->szClass, szClass) == 0) || (strcmp(psShow->szClass, "CSolidTexture") == 0)))
+		if ((StringCompare(psShow->szField, szField) == 0) && ((StringCompare(psShow->szClass, szClass) == 0) || (StringCompare(psShow->szClass, "CSolidTexture") == 0)))
 		{
 			return psShow;
 		}
