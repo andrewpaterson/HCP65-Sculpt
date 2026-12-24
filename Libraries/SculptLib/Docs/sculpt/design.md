@@ -762,7 +762,7 @@ What differs:
 
 #### Sheets
 
-A tree's twigs are too many to have a part of an image each. They share one, a sheet
+A tree's twigs are too many to have a part of an image each, and so are its leaves. Each sort shares one, a sheet
 ([Generators](../libraries/procedurallib/generators.md#sheets)). So a mesh may have more materials than its object has
 slots: its slots', then its sheets', each of some slot's material ([`CSculptBase::NumMeshSlots`],
 [`CSculptBase::GetMeshSlot`]). The user sees the slots alone.
@@ -771,7 +771,7 @@ slots: its slots', then its sheets', each of some slot's material ([`CSculptBase
 - The image is baked from the sheet's own mesh with its slot's texture ([`CSculptJob::BakeSheet`]). Its relief is in its
   colour, whatever Show says, because one bump image can't suit faces that lie every way.
 - An Unwrap in the stack lays every face out again. The twigs then have parts of their own in the bark's image, as the
-  rest of the mesh does.
+  rest of the mesh does, and the leaves in the leaf's.
 - In an export the sheet's material has the slot's material's name; an OBJ, whose materials are told apart by name, puts
   a number after it.
 
