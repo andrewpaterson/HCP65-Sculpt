@@ -3100,7 +3100,7 @@ void CSculptPage::CountUses(CHashMapSculptUses* pcUses)
 
 	for (i = 0; i < mpScene->NumObjects(); i++)
 	{
-		pcObject = &mpScene->GetObjectAt(i)->mpObject;
+		pcObject = &mpScene->GetPlainAt(i)->mpObject;
 		piUses = pcUses->Get(pcObject);
 		iUses = (piUses != NULL) ? *piUses + 1 : 1;
 		*pcUses->Put(pcObject) = iUses;
@@ -3229,7 +3229,8 @@ bool CSculptPage::HasLinked(void)
 
 bool CSculptPage::HasInstances(void)
 {
-	CHashMapSculptUses	cUses;
+	CHashMapSculptUses	cUses;  //Of the selected objects' alone.
+	CSculptObject*		pcObject;
 	int32*				piUses;
 	size				i;
 	bool				bFound;
@@ -3239,12 +3240,21 @@ bool CSculptPage::HasInstances(void)
 		return false;
 	}
 	cUses.Init();
-	CountUses(&cUses);
-	bFound = false;
-	for (i = 0; !bFound && (i < mpSelection->NumObjects()); i++)
+	for (i = 0; i < mpSelection->NumObjects(); i++)
 	{
-		piUses = cUses.Get(&mpSelection->GetObjectAt(i)->mpObject);
-		bFound = (piUses != NULL) && (*piUses > 1);
+		pcObject = &mpSelection->GetObjectAt(i)->mpObject;
+		*cUses.Put(pcObject) = 0;
+	}
+	bFound = false;
+	for (i = 0; !bFound && (i < mpScene->NumObjects()); i++)
+	{
+		pcObject = &mpScene->GetPlainAt(i)->mpObject;
+		piUses = cUses.Get(pcObject);
+		if (piUses != NULL)
+		{
+			(*piUses)++;
+			bFound = *piUses > 1;
+		}
 	}
 	cUses.Kill();
 	return bFound;

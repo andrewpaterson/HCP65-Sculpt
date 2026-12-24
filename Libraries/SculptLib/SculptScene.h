@@ -164,6 +164,7 @@ public:
 
 	size					NumObjects(void);
 	Ptr<CSculptInstance>	GetObjectAt(size uiIndex);  //NULL past the last.
+	CSculptInstance*		GetPlainAt(size uiIndex);  //The same, held by nothing but the scene: for a walk over every object.
 	void					GetAll(CArray<CSculptInstance>* papAll);  //The objects, and their compounds' operands, each after its compound.
 	size					NumMaterials(void);
 	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);

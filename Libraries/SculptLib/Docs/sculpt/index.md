@@ -113,7 +113,8 @@ TestSculptLib builds with CMake as CommonLibraries' tests do. What its tests rea
 | `SCULPT_EXPLORER_REPORT` | prints how long the tree of 1,000 objects takes to be made, laid out and all selected |
 | `SCULPT_PAGE_FILE=file` | saves the file test's page as a Sculpt file |
 | `SCULPT_MATERIAL_FILES=folder` | saves a Sculpt file of each starting material on the sphere and on the box, to open in Sculpt |
-| `SCULPT_BUILDER_REPORT` | prints, for 1, 100 and 1,000 objects of one CSculptObject and of one each, with each renderer, the time to make them, the view's frame and the bytes of their images and corners |
+| `SCULPT_BUILDER_REPORT` | prints, for 1, 100 and 1,000 objects of one CSculptObject and of one each, with each renderer, the time to add them, the time to make them, the view's frame and the bytes of their images and corners |
+| `SCULPT_TRIANGLES_REPORT` | prints, for 10,000 to 3,000,000 triangles of leaves in one object and in a hundred, with each renderer, the view's frame; `SCULPT_TRIANGLES_CASE`, 0 to 3, is one of the four alone |
 | `SCULPT_BAKE_REPORT` | prints every material's bake times on one thread and on the pool, and the page's longest frame with and without the queue's thread, and a displaced job's time whole and stopped |
 
 The node editor on its own is in TestWindowLib (`NODE_EDITOR_PICTURE=file` saves its window).

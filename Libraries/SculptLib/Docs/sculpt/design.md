@@ -1352,9 +1352,25 @@ walked every mesh for each editor, twice a frame. What selecting them all adds i
 Making is about 18 ms a CSculptObject at this density, a sphere being a mesh of its own: 18.6 s for a thousand, against
 16.5 s at the end of Stage 2.
 
-A thousand objects of one CSculptObject take 450 ms to add, against 128 ms at the end of Stage 2, and ten times as many
-take 25 times as long. Each is added and placed by two undo steps of its own here, which no command does to so many.
-What the time goes on isn't looked into.
+A thousand objects of one CSculptObject take about 130 ms to add (2026-12-24, on a busy machine), each added and placed
+by two undo steps of its own, which no command does to so many. Each add walks every object, to find the number in the
+new one's name ([`CSculptScene::NewName`]), whether what's selected is an instance ([`CSculptPage::HasInstances`]) and
+whether any object hangs from it ([`CSculptBuilder::Added`]). The walks look at the objects through plain pointers
+([`CSculptScene::GetPlainAt`]), as holding each one with a Ptr made the thousand take 450 ms.
+
+Many triangles drawn (TestSculptLib with `SCULPT_TRIANGLES_REPORT`, Release x64, 2026-12-24, on a busy machine): leaf
+shaped pairs of faces turned every way through a ball, with no material, in one object's mesh and in a hundred objects
+of one mesh. The frame in ms:
+
+| Triangles | rasteriser, 1 object | rasteriser, 100 | Vulkan, 1 object | Vulkan, 100 |
+|---|---|---|---|---|
+| 10,000 | 10 | 12 | 15 | 25 |
+| 100,000 | 19 | 17 | 12 | 23 |
+| 300,000 | 36 | 30 | 15 | 29 |
+| 1,000,000 | 98 | 79 | 29 | 54 |
+| 3,000,000 | 273 | 331 | 104 | 143 |
+
+So in a frame of 33 ms Vulkan draws about a million triangles of one mesh and the rasteriser about 280,000.
 
 An image at 4 texels a unit is nearly all the space between its charts, so one at Sculpt's 128 isn't 1,024 times
 larger: a sphere of radius 1 has an image of 600 texels a side, 1.4 MB with its levels (`SCULPT_EXPORT_REPORT`). A

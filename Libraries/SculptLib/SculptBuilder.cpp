@@ -297,7 +297,7 @@ Ptr<CSculptBuilt> CSculptBuilder::Added(Ptr<CSculptInstance> pInstance)
 	Hang(pPlaced);
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
-		if (mapPlaced.Get(i)->mpInstance->mpParent == pInstance)
+		if (&mapPlaced.GetPlain(i)->mpInstance->mpParent == &pInstance)
 		{
 			Hang(mapPlaced.Get(i));  //One put back before its parent was.
 		}

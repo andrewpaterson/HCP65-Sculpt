@@ -21,11 +21,13 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Atomic.h"
 #include "BaseLib/Float4x4.h"
 #include "BaseLib/NativeThread.h"
+#include "BaseLib/StdRandom.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshModifier.h"
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptLib/SculptBuilder.h"
+#include "SculptLib/SculptMeshBase.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptQueue.h"
 #include "SculptLib/SculptStartingMaterials.h"
@@ -1176,7 +1178,8 @@ void TestSculptBuilderInViewFirst(void)
 //
 // With SCULPT_BUILDER_REPORT set, prints for 1, 100 and 1,000 objects,
 // of one CSculptObject and of one each, drawn by the rasteriser and by
-// Vulkan (where there's a device for it): the time to make them on this
+// Vulkan (where there's a device for it): the time to add and place them,
+// two steps each, and then to make them on this
 // thread at TEST_SCULPT_BUILDER_TEXELS, coarse and then whole; the
 // view's frame, on average and at the longest, of twenty; and the bytes
 // of their images and their meshes' corners, what they take that grows
@@ -1194,7 +1197,7 @@ void TestSculptBuilderReport(void)
 	bReport = getenv("SCULPT_BUILDER_REPORT") != NULL;
 	if (bReport)
 	{
-		printf("Drawn by    Objects  CSculptObjects  Made ms  Frame ms  Longest ms  Image bytes  Corners\n");
+		printf("Drawn by    Objects  CSculptObjects  Added ms  Made ms  Frame ms  Longest ms  Image bytes  Corners\n");
 	}
 	for (uiRenderer = 0; uiRenderer < (bReport ? 2u : 1u); uiRenderer++)
 	{
@@ -1215,6 +1218,7 @@ void TestSculptBuilderReport(void)
 					SDialogLook					sLook;
 					STestSculptBuilderFrames	sTest;
 					CTimer						cTimer;
+					float						fAdded;
 					float						fMade;
 					lsize						uiImageBytes;
 					lsize						uiCorners;
@@ -1231,6 +1235,8 @@ void TestSculptBuilderReport(void)
 
 					cTimer.Init();
 					TestSculptBuilderGrid(pPage, aiCounts[k], (uiShared == 0) ? aiCounts[k] : 1);
+					cTimer.Update();
+					fAdded = cTimer.GetUpdateTimeInSeconds();
 					pPage->BakeFine();
 					cTimer.Update();
 					fMade = cTimer.GetUpdateTimeInSeconds();
@@ -1255,12 +1261,177 @@ void TestSculptBuilderReport(void)
 					AssertInt(20, sTest.iFrames);
 					if (bReport)
 					{
-						printf("%-11s %-8d %-15d %-8.0f %-9.1f %-11.1f %-12lld %lld\n", (uiRenderer == 1) ? "Vulkan" : "rasteriser", aiCounts[k], (int32)pBuilder->NumBuilt(), fMade * 1000.0f,
+						printf("%-11s %-8d %-15d %-9.0f %-8.0f %-9.1f %-11.1f %-12lld %lld\n", (uiRenderer == 1) ? "Vulkan" : "rasteriser", aiCounts[k], (int32)pBuilder->NumBuilt(), fAdded * 1000.0f, fMade * 1000.0f,
 								sTest.iTotal / (sTest.iFrames * 1000.0f), sTest.iLongest / 1000.0f, (long long)uiImageBytes, (long long)uiCorners);
 						fflush(stdout);
 					}
 
 					pBuilder = NULL;
+					pPage = NULL;
+					sLook.Kill();
+					pTheme = NULL;
+					pFontColours = NULL;
+					SculptTestWindowDone(pWindow, pFactory);
+				}
+				AssertTrue(ORoot()->RemoveAll());
+				ObjectsFlush();
+				ObjectsKill();
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iLeaves leaf shaped pairs of faces, each fSize long, turned every way
+// and spread through a ball of fRadius, as a tree's crown is: faces that
+// share no corner with another leaf's and hide one another.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMesh> TestSculptBuilderLeaves(int32 iLeaves, float32 fRadius, float32 fSize)
+{
+	Ptr<CMesh>		pMesh;
+	CRandom			cRandom;
+	SFloat32Vec3	sCentre;
+	SFloat32Vec3	sAlong;
+	SFloat32Vec3	sAcross;
+	SFloat32Vec3	asCorners[4];
+	float32			afTurn[6];
+	int32			i;
+	int32			j;
+	int32			iFirst;
+
+	pMesh = OPMalloc<CMesh>();
+	cRandom.Init(7);
+	for (i = 0; i < iLeaves; i++)
+	{
+		do
+		{
+			for (j = 0; j < 6; j++)
+			{
+				afTurn[j] = cRandom.Next(-1000, 1000) / 1000.0f;
+			}
+			sCentre.Init(afTurn[0], afTurn[1], afTurn[2]);
+		}
+		while (sCentre.x * sCentre.x + sCentre.y * sCentre.y + sCentre.z * sCentre.z > 1.0f);
+		sAlong.Init(afTurn[3], afTurn[4], afTurn[5] + 1.5f);
+		sAlong.Normalize();
+		sAcross.Init(sAlong.y + 0.01f, -sAlong.x, 0.3f);
+		sAcross.Normalize();
+		for (j = 0; j < 4; j++)
+		{
+			asCorners[j].x = sCentre.x * fRadius + ((j == 0) ? -0.5f : ((j == 2) ? 0.5f : 0.0f)) * fSize * sAlong.x + ((j == 1) ? 0.25f : ((j == 3) ? -0.25f : 0.0f)) * fSize * sAcross.x;
+			asCorners[j].y = sCentre.y * fRadius + ((j == 0) ? -0.5f : ((j == 2) ? 0.5f : 0.0f)) * fSize * sAlong.y + ((j == 1) ? 0.25f : ((j == 3) ? -0.25f : 0.0f)) * fSize * sAcross.y;
+			asCorners[j].z = sCentre.z * fRadius + ((j == 0) ? -0.5f : ((j == 2) ? 0.5f : 0.0f)) * fSize * sAlong.z + ((j == 1) ? 0.25f : ((j == 3) ? -0.25f : 0.0f)) * fSize * sAcross.z;
+		}
+		iFirst = pMesh->NumCorners();
+		for (j = 0; j < 4; j++)
+		{
+			pMesh->AddCorner(&asCorners[j]);
+		}
+		pMesh->AddFace(iFirst, iFirst + 1, iFirst + 2);
+		pMesh->AddFace(iFirst, iFirst + 2, iFirst + 3);
+	}
+	cRandom.Kill();
+	return pMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With SCULPT_TRIANGLES_REPORT set, prints the view's frame, on average
+// and at the longest, of twenty, with so many triangles of leaves in it:
+// all in one object's mesh, and in a hundred objects of a mesh with a
+// hundredth of them; drawn by the rasteriser and by Vulkan.  It's what a
+// tree's leaves are judged against.  SCULPT_TRIANGLES_CASE is one of the
+// four alone, 0 to 3.  Without the report, a few in one object.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptBuilderTrianglesReport(void)
+{
+	int32	aiTriangles[5] = { 10000, 100000, 300000, 1000000, 3000000 };
+	bool	bReport;
+	int32	iCase;
+	size	uiRenderer;
+	size	uiMany;
+	size	k;
+
+	iCase = (getenv("SCULPT_TRIANGLES_CASE") != NULL) ? atoi(getenv("SCULPT_TRIANGLES_CASE")) : -1;
+	bReport = getenv("SCULPT_TRIANGLES_REPORT") != NULL;
+	if (bReport)
+	{
+		printf("Drawn by    Triangles  Objects  Made ms  Frame ms  Longest ms\n");
+	}
+	for (uiRenderer = 0; uiRenderer < (bReport ? 2u : 1u); uiRenderer++)
+	{
+		for (uiMany = 0; uiMany < (bReport ? 2u : 1u); uiMany++)
+		{
+			for (k = 0; k < (bReport ? 5u : 1u); k++)
+			{
+				if ((iCase >= 0) && (iCase != (int32)(uiRenderer * 2 + uiMany)))
+				{
+					continue;
+				}
+				ObjectsInit();
+				{
+					Ptr<CWinRefWindowFactory>	pFactory;
+					Ptr<CWindow>				pWindow;
+					Ptr<CFontColours>			pFontColours;
+					Ptr<CWindowTheme>			pTheme;
+					Ptr<CSculptPage>			pPage;
+					Ptr<CSculptObject>			pObject;
+					Ptr<CSculptInstance>		pInstance;
+					Ptr<CMesh>					pLeaves;
+					SDialogLook					sLook;
+					STestSculptBuilderFrames	sTest;
+					SFloat32Vec3				sPosition;
+					CTimer						cTimer;
+					float						fMade;
+					int32						iObjects;
+					int32						i;
+
+					memset(&sTest, 0, sizeof(sTest));
+					pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderFramesTick, &sTest);
+					AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+					pPage = SculptTestPage(pWindow, &sLook, pFontColours, uiRenderer == 1);
+					pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
+					SculptTestNewScene(pPage, 0);
+					AssertTrue(pPage->RemoveObject(pPage->GetCurrent()));  //Only the leaves are drawn.
+					pWindow->SetContainer(pPage);
+					pWindow->Layout();
+
+					iObjects = (uiMany == 0) ? 1 : 100;
+					pLeaves = TestSculptBuilderLeaves(aiTriangles[k] / (iObjects * 2), (uiMany == 0) ? 1.0f : 0.2f, (uiMany == 0) ? 0.05f : 0.02f);
+					cTimer.Init();
+					pObject = OPMalloc<CSculptObject>(OPMalloc<CSculptMeshBase>(pLeaves, Ptr<CShape>()), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+					for (i = 0; i < iObjects; i++)
+					{
+						pInstance = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
+						if (uiMany == 1)
+						{
+							sPosition.Init(((i % 10) - 4.5f) * 0.25f, ((i / 10) - 4.5f) * 0.2f, 0.0f);
+							pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+						}
+					}
+					pPage->BakeFine();
+					cTimer.Update();
+					fMade = cTimer.GetUpdateTimeInSeconds();
+					cTimer.Kill();
+					AssertSize(iObjects, pPage->GetBuilder()->NumPlaced());
+
+					sTest.pcPage = &pPage;
+					pWindow->Show();
+					AssertInt(20, sTest.iFrames);
+					if (bReport)
+					{
+						printf("%-11s %-10d %-8d %-8.0f %-9.1f %.1f\n", (uiRenderer == 1) ? "Vulkan" : "rasteriser", aiTriangles[k], iObjects, fMade * 1000.0f, sTest.iTotal / (sTest.iFrames * 1000.0f), sTest.iLongest / 1000.0f);
+						fflush(stdout);
+					}
+
+					pLeaves = NULL;
+					pInstance = NULL;
+					pObject = NULL;
 					pPage = NULL;
 					sLook.Kill();
 					pTheme = NULL;
@@ -1505,6 +1676,7 @@ void TestSculptBuilder(void)
 	TestSculptBuilderInView();
 	TestSculptBuilderInViewFirst();
 	TestSculptBuilderReport();
+	TestSculptBuilderTrianglesReport();
 	TestSculptBuilderMakersReport();
 
 	TestStatistics();

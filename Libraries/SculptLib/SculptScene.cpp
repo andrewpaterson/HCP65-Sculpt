@@ -263,6 +263,21 @@ Ptr<CSculptInstance> CSculptScene::GetObjectAt(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 //
 //
+//
+//////////////////////////////////////////////////////////////////////////
+CSculptInstance* CSculptScene::GetPlainAt(size uiIndex)
+{
+	if (uiIndex >= NumObjects())
+	{
+		return NULL;
+	}
+	return mpObjects->GetPlain(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptMaterial> CSculptScene::GetMaterialAt(size uiIndex)
 {
@@ -310,6 +325,52 @@ void CSculptScene::GetAll(CArray<CSculptInstance>* papAll)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// If szName is szKind, uiLength long, and digits, their number is *piMost
+// if it's more.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SculptNameNumber(const char* szName, const char* szKind, size uiLength, int32* piMost)
+{
+	int32		iNumber;
+	const char*	szDigits;
+
+	if (!StringStartsWith(szName, szKind) || (szName[uiLength] == '\0'))
+	{
+		return;
+	}
+	iNumber = 0;
+	for (szDigits = &szName[uiLength]; (*szDigits >= '0') && (*szDigits <= '9'); szDigits++)
+	{
+		iNumber = iNumber * 10 + (*szDigits - '0');
+	}
+	if ((*szDigits == '\0') && (iNumber > *piMost))
+	{
+		*piMost = iNumber;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same of pcInstance's name, and its operands' if it's a compound.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SculptNameNumbers(CSculptInstance* pcInstance, const char* szKind, size uiLength, int32* piMost)
+{
+	CSculptCompoundBase*	pcCompound;
+	size					i;
+
+	SculptNameNumber(pcInstance->mszName.Text(), szKind, uiLength, piMost);
+	pcCompound = pcInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pcInstance->mpObject->mpBase);
+	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
+	{
+		SculptNameNumbers(&pcCompound->GetOperand(i)->mpInstance, szKind, uiLength, piMost);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new object's name, or a material's: szKind and two digits, one more
 // than the most any object, operand or material of the scene named szKind
 // and digits has, Sphere01 for the first, as Max names them.  Two objects
@@ -318,40 +379,26 @@ void CSculptScene::GetAll(CArray<CSculptInstance>* papAll)
 //////////////////////////////////////////////////////////////////////////
 void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
 {
-	CArray<CSculptInstance>	apAll;
-	size					i;
-	size					uiNum;
-	size					uiLength;
-	int32					iMost;
-	int32					iNumber;
-	const char*				szName;
-	const char*				szDigits;
+	size	i;
+	size	uiLength;
+	int32	iMost;
 
 	iMost = 0;
 	uiLength = StrLen(szKind);
-	apAll.Init();
-	if (!bMaterial)
+	if (bMaterial)
 	{
-		GetAll(&apAll);
-	}
-	uiNum = bMaterial ? NumMaterials() : apAll.NumElements();
-	for (i = 0; i < uiNum; i++)
-	{
-		szName = bMaterial ? GetMaterialAt(i)->mszName.Text() : apAll.Get(i)->mszName.Text();
-		if (StringStartsWith(szName, szKind) && (szName[uiLength] != '\0'))
+		for (i = 0; i < NumMaterials(); i++)
 		{
-			iNumber = 0;
-			for (szDigits = &szName[uiLength]; (*szDigits >= '0') && (*szDigits <= '9'); szDigits++)
-			{
-				iNumber = iNumber * 10 + (*szDigits - '0');
-			}
-			if ((*szDigits == '\0') && (iNumber > iMost))
-			{
-				iMost = iNumber;
-			}
+			SculptNameNumber(GetMaterialAt(i)->mszName.Text(), szKind, uiLength, &iMost);
 		}
 	}
-	apAll.Kill();
+	else
+	{
+		for (i = 0; i < NumObjects(); i++)
+		{
+			SculptNameNumbers(GetPlainAt(i), szKind, uiLength, &iMost);
+		}
+	}
 
 	pszDest->Init(szKind);
 	if (iMost + 1 < 10)
