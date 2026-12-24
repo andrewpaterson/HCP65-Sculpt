@@ -704,7 +704,7 @@ Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int3
 	pcGenerator = GetGenerator(&pStack);
 	if ((pcGenerator != NULL) && (pcGenerator->NumSheets() > 0))
 	{
-		CSculptSlotPart::MakeSlots(&pMesh, pcGenerator->NumSlots(), pcGenerator, false);  //A mesh that's kept has slots alone.
+		CSculptSlotPart::MakeSlots(&pMesh, pcGenerator->NumSlots(), pcGenerator);  //A sheet's faces that an Unwrap laid out again are its slot's.
 	}
 	return pMesh;
 }

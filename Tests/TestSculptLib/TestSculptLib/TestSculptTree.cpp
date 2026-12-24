@@ -209,8 +209,8 @@ void TestSculptTreeSheet(void)
 //
 // Under the user's modifiers.  A Displace moves twigs and trunk alike, by
 // the one material, and leaves by theirs, which is flat.  An Unwrap lays the twigs and the
-// leaves out as it does the rest, so they're their slots'.  Collapsed, it
-// has its slots' materials and no more.
+// leaves out as it does the rest, so they're their slots', and stay so when
+// that's collapsed.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptTreeStack(void)
@@ -246,19 +246,16 @@ void TestSculptTreeStack(void)
 		AssertInt(0, aiMoved[TEST_SCULPT_TREE_LEAVES]);
 		pBefore = NULL;
 
-		s.Run("Edit.CollapseAll");
-		AssertTrue(s.Mesh(pTree).IsNotNull());
-		AssertInt(2, pTree->mpObject->mpBase->NumMeshSlots());
-		AssertInt(pMesh->NumFaces(), s.Mesh(pTree)->NumFaces());
-		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&s.Mesh(pTree), MTL_Bark, false) + TestSculptTreeFaces(&s.Mesh(pTree), MTL_Leaf, false));
-		pMesh = TestSculptTreeMesh(&s);
-		AssertSize(2, pMesh->mcMaterials.mapMaterials.NumElements());
-		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, MTL_Bark, true) + TestSculptTreeFaces(&pMesh, MTL_Leaf, true));
-
 		pTree = TestSculptTreeAdd(&s, 4, TEST_SCULPT_TREE_FACES / 4, MakeSolidStone(LT_Persistent, 1));
 		s.AddRow("Unwrap");
 		pMesh = TestSculptTreeMesh(&s);
 		AssertSize(4, pMesh->mcMaterials.mapMaterials.NumElements());
+		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, MTL_Bark, true) + TestSculptTreeFaces(&pMesh, MTL_Leaf, true));
+
+		s.Run("Edit.CollapseAll");
+		AssertInt(2, pTree->mpObject->mpBase->NumMeshSlots());
+		pMesh = TestSculptTreeMesh(&s);
+		AssertSize(2, pMesh->mcMaterials.mapMaterials.NumElements());
 		AssertInt(pMesh->NumFaces(), TestSculptTreeFaces(&pMesh, MTL_Bark, true) + TestSculptTreeFaces(&pMesh, MTL_Leaf, true));
 
 		pMesh = NULL;
@@ -268,6 +265,93 @@ void TestSculptTreeStack(void)
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();
 	ObjectsKill();
+}
+
+
+//A hash of one mesh slot's image.
+static uint64 TestSculptTreeImageHash(CMesh* pcMesh, int32 iSlot)
+{
+	Ptr<CImage>	pImage;
+
+	pImage = TestSculptTreeImage(pcMesh, iSlot, MI_Diffuse);
+	return TestSculptBaselineImageHash(&pImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Collapsed, a tree is a plain mesh whose twigs and leaves share the images
+// they did, the same to the byte.  So it is saved and opened, and
+// with a modifier on it and collapsed again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptTreeCollapsed(void)
+{
+	CFileUtil	cFileUtil;
+	char		szDirectory[] = "Output" _FS_ "SculptTreeCollapsed";
+	char		szFile[] = "Output" _FS_ "SculptTreeCollapsed" _FS_ "Tree.sculpt";
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	ObjectsInit();
+	{
+		STestSculptStack		s;
+		Ptr<CSculptInstance>	pTree;
+		Ptr<CMesh>				pMesh;
+		uint64					uiTwigs;
+		uint64					uiLeaves;
+		int32					iTwigs;
+		int32					iLeaves;
+		int						iFaces;
+		int32					i;
+
+		s.Init();
+		pTree = TestSculptTreeAdd(&s, TEST_SCULPT_TREE_AGE, TEST_SCULPT_TREE_FACES, MakeSolidStone(LT_Persistent, 1));
+		pMesh = TestSculptTreeMesh(&s);
+		iFaces = pMesh->NumFaces();
+		iTwigs = TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_TWIGS, true);
+		iLeaves = TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_LEAVES, true);
+		uiTwigs = TestSculptTreeImageHash(&pMesh, TEST_SCULPT_TREE_TWIGS);
+		uiLeaves = TestSculptTreeImageHash(&pMesh, TEST_SCULPT_TREE_LEAVES);
+
+		for (i = 0; i < 3; i++)  //As it's collapsed; opened; and with a modifier, collapsed again.
+		{
+			if (i == 1)
+			{
+				AssertTrue(s.pPage->Save(szFile));
+				pMesh = NULL;
+				pTree = NULL;
+				AssertTrue(s.pPage->Open(szFile));
+				SculptTestSelectFirst(s.pPage);
+				pTree = s.pPage->GetCurrent();
+			}
+			else
+			{
+				s.AddRow("XForm");
+				s.Run("Edit.CollapseAll");
+			}
+			AssertTrue(s.Mesh(pTree).IsNotNull());
+			AssertInt(2, pTree->mpObject->NumSlots());
+			AssertInt(4, pTree->mpObject->mpBase->NumMeshSlots());
+			AssertInt(MTL_Leaf, pTree->mpObject->mpBase->GetMeshSlot(TEST_SCULPT_TREE_LEAVES));
+			AssertString("Leaf", pTree->mpObject->mpBase->GetSlotName(MTL_Leaf));
+			pMesh = TestSculptTreeMesh(&s);
+			AssertInt(iFaces, pMesh->NumFaces());
+			AssertInt(iTwigs, TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_TWIGS, true));
+			AssertInt(iLeaves, TestSculptTreeFaces(&pMesh, TEST_SCULPT_TREE_LEAVES, true));
+			AssertInt(iFaces - iTwigs - iLeaves, TestSculptTreeFaces(&pMesh, MTL_Bark, true));
+			AssertTrue(uiTwigs == TestSculptTreeImageHash(&pMesh, TEST_SCULPT_TREE_TWIGS));
+			AssertTrue(uiLeaves == TestSculptTreeImageHash(&pMesh, TEST_SCULPT_TREE_LEAVES));
+		}
+
+		pMesh = NULL;
+		pTree = NULL;
+		s.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
 }
 
 
@@ -401,6 +485,7 @@ void TestSculptTree(void)
 
 	TestSculptTreeSheet();
 	TestSculptTreeStack();
+	TestSculptTreeCollapsed();
 	TestSculptTreeExported();
 	TestSculptTreeReport();
 

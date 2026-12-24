@@ -228,13 +228,14 @@ static bool HasUVs(CMeshUVLayer* pcLayer, int iFace)
 // has laid the layer out again, as an Unwrap of the user's does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* pcGenerator, bool bSheets)
+void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* pcGenerator)
 {
 	CMeshUVLayer*	pcLayer;
 	int*			piSlot;
 	int32			iNumSheets;
 	int32			iSheet;
 	int				iFace;
+	bool			bSheets;
 
 	if (!pcMesh->mcMaterials.InUse())
 	{
@@ -243,7 +244,7 @@ void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* 
 		pcMesh->mcMaterials.mcFaces.SetArrayValues(0);
 	}
 	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
-	pcLayer = (bSheets && pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0)) ? pcMesh->mcUVs.mcLayers.Get(0) : NULL;
+	pcLayer = (pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0)) ? pcMesh->mcUVs.mcLayers.Get(0) : NULL;
 	bSheets = (pcLayer != NULL) && (pcLayer->miLayoutWidth == 0);
 	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
 	{
@@ -410,7 +411,7 @@ Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJo
 	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
 	pOutput = OLMalloc<CMesh>(Lifetime());
 	pOutput->CopyFrom(pcMesh);
-	CSculptSlotPart::MakeSlots(&pOutput, iNumSlots, pcGenerator, true);
+	CSculptSlotPart::MakeSlots(&pOutput, iNumSlots, pcGenerator);
 	pOutput->mcMaterials.mapMaterials.RemoveAll();
 	pOutput->mcUVs.mbInUse = true;
 	pOutput->mcUVs.EnsureLayerExists(0, pOutput->GetConnectivity());

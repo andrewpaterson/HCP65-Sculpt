@@ -522,6 +522,9 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptCompoundBase>();
 	gcObjects.AddConstructor<CSculptHalfSpaceBase>();
 	gcObjects.AddConstructor<CSculptMeshBase>();
+	gcObjects.AddConstructor<CSculptSheetsBase>();
+	gcObjects.AddConstructor<CMeshSheet>();
+	gcObjects.AddConstructor<CArray<CMeshSheet>>();
 	gcObjects.AddConstructor<CSculptOperand>();
 	gcObjects.AddConstructor<CSculptMaterial>();
 	gcObjects.AddConstructor<CSculptGraph>();

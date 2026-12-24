@@ -66,8 +66,8 @@ public:
 	void			GiveUVs(CMesh* pcMesh, CMesh* pcUnwrapped);  //pcMesh's faces have pcUnwrapped's UVs: the part with some.
 
 	//Every face is of a slot: the first, if it's of none or of one there isn't.  One of a sheet of pcGenerator's (NULL for none) stays
-	//of it, or with bSheets false, or its UVs in it lost, is of the sheet's slot.
-	static void		MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* pcGenerator, bool bSheets);
+	//of it, or its UVs in it lost, is of the sheet's slot.
+	static void		MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* pcGenerator);
 
 protected:
 	void			CopyNormals(CMesh* pcMesh);

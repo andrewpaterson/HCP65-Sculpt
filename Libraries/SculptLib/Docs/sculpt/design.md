@@ -827,6 +827,11 @@ The right button's menu on the Modify tab's stack has Collapse To and Collapse A
 - Collapse All takes every modifier. Collapse To takes the selected one and those under it, and those above stay. From
   the base row it's the base alone.
 - A modifier that's off does nothing and goes too. "Show end result" makes no difference.
+- Faces that share an image still do ([Sheets](#sheets)). A tree's twigs and leaves keep their sheets and their UVs in
+  them, in a base of its own class ([`CSculptSheetsBase`]). Without them each would be unwrapped by itself, which took
+  91 s for a tree of 20 years without its leaves. It takes 5 s with them (Release x64, 64 texels to a unit).
+- The mesh forgets which of its triangles were one face, as BaseLib can't write that list to a file
+  ([`MakeSculptMeshBase`]).
 - The material's displacement is in the mesh. Its image isn't: the mesh is unwrapped and baked as before, to the same
   bytes.
 
@@ -1533,9 +1538,8 @@ the files of the time brought over to both.
   for a small rock until they're made smaller.
 - A base that reads the meshes made of others ([`CSculptBase::ReadsMade`]) can't be collapsed. No base Sculpt has is
   one yet.
-- A tree that's collapsed is a plain mesh with no sheets, so every twig is unwrapped by itself. That takes far longer
-  than making the tree: 6 s at 8 years, 13 s at 14 and 91 s at 20 (Release x64, 64 texels to a unit). Its bark's grain
-  is upright everywhere afterwards, as a plain mesh keeps no place for its material.
+- A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
+  for its material.
 - A Displace over a tree with a material grows the tree before the job can be stopped.
 - Until the mesh of an object that's been reset (Reset XForm) is made, the mesh it had is drawn without its turn and
   scale.

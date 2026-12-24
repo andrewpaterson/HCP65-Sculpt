@@ -89,7 +89,8 @@ void CSculptPage::CollapseAllCommand(void) { Collapse(true); }
 // Max's Collapse All, or its Collapse To: the base of each object the
 // Modify tab shows is the mesh its stack makes, up to the selected
 // modifier, with its material's displacement and none of its image, and
-// those modifiers go.  One that's off does nothing and goes too.  The mesh
+// those modifiers go.  One that's off does nothing and goes too.  Faces that
+// share an image still do (MakeSculptMeshBase).  The mesh
 // is made here, by what was last asked of the queue for it.  If some of an
 // object's instances aren't selected it's asked whether those that are
 // become a copy.  One step; false if there's nothing to do, or that's
@@ -161,14 +162,14 @@ bool CSculptPage::Collapse(bool bAll)
 			pMesh = pJob->MakeMesh(LT_Persistent, &apBuilt.Get(i)->mpEditor, iModifiers, &sXForms);
 			pGiven = apGiven.Get(i);
 			pBase = pGiven->mpBase;
-			CSculptMeshBase::NameSlots(&pMesh, &pBase);
+
 			pShape = pBase->HasInside() ? pBase->MakeShape() : Ptr<CShape>();
 			if (pShape.IsNotNull() && !Float4x4Equals(&sXForms, &sIdentity))
 			{
 				pMoved = OPMalloc<CShapeTransform>(pShape, &sXForms);
 				pShape = (pMoved->mfScale > 0.0f) ? Ptr<CShape>(pMoved) : Ptr<CShape>();  //None for a mesh made flat.
 			}
-			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, pBase, OPMalloc<CSculptMeshBase>(pMesh, pShape)));
+			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, pBase, MakeSculptMeshBase(pMesh, pShape, &pBase)));
 			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pGiven, pGiven->mpModifiers, pGiven->mpModifiers->CopyAbove(iModifiers)));
 		}
 		Do(pStep);

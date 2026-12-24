@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SCULPT_MESH_BASE_H__
 #define __SCULPT_MESH_BASE_H__
 #include "SupportLib/MeshModifier.h"
+#include "ProceduralLib/MeshGenerator.h"
 #include "SculptBase.h"
 
 
@@ -37,6 +38,35 @@ public:
 	void		Class(void) override;
 
 	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
+};
+
+
+//The bottom of the stack of an object whose base is a CSculptSheetsBase: a copy of its mesh, and what sheets it has, which a job asks
+//of whatever generator made its mesh.
+class CSculptSheetsSource : public CMeshGenerator
+{
+CONSTRUCTABLE(CSculptSheetsSource);
+DESTRUCTABLE(CSculptSheetsSource);
+protected:
+	Ptr<CMesh>					mpMesh;  //The base's, and so are its sheets.  Neither is changed.
+	Ptr<CArray<CMeshSheet>>		mpSheets;
+	int32						miNumSlots;
+
+public:
+	void				Init(void);
+	void				Init(Ptr<CMesh> pMesh, Ptr<CArray<CMeshSheet>> pSheets, int32 iNumSlots);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	void				Generate(CMeshEditor* pcMeshEditor) override;
+	Ptr<CMesh>			Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
+	int32				NumSlots(void) override;
+	int32				NumSheets(void) override;
+	int32				GetSheetSlot(int32 iSheet) override;
+	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
 };
 
 
@@ -76,6 +106,34 @@ public:
 
 	static void			NameSlots(CMesh* pcMesh, CSculptBase* pcFrom);  //As pcFrom's are, whose mesh it was, if it has several.
 };
+
+
+//A plain mesh some of whose faces share images, a collapsed tree's twigs and leaves: it keeps the sheets those are baked from
+//(CMeshSheet), and its faces their UVs in them.  Without them each twig and leaf would be unwrapped by itself, which takes minutes.
+//
+//Its own class, and not a list in CSculptMeshBase, so files with a plain mesh are as they were.
+//Design page: Docs/sculpt/design.md
+class CSculptSheetsBase : public CSculptMeshBase
+{
+CONSTRUCTABLE(CSculptSheetsBase);
+DESTRUCTABLE(CSculptSheetsBase);
+protected:
+	Ptr<CArray<CMeshSheet>>	mpSheets;
+
+public:
+	void				Init(void);
+	void				Init(Ptr<CMesh> pMesh, Ptr<CShape> pShape, Ptr<CArray<CMeshSheet>> pSheets);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime) override;
+	int32				NumSheets(void) override;
+	int32				GetSheetSlot(int32 iSheet) override;
+};
+
+
+//The base for a mesh pcFrom's stack made, with the slots' names pcFrom has, and its sheets if any face is still of one.
+Ptr<CSculptBase>	MakeSculptMeshBase(Ptr<CMesh> pMesh, Ptr<CShape> pShape, CSculptBase* pcFrom);
 
 
 #endif // __SCULPT_MESH_BASE_H__

@@ -66,6 +66,61 @@ Ptr<CMesh> CSculptMeshSource::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CSculptSheetsSource::Init(void)
+{
+	Init(OLMalloc<CMesh>(Lifetime()), OLMalloc<CArray<CMeshSheet>>(Lifetime()), 1);
+}
+
+
+void CSculptSheetsSource::Init(Ptr<CMesh> pMesh, Ptr<CArray<CMeshSheet>> pSheets, int32 iNumSlots)
+{
+	PreInit();
+	CMeshGenerator::Init();
+	mpMesh = pMesh;
+	mpSheets = pSheets;
+	miNumSlots = iNumSlots;
+	PostInit();
+}
+
+
+void CSculptSheetsSource::Class(void)
+{
+	CMeshGenerator::Class();
+	M_Pointer(mpMesh);
+	M_Pointer(mpSheets);
+	U_Int32(miNumSlots);
+}
+
+
+void CSculptSheetsSource::Free(void) { CMeshGenerator::Free(); }
+void CSculptSheetsSource::Generate(CMeshEditor* pcMeshEditor) {}  //Modify copies the mesh whole.
+int32 CSculptSheetsSource::NumSlots(void) { return miNumSlots; }
+int32 CSculptSheetsSource::NumSheets(void) { return (int32)mpSheets->NumElements(); }
+int32 CSculptSheetsSource::GetSheetSlot(int32 iSheet) { return mpSheets->GetPlain(iSheet)->miSlot; }
+Ptr<CMeshSheet> CSculptSheetsSource::MakeSheet(ELifetime eLifetime, int32 iSheet) { return mpSheets->GetPlain(iSheet)->Copy(eLifetime); }
+
+
+Ptr<CMesh> CSculptSheetsSource::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
+{
+	Ptr<CMesh>	pOutput;
+
+	pOutput = OLMalloc<CMesh>(eLifetime);
+	pOutput->CopyFrom(&mpMesh);
+	return pOutput;
+}
+
+
+const SMeshModifierParameter* CSculptSheetsSource::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = 0;
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CSculptMeshBase::Init(void)
 {
 	Init(OPMalloc<CMesh>(), Ptr<CShape>());
@@ -153,3 +208,75 @@ void CSculptMeshBase::NameSlots(CMesh* pcMesh, CSculptBase* pcFrom)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSheetsBase::Init(void)
+{
+	Init(OPMalloc<CMesh>(), Ptr<CShape>(), OPMalloc<CArray<CMeshSheet>>());
+}
+
+
+void CSculptSheetsBase::Init(Ptr<CMesh> pMesh, Ptr<CShape> pShape, Ptr<CArray<CMeshSheet>> pSheets)
+{
+	PreInit();
+	CSculptMeshBase::Init(pMesh, pShape);
+	mpSheets = pSheets;
+	PostInit();
+}
+
+
+void CSculptSheetsBase::Class(void)
+{
+	CSculptMeshBase::Class();
+	M_Pointer(mpSheets);
+}
+
+
+void CSculptSheetsBase::Free(void) { CSculptMeshBase::Free(); }
+Ptr<CMeshModifier> CSculptSheetsBase::MakeSource(ELifetime eLifetime) { return OLMalloc<CSculptSheetsSource>(eLifetime, mpMesh, mpSheets, NumSlots()); }
+int32 CSculptSheetsBase::NumSheets(void) { return (int32)mpSheets->NumElements(); }
+int32 CSculptSheetsBase::GetSheetSlot(int32 iSheet) { return mpSheets->GetPlain(iSheet)->miSlot; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It has no polygons, which of its triangles were one face, as a mesh with
+// some can't be written to a file.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptBase> MakeSculptMeshBase(Ptr<CMesh> pMesh, Ptr<CShape> pShape, CSculptBase* pcFrom)
+{
+	Ptr<CArray<CMeshSheet>>	pSheets;
+	Ptr<CMeshModifier>		pSource;
+	Ptr<CMeshSheet>			pSheet;
+	int32					iNumSheets;
+	int32					i;
+	int						iFace;
+	bool					bSheets;
+
+	CSculptMeshBase::NameSlots(&pMesh, pcFrom);
+	pMesh->mcPolygons.Clear();
+	pMesh->mcPolygons.mbInUse = false;
+	iNumSheets = pcFrom->NumSheets();
+	bSheets = false;
+	for (iFace = 0; (iNumSheets > 0) && !bSheets && (iFace < pMesh->NumFaces()); iFace++)
+	{
+		bSheets = pMesh->mcMaterials.mcFaces.GetValue(iFace) >= pcFrom->NumSlots();
+	}
+	if (!bSheets)
+	{
+		return OPMalloc<CSculptMeshBase>(pMesh, pShape);
+	}
+	pSource = pcFrom->MakeSource(LT_Transient);
+	pSheets = OPMalloc<CArray<CMeshSheet>>();
+	for (i = 0; i < iNumSheets; i++)
+	{
+		pSheet = static_cast<CMeshGenerator*>(&pSource)->MakeSheet(LT_Persistent, i);
+		pSheet->miSlot = pcFrom->GetSheetSlot(i);
+		pSheets->Add(pSheet);
+	}
+	return OPMalloc<CSculptSheetsBase>(pMesh, pShape, pSheets);
+}
