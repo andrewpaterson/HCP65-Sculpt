@@ -38,6 +38,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Window.h"
 #include "SculptCreateTool.h"
 #include "SculptPage.h"
+#include "SculptRepeat.h"
 
 
 #define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
@@ -173,10 +174,11 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpSlots->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 	mpSurroundings = OTMalloc<CSculptSurroundingsForm>(pWindow, psLook, this);
 	mpScatterForm = OTMalloc<CSculptScatterForm>(pWindow, psLook, this);
+	mpTileForm = OTMalloc<CSculptTileForm>(pWindow, psLook);
 	mpPresets = OTMalloc<CSculptPresetForm>(pWindow, psLook);
 	mpPresets->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 	mpPresets->GetChosenEvent()->Add(this, &CSculptPage::PresetChosen);
-	mpModify->AddComponent(mpModifiers, 0, 8, 1, 1, 1, 1);  //Under the rows ShowModifyRow puts there.
+	mpModify->AddComponent(mpModifiers, 0, 9, 1, 1, 1, 1);  //Under the rows ShowModifyRow puts there.
 	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
 	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
@@ -255,6 +257,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpSlots);
 	M_Pointer(mpSurroundings);
 	M_Pointer(mpScatterForm);
+	M_Pointer(mpTileForm);
 	M_Pointer(mpPresets);
 	M_Pointer(mpUnique);
 	M_Pointer(mpClones);
@@ -794,6 +797,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	ShowSlots();
 	ShowSurroundings();
 	ShowScatter();
+	ShowTile();
 	ShowPresets();
 	ShowStatus(false);
 }
@@ -904,6 +908,28 @@ void CSculptPage::ShowModifyRow(Ptr<CComponent> pRow, int32 iRow, bool bShown)
 		mpModify->RemoveComponent(pRow);
 	}
 	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Modify tab's lines of whether the current object, a tile, repeats.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowTile(void)
+{
+	Ptr<CSculptObject>	pObject;
+	Ptr<CSculptGraph>	pGraph;
+	bool				bShown;
+
+	pObject = GetCurrentObject();
+	bShown = false;
+	if (pObject.IsNotNull())
+	{
+		pGraph = GetGraph(pObject->GetMaterial());
+		bShown = pGraph.IsNotNull() && mpTileForm->Show(&pObject->mpBase, pGraph->GetSurface());
+	}
+	ShowModifyRow(mpTileForm, 8, bShown);
 }
 
 
@@ -1331,6 +1357,8 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	bool				bOwnMesh;
 	bool				bDisplaced;
 	bool				bCopies;
+	bool				bBlended;
+	SSolidPeriod		sPeriod;
 
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == GetCurrentObject());
@@ -1373,6 +1401,14 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	pInside = pObject->mpBase->HasInside() ? pShape : Ptr<CShape>();
 	fDisplacement = (pGraph.IsNotNull() && pObject->mpBase->CanBeDisplaced()) ? pGraph->GetOutput()->mfDisplacement : 0.0f;
 	pSurface = GetJobSurface(pGraph, pInside, pCopied, pCopy);
+	if (pSurface.IsNotNull() && pObject->mpBase->GetTilePeriod(&sPeriod, &bBlended))
+	{
+		pSurface = OTMalloc<CSculptRepeater>(&sPeriod)->Make(pSurface);
+	}
+	if (bCurrent)
+	{
+		ShowTile();  //A change to the material may change what it says.
+	}
 	pJob = DescribeBake(pMeshed, pObject->GetMaterial(), pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
 	if (pObject->mpBase->NumMeshSlots() > 1)
 	{
@@ -3661,6 +3697,7 @@ bool CSculptPage::Applied(bool bDone)
 	ShowSlots();
 	ShowSurroundings();
 	ShowScatter();
+	ShowTile();
 	ShowPresets();
 	return bDone;
 }

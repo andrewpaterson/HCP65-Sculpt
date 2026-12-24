@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/MeshRock.h"
 #include "ProceduralLib/MeshScatter.h"
+#include "ProceduralLib/MeshTile.h"
 #include "ProceduralLib/MeshTree.h"
 #include "SculptGenerator.h"
 #include "SculptScatter.h"
@@ -46,6 +47,7 @@ static Ptr<CMeshModifier> MakeTreeSource(ELifetime eLifetime) { return OLMalloc<
 static Ptr<CMeshModifier> MakePlantSource(ELifetime eLifetime) { return OLMalloc<CMeshPlant>(eLifetime); }
 static Ptr<CMeshModifier> MakeClimberSource(ELifetime eLifetime) { return OLMalloc<CMeshClimber>(eLifetime); }
 static Ptr<CMeshModifier> MakeScatterSource(ELifetime eLifetime) { return OLMalloc<CMeshScatter>(eLifetime); }
+static Ptr<CMeshModifier> MakeTileSource(ELifetime eLifetime) { return OLMalloc<CMeshTile>(eLifetime); }
 
 
 static const SSculptCreateStep gasSculptRockSteps[] =
@@ -72,6 +74,12 @@ static const SSculptCreateStep gasSculptClimberSteps[] =
 };
 
 
+static const SSculptCreateStep gasSculptTileSteps[] =
+{
+	{ SCA_Share,	MTL_Size,	-1,	2.0 },  //From its middle to its edge.
+};
+
+
 static const SSculptGenerator gasSculptGenerators[SG_NumGenerators] =
 {
 	{ { "Rock",	MakeRockSource,	gasSculptRockSteps,	1,	"Drag a rock from its middle; right click ends." },	true },
@@ -79,6 +87,7 @@ static const SSculptGenerator gasSculptGenerators[SG_NumGenerators] =
 	{ { "Plant",	MakePlantSource,	gasSculptPlantSteps,	1,	"Drag a plant from its foot, as far as it's to be tall; right click ends." },	false },
 	{ { "Climber",	MakeClimberSource,	gasSculptClimberSteps,	1,	"Drag a climber from its foot, beside what it's to climb, to how far it goes; right click ends." },	false },
 	{ { "Scatter",	MakeScatterSource,	NULL,	0,	"" },	false },
+	{ { "Tile",	MakeTileSource,	gasSculptTileSteps,	1,	"Drag a tile, a square of a material to lay side by side, from its middle; right click ends." },	false },
 };
 
 
@@ -233,6 +242,21 @@ const char* CSculptGeneratorBase::GetSlotName(int32 iSlot) { return static_cast<
 int32 CSculptGeneratorBase::NumSheets(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSheets(); }
 int32 CSculptGeneratorBase::GetSheetSlot(int32 iSheet) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSheetSlot(iSheet); }
 bool CSculptGeneratorBase::UsesSurroundings(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->UsesSurroundings(); }
+
+
+bool CSculptGeneratorBase::GetTilePeriod(SSolidPeriod* psDest, bool* pbBlended)
+{
+	Ptr<CMeshTile>	pTile;
+
+	if (GetGenerator() != SG_Tile)
+	{
+		return false;
+	}
+	pTile = MakeSource(LT_Transient);
+	pTile->GetPeriod(psDest);
+	*pbBlended = pTile->IsBlended();
+	return true;
+}
 
 
 Ptr<CShape> CSculptGeneratorBase::MakeShape(void)

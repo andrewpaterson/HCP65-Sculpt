@@ -743,11 +743,11 @@ Tube, Torus, Capsule, Plane, Disc and Ring.
 ### Generators
 
 A generator is ProceduralLib's ([Generators](../libraries/procedurallib/generators.md)): a table of settings with a
-seed among them, and a mesh made from them. Sculpt has four: a rock, a tree
+seed among them, and a mesh made from them. Sculpt has five: a rock, a tree
 ([Wood](../libraries/procedurallib/wood.md)), a plant that isn't a tree
-([Plants](../libraries/procedurallib/plants.md)) and a climber
-([Climbers](../libraries/procedurallib/climbers.md)). A generator is an object's base as a primitive is, and most of
-what's said of a primitive holds:
+([Plants](../libraries/procedurallib/plants.md)), a climber
+([Climbers](../libraries/procedurallib/climbers.md)) and a [tile](#tile). A generator is an object's base as a
+primitive is, and most of what's said of a primitive holds:
 
 - The base holds which generator it is and its settings as numbers, and a setting changed is another base.
 - Its modifier is at the bottom of the object's stack, so the Modify tab's base row shows its settings.
@@ -882,6 +882,27 @@ What it takes, Release x64, a ball of radius 1 with copies of one object over it
 | 100 | 1 ms | 11 ms | 10 ms | 19 ms | 11 ms |
 | 1,000 | 4 ms | 13 ms | 13 ms | 95 ms | 13 ms |
 | 10,000 | 31 ms | 60 ms | 50 ms | 874 ms | 55 ms |
+
+#### Tile
+
+A tile is a flat square slice of its material, for an image to be laid side by side
+([Tiles](../libraries/procedurallib/tiles.md)). Its settings are its size, which way it faces, how far into the material
+the slice is and how wide its edges are blended. It's dragged from its middle to its edge.
+
+Its material is made to repeat after the tile's size as it's baked, as far as it can be:
+
+- A copy of the material's graph is baked in place of the graph ([`CSculptRepeater`]). Each noise in it that can repeat
+  is wrapped, and what reads one is copied to read that.
+- The material itself isn't changed, so the same material on a rock beside the tile is as it was, and nothing about the
+  tile is kept in the material's file.
+- What can't repeat is blended at the tile's edges: rings round an axis, a node turned between the axes, or one whose
+  scale doesn't go into the tile's size.
+
+The Modify tab says which it is, under the object's name ([`CSculptTileForm`]): Repeats with no seam, Edges blended, or,
+with the blend at 0, Its seam shows. Under that it names the nodes that don't repeat. It follows a change to the tile or
+to its material as it's made.
+
+What's seen of the tile in the view is what its image will be.
 
 #### Kinds
 
@@ -1656,6 +1677,8 @@ the files of the time brought over to both.
   a moment, moves the copies about.
 - A material of a scatter that depends on a shape, dirt or wear, is read as it would be on something flat.
 - Where a scatter's copies go can't be painted by hand.
+- A tile that's collapsed is a plain square: its material is no longer blended or made to repeat, and is read where the
+  square lies.
 - A tree that's collapsed has its bark's grain upright everywhere on its trunk and limbs, as a plain mesh keeps no place
   for its material.
 - A Displace over a tree with a material grows the tree before the job can be stopped.

@@ -117,6 +117,12 @@
     <ClCompile Include="SculptScatterForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptTileForm.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptRepeat.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptPresetForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -264,6 +270,12 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptScatterForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptTileForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptRepeat.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptPresetForm.h">

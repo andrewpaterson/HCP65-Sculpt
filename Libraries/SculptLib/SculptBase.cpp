@@ -61,6 +61,7 @@ ESculptRead CSculptBase::GetReadKind(size uiRead) { return SR_Settings; }
 Ptr<CSculptInstance> CSculptBase::GetReadInstance(size uiRead) { return NULL; }
 bool CSculptBase::UsesSurroundings(void) { return false; }
 bool CSculptBase::CanBeShared(void) { return !ReadsPlaced(); }
+bool CSculptBase::GetTilePeriod(SSolidPeriod* psDest, bool* pbBlended) { return false; }
 bool CSculptBase::MakesCopies(void) { return false; }
 size CSculptBase::NumCopied(void) { return 0; }
 Ptr<CSculptInstance> CSculptBase::GetCopied(size uiIndex) { return NULL; }

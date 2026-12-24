@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Float32Vec3.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/Shape.h"
+#include "SupportLib/SolidTexture.h"
 
 
 //What a base reads of another CSculptObject.
@@ -102,6 +103,7 @@ public:
 	virtual bool					UsesSurroundings(void);
 	virtual Ptr<CSculptBase>		MakeLike(CMeshModifier* pcSettings);  //One the same but for its settings.  Of one of Create's kinds.
 	virtual bool					CanBeShared(void);  //By two objects: not one that reads where it stands from others.
+	virtual bool					GetTilePeriod(SSolidPeriod* psDest, bool* pbBlended);  //How far on its material is to be the same again.  False for one that isn't a tile.
 	virtual bool					MakesCopies(void);
 	virtual size					NumCopied(void);
 	virtual Ptr<CSculptInstance>	GetCopied(size uiIndex);

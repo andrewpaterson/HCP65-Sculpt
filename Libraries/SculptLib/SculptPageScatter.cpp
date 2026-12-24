@@ -268,6 +268,7 @@ bool CSculptPage::IsScatterPicking(ESculptScatterPick ePick)
 
 
 Ptr<CSculptScatterForm> CSculptPage::GetScatterForm(void) const { return mpScatterForm; }
+Ptr<CSculptTileForm> CSculptPage::GetTileForm(void) const { return mpTileForm; }
 
 
 //////////////////////////////////////////////////////////////////////////
