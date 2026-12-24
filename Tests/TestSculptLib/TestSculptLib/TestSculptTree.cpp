@@ -68,10 +68,25 @@ static Ptr<CSculptInstance> TestSculptTreeAdd(STestSculptStack* ps, int32 iAge, 
 }
 
 
+//The mesh made of the current object, whose bounds the builder has.
 static Ptr<CMesh> TestSculptTreeMesh(STestSculptStack* ps)
 {
+	Ptr<CSculptBuilt>	pBuilt;
+	Ptr<CMesh>			pMesh;
+	SFloat32Bounds		sBounds;
+	int					i;
+
 	ps->pPage->BakeFine();
-	return ps->pPage->GetMeshEditor()->GetOutput();
+	pMesh = ps->pPage->GetMeshEditor()->GetOutput();
+	pBuilt = ps->pPage->GetBuilder()->FindBuilt(ps->pPage->GetCurrentObject());
+	sBounds.Init();
+	for (i = 0; i < pMesh->NumCorners(); i++)
+	{
+		sBounds.Add(pMesh->GetPosition(i));
+	}
+	AssertFloat(sBounds.sMinimum.x, pBuilt->msMinimum.x, 4);
+	AssertFloat(sBounds.sMaximum.y, pBuilt->msMaximum.y, 4);
+	return pMesh;
 }
 
 

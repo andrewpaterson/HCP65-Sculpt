@@ -1668,7 +1668,8 @@ bool CSculptBuilder::IsHidden(Ptr<CSculptBuilt> pBuilt)
 // pJob's mesh is pBuilt's editor's output, as if its stack had made it,
 // and the view is given it cooked and ready to pick, as the queue made it; its objects go
 // into the drawn scene, if they aren't yet.  pJob is kept for what reads
-// pBuilt (mpMade).
+// pBuilt (mpMade).  One whose base couldn't say its bounds, a tree, has the
+// mesh's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
@@ -1683,6 +1684,11 @@ void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 		pBuilt->mpEditor->SetOutput(pJob->mpMesh);
 		mpDraw->SetCooked(pBuilt->mpEditor, pJob->mpCooked);
 		mpDraw->SetMade(pBuilt->mpEditor, pJob->mpPick);
+		if ((pBuilt->msMinimum.x > pBuilt->msMaximum.x) && pJob->mpPick.IsNotNull() && !pJob->mpPick->msBounds.IsEmpty())
+		{
+			pBuilt->msMinimum = pJob->mpPick->msBounds.sMinimum;
+			pBuilt->msMaximum = pJob->mpPick->msBounds.sMaximum;
+		}
 	}
 	else if (!pBuilt->mpObject->mpBase->MakesCopies())
 	{
