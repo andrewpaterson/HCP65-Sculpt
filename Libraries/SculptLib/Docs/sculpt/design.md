@@ -1656,8 +1656,8 @@ scene's instances) isn't measured by itself.
 ### Grown things
 
 What trees and rocks take (TestSculptLib with `SCULPT_GROWN_REPORT`, Release x64, at the end of Stage 4, 2026-12-24, on
-a quiet machine, with shadows off and every thread baking). A tree of each species as it's made in Create, with its own
-materials at 128 texels a unit:
+a quiet machine, with every thread baking). A tree of each species as it's made in Create, with its own materials at 128
+texels a unit:
 
 | Species | Grown | Meshed too | Made coarse | Made whole | Faces | Images | Memory |
 |---|---|---|---|---|---|---|---|
