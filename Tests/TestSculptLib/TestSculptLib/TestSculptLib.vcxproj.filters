@@ -102,6 +102,9 @@
     <ClCompile Include="TestSculptMaterialForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="TestSculptGrown.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="TestSculptPresets.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>

@@ -51,6 +51,7 @@ void TestSculptMaterialFormFollowed(void);
 void TestSculptMaterialFormChanged(void);
 void TestSculptMaterialFormLinked(void);
 void TestSculptMaterialFormSlots(void);
+void TestSculptGrown(void);
 void TestSculptPresets(void);
 void TestSculptSlots(void);
 void TestSculptCreate(void);
@@ -109,6 +110,7 @@ static STestSculpt	gasTests[] =
 	{ "TestSculptMaterialFormChanged", TestSculptMaterialFormChanged },
 	{ "TestSculptMaterialFormLinked", TestSculptMaterialFormLinked },
 	{ "TestSculptMaterialFormSlots", TestSculptMaterialFormSlots },
+	{ "TestSculptGrown", TestSculptGrown },
 	{ "TestSculptPresets", TestSculptPresets },
 	{ "TestSculptSlots", TestSculptSlots },
 	{ "TestSculptCreate", TestSculptCreate },
