@@ -156,7 +156,7 @@ protected:
 		return mbReplace;
 	}
 
-	ESculptAnswer AskToSave(const char* szQuestion) override
+	ESculptAnswer AskToSave(void) override
 	{
 		miAsked++;
 		return (ESculptAnswer)miAnswer;
@@ -514,7 +514,7 @@ void TestSculptFilesAsk(void)
 				}
 				else
 				{
-					bWent = pFiles->CanClose();
+					bWent = pFiles->CanLoseWork();
 				}
 
 				AssertInt(iAsked + 1, pFiles->miAsked);
@@ -568,7 +568,7 @@ void TestSculptFilesAsk(void)
 		AssertTrue(pFiles->New());
 		AssertTrue(pFiles->Open());
 		AssertTrue(pFiles->OpenRecent(0));
-		AssertTrue(pFiles->CanClose());
+		AssertTrue(pFiles->CanLoseWork());
 		AssertInt(iAsked, pFiles->miAsked);
 
 		//Save with no file is Save As: cancelled, it cancels New; chosen, New goes on.
@@ -860,40 +860,40 @@ void TestSculptFilesExport(void)
 		pWindow->Layout();
 		pFiles = OTMalloc<CTestSculptFiles>(pWindow, &sLook, pPage, (const char*)NULL);
 
-		AssertFalse(pFiles->Export(false));  //Cancelled.
+		AssertFalse(pFiles->ExportScene());  //Cancelled.
 		AssertString("", pFiles->mszStart.Text());
 		pFiles->Choose(szFile.Text());
 		AssertTrue(pFiles->SaveAs());
 		uiSize = cFileUtil.Size(szFile.Text());
 
-		AssertFalse(pFiles->Export(false));
+		AssertFalse(pFiles->ExportScene());
 		AssertString(szScene.Text(), pFiles->mszStart.Text());
 		AssertInt(1, pFiles->miReported);
 		AssertTrue(cFileUtil.Size(szFile.Text()) == uiSize);
 
 		pFiles->Choose(szSame.Text());  //The same file by another path.
-		AssertFalse(pFiles->Export(false));
+		AssertFalse(pFiles->ExportScene());
 		AssertInt(2, pFiles->miReported);
 		AssertTrue(cFileUtil.Size(szFile.Text()) == uiSize);
 
 		pFiles->Choose(szScene.Text());
 		AssertInt(-1, pFiles->miSuggested);  //Refused before it's asked.
 		pFiles->miImages = SSH_NumShows;
-		AssertFalse(pFiles->Export(true));
+		AssertFalse(pFiles->ExportSelected());
 		AssertInt(SSH_Baked, pFiles->miSuggested);
 		AssertFalse(cFileUtil.Exists(szScene.Text()));
 		pFiles->miImages = SSH_LitBumps;
-		AssertTrue(pFiles->Export(true));
+		AssertTrue(pFiles->ExportSelected());
 		AssertInt(2, pFiles->miReported);
 		AssertTrue(cFileUtil.Exists(szScene.Text()));
 		AssertFalse(pPage->IsChanged());
 		AssertString(szFile.Text(), pFiles->GetFile());
 
 		pFiles->miImages = -1;
-		AssertTrue(pFiles->Export(true));
+		AssertTrue(pFiles->ExportSelected());
 		AssertInt(SSH_LitBumps, pFiles->miSuggested);
 		pFiles->Choose(szNowhere.Text());
-		AssertTrue(pFiles->Export(false));
+		AssertTrue(pFiles->ExportScene());
 		AssertInt(SSH_Colour, pFiles->miSuggested);  //An OBJ has no normals.
 		AssertInt(3, pFiles->miReported);
 		AssertString("Couldn't export.", pFiles->mszReported.Text());
@@ -901,8 +901,8 @@ void TestSculptFilesExport(void)
 
 		AssertTrue(pFiles->New());
 		pFiles->miChosen = 0;
-		AssertFalse(pFiles->Export(false));
-		AssertFalse(pFiles->Export(true));
+		AssertFalse(pFiles->ExportScene());
+		AssertFalse(pFiles->ExportSelected());
 		AssertInt(0, pFiles->miChosen);
 
 		pFiles = NULL;

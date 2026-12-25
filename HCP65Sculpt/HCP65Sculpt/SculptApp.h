@@ -28,7 +28,6 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/ComponentInput.h"
 #include "WindowLib/Dialog.h"
-#include "WindowLib/FileChooser.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/MenuBar.h"
 #include "WindowLib/NativeWindowFactory.h"
@@ -40,9 +39,6 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptGeneralPage.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptToolbar.h"
-
-
-#define SCULPT_SNAPSHOT_TICKS	10	//Ticks before HCP65_SCULPT_SNAPSHOT's image is saved, so everything has been laid out and drawn.
 
 
 //HCP65 Sculpt: its window (a menu bar over its page, SculptLib's CSculptPage), its commands and the input that drives it.
@@ -102,7 +98,6 @@ protected:
 	CComponentInput				mcComponentInput;
 	bool						mbValid;
 	bool						mbInputs;  //The menu's listener and the component input are set up.
-	bool						mbExit;  //File's Exit was run: the window stops at the next tick.
 	int32						miSnapshotTicks;  //Ticks until the snapshot is saved, -1 once it has been or if none is asked for.
 
 public:
@@ -118,34 +113,26 @@ public:
 	void	RecentItemClicked(CMenuItem* pcItem);
 	bool	ApproveClose(void);
 
-	void	NewCommand(void);
-	void	OpenCommand(void);
 	void	OpenRecentPosted(void);
-	void	SaveCommand(void);
-	void	SaveAsCommand(void);
-	void	ImportCommand(void);
-	void	ExportCommand(void);
-	void	ExportSceneCommand(void);
-	void	ExportSelectedCommand(void);
-	void	ExportMapsCommand(void);
-	bool	CanExportScene(void);
-	bool	CanExportSelected(void);
-	bool	CanExportMaps(void);
-	void	WeatherCommand(void);
-	void	ExitCommand(void);
 	void	PreferencesCommand(void);
 
 protected:
+	bool	MakeLook(void);
+	void	MakePage(void);
+	void	StartQueue(void);
+	void	MakeContent(void);
+	bool	MakeInput(CNativeInput* pcNativeInput, const char* szInputDirectory);
 	void	MakeIcons(void);
 	void	MakeCommands(void);
 	void	BindKeys(void);
 	void	MakeMenus(void);
 	void	ApplySettings(void);
+	void	Rebind(void);
+	void	ClearRecentMenu(void);
 	void	ShowRecentMenu(void);
 	void	ShowTitle(void);
 	void	ShowUndoNames(void);
-	void	ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const char* szStep);
-	bool	HasMaterial(void);
+	void	ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const char* szBetween, const char* szStep);
 	void	AskToClose(void);
 	void	Snapshot(Ptr<CWindow> pWindow);
 };

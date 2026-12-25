@@ -49,6 +49,9 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 THREAD_NAME(SculptJobs);	//The threads a page's bake shares its rows among, gcSculptJobs.
 
 
+#define SCULPT_FONT_FILE			"Resources/InterVariable.ttf"
+#define SCULPT_FONT_HEIGHT			13.0f
+#define SCULPT_SNAPSHOT_TICKS		10	//Before its image is saved, so everything has been laid out and drawn.
 #define SCULPT_SNAPSHOT_VARIABLE	"HCP65_SCULPT_SNAPSHOT"
 #define SCULPT_EXIT_VARIABLE		"HCP65_SCULPT_EXIT"
 #define SCULPT_NO_BAKER_VARIABLE	"HCP65_SCULPT_NO_BAKER"
@@ -75,7 +78,6 @@ void CSculptApp::Init(void)
 	msSettings.Init();
 	mbValid = false;
 	mbInputs = false;
-	mbExit = false;
 	muiRecent = 0;
 	mszTitle.Init();
 	GetSculptKeymapFile(&mszKeymapFile);
@@ -98,86 +100,125 @@ void CSculptApp::Init(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory)
 {
-	Ptr<CFont>				pWhite;
-	Ptr<CFont>				pTurned;
 	Ptr<CClearCanvasDraw>	pBackground;
-	CChars					szRecentFile;
-	CChars					szBackupFolder;
-	size					uiMakers;
 
 	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once there is a theme.
 	mpWindow = OTMalloc<CWindow>(SCULPT_PROGRAM_NAME, pcNativeFactory, OTMalloc<CSculptTick>(this), pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 	mpWindow->SetPartialRedraw(true);
-
-	//The font is white and coloured as it is drawn.
-	pWhite = ReadTrueTypeFont("Resources/InterVariable.ttf", "Inter 13px", 13.0f, mpWindow->GetColourOrder());
-	mbValid = pWhite.IsNotNull();
+	mbValid = MakeLook();
 	if (mbValid)
 	{
-		mpFontColours = OTMalloc<CFontColours>(pWhite);
-		mpTheme = CJewelTheme::CreateDarkTheme(mpWindow, mpFontColours);
 		pBackground->SetColour(mpTheme->GetColour(TC_Panel));
-		msDialogLook.Init(&mpTheme, &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
-
-		pTurned = ReadTrueTypeFont("Resources/InterVariable.ttf", "Inter 13px Turned", 13.0f, mpWindow->GetColourOrder(), FT_Clockwise);
-		if (pTurned.IsNotNull())
-		{
-			pTurned = OTMalloc<CFontColours>(pTurned)->GetFont(mpTheme->GetColour(TC_Text));
-		}
-		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours, true, pTurned);
-		GetSculptBackupFolder(&szBackupFolder);
-		mpBackup = OTMalloc<CSculptAutoBackup>(mpPage, szBackupFolder.Text());
-		szBackupFolder.Kill();
-		ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
-		ApplySettings();
-		mpPage->SetJobs(&gcSculptJobs);
-		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
-		{
-			mpQueue = OTMalloc<CSculptQueue>(&gcSculptJobs);
-			uiMakers = SCULPT_QUEUE_MAKERS;
-			if ((getenv(SCULPT_MAKERS_VARIABLE) != NULL) && (atoi(getenv(SCULPT_MAKERS_VARIABLE)) > 0))
-			{
-				uiMakers = (size)atoi(getenv(SCULPT_MAKERS_VARIABLE));
-			}
-			if (mpQueue->Start(uiMakers))
-			{
-				mpPage->SetQueue(mpQueue);
-			}
-		}
-		MakeIcons();
-		GetSculptRecentFile(&szRecentFile);
-		mpFiles = OTMalloc<CSculptFiles>(mpWindow, &msDialogLook, mpFolderIcon, mpFileIcon, mpPage, szRecentFile.Text());
-		szRecentFile.Kill();
-		MakeCommands();
-		mpToolbar = OTMalloc<CSculptToolbar>(mpWindow, &msDialogLook, mpCommands, &mpPage);
-		MakeMenus();
-		ShowRecentMenu();
-		mpWindow->SetCloseApprover(this, &CSculptApp::ApproveClose);  //The close button asks before unsaved work is lost.
-		mpMain = OTMalloc<CGridContainer>(mpWindow);
-		mpMain->AddComponent(mpMenuBar, 0, 0, 1, 1, 1, 0);
-		mpMain->AddComponent(mpToolbar, 0, 1, 1, 1, 1, 0);
-		mpMain->AddComponent(mpPage, 0, 2, 1, 1, 1, 1);
-		mpMain->AddInputAction(CIC_Undo, &mpPage, &CSculptPage::UndoCommand);  //With nothing focussed Undo's keys come to the content, not the page.
-		mpMain->AddInputAction(CIC_Redo, &mpPage, &CSculptPage::RedoCommand);
-		mpWindow->SetContainer(mpMain);
-
-		mpInput = OTMalloc<CInput>((CNativeInput*)NULL);
-		mbValid = mpInput->Read((char*)szInputDirectory);
-		mpInput->AddNativeInput(pcNativeInput);
-		mpInputSource = OTMalloc<CWindowInputSource>(mpInput);
-		mcComponentInput.Init(&mpInputSource, &mpWindow);
-		mbInputs = true;
-		mcComponentInput.AddKeyboards();
-		mcComponentInput.AddMice();
-		mcComponentInput.AddGamepads();  //None of its keys are a controller's until the user gives them (Preferences).
-		mpWindow->SetComponentInput(&mcComponentInput);
-		BindKeys();
-
+		MakePage();
+		StartQueue();
+		MakeContent();
+		mbValid = MakeInput(pcNativeInput, szInputDirectory);
 		mpWindow->SetWindowSize(1280, 800);
 		LoadLayout();
 		mpPage->GetView()->FocusView();
 	}
 	return mbValid;
+}
+
+
+//The font, which is white and coloured as it is drawn, and the theme.
+bool CSculptApp::MakeLook(void)
+{
+	Ptr<CFont>	pWhite;
+
+	pWhite = ReadTrueTypeFont(SCULPT_FONT_FILE, "Inter 13px", SCULPT_FONT_HEIGHT, mpWindow->GetColourOrder());
+	if (pWhite.IsNull())
+	{
+		return false;
+	}
+	mpFontColours = OTMalloc<CFontColours>(pWhite);
+	mpTheme = CJewelTheme::CreateDarkTheme(mpWindow, mpFontColours);
+	msDialogLook.Init(&mpTheme, &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
+	return true;
+}
+
+
+//And what backs it up, both as the user's settings say.
+void CSculptApp::MakePage(void)
+{
+	Ptr<CFont>	pTurned;
+	CChars		szBackupFolder;
+
+	pTurned = ReadTrueTypeFont(SCULPT_FONT_FILE, "Inter 13px Turned", SCULPT_FONT_HEIGHT, mpWindow->GetColourOrder(), FT_Clockwise);
+	if (pTurned.IsNotNull())
+	{
+		pTurned = OTMalloc<CFontColours>(pTurned)->GetFont(mpTheme->GetColour(TC_Text));
+	}
+	mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours, true, pTurned);
+	mpPage->SetJobs(&gcSculptJobs);
+	GetSculptBackupFolder(&szBackupFolder);
+	mpBackup = OTMalloc<CSculptAutoBackup>(mpPage, szBackupFolder.Text());
+	szBackupFolder.Kill();
+	ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
+	ApplySettings();
+}
+
+
+void CSculptApp::StartQueue(void)
+{
+	const char*	szMakers;
+	int			iMakers;
+
+	if ((getenv(SCULPT_NO_BAKER_VARIABLE) != NULL) || !ObjectsLocking(true))
+	{
+		return;
+	}
+	szMakers = getenv(SCULPT_MAKERS_VARIABLE);
+	iMakers = (szMakers != NULL) ? atoi(szMakers) : 0;
+	mpQueue = OTMalloc<CSculptQueue>(&gcSculptJobs);
+	if (mpQueue->Start((iMakers > 0) ? (size)iMakers : SCULPT_QUEUE_MAKERS))
+	{
+		mpPage->SetQueue(mpQueue);
+	}
+}
+
+
+//The files, the commands, and the menu bar and toolbar over the page.
+void CSculptApp::MakeContent(void)
+{
+	CChars	szRecentFile;
+
+	MakeIcons();
+	GetSculptRecentFile(&szRecentFile);
+	mpFiles = OTMalloc<CSculptFiles>(mpWindow, &msDialogLook, mpFolderIcon, mpFileIcon, mpPage, szRecentFile.Text());
+	mpFiles->GetRecentEvent()->Add(this, &CSculptApp::ShowRecentMenu);
+	szRecentFile.Kill();
+	MakeCommands();
+	mpToolbar = OTMalloc<CSculptToolbar>(mpWindow, &msDialogLook, mpCommands, &mpPage);
+	MakeMenus();
+	ShowRecentMenu();
+	mpWindow->SetCloseApprover(this, &CSculptApp::ApproveClose);  //The close button asks before unsaved work is lost.
+	mpMain = OTMalloc<CGridContainer>(mpWindow);
+	mpMain->AddComponent(mpMenuBar, 0, 0, 1, 1, 1, 0);
+	mpMain->AddComponent(mpToolbar, 0, 1, 1, 1, 1, 0);
+	mpMain->AddComponent(mpPage, 0, 2, 1, 1, 1, 1);
+	mpMain->AddInputAction(CIC_Undo, &mpPage, &CSculptPage::UndoCommand);  //With nothing focussed Undo's keys come to the content, not the page.
+	mpMain->AddInputAction(CIC_Redo, &mpPage, &CSculptPage::RedoCommand);
+	mpWindow->SetContainer(mpMain);
+}
+
+
+bool CSculptApp::MakeInput(CNativeInput* pcNativeInput, const char* szInputDirectory)
+{
+	bool	bRead;
+
+	mpInput = OTMalloc<CInput>((CNativeInput*)NULL);
+	bRead = mpInput->Read((char*)szInputDirectory);
+	mpInput->AddNativeInput(pcNativeInput);
+	mpInputSource = OTMalloc<CWindowInputSource>(mpInput);
+	mcComponentInput.Init(&mpInputSource, &mpWindow);
+	mbInputs = true;
+	mcComponentInput.AddKeyboards();
+	mcComponentInput.AddMice();
+	mcComponentInput.AddGamepads();  //None of its keys are a controller's until the user gives them (Preferences).
+	mpWindow->SetComponentInput(&mcComponentInput);
+	BindKeys();
+	return bRead;
 }
 
 
@@ -213,7 +254,6 @@ bool CSculptApp::OpenFile(const char* szFilename)
 	ESculptOpen	eResult;
 
 	eResult = mpFiles->OpenFile(szFilename);
-	ShowRecentMenu();
 	if (eResult != SOP_Opened)
 	{
 		gcLogger.Error2(__METHOD__, " Could not open [", szFilename, "].  ", CSculptFiles::GetOpenMessage(eResult), NULL);
@@ -252,25 +292,11 @@ void CSculptApp::MakeCommands(void)
 	mpCommands->SetPostWindow(mpWindow);
 	mpWindow->SetCommands(mpCommands);
 
-	mpCommands->AddPosted("File.New", "New", "Control+N", Ptr<CImageCel>(), this, &CSculptApp::NewCommand);
-	mpCommands->AddPosted("File.Open", "Open...", "Control+O", mpFileIcon, this, &CSculptApp::OpenCommand);
-	mpCommands->AddPosted("File.Save", "Save", "Control+S", Ptr<CImageCel>(), this, &CSculptApp::SaveCommand);
-	mpCommands->AddPosted("File.SaveAs", "Save As...", "Control+Shift+S", Ptr<CImageCel>(), this, &CSculptApp::SaveAsCommand);
-	mpCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ImportCommand);
-	pCommand = mpCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
-	pCommand = mpCommands->AddPosted("File.Export", "Export...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportSceneCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportScene);
-	pCommand = mpCommands->AddPosted("File.ExportSelected", "Export Selected...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportSelectedCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportSelected);
-	pCommand = mpCommands->AddPosted("File.ExportMaps", "Export Maps...", NULL, Ptr<CImageCel>(), this, &CSculptApp::ExportMapsCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::CanExportMaps);
-	pCommand = mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), this, &CSculptApp::WeatherCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
-	mpCommands->AddPosted("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
-
+	mpFiles->AddCommands(mpCommands);
+	pCommand = mpCommands->Add("File.Weather", "Weather", NULL, Ptr<CImageCel>(), &mpPage, &CSculptPage::WeatherMaterial);
+	pCommand->SetEnabledCheck(&mpPage, &CSculptPage::HasMaterial);
+	mpCommands->AddPosted("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::AskToClose);
 	mpCommands->AddPosted("Edit.Preferences", "Preferences...", NULL, Ptr<CImageCel>(), this, &CSculptApp::PreferencesCommand);
-
 	mpPage->AddCommands(mpCommands);
 }
 
@@ -294,6 +320,12 @@ void CSculptApp::BindKeys(void)
 			gcLogger.Warning2(__METHOD__, " Keymap [", mszKeymapFile.Text(), "] couldn't be read: the default keys are used.", NULL);
 		}
 	}
+	Rebind();
+}
+
+
+void CSculptApp::Rebind(void)
+{
 	mpCommands->BindKeys(&mcComponentInput);
 	mpPage->KeysChanged();
 }
@@ -336,18 +368,10 @@ static const char* const	gaszSculptViewsItems[] =
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The menu bar along the top: File has New (an empty scene),
-// Open, Open Recent, Save and Save As (a Sculpt file), Import Material
-// and Export Material (the material alone, as another program reads
-// it), Export and Export Selected (the scene for a game), Export Maps, Weather (the
-// material shown, weathered by whatever it's on) and Exit, in Max's order; Edit has Undo and Redo, and Undo Step and Redo
-// Step, each saying the step's name (ShowUndoNames), Select All, None and
-// Invert, and Preferences; Tools has what's hidden and frozen, and the
-// commands that place objects; Materials has the
-// material list's commands (CSculptMaterialList); Views, as Max's, has the view's
-// commands, of walking's only its start, and the panels; and Add the nodes that can be added to it (the page's
-// nodes make it and take its clicks).  Its items are the commands'
-// (MakeCommands), but Open Recent's, New Material's and Add's.  Open
+// The menu bar along the top, in Max's order.  Its items are the commands'
+// (MakeCommands), but Open Recent's, New Material's and Add's: the page's
+// nodes make Add's and take its clicks.  Edit's Undo and Redo, and Undo
+// Step and Redo Step, each say the step's name (ShowUndoNames).  Open
 // Recent's items each call RecentItemClicked: a sub menu's item click
 // event isn't called, only the first menu's (File's).
 //
@@ -355,51 +379,43 @@ static const char* const	gaszSculptViewsItems[] =
 //noinspection DuplicatedCode: the menus' items, a line each.
 void CSculptApp::MakeMenus(void)
 {
-	Ptr<CMenuContainer>	pFileMenu;
-	Ptr<CMenuContainer>	pEditMenu;
-	Ptr<CMenuContainer>	pToolsMenu;
-	Ptr<CMenuContainer>	pMaterialsMenu;
-	Ptr<CMenuContainer>	pViewsMenu;
-	Ptr<CMenuContainer>	pKindsMenu;
+	Ptr<CMenuContainer>	pMenu;
 
 	mpMenuBar = OTMalloc<CMenuBar>(mpWindow, mpTheme);
 	mpMenuBar->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pFileMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	mpMenuBar->AddMenu("File", pFileMenu);
-	pFileMenu->AddItem(mpCommands->Find("File.New"));
-	pFileMenu->AddItem(mpCommands->Find("File.Open"));
-	mpRecentMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	pFileMenu->AddItem("Open Recent", NULL, mpRecentMenu);
-	AddSculptMenuItems(pFileMenu, mpCommands, gaszSculptFileItems, sizeof(gaszSculptFileItems) / sizeof(const char*));
-	pEditMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	mpMenuBar->AddMenu("Edit", pEditMenu);
-	mpUndoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Undo"));
-	mpRedoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
-	mpUndoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.UndoStep"));
-	mpRedoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.RedoStep"));
-	AddSculptMenuItems(pEditMenu, mpCommands, gaszSculptEditItems, sizeof(gaszSculptEditItems) / sizeof(const char*));
-	pToolsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	mpMenuBar->AddMenu("Tools", pToolsMenu);
-	AddSculptMenuItems(pToolsMenu, mpCommands, gaszSculptToolsItems, sizeof(gaszSculptToolsItems) / sizeof(const char*));
-	pMaterialsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	mpMenuBar->AddMenu("Materials", pMaterialsMenu);
-	mpPage->GetMaterialList()->AddItems(pMaterialsMenu, mpCommands);
-	pViewsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	mpMenuBar->AddMenu("Views", pViewsMenu);
-	pViewsMenu->AddItem(mpCommands->Find("View.Undo"));
-	pViewsMenu->AddItem(mpCommands->Find("View.Redo"));
-	pViewsMenu->AddSeparator();
-	pKindsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	CSceneViews::AddKinds(pKindsMenu, mpCommands);
-	pViewsMenu->AddItem("Set Active Viewport", NULL, pKindsMenu);
-	CSceneViews::AddShadings(pViewsMenu, mpCommands);
-	mpPage->AddShows(pViewsMenu, mpCommands);
-	pViewsMenu->AddSeparator();
-	pViewsMenu->AddItem(mpCommands->Find("View.Maximise"));
-	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
-	pViewsMenu->AddSeparator();
-	CSculptLayout::AddItems(pViewsMenu, mpCommands);
-	AddSculptMenuItems(pViewsMenu, mpCommands, gaszSculptViewsItems, sizeof(gaszSculptViewsItems) / sizeof(const char*));
+	pMenu = mpMenuBar->CreateMenu("File");
+	pMenu->AddItem(mpCommands->Find("File.New"));
+	pMenu->AddItem(mpCommands->Find("File.Open"));
+	mpRecentMenu = pMenu->AddSubMenu("Open Recent");
+	AddSculptMenuItems(pMenu, mpCommands, gaszSculptFileItems, sizeof(gaszSculptFileItems) / sizeof(const char*));
+
+	pMenu = mpMenuBar->CreateMenu("Edit");
+	mpUndoItem = pMenu->AddItem(mpCommands->Find("Edit.Undo"));
+	mpRedoItem = pMenu->AddItem(mpCommands->Find("Edit.Redo"));
+	mpUndoStepItem = pMenu->AddItem(mpCommands->Find("Edit.UndoStep"));
+	mpRedoStepItem = pMenu->AddItem(mpCommands->Find("Edit.RedoStep"));
+	AddSculptMenuItems(pMenu, mpCommands, gaszSculptEditItems, sizeof(gaszSculptEditItems) / sizeof(const char*));
+
+	pMenu = mpMenuBar->CreateMenu("Tools");
+	AddSculptMenuItems(pMenu, mpCommands, gaszSculptToolsItems, sizeof(gaszSculptToolsItems) / sizeof(const char*));
+
+	pMenu = mpMenuBar->CreateMenu("Materials");
+	mpPage->GetMaterialList()->AddItems(pMenu, mpCommands);
+
+	pMenu = mpMenuBar->CreateMenu("Views");
+	pMenu->AddItem(mpCommands->Find("View.Undo"));
+	pMenu->AddItem(mpCommands->Find("View.Redo"));
+	pMenu->AddSeparator();
+	CSceneViews::AddKinds(pMenu->AddSubMenu("Set Active Viewport"), mpCommands);
+	CSceneViews::AddShadings(pMenu, mpCommands);
+	mpPage->AddShows(pMenu, mpCommands);
+	pMenu->AddSeparator();
+	pMenu->AddItem(mpCommands->Find("View.Maximise"));
+	pMenu->AddItem(mpCommands->Find("View.Grid"));
+	pMenu->AddSeparator();
+	CSculptLayout::AddItems(pMenu, mpCommands);
+	AddSculptMenuItems(pMenu, mpCommands, gaszSculptViewsItems, sizeof(gaszSculptViewsItems) / sizeof(const char*));
+
 	mpMenuBar->AddMenu("Add", mpPage->GetNodes()->MakeAddMenu());
 }
 
@@ -441,7 +457,6 @@ void CSculptApp::Class(void)
 	U_Data(CComponentInput, mcComponentInput);
 	U_Bool(mbValid);
 	U_Bool(mbInputs);
-	U_Bool(mbExit);
 	U_Int32(miSnapshotTicks);
 }
 
@@ -476,8 +491,6 @@ void CSculptApp::Free(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptApp::Run(void)
 {
-	size	i;
-
 	if (mbValid)
 	{
 		mpWindow->Show();
@@ -495,10 +508,8 @@ bool CSculptApp::Run(void)
 
 	if (mbInputs)
 	{
-		for (i = 0; i < mpRecentMenu->NumItems(); i++)
-		{
-			mpRecentMenu->GetItem(i)->GetClickEvent()->Remove(this);
-		}
+		mpFiles->GetRecentEvent()->Remove(this);
+		ClearRecentMenu();
 		mpWindow->ClearCloseApprover();
 		mpWindow->CancelPosted(this);
 		mpWindow->SetComponentInput(NULL);
@@ -509,8 +520,8 @@ bool CSculptApp::Run(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window's tick: the title, Undo's and Redo's names, the backup, the
-// snapshot, and Exit.
+// The window's tick: the title, Undo's and Redo's names, the backup and
+// the snapshot.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::Tick(Ptr<CWindow> pWindow)
@@ -529,44 +540,6 @@ void CSculptApp::Tick(Ptr<CWindow> pWindow)
 	{
 		Snapshot(pWindow);
 	}
-	if (mbExit)
-	{
-		pWindow->Stop();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// File's commands (posted), done by CSculptFiles, which asks what it
-// must; the recent files may have changed after each.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::NewCommand(void) { mpFiles->New(); ShowRecentMenu(); }
-void CSculptApp::OpenCommand(void) { mpFiles->Open(); ShowRecentMenu(); }
-void CSculptApp::OpenRecentPosted(void) { mpFiles->OpenRecent(muiRecent); ShowRecentMenu(); }
-void CSculptApp::SaveCommand(void) { mpFiles->Save(); ShowRecentMenu(); }
-void CSculptApp::SaveAsCommand(void) { mpFiles->SaveAs(); ShowRecentMenu(); }
-void CSculptApp::ImportCommand(void) { mpFiles->ImportMaterial(); }
-void CSculptApp::ExportCommand(void) { mpFiles->ExportMaterial(); }
-void CSculptApp::ExportSceneCommand(void) { mpFiles->Export(false); }
-void CSculptApp::ExportSelectedCommand(void) { mpFiles->Export(true); }
-void CSculptApp::ExportMapsCommand(void) { mpFiles->ExportMaps(); }
-bool CSculptApp::CanExportScene(void) { return mpPage->CanExport(false); }
-bool CSculptApp::CanExportSelected(void) { return mpPage->CanExport(true); }
-bool CSculptApp::CanExportMaps(void) { return mpPage->CanExportMaps(); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// File's Exit (posted): the window stops at the next tick, once any
-// unsaved work is saved or let go.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::ExitCommand(void)
-{
-	mbExit = mpFiles->CanClose();
-	ShowRecentMenu();
 }
 
 
@@ -588,25 +561,14 @@ bool CSculptApp::ApproveClose(void)
 }
 
 
+//File's Exit is this too (posted).
 void CSculptApp::AskToClose(void)
 {
-	if (mpFiles->CanClose())
+	if (mpFiles->CanLoseWork())
 	{
 		mpWindow->Stop();
 	}
-	ShowRecentMenu();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// File's Weather, enabled as Import and Export Material are while the
-// current object has a material, and Edit's Undo and Redo of the scene's
-// history, each enabled while there's a step to undo or redo.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::WeatherCommand(void) { mpPage->WeatherMaterial(); }
-bool CSculptApp::HasMaterial(void) { return mpPage->HasMaterial(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -664,8 +626,7 @@ void CSculptApp::PreferencesCommand(void)
 				mpFiles->Report("The settings are changed, but couldn't be kept for next time.", mszSettingsFile.Text());
 			}
 		}
-		mpCommands->BindKeys(&mcComponentInput);
-		mpPage->KeysChanged();
+		Rebind();
 		if (!mszKeymapFile.Empty() && !mpCommands->WriteKeys(mszKeymapFile.Text()))
 		{
 			mpFiles->Report("The keys are changed, but couldn't be kept for next time.", mszKeymapFile.Text());
@@ -687,11 +648,7 @@ void CSculptApp::ShowRecentMenu(void)
 	CChars			szText;
 	size			i;
 
-	for (i = 0; i < mpRecentMenu->NumItems(); i++)
-	{
-		mpRecentMenu->GetItem(i)->GetClickEvent()->Remove(this);
-	}
-	mpRecentMenu->RemoveAllItems();
+	ClearRecentMenu();
 	if (mpFiles->NumRecent() == 0)
 	{
 		mpRecentMenu->AddItem("(No recent files)")->SetEnabled(false);
@@ -709,6 +666,18 @@ void CSculptApp::ShowRecentMenu(void)
 		pItem->GetClickEvent()->Add(this, &CSculptApp::RecentItemClicked);
 	}
 	szText.Kill();
+}
+
+
+void CSculptApp::ClearRecentMenu(void)
+{
+	size	i;
+
+	for (i = 0; i < mpRecentMenu->NumItems(); i++)
+	{
+		mpRecentMenu->GetItem(i)->GetClickEvent()->Remove(this);
+	}
+	mpRecentMenu->RemoveAllItems();
 }
 
 
@@ -742,10 +711,10 @@ void CSculptApp::ShowUndoNames(void)
 	Ptr<CSculptHistory>	pHistory;
 
 	pHistory = mpPage->GetHistory();
-	ShowUndoName(mpUndoItem, "Undo", pHistory->GetUndoName());
-	ShowUndoName(mpRedoItem, "Redo", pHistory->GetRedoName());
-	ShowUndoName(mpUndoStepItem, "Undo Step", pHistory->GetUndoName(true));
-	ShowUndoName(mpRedoStepItem, "Redo Step", pHistory->GetRedoName(true));
+	ShowUndoName(mpUndoItem, "Undo", " ", pHistory->GetUndoName());
+	ShowUndoName(mpRedoItem, "Redo", " ", pHistory->GetRedoName());
+	ShowUndoName(mpUndoStepItem, "Undo Step", ": ", pHistory->GetUndoName(true));
+	ShowUndoName(mpRedoStepItem, "Redo Step", ": ", pHistory->GetRedoName(true));
 }
 
 
@@ -755,14 +724,14 @@ void CSculptApp::ShowUndoNames(void)
 // nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptApp::ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const char* szStep)
+void CSculptApp::ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const char* szBetween, const char* szStep)
 {
 	CChars	szText;
 
 	szText.Init(szCommand);
 	if (szStep != NULL)
 	{
-		szText.Append((StringCompare(szCommand, "Undo") == 0) || (StringCompare(szCommand, "Redo") == 0) ? " " : ": ");
+		szText.Append(szBetween);
 		szText.Append(szStep);
 	}
 	if (StringCompare(pItem->GetText(), szText.Text()) != 0)
@@ -803,7 +772,10 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 		szFilename = getenv(SCULPT_SNAPSHOT_VARIABLE);
 		cFileUtil.TouchDir(szFilename, true);
 		SavePNG(pWindow->GetCanvas()->ReadPixels(), (char*)szFilename);
-		mbExit = mbExit || (getenv(SCULPT_EXIT_VARIABLE) != NULL);
+		if (getenv(SCULPT_EXIT_VARIABLE) != NULL)
+		{
+			pWindow->Stop();
+		}
 	}
 	miSnapshotTicks--;
 }
@@ -820,6 +792,9 @@ void CSculptApp::RecentItemClicked(CMenuItem* pcItem)
 	muiRecent = (size)pcItem->GetTag();
 	mpWindow->Post(this, &CSculptApp::OpenRecentPosted);
 }
+
+
+void CSculptApp::OpenRecentPosted(void) { mpFiles->OpenRecent(muiRecent); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -876,8 +851,7 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 	//Validating every object each time one changes is too slow for the text's glyphs.  They are validated once at the end.
 	gcObjects.DisableValidation();
 
-	pApp = OTMalloc<CSculptApp>();
-	ORoot()->Add(pApp);
+	pApp = OTMallocHeldByRoot<CSculptApp>();
 	bResult = pApp->Setup(pcNativeFactory, pcNativeInput, szInputDirectory);
 	if (bResult && (szFilename != NULL))
 	{

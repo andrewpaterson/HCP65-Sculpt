@@ -199,7 +199,10 @@ void CSculptQueue::Stop(void)
 		}
 	}
 	mapMakers.RemoveAll();
+
+	mcMutex.Lock();
 	DropAllWaiting();
+	mcMutex.Unlock();
 }
 
 
@@ -243,7 +246,7 @@ void CSculptQueue::DropAll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The mutex is held, or no maker is left.
+// The mutex is held.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptQueue::DropAllWaiting(void)

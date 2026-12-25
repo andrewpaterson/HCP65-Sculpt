@@ -26,6 +26,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
 #include "SupportLib/ImageCel.h"
+#include "WindowLib/CommandSet.h"
+#include "WindowLib/ComponentEvent.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/Window.h"
@@ -53,11 +55,10 @@ enum ESculptAnswer
 };
 
 
-//File's commands: New, Open, Open Recent, Save, Save As, Import Material, Export Material, Export,
-//Export Selected and Export Maps, and whether Exit or the window's close button may close.  Each does what the app's command says, asking what it must
-//through ChooseFile (a file chooser), AskToSave (Save, Don't Save or Cancel) and Report (what went wrong), each a
-//dialog over the window, from a tick, not from input (CWindow::ShowModal): the app posts its commands.  A test makes a
-//class of its own that answers them.
+//File's commands (AddCommands): New, Open, Save, Save As, Import Material, Export Material, Export, Export Selected and Export Maps; and
+//Open Recent's files, and whether unsaved work may be lost, as Exit and the window's close button ask.  Each asks what it must through
+//ChooseFile (a file chooser), AskToSave (Save, Don't Save or Cancel) and Report (what went wrong), each a dialog over the window,
+//from a tick, not from input (CWindow::ShowModal), so the commands are posted.  A test makes a class of its own that answers them.
 //
 //Before unsaved work is lost (CSculptPage::IsChanged), at New, Open, a recent file and closing, it asks Max's question:
 //Save saves (Save As with no file, cancelling which cancels what was asked for), Don't Save goes on, Cancel leaves
@@ -85,19 +86,22 @@ protected:
 	Ptr<CImageCel>		mpFileIcon;
 	Ptr<CSculptPage>	mpPage;
 	CChars				mszFile;  //The Sculpt file last opened or saved to, empty if none has been.
-	CChars				mszExportFile;  //The material's file last exported to or imported, empty if none has been.
+	CChars				mszMaterialFile;  //The material's file last exported to or imported, empty if none has been.
 	CChars				mszSceneFile;  //The file the scene was last exported to, empty if none has been.
-	int32				miExportShow;  //The ESculptShow it was last exported with, SSH_NumShows if it hasn't been.
+	ESculptShow			meExportShow;  //What it was last exported with, SSH_NumShows if it hasn't been.
 	CChars				mszMapsFile;  //What maps were last exported as, empty if none have been.
 	SSculptMapsOptions	msMaps;  //And how.
 	bool				mbMapsLast;  //The export going on, or the last there was, was of maps.
 	CRecentFiles		mcRecent;
 	CChars				mszRecentFile;  //Where mcRecent is kept, empty for nowhere.
+	CComponentEvent<CSculptFiles>	mcRecentChanged;
 
 public:
 	void				Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CImageCel> pFolderIcon, Ptr<CImageCel> pFileIcon, Ptr<CSculptPage> pPage, const char* szRecentFile);
 	void				Class(void) override;
 	void				Free(void) override;
+
+	void				AddCommands(Ptr<CCommandSet> pCommands);
 
 	bool				New(void);
 	bool				Open(void);
@@ -107,15 +111,17 @@ public:
 	bool				SaveAs(void);
 	bool				ImportMaterial(void);
 	bool				ExportMaterial(void);
-	bool				Export(bool bSelected);
+	bool				ExportScene(void);
+	bool				ExportSelected(void);
 	bool				ExportMaps(void);
 	void				Exported(CSculptPage* pcPage);
-	bool				CanClose(void);
+	bool				CanLoseWork(void);
 
 	const char*			GetFile(void) const;
 	void				GetTitle(CChars* pszDest);
 	size				NumRecent(void) const;
 	const char*			GetRecent(size uiIndex);
+	CComponentEvent<CSculptFiles>*	GetRecentEvent(void);
 	static const char*	GetOpenMessage(ESculptOpen eResult);
 	virtual void		Report(const char* szMessage, const char* szFilename);
 
@@ -126,13 +132,18 @@ protected:
 	virtual bool			ChooseMaps(const char* szStart, CChars* pszChosen);
 	virtual bool			AskMaps(SSculptMapsOptions* psOptions);
 	virtual bool			AskReplace(CArrayChars* paszFiles);
-	virtual ESculptAnswer	AskToSave(const char* szQuestion);
+	virtual ESculptAnswer	AskToSave(void);
 
 	bool				ShowChooser(const char* szTitle, bool bSave, const char* szStart, SFileChooserType* asTypes, size uiNumTypes, CChars* pszChosen);
 	void				SuggestExport(CChars* pszLast, const char* szWhat, CChars* pszDest);
 	void				SuggestMaps(CChars* pszDest);
-	bool				CanLoseWork(void);
+	bool				OpenChosen(const char* szFilename);
+	bool				SaveTo(const char* szFilename);
+	bool				CanExportScene(void);
+	bool				CanExportSelected(void);
+	bool				Export(bool bSelected);
 	void				KeepRecent(const char* szFilename);
+	void				RecentChanged(void);
 };
 
 

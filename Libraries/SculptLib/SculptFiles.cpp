@@ -47,13 +47,14 @@ void CSculptFiles::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CImageCel
 	mpFileIcon = pFileIcon;
 	mpPage = pPage;
 	mszFile.Init();
-	mszExportFile.Init();
+	mszMaterialFile.Init();
 	mszSceneFile.Init();
-	miExportShow = SSH_NumShows;
+	meExportShow = SSH_NumShows;
 	mszMapsFile.Init();
 	msMaps.Init();
 	mbMapsLast = false;
 	mpPage->GetExportEvent()->Add(this, &CSculptFiles::Exported);
+	mcRecentChanged.Init();
 	mcRecent.Init();
 	mszRecentFile.Init(szRecentFile);
 	if (!mszRecentFile.Empty() && cFileUtil.Exists(mszRecentFile.Text()) && !mcRecent.Read(mszRecentFile.Text()))
@@ -78,14 +79,15 @@ void CSculptFiles::Class(void)
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpPage);
 	U_String(mszFile);
-	U_String(mszExportFile);
+	U_String(mszMaterialFile);
 	U_String(mszSceneFile);
-	U_Int32(miExportShow);
+	U_Enum(meExportShow);
 	U_String(mszMapsFile);
 	U_Unknown(SSculptMapsOptions, msMaps);
 	U_Bool(mbMapsLast);
 	U_Unknown(CRecentFiles, mcRecent);
 	U_String(mszRecentFile);
+	U_Unknown(CComponentEvent<CSculptFiles>, mcRecentChanged);
 }
 
 
@@ -101,10 +103,32 @@ void CSculptFiles::Free(void)
 	}
 	mszRecentFile.Kill();
 	mcRecent.Kill();
+	mcRecentChanged.Kill();
 	mszSceneFile.Kill();
-	mszExportFile.Kill();
+	mszMaterialFile.Kill();
 	mszMapsFile.Kill();
 	mszFile.Kill();
+}
+
+
+//Those that show a dialog are posted.
+void CSculptFiles::AddCommands(Ptr<CCommandSet> pCommands)
+{
+	Ptr<CCommand>	pCommand;
+
+	pCommands->AddPosted("File.New", "New", "Control+N", Ptr<CImageCel>(), this, &CSculptFiles::New);
+	pCommands->AddPosted("File.Open", "Open...", "Control+O", mpFileIcon, this, &CSculptFiles::Open);
+	pCommands->AddPosted("File.Save", "Save", "Control+S", Ptr<CImageCel>(), this, &CSculptFiles::Save);
+	pCommands->AddPosted("File.SaveAs", "Save As...", "Control+Shift+S", Ptr<CImageCel>(), this, &CSculptFiles::SaveAs);
+	pCommands->AddPosted("File.ImportMaterial", "Import Material...", NULL, Ptr<CImageCel>(), this, &CSculptFiles::ImportMaterial);
+	pCommand = pCommands->AddPosted("File.ExportMaterial", "Export Material...", NULL, Ptr<CImageCel>(), this, &CSculptFiles::ExportMaterial);
+	pCommand->SetEnabledCheck(&mpPage, &CSculptPage::HasMaterial);
+	pCommand = pCommands->AddPosted("File.Export", "Export...", NULL, Ptr<CImageCel>(), this, &CSculptFiles::ExportScene);
+	pCommand->SetEnabledCheck(this, &CSculptFiles::CanExportScene);
+	pCommand = pCommands->AddPosted("File.ExportSelected", "Export Selected...", NULL, Ptr<CImageCel>(), this, &CSculptFiles::ExportSelected);
+	pCommand->SetEnabledCheck(this, &CSculptFiles::CanExportSelected);
+	pCommand = pCommands->AddPosted("File.ExportMaps", "Export Maps...", NULL, Ptr<CImageCel>(), this, &CSculptFiles::ExportMaps);
+	pCommand->SetEnabledCheck(&mpPage, &CSculptPage::CanExportMaps);
 }
 
 
@@ -135,24 +159,30 @@ bool CSculptFiles::New(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptFiles::Open(void)
 {
-	CChars		szChosen;
-	ESculptOpen	eResult;
+	CChars	szChosen;
+	bool	bOpened;
 
 	if (!CanLoseWork())
 	{
 		return false;
 	}
 	szChosen.Init();
-	eResult = SOP_None;
-	if (ChooseFile("Open", false, mszFile.Text(), &szChosen))
-	{
-		eResult = OpenFile(szChosen.Text());
-		if (eResult != SOP_Opened)
-		{
-			Report(GetOpenMessage(eResult), szChosen.Text());
-		}
-	}
+	bOpened = ChooseFile("Open", false, mszFile.Text(), &szChosen) && OpenChosen(szChosen.Text());
 	szChosen.Kill();
+	return bOpened;
+}
+
+
+//As OpenFile, and why it couldn't be is said.
+bool CSculptFiles::OpenChosen(const char* szFilename)
+{
+	ESculptOpen	eResult;
+
+	eResult = OpenFile(szFilename);
+	if (eResult != SOP_Opened)
+	{
+		Report(GetOpenMessage(eResult), szFilename);
+	}
 	return eResult == SOP_Opened;
 }
 
@@ -169,31 +199,26 @@ bool CSculptFiles::OpenRecent(size uiIndex)
 {
 	CFileUtil	cFileUtil;
 	CChars		szFilename;
-	ESculptOpen	eResult;
+	bool		bOpened;
 
 	if ((uiIndex >= mcRecent.NumFiles()) || !CanLoseWork())
 	{
 		return false;
 	}
 	szFilename.Init(mcRecent.GetFile(uiIndex));
-	if (!cFileUtil.Exists(szFilename.Text()))
+	if (cFileUtil.Exists(szFilename.Text()))
+	{
+		bOpened = OpenChosen(szFilename.Text());
+	}
+	else
 	{
 		mcRecent.Remove(szFilename.Text());
-		if (!mszRecentFile.Empty())
-		{
-			mcRecent.Write(mszRecentFile.Text());
-		}
+		RecentChanged();
 		Report("It isn't there any more.", szFilename.Text());
-		szFilename.Kill();
-		return false;
-	}
-	eResult = OpenFile(szFilename.Text());
-	if (eResult != SOP_Opened)
-	{
-		Report(GetOpenMessage(eResult), szFilename.Text());
+		bOpened = false;
 	}
 	szFilename.Kill();
-	return eResult == SOP_Opened;
+	return bOpened;
 }
 
 
@@ -225,16 +250,23 @@ ESculptOpen CSculptFiles::OpenFile(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptFiles::Save(void)
 {
-	if (mszFile.Empty())
+	return mszFile.Empty() ? SaveAs() : SaveTo(mszFile.Text());
+}
+
+
+//szFilename is the Sculpt file from now on, if it could be written.
+bool CSculptFiles::SaveTo(const char* szFilename)
+{
+	if (!mpPage->Save(szFilename))
 	{
-		return SaveAs();
-	}
-	if (!mpPage->Save(mszFile.Text()))
-	{
-		Report("Couldn't save.", mszFile.Text());
+		Report("Couldn't save.", szFilename);
 		return false;
 	}
-	KeepRecent(mszFile.Text());
+	if (!mszFile.Equals(szFilename))
+	{
+		mszFile.Set(szFilename);
+	}
+	KeepRecent(szFilename);
 	return true;
 }
 
@@ -257,32 +289,19 @@ bool CSculptFiles::SaveAs(void)
 	bool		bSaved;
 
 	szStart.Init();
-	if (!mszFile.Empty() || mszExportFile.Empty())
+	if (!mszFile.Empty() || mszMaterialFile.Empty())
 	{
 		szStart.Append(mszFile.Text());
 	}
 	else
 	{
 		szName.Init();
-		cFileUtil.SplitPath(mszExportFile.Text(), &szName, &szStart);
+		cFileUtil.SplitPath(mszMaterialFile.Text(), &szName, &szStart);
 		szName.Kill();
 		cFileUtil.AppendToPath(&szStart, SCULPT_UNTITLED_FILE);
 	}
 	szChosen.Init();
-	bSaved = false;
-	if (ChooseFile("Save As", true, szStart.Text(), &szChosen))
-	{
-		bSaved = mpPage->Save(szChosen.Text());
-		if (bSaved)
-		{
-			mszFile.Set(szChosen.Text());
-			KeepRecent(szChosen.Text());
-		}
-		else
-		{
-			Report("Couldn't save.", szChosen.Text());
-		}
-	}
+	bSaved = ChooseFile("Save As", true, szStart.Text(), &szChosen) && SaveTo(szChosen.Text());
 	szChosen.Kill();
 	szStart.Kill();
 	return bSaved;
@@ -306,7 +325,7 @@ bool CSculptFiles::ImportMaterial(void)
 	bool	bImported;
 	bool	bOld;
 
-	SuggestExport(&mszExportFile, SCULPT_MATERIAL_FILE, &szStart);
+	SuggestExport(&mszMaterialFile, SCULPT_MATERIAL_FILE, &szStart);
 	szChosen.Init();
 	bImported = false;
 	if (ChooseFile("Import Material", false, szStart.Text(), &szChosen))
@@ -315,7 +334,7 @@ bool CSculptFiles::ImportMaterial(void)
 		bImported = mpPage->ImportMaterial(szChosen.Text(), &bOld);
 		if (bImported)
 		{
-			mszExportFile.Set(szChosen.Text());
+			mszMaterialFile.Set(szChosen.Text());
 		}
 		else
 		{
@@ -343,7 +362,7 @@ bool CSculptFiles::ExportMaterial(void)
 	CChars	szStart;
 	bool	bWritten;
 
-	SuggestExport(&mszExportFile, SCULPT_MATERIAL_FILE, &szStart);
+	SuggestExport(&mszMaterialFile, SCULPT_MATERIAL_FILE, &szStart);
 	szChosen.Init();
 	bWritten = false;
 	if (ChooseFile("Export Material", true, szStart.Text(), &szChosen))
@@ -351,7 +370,7 @@ bool CSculptFiles::ExportMaterial(void)
 		bWritten = mpPage->ExportMaterial(szChosen.Text());
 		if (bWritten)
 		{
-			mszExportFile.Set(szChosen.Text());
+			mszMaterialFile.Set(szChosen.Text());
 		}
 		else
 		{
@@ -399,11 +418,11 @@ bool CSculptFiles::Export(bool bSelected)
 		}
 		else
 		{
-			sOptions.Init((miExportShow == SSH_NumShows) ? mpPage->GetShow() : (ESculptShow)miExportShow, !CSculptExport::IsOBJ(szChosen.Text()));
+			sOptions.Init((meExportShow == SSH_NumShows) ? mpPage->GetShow() : meExportShow, !CSculptExport::IsOBJ(szChosen.Text()));
 			if (AskExport(szTitle, &sOptions))
 			{
 				mszSceneFile.Set(szChosen.Text());
-				miExportShow = sOptions.eShow;
+				meExportShow = sOptions.eShow;
 				mbMapsLast = false;
 				bExports = mpPage->Export(szChosen.Text(), bSelected, sOptions.eShow);
 			}
@@ -413,6 +432,12 @@ bool CSculptFiles::Export(bool bSelected)
 	szStart.Kill();
 	return bExports;
 }
+
+
+bool CSculptFiles::ExportScene(void) { return Export(false); }
+bool CSculptFiles::ExportSelected(void) { return Export(true); }
+bool CSculptFiles::CanExportScene(void) { return mpPage->CanExport(false); }
+bool CSculptFiles::CanExportSelected(void) { return mpPage->CanExport(true); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -511,18 +536,6 @@ void CSculptFiles::Exported(CSculptPage* pcPage)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Exit and the window's close button: whether Sculpt may close,
-// once any unsaved work is saved or let go.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptFiles::CanClose(void)
-{
-	return CanLoseWork();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // With unsaved work, asks Max's question: Save saves it (as Save As with
 // no file), Don't Save lets it go, Cancel keeps it.  Whether what was
 // asked for may go on: true with no unsaved work.
@@ -536,7 +549,7 @@ bool CSculptFiles::CanLoseWork(void)
 	{
 		return true;
 	}
-	eAnswer = AskToSave(SCULPT_ASK_TO_SAVE);
+	eAnswer = AskToSave();
 	if (eAnswer == SAN_Save)
 	{
 		return Save();
@@ -553,17 +566,18 @@ bool CSculptFiles::CanLoseWork(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptFiles::KeepRecent(const char* szFilename)
 {
-	CFileUtil	cFileUtil;
-
 	mcRecent.Add(szFilename);
-	if (!mszRecentFile.Empty())
+	RecentChanged();
+}
+
+
+void CSculptFiles::RecentChanged(void)
+{
+	if (!mszRecentFile.Empty() && !mcRecent.Write(mszRecentFile.Text()))
 	{
-		cFileUtil.TouchDir(mszRecentFile.Text(), true);
-		if (!mcRecent.Write(mszRecentFile.Text()))
-		{
-			gcLogger.Warning2(__METHOD__, " Recent files [", mszRecentFile.Text(), "] couldn't be written.", NULL);
-		}
+		gcLogger.Warning2(__METHOD__, " Recent files [", mszRecentFile.Text(), "] couldn't be written.", NULL);
 	}
+	mcRecentChanged.Call(this);
 }
 
 
@@ -630,6 +644,7 @@ const char* CSculptFiles::GetOpenMessage(ESculptOpen eResult)
 const char* CSculptFiles::GetFile(void) const { return mszFile.Text(); }
 size CSculptFiles::NumRecent(void) const { return mcRecent.NumFiles(); }
 const char* CSculptFiles::GetRecent(size uiIndex) { return mcRecent.GetFile(uiIndex); }
+CComponentEvent<CSculptFiles>* CSculptFiles::GetRecentEvent(void) { return &mcRecentChanged; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -758,11 +773,11 @@ void CSculptFiles::SuggestExport(CChars* pszLast, const char* szWhat, CChars* ps
 // Asks szQuestion with Save, Don't Save and Cancel.
 //
 //////////////////////////////////////////////////////////////////////////
-ESculptAnswer CSculptFiles::AskToSave(const char* szQuestion)
+ESculptAnswer CSculptFiles::AskToSave(void)
 {
 	Ptr<CMessageDialog>	pMessage;
 
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, szQuestion);
+	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, SCULPT_ASK_TO_SAVE);
 	pMessage->GetDialog()->SetOKCaption("Save");
 	pMessage->GetDialog()->AddExtraButton("Don't Save");
 	if (pMessage->Show())
