@@ -22,6 +22,7 @@
     <ClCompile Include="SculptKeys.cpp" />
     <ClCompile Include="SculptPage.cpp" />
     <ClCompile Include="SculptPageOperands.cpp" />
+    <ClCompile Include="SculptPageViews.cpp" />
     <ClCompile Include="SculptPageSurroundings.cpp" />
     <ClCompile Include="SculptPageScatter.cpp" />
     <ClCompile Include="SculptPagePresets.cpp" />
@@ -94,6 +95,7 @@
     <ClInclude Include="SculptValue.h" />
     <ClInclude Include="SculptRamp.h" />
     <ClInclude Include="SculptPanel.h" />
+    <ClInclude Include="SculptShow.h" />
     <ClInclude Include="SculptPrimitive.h" />
     <ClInclude Include="SculptGenerator.h" />
     <ClInclude Include="SculptMeshBase.h" />

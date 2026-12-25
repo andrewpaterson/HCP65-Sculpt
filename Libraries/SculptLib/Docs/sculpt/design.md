@@ -105,13 +105,23 @@ tool, and the page goes back to selecting, but for the tools that stay ([`CSculp
 - Adding operands ([`CSculptOperandTool`]) is a button in the Modify tab, while a compound is selected
   ([Compounds](#compounds)).
 
-The Settings panel chooses what is shown of the material and how it is baked:
+The Settings panel chooses how the materials are baked:
 
 | Setting | Choices |
 |---|---|
-| Show | the bake (colour shaded by its height's relief); the colour alone (no relief); the height, shine, gloss or glow as greys; Lit Bumps (the colour, its height's bumps lit by the renderer); or Normals (the height's normals as colours) |
 | Bake | the most samples each way in a texel, how strongly the height shades it, and the light's direction |
 | View | the look speed: how fast the left button's drag looks about while walking, 0.1 to 4 times what orbiting turns (1 to start); it bakes nothing and isn't kept in the file |
+
+What of the materials is shown is chosen in the Show menu, which is in Views and in the menu of each view's caption
+([`CSculptPage::SetShow`]):
+
+- the bake: the colour shaded by its height's relief;
+- the colour alone, with no relief;
+- the height, shine, gloss or glow, as greys;
+- Lit Bumps: the colour, its height's bumps lit by the renderer;
+- Normals: the height's normals as colours.
+
+It is one choice for the four views, as every object is made again for it.
 
 A channel is shown by baking a [`CSolidChannel`] of the material; the colour alone is the material baked with no
 relief.
@@ -351,8 +361,8 @@ A command of the page's with nothing to act on is greyed, and its keys do nothin
 selected has a parent, Make Unique when nothing selected is an instance, Unhide All when nothing is hidden.
 
 Edit > Preferences... opens a settings dialog with the General page (the undo levels, above) and WindowLib's Keymap
-page, the HCP65 IDE's ([`CKeymapPage`]). The Keymap's groups are File, Edit, View (3D View), Walk (Walking) and Shape
-([`CSculptApp::PreferencesCommand`]).
+page, the HCP65 IDE's ([`CKeymapPage`]). The Keymap's groups are File, Edit, View (3D View), Show, Walk (Walking) and
+Material ([`CSculptApp::PreferencesCommand`]).
 
 Its OK binds the keys, and writes the commands whose keys differ from their defaults to Sculpt's own keymap file, not
 the IDE's: %APPDATA%\HCP65Sculpt\Keymap.xml on Windows, or ~/.config/HCP65Sculpt/Keymap.xml on Linux.
@@ -401,6 +411,15 @@ view's is on its own plane. G shows the active view's and hides it, as does View
 that too. The axis tripod is always shown, in a view's bottom left corner. Both are the view's own lines, no part of the
 scene. The Views menu has the view's commands that aren't walking's ([`CSculptApp::MakeMenus`]).
 
+How a view draws the objects is its own too ([Wireframes and
+edges](../libraries/supportlib/scenes.md#wireframes-and-edges)): F3 makes it a wireframe and back, F4 draws the edges
+over the faces, and Unlit draws the faces with no lighting. They are in the Views menu and in the menu of each view's
+caption, which says what isn't the usual, and the scene keeps them.
+
+An object's edges are its own colour, and white while it is selected ([`CSculptPage::EdgeColour`]). They are found as
+its mesh is made ([`CSculptJob`]), so a view becomes a wireframe at once however many objects there are. A click selects
+by faces in a wireframe too.
+
 ## Scene
 
 What's edited is the scene ([`CSculptScene`]), the database objects themselves, which the root holds from the page's
@@ -419,7 +438,7 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
   - [`CSculptGeneratorBase`] is something made from settings and a seed ([Generators](#generators)).
   - [`CSculptCompoundBase`] is made of other objects' shapes ([Compounds](#compounds)).
 - [`CSculptMaterial`] is a name, a graph, and how large the image baked of it is: a density and a largest size.
-- The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
+- The scene holds the objects, in the order they were made, the materials, Show, and the panel's Samples, Relief and
   light, until they have homes of their own.
 - [`CSculptView`] is one of the scene's four views, as Max's Top, Front, Left and Perspective: where it is, its kind and
   how it's drawn. The scene says which is active, and whether that one fills the room ([View](#view)).
@@ -1277,7 +1296,7 @@ Which images it has is asked once the file is chosen ([`CSculptExportDialog`]):
 - the colour alone;
 - the colour and its normals, as Show's Lit Bumps, which a game lights for itself. An OBJ can't have them.
 
-What the Settings tab's Show has is suggested first, if it's one of these, and then what was last chosen. If Show is
+What the views' Show has is suggested first, if it's one of these, and then what was last chosen. If Show is
 another, every object is made with the images asked for before the file is written, and again after it as Show has them.
 The view draws what is made meanwhile. Show itself doesn't change.
 
@@ -1318,7 +1337,7 @@ There is unsaved work when the scene isn't as it was when it was saved, opened o
 - the history isn't at the step it was at ([`CSculptHistory::IsChanged`]): undoing back to it leaves none, and a
   step made after an undo is another even at the same place in the history. If the step saved at is forgotten, past
   the undo levels, there is unsaved work until the next save;
-- or the panel's Show, Samples, Relief or light isn't the scene's, which Save sets in it and Open and New set from it.
+- or Show or the panel's Samples, Relief or light isn't the scene's, which Save sets in it and Open and New set from it.
 
 Turning the view isn't work: a file keeps the view, written whenever it is saved, but one only looked round closes
 unasked.
@@ -1412,7 +1431,7 @@ Which CSculptObjects a change makes again depends on the change ([`ESculptRebake
 
 - A base or the modifiers changed: the current object's alone.
 - The graph or the image's size changed: every CSculptObject of the current object's material.
-- The panel's Show or bake settings changed, a file was opened, or the queue was given: all of them.
+- Show or the panel's bake settings changed, a file was opened, or the queue was given: all of them.
 - An object added whose CSculptObject is new: that one.
 - And every CSculptObject that reads one of those, and theirs ([Reading other objects](#reading-other-objects)).
 

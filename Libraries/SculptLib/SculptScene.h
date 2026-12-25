@@ -158,7 +158,7 @@ CONSTRUCTABLE(CSculptView);
 DESTRUCTABLE(CSculptView);
 public:
 	STurntable	msView;
-	int32		miShading;  //0 is lit, as an object with its material is.
+	int32		miShading;  //An ERenderShading: 0 is lit, as an object with its material is.
 	bool		mbEdges;  //Its meshes' edges are drawn over them.
 	bool		mbGrid;
 

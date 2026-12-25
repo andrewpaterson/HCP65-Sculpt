@@ -29,13 +29,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_UNIT_LIGHT	0.000001f
 
 
-const char* gaszSculptShows[SSH_NumShows] = { "Baked", "Colour", "Height", "Shine", "Gloss", "Glow", "Lit Bumps", "Normals" };
 const char* gaszSculptLight[3] = { "Light X", "Light Y", "Light Z" };
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What is baked shown, with the settings a CMeshBake starts with.
+// The settings a CMeshBake starts with.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
@@ -49,16 +48,6 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	miNumRows = 0;
 	mcChanged.Init();
 	mcViewChanged.Init();
-
-	AddHeading(pTheme, "Show");
-	mpShow = OTMalloc<CComboBox>(pWindow, pTheme);
-	for (i = 0; i < SSH_NumShows; i++)
-	{
-		mpShow->AddItem(gaszSculptShows[i]);
-	}
-	mpShow->Select(SSH_Baked);
-	mpShow->GetSelectionEvent()->Add(this, &CSculptPanel::Chosen);
-	AddRow(mpShow);
 
 	AddHeading(pTheme, "Bake");
 	mpSamples = AddNumber(pTheme, "Samples", 1, MESH_BAKE_SAMPLES);
@@ -94,7 +83,6 @@ void CSculptPanel::Class(void)
 {
 	CGridContainer::Class();
 
-	M_Pointer(mpShow);
 	M_Pointer(mpSamples);
 	M_Pointer(mpRelief);
 	M_Pointer(mapLight[0]);
@@ -158,8 +146,6 @@ Ptr<CNumberField> CSculptPanel::AddNumber(Ptr<CWindowTheme> pTheme, const char* 
 }
 
 
-ESculptShow CSculptPanel::GetShow(void) { return (ESculptShow)mpShow->GetSelected(); }
-void CSculptPanel::SetShow(ESculptShow eShow) { mpShow->Select(eShow); }
 int32 CSculptPanel::GetSamples(void) { return (int32)mpSamples->GetValue(); }
 float32 CSculptPanel::GetRelief(void) { return (float32)mpRelief->GetValue(); }
 CComponentEvent<CSculptPanel>* CSculptPanel::GetChangeEvent(void) { return &mcChanged; }
@@ -218,16 +204,6 @@ void CSculptPanel::SetBake(int32 iSamples, float32 fRelief, SFloat32Vec3* psLigh
 	mapLight[0]->SetValue(psLight->x);
 	mapLight[1]->SetValue(psLight->y);
 	mapLight[2]->SetValue(psLight->z);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPanel::Chosen(CComboBox* pcChoice)
-{
-	mcChanged.Call(this);
 }
 
 

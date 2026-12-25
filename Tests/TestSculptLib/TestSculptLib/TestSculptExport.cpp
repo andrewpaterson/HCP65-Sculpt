@@ -425,16 +425,16 @@ void TestSculptExportImages(void)
 		s.Add(SP_Box, s.pPage->NewMaterial(4));
 		s.pPage->BakeFine();
 		pBaked = TestSculptExportDrawn(&s);
-		s.pPage->GetPanel()->SetShow(SSH_Colour);
+		s.pPage->SetShow(SSH_Colour);
 		s.pPage->PanelChanged();
 		s.pPage->BakeFine();
 		pColour = TestSculptExportDrawn(&s);
-		s.pPage->GetPanel()->SetShow(SSH_LitBumps);
+		s.pPage->SetShow(SSH_LitBumps);
 		s.pPage->PanelChanged();
 		s.pPage->BakeFine();
 		pLit = TestSculptExportDrawn(&s);
 		pNormals = TestSculptExportDrawn(&s, MI_Bump);
-		s.pPage->GetPanel()->SetShow(SSH_Height);
+		s.pPage->SetShow(SSH_Height);
 		s.pPage->PanelChanged();
 		s.pPage->BakeFine();
 		pGrey = TestSculptExportDrawn(&s);
@@ -446,7 +446,7 @@ void TestSculptExportImages(void)
 		pRead = TestSculptExportReadMaterial("Baked.DRG");
 		AssertTrue(TestSculptJobSameImage(pBaked, pRead->GetImage(MI_Diffuse)->mpImage));
 		AssertTrue(pRead->GetImage(MI_Bump)->mpImage.IsNull());
-		AssertInt(SSH_Height, s.pPage->GetPanel()->GetShow());
+		AssertInt(SSH_Height, s.pPage->GetShow());
 		AssertFalse(s.pPage->IsCoarse());
 		AssertTrue(TestSculptJobSameImage(pGrey, TestSculptExportDrawn(&s)));
 

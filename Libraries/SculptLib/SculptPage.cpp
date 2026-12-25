@@ -117,12 +117,14 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 		pView->GetDraw()->AddLines(mpBrackets);
 		pView->GetDraw()->AddLines(mpToolLines);
 		pView->GetDraw()->SetFocus(SculptFocus, this);
+		pView->GetDraw()->SetEdgeColour(EdgeColour, this);
 	}
 	mapModified.Init();
 	mbApplying = false;
 	mbStacksApplied = false;
 	mbBuiltApplied = false;
 	mbLocked = false;
+	meShow = SSH_Baked;
 	mpTool = OTMalloc<CSculptSelectTool>();
 	KeysChanged();
 
@@ -289,6 +291,7 @@ void CSculptPage::Class(void)
 	M_Pointer(mpMade);
 	M_Embedded(mapModified);
 	U_Bool(mbLocked);
+	U_Enum(meShow);
 	M_Pointer(mpTool);
 	U_Enum(meAxes);
 	U_Enum(meCentreOfOne);
@@ -341,6 +344,7 @@ void CSculptPage::Free(void)
 			pView->GetRightEvent()->Remove(this);
 			pView->GetDraw()->GetDrawingEvent()->Remove(this);
 			pView->GetDraw()->SetFocus(NULL, NULL);
+			pView->GetDraw()->SetEdgeColour(NULL, NULL);
 		}
 	}
 	if (mpNodes.IsNotNull())
@@ -452,58 +456,12 @@ void CSculptPage::ShowScene(bool bView)
 	mbMaterialChosen = false;
 	ShowMaterial(Ptr<CSculptMaterial>());  //So that a graph of the scene's own is framed.
 	SetCurrent(Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
-	mpPanel->SetShow((ESculptShow)mpScene->miShow);
+	meShow = (ESculptShow)mpScene->miShow;
 	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
 	ShowViews(bView);
 	Rebake(true, SRB_All);
 	mpHistory->Clear();
 	KeepGraph();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The page's views are as the scene has them, with bPlace where it has
-// them too.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowViews(bool bPlace)
-{
-	Ptr<CSculptView>	pView;
-	size				i;
-
-	for (i = 0; i < SCENE_VIEWS_NUM; i++)
-	{
-		pView = mpScene->mpViews->Get(i);
-		mpViews->GetView(i)->GetDraw()->SetGridShown(pView->mbGrid);
-		if (bPlace)
-		{
-			mpViews->GetView(i)->GetDraw()->SetView(&pView->msView);
-		}
-	}
-	mpViews->SetActive((size)mpScene->miActiveView);
-	mpViews->SetOne(mpScene->mbOneView);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The scene's views are as the page has them.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::KeepViews(void)
-{
-	Ptr<CSculptView>	pView;
-	size				i;
-
-	for (i = 0; i < SCENE_VIEWS_NUM; i++)
-	{
-		pView = mpScene->mpViews->Get(i);
-		pView->msView = mpViews->GetView(i)->GetDraw()->GetView();
-		pView->mbGrid = mpViews->GetView(i)->GetDraw()->IsGridShown();
-	}
-	mpScene->miActiveView = (int32)mpViews->GetActiveIndex();
-	mpScene->mbOneView = mpViews->IsOne();
 }
 
 
@@ -1874,13 +1832,13 @@ bool CSculptPage::Save(const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The panel's settings and the views are set in the scene, as Save
+// Show, the panel's settings and the views are set in the scene, as Save
 // writes them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepSettings(void)
 {
-	mpScene->miShow = mpPanel->GetShow();
+	mpScene->miShow = meShow;
 	mpScene->miSamples = mpPanel->GetSamples();
 	mpScene->mfRelief = mpPanel->GetRelief();
 	mpPanel->GetLight(&mpScene->msLight);
@@ -1892,7 +1850,7 @@ void CSculptPage::KeepSettings(void)
 //
 // Whether there's unsaved work: the history is at another step than it
 // was when the scene was saved, opened or made new (so undoing back to
-// that step leaves none), or the panel's Show, Samples, Relief or light
+// that step leaves none), or Show or the panel's Samples, Relief or light
 // isn't the scene's.  The views aren't work: a file keeps them, written
 // whenever it's saved, but one only looked round closes unasked.
 //
@@ -1906,7 +1864,7 @@ bool CSculptPage::IsChanged(void)
 		return true;
 	}
 	mpPanel->GetLight(&sLight);
-	return (mpPanel->GetShow() != mpScene->miShow) || (mpPanel->GetSamples() != mpScene->miSamples) || (mpPanel->GetRelief() != mpScene->mfRelief) ||
+	return (meShow != mpScene->miShow) || (mpPanel->GetSamples() != mpScene->miSamples) || (mpPanel->GetRelief() != mpScene->mfRelief) ||
 		   (sLight.x != mpScene->msLight.x) || (sLight.y != mpScene->msLight.y) || (sLight.z != mpScene->msLight.z);
 }
 
@@ -2088,7 +2046,7 @@ void CSculptPage::MaterialChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The panel's show or bake settings were changed: they're every object's.
+// The panel's bake settings were changed: they're every object's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::PanelChanged(void)
@@ -5007,6 +4965,7 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	Ptr<CMenuContainer>	pMenu;
 
 	mpViews->AddCommands(pCommands);
+	AddShowCommands(pCommands);
 	pCommand = AddViewCommand(pCommands, "Edit.Delete", "Delete", "Delete", &CSculptPage::DeleteCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	pCommand = pCommands->AddPosted("Edit.Clone", "Clone...", NULL, Ptr<CImageCel>(), this, &CSculptPage::CloneCommand);

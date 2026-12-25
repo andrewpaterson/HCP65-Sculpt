@@ -128,7 +128,7 @@ void TestSculptPageShapes(void)
 		//It starts with a sphere, baked with relief by a CMeshBake's own settings.
 		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertTrue(pPage->GetShape().IsNotNull());
-		AssertInt(SSH_Baked, pPage->GetPanel()->GetShow());
+		AssertInt(SSH_Baked, pPage->GetShow());
 		AssertInt(MESH_BAKE_SAMPLES, pPage->GetPanel()->GetSamples());
 		AssertInt(pPage->IsCoarse() ? 1 : MESH_BAKE_SAMPLES, pPage->GetBake()->miSamples);  //A coarse bake is one sample a texel.
 		AssertFloat(1.0f, pPage->GetBake()->mfRelief, 6);
@@ -148,21 +148,21 @@ void TestSculptPageShapes(void)
 		SculptTestSetShape(pPage, STS_Box);
 		AssertTrue(pPage->GetShape().IsNotNull());
 		SculptTestSetShape(pPage, STS_SphereAndBox);
-		pPage->GetPanel()->SetShow(SSH_Height);
+		pPage->SetShow(SSH_Height);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetShape().IsNotNull());
 		AssertNotNull(dynamic_cast<CSolidChannel*>(&pPage->GetBake()->mpTexture));
 		AssertInt(SCH_Height, Ptr<CSolidChannel>(pPage->GetBake()->mpTexture)->meChannel);
 		AssertTrue(Ptr<CSolidChannel>(pPage->GetBake()->mpTexture)->mpInput == pPage->GetNodes()->GetGraph()->GetSurface());
 		AssertFloat(0.0f, pPage->GetBake()->mfRelief, 6);
-		pPage->GetPanel()->SetShow(SSH_Colour);
+		pPage->SetShow(SSH_Colour);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetBake()->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
 		AssertFloat(0.0f, pPage->GetBake()->mfRelief, 6);
 		AssertFalse(pPage->GetBake()->mbNormals);
 
 		//Lit Bumps is the material with its height baked as normals for the renderer to light, and no relief.
-		pPage->GetPanel()->SetShow(SSH_LitBumps);
+		pPage->SetShow(SSH_LitBumps);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetBake()->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
 		AssertTrue(pPage->GetBake()->mbNormals);
@@ -171,7 +171,7 @@ void TestSculptPageShapes(void)
 		//The bake's settings are the panel's; the light is made a unit, and none leaves it as it was.
 		sLight.Init(0, 0, 4);
 		pPage->GetPanel()->SetBake(2, 0.5f, &sLight);
-		pPage->GetPanel()->SetShow(SSH_Baked);
+		pPage->SetShow(SSH_Baked);
 		pPage->PanelChanged();
 		AssertInt(1, pPage->GetBake()->miSamples);  //Coarse at first: one sample a texel.
 		pPage->BakeFine();
@@ -501,7 +501,7 @@ void TestSculptPageFile(void)
 		fRed = TestSculptPageRed(pGraph->GetSurface());
 		sLight.Init(1, 0, 0);
 		SculptTestSetShape(pPage, STS_Box);
-		pPage->GetPanel()->SetShow(SSH_Height);
+		pPage->SetShow(SSH_Height);
 		pPage->GetPanel()->SetBake(2, 0.25f, &sLight);
 		pPage->PanelChanged();
 		sSaved = pPage->GetView()->GetDraw()->GetView();
@@ -521,7 +521,7 @@ void TestSculptPageFile(void)
 		//Something else, then the file opened: it's all back, in other objects.
 		pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
 		SculptTestSetShape(pPage, STS_Sphere);
-		pPage->GetPanel()->SetShow(SSH_Baked);
+		pPage->SetShow(SSH_Baked);
 		pPage->PanelChanged();
 		sView = sSaved;
 		sView.fYaw = 0.0f;
@@ -543,7 +543,7 @@ void TestSculptPageFile(void)
 		AssertTrue(CSculptGraph::IsValue(pGraph->GetInput(&pGraph->GetNode(1), 0)));
 		AssertFloat(fRed, TestSculptPageRed(pGraph->GetSurface()), 6);
 		AssertInt(STS_Box, SculptTestShape(pPage));
-		AssertInt(SSH_Height, pPage->GetPanel()->GetShow());
+		AssertInt(SSH_Height, pPage->GetShow());
 		AssertInt(2, pPage->GetPanel()->GetSamples());
 		AssertFloat3(SFloat32Vec3(1, 0, 0), &pPage->GetBake()->msLight, 6);
 		AssertFalse(pPage->GetHistory()->CanUndo());
@@ -580,7 +580,7 @@ void TestSculptPageFile(void)
 		if (getenv("SCULPT_MATERIAL_FILES") != NULL)
 		{
 			SculptTestSetShape(pPage, STS_SphereAndBox);
-			pPage->GetPanel()->SetShow(SSH_Baked);
+			pPage->SetShow(SSH_Baked);
 			sLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 			pPage->GetPanel()->SetBake(MESH_BAKE_SAMPLES, 1.0f, &sLight);
 			for (i = 0; i < NumStartingMaterials(); i++)
@@ -985,7 +985,7 @@ void TestSculptPageNormals(bool bVulkan)
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, bVulkan);
 		SculptTestOneView(pPage);
-		pPage->GetPanel()->SetShow(SSH_Normals);
+		pPage->SetShow(SSH_Normals);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetBake()->mbNormalColours);
 		AssertFalse(pPage->GetBake()->mbNormals);
@@ -1122,7 +1122,7 @@ void TestSculptPageKeymap(void)
 
 		//Every command is in one of Sculpt's groups: the part of its name before the dot.
 		asGroups = GetSculptKeymapGroups(&uiNumGroups);
-		AssertSize(5, uiNumGroups);
+		AssertSize(6, uiNumGroups);
 		AssertTrue(pCommands->NumCommands() > 20);
 		for (i = 0; i < pCommands->NumCommands(); i++)
 		{

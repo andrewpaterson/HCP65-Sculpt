@@ -53,7 +53,7 @@ void CSculptPage::StartExport(Ptr<CSculptExport> pExport)
 {
 	mpExport = pExport;
 	mpStatusBar->SetExporting(true);
-	if (pExport->GetShow() != mpPanel->GetShow())
+	if (pExport->GetShow() != meShow)
 	{
 		Rebake(false, SRB_All);
 	}
@@ -77,7 +77,7 @@ bool CSculptPage::ExportMaps(const char* szFilename, SSculptMapsOptions* psOptio
 	{
 		return false;
 	}
-	StartExport(OTMalloc<CSculptMapsExport>(szFilename, mpCurrent, psOptions, mpPanel->GetShow(), mpQueue->GetJobs()));
+	StartExport(OTMalloc<CSculptMapsExport>(szFilename, mpCurrent, psOptions, meShow, mpQueue->GetJobs()));
 	return true;
 }
 
@@ -130,8 +130,8 @@ bool CSculptPage::WasExportWritten(void) const { return mbExportWritten; }
 CComponentEvent<CSculptPage>* CSculptPage::GetExportEvent(void) { return &mcExported; }
 
 
-//What of the materials is baked: what's exported, while it waits to be, and otherwise what the panel says.
-ESculptShow CSculptPage::GetBakedShow(void) { return IsExporting() ? mpExport->GetShow() : mpPanel->GetShow(); }
+//What of the materials is baked: what's exported, while it waits to be, and otherwise what the views show.
+ESculptShow CSculptPage::GetBakedShow(void) { return IsExporting() ? mpExport->GetShow() : meShow; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -152,7 +152,7 @@ void CSculptPage::CancelExport(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Nothing waits to be exported.  True if everything is to be made again,
-// as it was made with images the panel's Show doesn't have.
+// as it was made with images Show doesn't have.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::EndExport(void)
@@ -163,7 +163,7 @@ bool CSculptPage::EndExport(void)
 	{
 		return false;
 	}
-	bOther = (mpExport->GetShow() != mpPanel->GetShow());
+	bOther = (mpExport->GetShow() != meShow);
 	mpExport = NULL;
 	mpStatusBar->SetExporting(false);
 	ShowStatus(false);

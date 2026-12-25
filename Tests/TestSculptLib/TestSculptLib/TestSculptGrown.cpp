@@ -46,9 +46,14 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define TEST_SCULPT_GROWN_FOLDER	"Output" _FS_ "TestSculptGrown"
 #define TEST_SCULPT_GROWN_FRAMES	20
+#define TEST_SCULPT_GROWN_LOOKS		3
 #define TEST_SCULPT_GROWN_STONE		2	//Of the starting materials.
 #define TEST_SCULPT_GROWN_TREES		10
 #define TEST_SCULPT_GROWN_CHANGES	12
+
+
+//How the view shows the scene, each timed: as it is, with its edges over it, and as a wireframe.
+static const char*	gaszTestSculptGrownLooks[TEST_SCULPT_GROWN_LOOKS] = { "lit", "edged", "wireframe" };
 
 
 //A page as the app has it, whose bakes are made with every thread: what grown things take is measured on it, with
@@ -67,6 +72,8 @@ struct STestSculptGrown
 	int64						iTotal;  //and its frames since the first few.
 	int64						iLongest;
 	int32						iFrames;
+	int32						iTimedFrom;  //The tick after which they're timed.
+	int32						iLook;  //Which of gaszTestSculptGrownLooks the view has.
 	int32						iChanges;  //How often the current tree was changed,
 	int64						iChanged;  //when it last was, 0 once that's shown,
 	size						uiChanged;  //the revision asked for,
@@ -83,13 +90,15 @@ struct STestSculptGrown
 	void					Wait(void);
 	void					Frames(void);
 	void					Frame(int32 iTick);
+	bool					NextLook(int32 iTick);
 	void					Change(void);
 };
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The frames, each drawn as if the scene had changed.
+// The frames, each drawn as if the scene had changed, of each look in
+// turn.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool TestSculptGrownTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
@@ -98,7 +107,7 @@ static bool TestSculptGrownTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
 
 	psTest = (STestSculptGrown*)pvData;
 	psTest->Frame(iTick);
-	return psTest->iFrames < TEST_SCULPT_GROWN_FRAMES;
+	return (psTest->iFrames < TEST_SCULPT_GROWN_FRAMES) || psTest->NextLook(iTick);
 }
 
 
@@ -139,6 +148,8 @@ void STestSculptGrown::Init(bool bVulkan, SculptTestTickFunc fTick)
 	iTotal = 0;
 	iLongest = 0;
 	iFrames = 0;
+	iTimedFrom = 4;
+	iLook = 0;
 	iChanges = 0;
 	iChanged = 0;
 	uiChanged = 0;
@@ -240,9 +251,31 @@ void STestSculptGrown::Frames(void)
 {
 	pPage->GetView()->GetDraw()->ZoomExtents();
 	pWindow->Show();
-	AssertInt(TEST_SCULPT_GROWN_FRAMES, iFrames);
-	printf("%.1f ms a frame, %.1f at the longest\n", iTotal / (iFrames * 1000.0), iLongest / 1000.0);
+	AssertInt(TEST_SCULPT_GROWN_LOOKS, iLook);
+	printf("\n");
 	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This look's times are printed and the next is begun; false after the last.
+//
+//////////////////////////////////////////////////////////////////////////
+bool STestSculptGrown::NextLook(int32 iTick)
+{
+	Ptr<CSceneCanvasDraw>	pDraw;
+
+	pDraw = pPage->GetView()->GetDraw();
+	printf("%s%s %.1f ms a frame, %.1f at the longest", (iLook == 0) ? "" : "; ", gaszTestSculptGrownLooks[iLook], iTotal / (iFrames * 1000.0), iLongest / 1000.0);
+	iLook++;
+	pDraw->SetEdgesShown(iLook == 1);
+	pDraw->SetShading((iLook == 2) ? RSH_Wireframe : RSH_Shaded);
+	iTotal = 0;
+	iLongest = 0;
+	iFrames = 0;
+	iTimedFrom = iTick + 4;
+	return iLook < TEST_SCULPT_GROWN_LOOKS;
 }
 
 
@@ -252,7 +285,7 @@ void STestSculptGrown::Frame(int32 iTick)
 	int64	iNow;
 
 	iNow = GetDebugMicroseconds();
-	if (iTick > 4)
+	if (iTick > iTimedFrom)
 	{
 		iTotal += iNow - iTicked;
 		iLongest = (iNow - iTicked > iLongest) ? (iNow - iTicked) : iLongest;
@@ -475,7 +508,8 @@ static void TestSculptGrownWood(STestSculptGrown* ps, int32 iTrees)
 //////////////////////////////////////////////////////////////////////////
 //
 // The frame of one oak, of a wood of a hundred trees and of a thousand
-// rocks of one mesh scattered on the ground, by both renderers.
+// rocks of one mesh scattered on the ground, by both renderers, in each
+// look.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestSculptGrownFrames(void)

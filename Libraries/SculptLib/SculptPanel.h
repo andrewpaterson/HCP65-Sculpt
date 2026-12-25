@@ -21,7 +21,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SCULPT_PANEL_H__
 #define __SCULPT_PANEL_H__
 #include "BaseLib/Float32Vec3.h"
-#include "WindowLib/ComboBox.h"
 #include "WindowLib/ComponentEvent.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
@@ -35,24 +34,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_LOOK_SPEED_MAXIMUM	4.0
 
 
-//What of the material is shown.
-enum ESculptShow
-{
-	SSH_Baked,		//Its colour, shaded by its height's relief: what a bake makes of it.
-	SSH_Colour,		//Its colour alone.
-	SSH_Height,		//One of its other channels, as greys.
-	SSH_Shine,
-	SSH_Gloss,
-	SSH_Glow,
-	SSH_LitBumps,	//Its colour, its height's bumps lit by the view's light as it turns: the renderer lights the baked normals.
-	SSH_Normals,	//Its height's normals, in the shape's space, as colours (x, y and z as red, green and blue), unlit.
-
-	SSH_NumShows,
-};
-
-
-//The settings beside Sculpt's view that aren't the materials' or the objects': what of a material is shown, and
-//how it's baked (the most samples each way in a texel, how strongly its height shades it, and where the light that
+//The settings beside Sculpt's views that aren't the materials' or the objects': how a material is baked (the most samples each way in a texel, how strongly its height shades it, and where the light that
 //shades it is).  Its change event is called when any of those is changed with it.  Under View is how fast looking
 //about turns while walking (CSceneView::SetLookSpeed), whose change calls the view change event instead: it bakes
 //nothing.
@@ -61,7 +43,6 @@ class CSculptPanel : public CGridContainer
 CONSTRUCTABLE(CSculptPanel);
 DESTRUCTABLE(CSculptPanel);
 protected:
-	Ptr<CComboBox>					mpShow;
 	Ptr<CNumberField>				mpSamples;
 	Ptr<CNumberField>				mpRelief;
 	Ptr<CNumberField>				mapLight[3];
@@ -75,8 +56,6 @@ public:
 	void							Class(void) override;
 	void							Free(void) override;
 
-	ESculptShow						GetShow(void);
-	void							SetShow(ESculptShow eShow);
 	int32							GetSamples(void);
 	float32							GetRelief(void);
 	void							GetLight(SFloat32Vec3* psLight);
@@ -87,7 +66,6 @@ public:
 	void							SetLookSpeed(float32 fSpeed);
 	CComponentEvent<CSculptPanel>*	GetViewChangeEvent(void);
 
-	void							Chosen(CComboBox* pcChoice);
 	void							NumberChanged(CNumberField* pcNumber);
 
 protected:

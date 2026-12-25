@@ -196,7 +196,7 @@ void TestSculptTreeSheet(void)
 		AssertTrue(TestSculptTreeTwoSided(&pMesh));
 
 		s.pPage->SetTexelsPerUnit(TEST_SCULPT_STACK_TEXELS);
-		s.pPage->GetPanel()->SetShow(SSH_LitBumps);
+		s.pPage->SetShow(SSH_LitBumps);
 		s.pPage->PanelChanged();
 		s.pPage->SetMaterial(MakeSolidStone(LT_Persistent, 1));
 		s.pPage->ChooseSlot(PSL_Leaf);

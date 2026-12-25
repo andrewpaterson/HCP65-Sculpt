@@ -152,6 +152,7 @@ public:
 
 
 typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapSculptPlaced;
+typedef CHashMapPrimitiveTemplate<CConnection*, CSculptPlaced*>		CHashMapSculptDrawn;
 
 
 //Keeps SupportLib's scene, the drawn scene, in step with Sculpt's: for each object a CInstance
@@ -224,6 +225,7 @@ protected:
 	CArray<CSculptBuilt>	mapBuilt;
 	CArray<CSculptPlaced>	mapPlaced;  //In the scene's order,
 	CHashMapSculptPlaced	mcPlaced;  //and each by its CSculptInstance, which it holds.
+	CHashMapSculptDrawn		mcByConnection;  //And by its connection in mpDrawn.
 	CArray<CSculptPlaced>	mapCopying;  //Those of them that show copies of others.
 	CArray<CSculptJob>		mapJobs;  //Asked for and not yet shown, let go of or dropped, the oldest first.
 	size					muiRevision;  //The newest job's revision.

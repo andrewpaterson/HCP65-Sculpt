@@ -242,6 +242,7 @@ void CSculptBuilder::Init(Ptr<CViewedScene> pViewed)
 	mapBuilt.Init();
 	mapPlaced.Init();
 	mcPlaced.Init();
+	mcByConnection.Init();
 	mapCopying.Init();
 	mapJobs.Init();
 	muiRevision = 0;
@@ -261,6 +262,7 @@ void CSculptBuilder::Class(void)
 	M_Embedded(mapBuilt);
 	M_Embedded(mapPlaced);
 	U_Unknown(CHashMapSculptPlaced, mcPlaced);
+	U_Unknown(CHashMapSculptDrawn, mcByConnection);
 	M_Embedded(mapCopying);
 	M_Embedded(mapJobs);
 	U_Size(muiRevision);
@@ -271,7 +273,17 @@ void CSculptBuilder::Class(void)
 }
 
 
-void CSculptBuilder::Free(void) { mcPlaced.Kill(); }
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptBuilder::Free(void)
+{
+	mcByConnection.Kill();
+	mcPlaced.Kill();
+}
+
+
 Ptr<CScene> CSculptBuilder::GetDrawn(void) const { return mpDrawn; }
 size CSculptBuilder::NumBuilt(void) { return mapBuilt.NumElements(); }
 Ptr<CSculptBuilt> CSculptBuilder::GetBuilt(size uiIndex) { return mapBuilt.Get(uiIndex); }
@@ -305,6 +317,7 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 		LetGo(mapJobs.Get(i));
 	}
 	mcPlaced.ReInit();
+	mcByConnection.ReInit();
 	mapCopying.RemoveAll();
 	mapPlaced.RemoveAll();
 	mapBuilt.RemoveAll();
@@ -373,6 +386,7 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 	pPlaced = OTMalloc<CSculptPlaced>(pInstance, BuiltFor(pInstance->mpObject));
 	mapPlaced.Add(pPlaced);
 	*mcPlaced.Put(&pInstance) = &pPlaced;
+	*mcByConnection.Put(&pPlaced->mpDrawn->mapConnections.Get(0)) = &pPlaced;
 	if (pPlaced->mpBuilt.IsNotNull() && pPlaced->MakesCopies())
 	{
 		mapCopying.Add(pPlaced);
@@ -569,6 +583,7 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 	TakeOutOfScene(pPlaced);
 	pBuilt = pPlaced->mpBuilt;
 	mcPlaced.Remove(&pInstance);
+	mcByConnection.Remove(&pPlaced->mpDrawn->mapConnections.Get(0));
 	if (pPlaced->MakesCopies())
 	{
 		mapCopying.Remove(pPlaced);
@@ -866,26 +881,24 @@ Ptr<CSculptPlaced> CSculptBuilder::FindPlaced(Ptr<CSculptInstance> pInstance)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptInstance> CSculptBuilder::FindObject(Ptr<CInstanceMesh> pMesh)
 {
-	CSculptPlaced*	pcPlaced;
+	CSculptPlaced**	ppcPlaced;
 	CConnection*	pcConnection;
-	CConnection*	pcOwn;
-	size			i;
 
 	if (pMesh.IsNull() || (pMesh->mapConnections.NumElements() == 0))
 	{
 		return NULL;
 	}
 	pcConnection = &pMesh->mapConnections.Get(0);
-	for (i = 0; i < mapPlaced.NumElements(); i++)
+	ppcPlaced = mcByConnection.Get(pcConnection);
+	if ((ppcPlaced == NULL) || (*ppcPlaced)->MakesCopies())
 	{
-		pcPlaced = mapPlaced.GetPlain(i);
-		pcOwn = pcPlaced->mpDrawn->mapConnections.GetPlain(0);
-		if (pcOwn == (pcPlaced->MakesCopies() ? &pcConnection->mpParent : pcConnection))
+		ppcPlaced = pcConnection->mpParent.IsNotNull() ? mcByConnection.Get(&pcConnection->mpParent) : NULL;
+		if ((ppcPlaced == NULL) || !(*ppcPlaced)->MakesCopies())
 		{
-			return pcPlaced->mpInstance;
+			return NULL;
 		}
 	}
-	return NULL;
+	return (*ppcPlaced)->mpInstance;
 }
 
 

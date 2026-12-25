@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __SCULPT_SELECTION_H__
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
+#include "BaseLib/HashSetTemplate.h"
 #include "StandardLib/Pointer.h"
 #include "SculptScene.h"
 
@@ -32,6 +33,9 @@ enum ESculptLevel
 {
 	SLV_Object,
 };
+
+
+typedef CHashSetTemplate<CSculptInstance*>	CHashSetSculptSelected;
 
 
 //What's selected: some of the scene's objects, in the order they were.  The last is the current object, whose stack the Modify
@@ -45,6 +49,7 @@ CONSTRUCTABLE(CSculptSelection);
 DESTRUCTABLE(CSculptSelection);
 protected:
 	CArray<CSculptInstance>	mapObjects;
+	CHashSetSculptSelected	mcHas;  //The same objects, for Has: asked of every object drawn, of thousands selected.
 	ESculptLevel			meLevel;
 
 public:

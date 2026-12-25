@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
+#include "RenderLib/CookedMesh.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/Root.h"
 #include "SculptLib/SculptCreatePanel.h"
@@ -205,7 +206,7 @@ static void TestSculptViewsBoxes(STestSculptStack* ps, SFloat32Vec3* asPlaces)
 //////////////////////////////////////////////////////////////////////////
 static void TestSculptViewsStart(void)
 {
-	const char*				aszKeys[][2] = { { "T", "View.Top" }, { "B", "View.Bottom" }, { "F", "View.Front" }, { "L", "View.Left" }, { "P", "View.Perspective" }, { "U", "View.Orthographic" }, { "G", "View.Grid" }, { "Z", "View.ZoomExtents" }, { "Alt+W", "View.Maximise" }, { "Alt+Z", "View.ZoomExtentsAll" }, { "Shift+Z", "View.Undo" } };
+	const char*				aszKeys[][2] = { { "T", "View.Top" }, { "B", "View.Bottom" }, { "F", "View.Front" }, { "L", "View.Left" }, { "P", "View.Perspective" }, { "U", "View.Orthographic" }, { "G", "View.Grid" }, { "Z", "View.ZoomExtents" }, { "Alt+W", "View.Maximise" }, { "Alt+Z", "View.ZoomExtentsAll" }, { "Shift+Z", "View.Undo" }, { "F3", "View.Wireframe" }, { "F4", "View.EdgedFaces" } };
 	ETurntableKind			aeKinds[] = { TTK_Top, TTK_Front, TTK_Left, TTK_Perspective };
 	STestSculptStack		s;
 	Ptr<CSceneViews>		pViews;
@@ -410,7 +411,148 @@ static void TestSculptViewsActivated(void)
 }
 
 
-//Each view's place and its grid are as they were kept, the third's grid being the only one hidden.
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the view's pixels are the colour, a CSculptInstance's.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 TestSculptViewsPixels(STestSculptStack* ps, size uiView, ARGB32 uiColour)
+{
+	Ptr<CSceneView>	pView;
+	Ptr<CImage>		pImage;
+	uint32			uiPixel;
+	int32			iPixels;
+	size			x;
+	size			y;
+
+	pView = ps->pPage->GetViews()->GetView(uiView);
+	pView->GetDraw()->Draw(pView);
+	pImage = pView->GetDraw()->GetImage();
+	uiPixel = CookedVertexColour(uiColour) & 0xFFFFFF;
+	iPixels = 0;
+	for (y = 0; y < pImage->GetHeight(); y++)
+	{
+		for (x = 0; x < pImage->GetWidth(); x++)
+		{
+			iPixels += ((SculptTestViewPixel(pImage, (int32)x, (int32)y) & 0xFFFFFF) == uiPixel) ? 1 : 0;
+		}
+	}
+	return iPixels;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object's edges are its own colour, and white while it's selected,
+// in the views that have them alone.  Its mesh has them already.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptViewsEdges(void)
+{
+	STestSculptStack		s;
+	Ptr<CSceneViews>		pViews;
+	Ptr<CSculptInstance>	pFirst;
+	Ptr<CSculptInstance>	pSecond;
+	SFloat32Vec3			asPlaces[2];
+	int32					iWhite;
+
+	ObjectsInit();
+	s.Init();
+	pViews = s.pPage->GetViews();
+	TestSculptViewsBoxes(&s, asPlaces);
+	pFirst = s.pPage->GetScene()->GetObjectAt(0);
+	pSecond = s.pPage->GetScene()->GetObjectAt(1);
+	pFirst->muiColour = Set32BitColour((uint8)250, (uint8)40, (uint8)10, (uint8)255);
+	pSecond->muiColour = Set32BitColour((uint8)20, (uint8)60, (uint8)240, (uint8)255);
+	AssertTrue(s.pPage->GetBuilder()->FindBuilt(pFirst->mpObject)->mpMade->mpCooked->HasEdges());
+	AssertSize(12, s.pPage->GetBuilder()->FindBuilt(pFirst->mpObject)->mpMade->mpCooked->NumEdges());
+	AssertInt(0, TestSculptViewsPixels(&s, 1, pFirst->muiColour));
+
+	pViews->GetView(1)->GetDraw()->SetShading(RSH_Wireframe);
+	AssertTrue(TestSculptViewsPixels(&s, 1, pFirst->muiColour) > 20);
+	AssertTrue(TestSculptViewsPixels(&s, 1, pSecond->muiColour) > 20);
+	AssertInt(0, TestSculptViewsPixels(&s, 0, pFirst->muiColour));
+	iWhite = TestSculptViewsWhite(&s, 1);
+
+	s.Select(pFirst);
+	AssertInt(0, TestSculptViewsPixels(&s, 1, pFirst->muiColour));
+	AssertTrue(TestSculptViewsPixels(&s, 1, pSecond->muiColour) > 20);
+	AssertTrue(TestSculptViewsWhite(&s, 1) > iWhite + 20);
+
+	s.pPage->SelectNone();
+	pViews->GetView(1)->GetDraw()->SetShading(RSH_Shaded);
+	pViews->GetView(1)->GetDraw()->SetEdgesShown(true);
+	AssertTrue(TestSculptViewsPixels(&s, 1, pFirst->muiColour) > 20);
+
+	pFirst = NULL;
+	pSecond = NULL;
+	pViews = NULL;
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's shown of the materials is chosen in the menu of any view's
+// caption, for all of them, and one is ticked.  The objects are made again
+// for it, and it's no step of the history.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptViewsShow(void)
+{
+	const char*			aszShows[SSH_NumShows] = { "Show.Baked", "Show.Colour", "Show.Height", "Show.Shine", "Show.Gloss", "Show.Glow", "Show.LitBumps", "Show.Normals" };
+	STestSculptStack	s;
+	Ptr<CMenuContainer>	pMenu;
+	Ptr<CMenuItem>		pItem;
+	Ptr<CSculptJob>		pShown;
+	SFloat32Vec3		asPlaces[2];
+	size				uiSteps;
+	size				i;
+	size				j;
+
+	ObjectsInit();
+	s.Init();
+	TestSculptViewsBoxes(&s, asPlaces);
+	uiSteps = s.pPage->GetHistory()->NumDone();
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		pMenu = s.pPage->GetViews()->GetCaption(i)->GetContextMenu();
+		pItem = pMenu->GetItem(pMenu->NumItems() - 1);
+		AssertString("Show", pItem->GetText());
+		AssertSize(SSH_NumShows, pItem->GetSubMenu()->NumItems());
+		for (j = 0; j < SSH_NumShows; j++)
+		{
+			AssertTrue(pItem->GetSubMenu()->GetItem(j)->GetCommand() == s.pCommands->Find(aszShows[j]));
+		}
+	}
+
+	for (i = SSH_NumShows; i-- > 0;)
+	{
+		pShown = s.pPage->GetBuilder()->FindBuilt(s.pPage->GetScene()->GetObjectAt(0)->mpObject)->mpMade;
+		AssertTrue(s.pCommands->Run(aszShows[i]));
+		s.pPage->BakeFine();
+		AssertInt((int32)i, s.pPage->GetShow());
+		AssertTrue(s.pPage->GetBuilder()->FindBuilt(s.pPage->GetScene()->GetObjectAt(0)->mpObject)->mpMade != pShown);
+		for (j = 0; j < SSH_NumShows; j++)
+		{
+			AssertBool(i == j, s.pCommands->Find(aszShows[j])->IsChecked());
+		}
+	}
+	AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
+
+	pShown = NULL;
+	pItem = NULL;
+	pMenu = NULL;
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//Each view's place, its grid and its shading are as they were kept: the third's grid is the only one hidden, the first is a
+//wireframe and the second unlit with edges.
 static void TestSculptViewsAre(Ptr<CSceneViews> pViews, STurntable* asKept)
 {
 	STurntable	sView;
@@ -423,6 +565,8 @@ static void TestSculptViewsAre(Ptr<CSceneViews> pViews, STurntable* asKept)
 		AssertFloat(asKept[i].fDistance, sView.fDistance, 4);
 		AssertFloat3(asKept[i].sTarget, &sView.sTarget, 4);
 		AssertBool(i != 2, pViews->GetView(i)->GetDraw()->IsGridShown());
+		AssertInt((i == 0) ? RSH_Wireframe : ((i == 1) ? RSH_Unlit : RSH_Shaded), pViews->GetView(i)->GetDraw()->GetShading());
+		AssertBool(i == 1, pViews->GetView(i)->GetDraw()->AreEdgesShown());
 	}
 }
 
@@ -455,6 +599,9 @@ static void TestSculptViewsKept(void)
 	pViews->GetView(2)->GetDraw()->Pan(30, 5);
 	pViews->GetView(3)->GetDraw()->Zoom(2.0f);
 	pViews->GetView(2)->GetDraw()->SetGridShown(false);
+	pViews->GetView(0)->GetDraw()->SetShading(RSH_Wireframe);
+	pViews->GetView(1)->GetDraw()->SetShading(RSH_Unlit);
+	pViews->GetView(1)->GetDraw()->SetEdgesShown(true);
 	pViews->SetActive(2);
 	pViews->SetOne(true);
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
@@ -469,6 +616,8 @@ static void TestSculptViewsKept(void)
 	{
 		pViews->GetView(i)->GetDraw()->SetKind(TTK_Bottom);
 		pViews->GetView(i)->GetDraw()->SetGridShown(i == 2);
+		pViews->GetView(i)->GetDraw()->SetShading((i == 2) ? RSH_Wireframe : RSH_Shaded);
+		pViews->GetView(i)->GetDraw()->SetEdgesShown(i == 2);
 	}
 	pViews->SetOne(false);
 	pViews->SetActive(0);
@@ -502,6 +651,8 @@ void TestSculptViews(void)
 	TestSculptViewsStart();
 	TestSculptViewsTools();
 	TestSculptViewsActivated();
+	TestSculptViewsEdges();
+	TestSculptViewsShow();
 	TestSculptViewsKept();
 	TestStatistics();
 }

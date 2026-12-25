@@ -36,6 +36,9 @@
     <ClCompile Include="SculptPageOperands.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptPageViews.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptPageSurroundings.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -246,6 +249,9 @@
       <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptPanel.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptShow.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptPrimitive.h">

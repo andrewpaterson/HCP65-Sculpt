@@ -27,7 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NumberField.h"
 #include "SculptHistory.h"
 #include "SculptMaps.h"
-#include "SculptPanel.h"
+#include "SculptShow.h"
 #include "SculptTransform.h"
 
 

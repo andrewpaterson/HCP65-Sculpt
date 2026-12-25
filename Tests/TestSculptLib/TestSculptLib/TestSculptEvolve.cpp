@@ -351,7 +351,7 @@ void TestSculptEvolveFile(void)
 		AssertTrue(pChecker.IsNotNull());
 		AssertFloat(0.5f, pChecker->mfSize, 6);
 		AssertTrue(pGraph->GetSurface() == pChecker);
-		AssertInt(SSH_Height, pPage->GetPanel()->GetShow());
+		AssertInt(SSH_Height, pPage->GetShow());
 		AssertInt(2, pPage->GetPanel()->GetSamples());
 		AssertFloat(0.25f, pPage->GetPanel()->GetRelief(), 6);
 		pPage->GetPanel()->GetLight(&sLight);

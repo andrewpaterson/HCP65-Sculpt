@@ -188,14 +188,14 @@ void TestSculptMapsNumbers(void)
 		AssertFalse(s.pPage->CanExportMaps());
 		pSurface = OPMalloc<CSolidCombine>(OPMalloc<CSolidColour>(200.0f / 255.0f, 100.0f / 255.0f, 50.0f / 255.0f), OPMalloc<CSolidValue>(0.25f), OPMalloc<CSolidValue>(0.2f), OPMalloc<CSolidValue>(0.4f), OPMalloc<CSolidValue>(0.6f));
 		s.pPage->SetMaterial(pSurface);
-		s.pPage->GetPanel()->SetShow(SSH_Height);
+		s.pPage->SetShow(SSH_Height);
 		s.pPage->PanelChanged();
 		s.pPage->BakeFine();
 		uiSteps = s.pPage->GetHistory()->NumDone();
 
 		TestSculptMapsTo(&s, "Box.png", &sOptions);
 		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
-		AssertInt(SSH_Height, s.pPage->GetPanel()->GetShow());
+		AssertInt(SSH_Height, s.pPage->GetShow());
 		pImage = TestSculptMapsRead("Box_Colour.png");
 		AssertTrue((pImage->GetWidth() == TEST_SCULPT_MAPS_SIZE) || (pImage->GetHeight() == TEST_SCULPT_MAPS_SIZE));
 		AssertTrue((pImage->GetWidth() <= TEST_SCULPT_MAPS_SIZE) && (pImage->GetHeight() <= TEST_SCULPT_MAPS_SIZE));
@@ -279,7 +279,7 @@ void TestSculptMapsDrawn(void)
 
 		s.Init();
 		s.Add(SP_Box, s.pPage->NewMaterial(4));
-		s.pPage->GetPanel()->SetShow(SSH_LitBumps);
+		s.pPage->SetShow(SSH_LitBumps);
 		s.pPage->PanelChanged();
 		s.pPage->BakeFine();
 		pDrawn = s.pPage->GetMeshEditor()->GetOutput()->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage;

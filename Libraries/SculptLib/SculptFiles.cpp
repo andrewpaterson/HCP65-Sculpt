@@ -420,7 +420,7 @@ bool CSculptFiles::Export(bool bSelected)
 		}
 		else
 		{
-			sOptions.Init((miExportShow == SSH_NumShows) ? mpPage->GetPanel()->GetShow() : (ESculptShow)miExportShow, !CSculptExport::IsOBJ(szChosen.Text()));
+			sOptions.Init((miExportShow == SSH_NumShows) ? mpPage->GetShow() : (ESculptShow)miExportShow, !CSculptExport::IsOBJ(szChosen.Text()));
 			if (AskExport(szTitle, &sOptions))
 			{
 				mszSceneFile.Set(szChosen.Text());

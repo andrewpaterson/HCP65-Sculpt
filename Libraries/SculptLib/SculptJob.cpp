@@ -862,6 +862,7 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	GiveTwoSided(&pMesh);
 	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
+	pCooked->FindEdges();  //Here, not when a view first draws them: that would be all the meshes at once on the page's thread.
 	pPick = OTMalloc<CScenePickMade>(pMesh);
 	if ((ObjectsOwn() != NULL) && (!ObjectsAdopt(pMesh) || !ObjectsAdopt(pCooked) || !ObjectsAdopt(pPick)))
 	{

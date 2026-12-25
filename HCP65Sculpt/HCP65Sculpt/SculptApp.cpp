@@ -373,6 +373,9 @@ void CSculptApp::MakeMenus(void)
 	pKindsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	CSceneViews::AddKinds(pKindsMenu, mpCommands);
 	pViewsMenu->AddItem("Set Active Viewport", NULL, pKindsMenu);
+	CSceneViews::AddShadings(pViewsMenu, mpCommands);
+	mpPage->AddShows(pViewsMenu, mpCommands);
+	pViewsMenu->AddSeparator();
 	pViewsMenu->AddItem(mpCommands->Find("View.Maximise"));
 	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
 	pViewsMenu->AddItem(mpCommands->Find("View.SceneExplorer"));

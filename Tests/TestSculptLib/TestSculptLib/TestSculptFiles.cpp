@@ -270,7 +270,7 @@ void TestSculptFilesNew(void)
 		SculptTestSetShape(pPage, STS_Box);
 		sLight.Init(1, 0, 0);
 		pPage->GetPanel()->SetBake(2, 0.5f, &sLight);
-		pPage->GetPanel()->SetShow(SSH_Height);
+		pPage->SetShow(SSH_Height);
 		AssertTrue(pPage->IsChanged());
 		TestSculptFilesTitle(pFiles, "*Untitled - HCP65 Sculpt");
 		pScene = pPage->GetScene();
@@ -292,7 +292,7 @@ void TestSculptFilesNew(void)
 		AssertTrue(pPage->GetCurrent().IsNull());
 		AssertTrue(pPage->GetMaterial().IsNull());
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
-		AssertInt(SSH_Baked, pPage->GetPanel()->GetShow());
+		AssertInt(SSH_Baked, pPage->GetShow());
 		AssertInt(MESH_BAKE_SAMPLES, pPage->GetPanel()->GetSamples());
 		AssertFloat(1.0f, pPage->GetPanel()->GetRelief(), 6);
 		AssertFalse(pPage->GetHistory()->CanUndo());
@@ -373,9 +373,9 @@ void TestSculptFilesChanged(void)
 		AssertTrue(pPage->IsChanged());
 		pPage->GetPanel()->SetBake(MESH_BAKE_SAMPLES, 1.0f, &sLight);
 		AssertFalse(pPage->IsChanged());
-		pPage->GetPanel()->SetShow(SSH_Normals);
+		pPage->SetShow(SSH_Normals);
 		AssertTrue(pPage->IsChanged());
-		pPage->GetPanel()->SetShow(SSH_Baked);
+		pPage->SetShow(SSH_Baked);
 		AssertFalse(pPage->IsChanged());
 
 		//The view.

@@ -41,6 +41,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
 #include "SculptPanel.h"
+#include "SculptShow.h"
 #include "SculptCloneDialog.h"
 #include "SculptClones.h"
 #include "SculptCompound.h"
@@ -207,6 +208,9 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed.
 //The scene is seen in four views (CSceneViews), as Max's, which the scene keeps (KeepViews, ShowViews).  GetView is the active one, and
 //the view's commands act on that.  A tool works in whichever is pressed in, which is made active first.
+//SetShow says what of the materials is shown, their bake or one of their channels, in all of them, as every object is made again for it;
+//whether a view is a wireframe, unlit or has edges is its own (CSceneCanvasDraw::SetShading).  An object's edges are its colour, or
+//white while it's selected, as Max's.
 //PickObject is the object drawn at a point of the view, or with bSelectable the nearest there that may be selected.  What the
 //left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes an empty scene, as
 //Sculpt starts.  Save sets the panel's settings and the views in the scene and writes it, and Open reads a
@@ -253,6 +257,7 @@ protected:
 	Ptr<CSculptInstance>		mpMade;  //What Create made last, while it's current: the Create tab's settings are its.  NULL for none.
 	CArray<CSculptBuilt>		mapModified;  //What the selected objects are of, each once, the current one's first: whose stacks the Modify tab shows.
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
+	ESculptShow					meShow;  //What of the materials is shown, in every view (SetShow).
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
 	Ptr<CSculptClones>			mpClones;  //What's being cloned, until its dialog is answered; NULL for nothing.
 	bool						mbCloneInstances;  //What that dialog was answered last.
@@ -302,6 +307,9 @@ public:
 	Ptr<CSculptMaterialList>	GetMaterialList(void) const;
 	void						SetExplorerShown(bool bShown);
 	bool						IsExplorerShown(void);
+	ESculptShow					GetShow(void) const;
+	void						SetShow(ESculptShow eShow);
+	void						AddShows(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
 	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
 	Ptr<CSculptStatusBar>		GetStatusBar(void) const;
@@ -525,6 +533,9 @@ public:
 	void						FreezeCommand(void);
 	void						UnfreezeAllCommand(void);
 	void						ExplorerCommand(void);
+	void						ShowCommand(CCommand* pcCommand);
+	template<ESculptShow SHOW>
+	bool						IsShow(void) { return meShow == SHOW; }
 	void						CreateClicked(CSculptCreatePanel* pcPanel);
 	void						CreateSettingChanged(CSculptCreatePanel* pcPanel);
 	void						CreatePresetChosen(CSculptCreatePanel* pcPanel);
@@ -593,6 +604,8 @@ protected:
 	void						ShowScene(bool bView);
 	void						ShowViews(bool bPlace);
 	void						KeepViews(void);
+	void						AddShowCommands(Ptr<CCommandSet> pCommands);
+	static uint32				EdgeColour(CInstanceMesh* pcInstanceMesh, void* pvPage);
 	void						TellHover(void);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
 	void						EndUnusableTool(void);

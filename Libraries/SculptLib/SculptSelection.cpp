@@ -31,6 +31,7 @@ void CSculptSelection::Init(void)
 {
 	PreInit();
 	mapObjects.Init();
+	mcHas.Init();
 	meLevel = SLV_Object;
 	PostInit();
 }
@@ -47,10 +48,11 @@ void CSculptSelection::Init(Ptr<CSculptSelection> pOther)
 
 	PreInit();
 	mapObjects.Init();
+	mcHas.Init();
 	meLevel = pOther->meLevel;
 	for (i = 0; i < pOther->mapObjects.NumElements(); i++)
 	{
-		mapObjects.Add(pOther->mapObjects.Get(i));
+		AddNew(pOther->mapObjects.Get(i));
 	}
 	PostInit();
 }
@@ -60,11 +62,12 @@ void CSculptSelection::Class(void)
 {
 	Transient();  //The page's: never saved.
 	M_Embedded(mapObjects);
+	U_Unknown(CHashSetSculptSelected, mcHas);
 	U_Enum(meLevel);
 }
 
 
-void CSculptSelection::Free(void) {}
+void CSculptSelection::Free(void) { mcHas.Kill(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -75,7 +78,7 @@ void CSculptSelection::Free(void) {}
 void CSculptSelection::Add(Ptr<CSculptInstance> pObject)
 {
 	Remove(pObject);
-	mapObjects.Add(pObject);
+	AddNew(pObject);
 }
 
 
@@ -86,7 +89,11 @@ void CSculptSelection::Add(Ptr<CSculptInstance> pObject)
 //////////////////////////////////////////////////////////////////////////
 void CSculptSelection::AddNew(Ptr<CSculptInstance> pObject)
 {
+	CSculptInstance*	pcObject;
+
+	pcObject = &pObject;
 	mapObjects.Add(pObject);
+	mcHas.Add(&pcObject);
 }
 
 
@@ -97,17 +104,10 @@ void CSculptSelection::AddNew(Ptr<CSculptInstance> pObject)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptSelection::Remove(Ptr<CSculptInstance> pObject)
 {
-	size	i;
+	CSculptInstance*	pcObject;
 
-	for (i = 0; i < mapObjects.NumElements(); i++)
-	{
-		if (mapObjects.Get(i) == pObject)
-		{
-			mapObjects.RemoveAt(i);
-			return true;
-		}
-	}
-	return false;
+	pcObject = &pObject;
+	return mcHas.Remove(&pcObject) && mapObjects.Remove(pObject);
 }
 
 
@@ -117,16 +117,10 @@ bool CSculptSelection::Remove(Ptr<CSculptInstance> pObject)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptSelection::Has(Ptr<CSculptInstance> pObject)
 {
-	size	i;
+	CSculptInstance*	pcObject;
 
-	for (i = 0; i < mapObjects.NumElements(); i++)
-	{
-		if (mapObjects.Get(i) == pObject)
-		{
-			return true;
-		}
-	}
-	return false;
+	pcObject = &pObject;
+	return mcHas.HasKey(&pcObject);
 }
 
 
