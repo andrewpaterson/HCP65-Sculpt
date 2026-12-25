@@ -1,9 +1,9 @@
 # Sculpt Design
 
-Sculpt is one page ([`CSculptPage`]) in a window with a menu bar ([`CSculptApp`]). The page shows a material, a
-graph of ProceduralLib's solid textures, three ways at once: baked onto a shape in a 3D view, as nodes in a node
-editor, and through tabs: the modifier stack of what's looked at, and a panel of what isn't the material's. A change in
-any of them bakes the material again.
+Sculpt is one page ([`CSculptPage`]) in a window with a menu bar and a [toolbar](#toolbar) ([`CSculptApp`]). The page
+shows a material, a graph of ProceduralLib's solid textures, three ways at once: baked onto a shape in a 3D view, as
+nodes in a node editor, and through tabs: the modifier stack of what's looked at, and a panel of what isn't the
+material's. A change in any of them bakes the material again.
 
 Sculpt is a program of its own, in its own repository, HCP65-Sculpt, with WindowInputTester as its inspiration: its
 isosurface page was a tab there.  The view both draw with is SceneViewLib's, its turntable a plain struct so it is
@@ -370,7 +370,7 @@ so the menus show the user's keys. The commands are:
 
 - File's New, Open, Save, Save As, Import Material, Export Material, Export, Export Selected, Export Maps, Weather and
   Exit (Control+N, Control+O, Control+S, Control+Shift+S and Control+Q, as Blender's);
-- Edit's Undo, Redo, Undo Step, Redo Step and Preferences;
+- Edit's Preferences, and the page's Undo, Redo, Undo Step and Redo Step;
 - the page's Select Object, Move, Rotate and Scale (Q, W, E and R, as Max's, over the view alone);
 - its Select All, Select None, Select Invert, Selection Lock and Isolate Selection (Control+A, Control+D,
   Control+I, Space and Alt+Q, as Max's, over the view alone);
@@ -379,8 +379,8 @@ so the menus show the user's keys. The commands are:
 - its Assign to Selection, Take Off Selection, Copy Material and Delete Material, which have no keys;
 - the view's (View.* and Walk.*, SceneViewLib's).
 
-Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection, Mirror, Array, Align and
-Reset XForm are in the Tools menu.
+Open Recent's, New Material's and Add's menu items aren't commands. Isolate Selection, what hides and freezes,
+Mirror, Array, Align, Scatter and Reset XForm are in the Tools menu.
 
 A command of the page's with nothing to act on is greyed, and its keys do nothing: Unlink Selection when nothing
 selected has a parent, Make Unique when nothing selected is an instance, Unhide All when nothing is hidden.
@@ -434,7 +434,7 @@ a view's caption opens a menu of them. What the active view sees is made first (
 The home grid is the ground, a line each unit for 20 units each way from the origin, every tenth heavier; a named flat
 view's is on its own plane. G shows the active view's and hides it, as does Views > Show Home Grid, and the scene keeps
 that too. The axis tripod is always shown, in a view's bottom left corner. Both are the view's own lines, no part of the
-scene. The Views menu has the view's commands that aren't walking's ([`CSculptApp::MakeMenus`]).
+scene. The Views menu has the view's commands, but of walking's only Walk Through ([`CSculptApp::MakeMenus`]).
 
 How a view draws the objects is its own too ([Wireframes and
 edges](../libraries/supportlib/scenes.md#wireframes-and-edges)): F3 makes it a wireframe and back, F4 draws the edges
@@ -610,7 +610,7 @@ all of an object's instances are selected, the last keeps the CSculptObject ther
 ### Mirror, Array and Align
 
 The Tools menu has three more of Max's tools. Each asks with a dialog, and is one step. Mirror and Array go along the
-status bar's axes and about its centre, as the tools that drag do.
+[toolbar's](#toolbar) axes and about its centre, as the tools that drag do.
 
 Mirror ([`CSculptPage::Mirror`]) turns the selected objects the other way round along an axis, or along two, which is
 half a turn, and moves them on by an offset. No Clone does it to the objects themselves; Copy and Instance leave them,
@@ -639,9 +639,25 @@ axes, and by which point of each: the lowest, the centre or the highest of the b
 - With Affect Pivot Only it's the pivots that go, and the objects stay.
 - An object that's selected, or hangs from one that is, isn't picked, as it would be moved itself.
 
+### Toolbar
+
+The toolbar ([`CSculptToolbar`]) is under the menu bar, as 3ds Max's main toolbar is:
+
+- Undo and Redo, greyed with nothing to undo or redo;
+- Select Object, Move, Rotate and Scale, with the tool in hand's shown on;
+- a list of the axes, the world's or each object's own, for all three tools ([`CSculptPage::SetTransformAxes`]);
+- a list of what is turned and scaled about: each object's pivot, or the middle of the box round them all
+  ([`CSculptPage::SetTransformCentre`]). One object and several have a choice each, to begin with the pivot for one and
+  the middle for several, as in Max.
+
+Its buttons are the menus' commands, so each has its key in its tool tip. The icons are drawn from lines, in the theme's
+colour ([`CreateSculptIcon`]), and the menus show them too. It is made to agree with the page as the window ticks
+([`CSculptToolbar::ShowState`]). In a window too narrow for it, the buttons that don't fit are in a menu at its
+end ([`CToolbar::OpenMoreMenu`]).
+
 ### Status bar
 
-The status bar ([`CSculptStatusBar`]) has what the page says, the line of help, three numbers and two lists.
+The status bar ([`CSculptStatusBar`]) has what the page says, the line of help and three numbers.
 
 The numbers are the object selected last's: its position, its rotation in degrees or its scale in percent, as the tool
 is one that moves, turns or scales, and its position with any other ([`CSculptTool::GetNumbers`]). They can be typed or
@@ -651,11 +667,6 @@ dragged:
 - Along an object's own axes the position and the rotation are 0, and one that is set is how much further each goes.
 - The scale is the object's own whatever the axes. It is never nothing, as a flat object couldn't be scaled back.
 - Changes made one after another are one step, as any setting's are.
-
-The first list is the axes, the world's or each object's own, for all three tools ([`CSculptPage::SetTransformAxes`]).
-The second is what is turned and scaled about: each object's pivot, or the middle of the box round them all
-([`CSculptPage::SetTransformCentre`]). One object and several have a choice each, to begin with the pivot for one and
-the middle for several, as in Max.
 
 The bar is shown again once before the next frame, however much has changed. A number being typed or dragged is left
 alone ([`CSculptStatusBar::Refresh`]).

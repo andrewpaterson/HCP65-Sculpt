@@ -36,6 +36,8 @@
     <ClCompile Include="SculptValue.cpp" />
     <ClCompile Include="SculptRamp.cpp" />
     <ClCompile Include="SculptPanel.cpp" />
+    <ClCompile Include="SculptToolbar.cpp" />
+    <ClCompile Include="SculptIcons.cpp" />
     <ClCompile Include="SculptLayout.cpp" />
     <ClCompile Include="SculptPrimitive.cpp" />
     <ClCompile Include="SculptGenerator.cpp" />
@@ -96,6 +98,8 @@
     <ClInclude Include="SculptValue.h" />
     <ClInclude Include="SculptRamp.h" />
     <ClInclude Include="SculptPanel.h" />
+    <ClInclude Include="SculptToolbar.h" />
+    <ClInclude Include="SculptIcons.h" />
     <ClInclude Include="SculptLayout.h" />
     <ClInclude Include="SculptShow.h" />
     <ClInclude Include="SculptPrimitive.h" />

@@ -78,6 +78,12 @@
     <ClCompile Include="SculptPanel.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptToolbar.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptIcons.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptLayout.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -252,6 +258,12 @@
       <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SculptPanel.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptToolbar.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptIcons.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptLayout.h">

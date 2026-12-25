@@ -816,21 +816,9 @@ void TestSculptTransformStatusBar(void)
 		pPage->SelectCommand();
 		TestSculptTransformNumbers(pPage, 2.0, 1.5, 0.0);
 
-		//The lists: the axes are one for all, the centre one's for one object and another's for several.
-		AssertInt(SA_World, pBar->GetAxes()->GetSelected());
-		AssertInt(SC_Selection, pBar->GetCentre()->GetSelected());
-		TestSculptTransformSelect(pPage, 1, -1);
-		pBar->Refresh();
-		AssertInt(SC_Pivot, pBar->GetCentre()->GetSelected());
-		pBar->GetCentre()->Select(SC_Selection);
-		pBar->CentreChosen();
-		AssertInt(SC_Selection, pPage->GetTransformCentre());
-		pPage->SetTransformCentre(SC_Pivot);
-		pBar->GetAxes()->Select(SA_Local);
-		pBar->AxesChosen();
-		AssertInt(SA_Local, pPage->GetTransformAxes());
-
 		//Along its own axes: how much further.  Its x, turned 120 degrees about y, is (-0.5, 0, -0.866).
+		TestSculptTransformSelect(pPage, 1, -1);
+		pPage->SetTransformAxes(SA_Local);
 		TestSculptTransformNumbers(pPage, 0.0, 0.0, 0.0);
 		TestSculptTransformType(pPage, 0, "2");
 		AssertFloat3(SFloat32Vec3(1.0f, 1.5f, -1.732f), &pSecond->msPosition, 3);

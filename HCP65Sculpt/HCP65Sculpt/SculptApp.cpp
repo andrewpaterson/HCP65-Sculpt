@@ -145,12 +145,14 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mpFiles = OTMalloc<CSculptFiles>(mpWindow, &msDialogLook, mpFolderIcon, mpFileIcon, mpPage, szRecentFile.Text());
 		szRecentFile.Kill();
 		MakeCommands();
+		mpToolbar = OTMalloc<CSculptToolbar>(mpWindow, &msDialogLook, mpCommands, &mpPage);
 		MakeMenus();
 		ShowRecentMenu();
 		mpWindow->SetCloseApprover(this, &CSculptApp::ApproveClose);  //The close button asks before unsaved work is lost.
 		mpMain = OTMalloc<CGridContainer>(mpWindow);
 		mpMain->AddComponent(mpMenuBar, 0, 0, 1, 1, 1, 0);
-		mpMain->AddComponent(mpPage, 0, 1, 1, 1, 1, 1);
+		mpMain->AddComponent(mpToolbar, 0, 1, 1, 1, 1, 0);
+		mpMain->AddComponent(mpPage, 0, 2, 1, 1, 1, 1);
 		mpMain->AddInputAction(CIC_Undo, &mpPage, &CSculptPage::UndoCommand);  //With nothing focussed Undo's keys come to the content, not the page.
 		mpMain->AddInputAction(CIC_Redo, &mpPage, &CSculptPage::RedoCommand);
 		mpWindow->SetContainer(mpMain);
@@ -263,19 +265,6 @@ void CSculptApp::MakeCommands(void)
 	pCommand->SetEnabledCheck(this, &CSculptApp::HasMaterial);
 	mpCommands->AddPosted("File.Exit", "Exit", "Control+Q", Ptr<CImageCel>(), this, &CSculptApp::ExitCommand);
 
-	//Undo and Redo's keys give the standard commands, which the page takes (the node editor and a field their own).
-	pCommand = mpCommands->Add("Edit.Undo", "Undo", "Control+Z", Ptr<CImageCel>(), this, &CSculptApp::UndoCommand);
-	pCommand->SetStandardCommand(CIC_Undo);
-	pCommand->SetGivesStandard(true);
-	pCommand->SetEnabledCheck(this, &CSculptApp::CanUndo);
-	pCommand = mpCommands->Add("Edit.Redo", "Redo", "Control+Shift+Z", Ptr<CImageCel>(), this, &CSculptApp::RedoCommand);
-	pCommand->SetStandardCommand(CIC_Redo);
-	pCommand->SetGivesStandard(true);
-	pCommand->SetEnabledCheck(this, &CSculptApp::CanRedo);
-	pCommand = mpCommands->Add("Edit.UndoStep", "Undo Step", "Control+Alt+Z", Ptr<CImageCel>(), this, &CSculptApp::UndoStepCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::CanUndoStep);
-	pCommand = mpCommands->Add("Edit.RedoStep", "Redo Step", "Control+Alt+Shift+Z", Ptr<CImageCel>(), this, &CSculptApp::RedoStepCommand);
-	pCommand->SetEnabledCheck(this, &CSculptApp::CanRedoStep);
 	mpCommands->AddPosted("Edit.Preferences", "Preferences...", NULL, Ptr<CImageCel>(), this, &CSculptApp::PreferencesCommand);
 
 	mpPage->AddCommands(mpCommands);
@@ -314,9 +303,10 @@ void CSculptApp::BindKeys(void)
 // it), Export and Export Selected (the scene for a game), Export Maps, Weather (the
 // material shown, weathered by whatever it's on) and Exit, in Max's order; Edit has Undo and Redo, and Undo Step and Redo
 // Step, each saying the step's name (ShowUndoNames), Select All, None and
-// Invert, and Preferences; Materials has the
+// Invert, and Preferences; Tools has what's hidden and frozen, and the
+// commands that place objects; Materials has the
 // material list's commands (CSculptMaterialList); Views, as Max's, has the view's
-// commands that aren't walking's; and Add the nodes that can be added to it (the page's
+// commands, of walking's only its start, and the panels; and Add the nodes that can be added to it (the page's
 // nodes make it and take its clicks).  Its items are the commands'
 // (MakeCommands), but Open Recent's, New Material's and Add's.  Open
 // Recent's items each call RecentItemClicked: a sub menu's item click
@@ -383,10 +373,15 @@ void CSculptApp::MakeMenus(void)
 	pToolsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Tools", pToolsMenu);
 	pToolsMenu->AddItem(mpCommands->Find("Edit.Isolate"));
+	pToolsMenu->AddItem(mpCommands->Find("Edit.Hide"));
+	pToolsMenu->AddItem(mpCommands->Find("Edit.UnhideAll"));
+	pToolsMenu->AddItem(mpCommands->Find("Edit.Freeze"));
+	pToolsMenu->AddItem(mpCommands->Find("Edit.UnfreezeAll"));
 	pToolsMenu->AddSeparator();
 	pToolsMenu->AddItem(mpCommands->Find("Edit.Mirror"));
 	pToolsMenu->AddItem(mpCommands->Find("Edit.Array"));
 	pToolsMenu->AddItem(mpCommands->Find("Edit.Align"));
+	pToolsMenu->AddItem(mpCommands->Find("Edit.Scatter"));
 	pToolsMenu->AddSeparator();
 	pToolsMenu->AddItem(mpCommands->Find("Edit.ResetXForm"));
 	pMaterialsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
@@ -411,6 +406,7 @@ void CSculptApp::MakeMenus(void)
 	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtents"));
 	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtentsAll"));
 	pViewsMenu->AddItem(mpCommands->Find("View.Home"));
+	pViewsMenu->AddItem(mpCommands->Find("Walk.Start"));
 	pViewsMenu->AddItem(mpCommands->Find("View.SwitchRenderer"));
 	mpMenuBar->AddMenu("Add", mpPage->GetNodes()->MakeAddMenu());
 }
@@ -428,6 +424,7 @@ void CSculptApp::Class(void)
 	M_Pointer(mpTheme);
 	M_Pointer(mpMain);
 	M_Pointer(mpMenuBar);
+	M_Pointer(mpToolbar);
 	M_Pointer(mpCommands);
 	U_String(mszKeymapFile);
 	U_String(mszSettingsFile);
@@ -532,6 +529,7 @@ void CSculptApp::Tick(Ptr<CWindow> pWindow)
 {
 	ShowTitle();
 	ShowUndoNames();
+	mpToolbar->ShowState();
 	if (miSnapshotTicks >= 0)
 	{
 		Snapshot(pWindow);
@@ -613,15 +611,7 @@ void CSculptApp::AskToClose(void)
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::WeatherCommand(void) { mpPage->WeatherMaterial(); }
-void CSculptApp::UndoCommand(void) { mpPage->Undo(); }
-void CSculptApp::RedoCommand(void) { mpPage->Redo(); }
-void CSculptApp::UndoStepCommand(void) { mpPage->Undo(true); }
-void CSculptApp::RedoStepCommand(void) { mpPage->Redo(true); }
 bool CSculptApp::HasMaterial(void) { return mpPage->HasMaterial(); }
-bool CSculptApp::CanUndo(void) { return mpPage->GetHistory()->CanUndo(); }
-bool CSculptApp::CanRedo(void) { return mpPage->GetHistory()->CanRedo(); }
-bool CSculptApp::CanUndoStep(void) { return mpPage->GetHistory()->CanUndo(true); }
-bool CSculptApp::CanRedoStep(void) { return mpPage->GetHistory()->CanRedo(true); }
 
 
 //////////////////////////////////////////////////////////////////////////

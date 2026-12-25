@@ -38,6 +38,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptFiles.h"
 #include "SculptLib/SculptGeneralPage.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptLib/SculptToolbar.h"
 
 
 #define SCULPT_SNAPSHOT_TICKS	10	//Ticks before HCP65_SCULPT_SNAPSHOT's image is saved, so everything has been laid out and drawn.
@@ -71,8 +72,9 @@ protected:
 	Ptr<CWindow>				mpWindow;
 	Ptr<CFontColours>			mpFontColours;  //msDialogLook's dim font is one of its fonts.
 	Ptr<CWindowTheme>			mpTheme;  //msDialogLook's theme.
-	Ptr<CGridContainer>			mpMain;  //The menu bar over the page.
+	Ptr<CGridContainer>			mpMain;  //The menu bar over the toolbar and the page.
 	Ptr<CMenuBar>				mpMenuBar;
+	Ptr<CSculptToolbar>			mpToolbar;  //Under the menu bar.
 	Ptr<CCommandSet>			mpCommands;  //The window's.
 	CChars						mszKeymapFile;  //Where the user's keys are kept, empty for nowhere.
 	CChars						mszSettingsFile;  //Where msSettings are kept, empty for nowhere.
@@ -127,10 +129,6 @@ public:
 	bool	CanExportMaps(void);
 	void	WeatherCommand(void);
 	void	ExitCommand(void);
-	void	UndoCommand(void);
-	void	RedoCommand(void);
-	void	UndoStepCommand(void);
-	void	RedoStepCommand(void);
 	void	PreferencesCommand(void);
 
 protected:
@@ -143,11 +141,7 @@ protected:
 	void	ShowTitle(void);
 	void	ShowUndoNames(void);
 	void	ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const char* szStep);
-	bool	CanUndo(void);
 	bool	HasMaterial(void);
-	bool	CanRedo(void);
-	bool	CanUndoStep(void);
-	bool	CanRedoStep(void);
 	void	AskToClose(void);
 	void	Snapshot(Ptr<CWindow> pWindow);
 	void	Report(const char* szMessage, const char* szFilename);

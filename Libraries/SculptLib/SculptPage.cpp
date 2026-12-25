@@ -3774,6 +3774,12 @@ void CSculptPage::ShowStacksApplied(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::UndoCommand(void) { Undo(); }
 void CSculptPage::RedoCommand(void) { Redo(); }
+void CSculptPage::UndoStepCommand(void) { Undo(true); }
+void CSculptPage::RedoStepCommand(void) { Redo(true); }
+bool CSculptPage::CanUndo(void) { return mpHistory->CanUndo(); }
+bool CSculptPage::CanRedo(void) { return mpHistory->CanRedo(); }
+bool CSculptPage::CanUndoStep(void) { return mpHistory->CanUndo(true); }
+bool CSculptPage::CanRedoStep(void) { return mpHistory->CanRedo(true); }
 Ptr<CSculptHistory> CSculptPage::GetHistory(void) const { return mpHistory; }
 
 
@@ -4921,14 +4927,23 @@ void CSculptPage::EndUnusableTool(void)
 // every place's otherwise.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void))
+Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void), Ptr<CImageCel> pIcon)
 {
 	Ptr<CCommand>	pCommand;
 
-	pCommand = pCommands->Add(szName, szText, NULL, Ptr<CImageCel>(), this, fRun);
+	pCommand = pCommands->Add(szName, szText, NULL, pIcon, this, fRun);
 	pCommand->SetContext(SCENE_VIEW_CONTEXT);
 	pCommand->AddDefaultKeys(szKeys);
 	return pCommand;
+}
+
+
+Ptr<CImageCel> CSculptPage::MakeIcon(ESculptIcon eIcon)
+{
+	CColourFormatHelper	cFormat;
+
+	mpWindow->GetColourFormat(&cFormat);
+	return CreateSculptIcon(eIcon, mpsLook->pcTheme->GetColour(TC_Icon), &cFormat);
 }
 
 
@@ -4946,6 +4961,19 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	Ptr<CCommand>		pCommand;
 	Ptr<CMenuContainer>	pMenu;
 
+	//Undo and Redo's keys give the standard commands, which whatever has the keys takes: the page, or a field its own.
+	pCommand = pCommands->Add("Edit.Undo", "Undo", "Control+Z", MakeIcon(SIC_Undo), this, &CSculptPage::UndoCommand);
+	pCommand->SetStandardCommand(CIC_Undo);
+	pCommand->SetGivesStandard(true);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanUndo);
+	pCommand = pCommands->Add("Edit.Redo", "Redo", "Control+Shift+Z", MakeIcon(SIC_Redo), this, &CSculptPage::RedoCommand);
+	pCommand->SetStandardCommand(CIC_Redo);
+	pCommand->SetGivesStandard(true);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanRedo);
+	pCommand = pCommands->Add("Edit.UndoStep", "Undo Step", "Control+Alt+Z", Ptr<CImageCel>(), this, &CSculptPage::UndoStepCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanUndoStep);
+	pCommand = pCommands->Add("Edit.RedoStep", "Redo Step", "Control+Alt+Shift+Z", Ptr<CImageCel>(), this, &CSculptPage::RedoStepCommand);
+	pCommand->SetEnabledCheck(this, &CSculptPage::CanRedoStep);
 	mpViews->AddCommands(pCommands);
 	AddShowCommands(pCommands);
 	pCommand = AddViewCommand(pCommands, "Edit.Delete", "Delete", "Delete", &CSculptPage::DeleteCommand);
@@ -4983,13 +5011,13 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectInvert", "Select Invert", "Control+I", &CSculptPage::SelectInvert);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasObjects);
-	pCommand = AddViewCommand(pCommands, "Edit.SelectObject", "Select Object", "Q", &CSculptPage::SelectCommand);
+	pCommand = AddViewCommand(pCommands, "Edit.SelectObject", "Select Object", "Q", &CSculptPage::SelectCommand, MakeIcon(SIC_Select));
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsSelecting);
-	pCommand = AddViewCommand(pCommands, "Edit.Move", "Move", "W", &CSculptPage::MoveCommand);
+	pCommand = AddViewCommand(pCommands, "Edit.Move", "Move", "W", &CSculptPage::MoveCommand, MakeIcon(SIC_Move));
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsMoving);
-	pCommand = AddViewCommand(pCommands, "Edit.Rotate", "Rotate", "E", &CSculptPage::RotateCommand);
+	pCommand = AddViewCommand(pCommands, "Edit.Rotate", "Rotate", "E", &CSculptPage::RotateCommand, MakeIcon(SIC_Rotate));
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsRotating);
-	pCommand = AddViewCommand(pCommands, "Edit.Scale", "Scale", "R", &CSculptPage::ScaleCommand);
+	pCommand = AddViewCommand(pCommands, "Edit.Scale", "Scale", "R", &CSculptPage::ScaleCommand, MakeIcon(SIC_Scale));
 	pCommand->SetCheckedCheck(this, &CSculptPage::IsScaling);
 	pCommand = AddViewCommand(pCommands, "Edit.SelectionLock", "Selection Lock", "Space", &CSculptPage::LockCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);

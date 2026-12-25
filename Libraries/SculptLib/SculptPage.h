@@ -58,6 +58,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptMaps.h"
 #include "SculptMaterialList.h"
 #include "SculptGenerator.h"
+#include "SculptIcons.h"
 #include "SculptSlotList.h"
 #include "SculptStatusBar.h"
 #include "SculptTool.h"
@@ -499,6 +500,12 @@ public:
 	bool						Redo(bool bStep = false);
 	void						UndoCommand(void);
 	void						RedoCommand(void);
+	void						UndoStepCommand(void);
+	void						RedoStepCommand(void);
+	bool						CanUndo(void);
+	bool						CanRedo(void);
+	bool						CanUndoStep(void);
+	bool						CanRedoStep(void);
 
 	void						ApplySelection(Ptr<CSculptSelection> pSelection);
 
@@ -593,7 +600,8 @@ protected:
 	Ptr<CSculptMaterial>		MakeMaterial(const char* szName, Ptr<CSculptGraph> pGraph);
 	void						AddPresetMaterials(Ptr<CSculptStep> pStep, CArray<CSculptObject>* papObjects, CMeshGenerator* pcGenerator, int32 iPreset);
 	void						GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
-	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void));
+	Ptr<CCommand>				AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void), Ptr<CImageCel> pIcon = NULL);
+	Ptr<CImageCel>				MakeIcon(ESculptIcon eIcon);
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);
 	bool						IsTransforming(ETransformGizmo eKind);

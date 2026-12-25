@@ -24,7 +24,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_STATUS_NUMBER_WIDTH	92	//Pixels.
-#define SCULPT_STATUS_LIST_WIDTH	130
 #define SCULPT_STATUS_AGAIN			100	//Milliseconds till a number that was being changed is looked at again.
 
 
@@ -61,25 +60,11 @@ void CSculptStatusBar::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFont
 		AddGap(1 + i * 2, 0, iGap, 1);
 		AddComponent(pNumber, 2 + i * 2, 0, 1, 1, 0, 0);
 	}
-	mpAxes = OTMalloc<CComboBox>(pWindow, psLook->pcTheme);
-	mpAxes->AddItem("World");
-	mpAxes->AddItem("Local");
-	mpAxes->SetDesiredSize(SCULPT_STATUS_LIST_WIDTH, -1);
-	mpAxes->GetSelectionEvent()->Add(this, &CSculptStatusBar::AxesChosen);
-	mpCentre = OTMalloc<CComboBox>(pWindow, psLook->pcTheme);
-	mpCentre->AddItem("Pivot");
-	mpCentre->AddItem("Selection Centre");
-	mpCentre->SetDesiredSize(SCULPT_STATUS_LIST_WIDTH, -1);
-	mpCentre->GetSelectionEvent()->Add(this, &CSculptStatusBar::CentreChosen);
 	mpCancel = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Cancel");
 	mpCancel->SetToolTip("Export nothing");
 	mpCancel->SetAlignment(CSH_Right, CSV_Center);
 	mpCancel->GetClickEvent()->Add(this, &CSculptStatusBar::CancelClicked);
-	AddGap(7, 0, iGap * 2, 1);
-	AddComponent(mpAxes, 8, 0, 1, 1, 0, 0);
-	AddGap(9, 0, iGap, 1);
-	AddComponent(mpCentre, 10, 0, 1, 1, 0, 0);
-	AddComponent(mpHelp, 0, 1, 10, 1, 1, 0);
+	AddComponent(mpHelp, 0, 1, 6, 1, 1, 0);
 	SetInsets(4, 2, 4, 2);
 	SetAlignment(CSH_Stretch, CSV_Center);
 	PostInit();
@@ -94,8 +79,6 @@ void CSculptStatusBar::Class(void)
 	M_Pointer(mpHelp);
 	M_Embedded(mapNumbers);
 	U_3Float32(msGone);
-	M_Pointer(mpAxes);
-	M_Pointer(mpCentre);
 	M_Pointer(mpCancel);
 }
 
@@ -112,14 +95,6 @@ void CSculptStatusBar::Free(void)
 	{
 		mapNumbers.Get(i)->GetChangeEvent()->Remove(this);
 	}
-	if (mpAxes.IsNotNull())
-	{
-		mpAxes->GetSelectionEvent()->Remove(this);
-	}
-	if (mpCentre.IsNotNull())
-	{
-		mpCentre->GetSelectionEvent()->Remove(this);
-	}
 	if (mpCancel.IsNotNull())
 	{
 		mpCancel->GetClickEvent()->Remove(this);
@@ -131,8 +106,6 @@ void CSculptStatusBar::Free(void)
 Ptr<CLabel> CSculptStatusBar::GetStatus(void) const { return mpStatus; }
 Ptr<CLabel> CSculptStatusBar::GetHelp(void) const { return mpHelp; }
 Ptr<CNumberField> CSculptStatusBar::GetNumber(int32 iAxis) { return mapNumbers.Get(iAxis); }
-Ptr<CComboBox> CSculptStatusBar::GetAxes(void) const { return mpAxes; }
-Ptr<CComboBox> CSculptStatusBar::GetCentre(void) const { return mpCentre; }
 Ptr<CButton> CSculptStatusBar::GetCancel(void) const { return mpCancel; }
 bool CSculptStatusBar::IsCancelShown(void) { return mpCancel->GetParent().IsNotNull(); }
 void CSculptStatusBar::CancelClicked(void) { mpcPage->CancelExport(); }
@@ -146,7 +119,7 @@ void CSculptStatusBar::SetExporting(bool bExporting)
 	}
 	if (bExporting)
 	{
-		AddComponent(mpCancel, 10, 1, 1, 1, 0, 0);
+		AddComponent(mpCancel, 6, 1, 1, 1, 0, 0);
 	}
 	else
 	{
@@ -188,8 +161,6 @@ void CSculptStatusBar::Refresh(void)
 			(&msGone.x)[i] = 0.0f;
 		}
 	}
-	mpAxes->Select(mpcPage->GetTransformAxes());
-	mpCentre->Select(mpcPage->GetTransformCentre());
 	if (bAgain)
 	{
 		mpWindow->PostAfter(SCULPT_STATUS_AGAIN, this, &CSculptStatusBar::Refresh);
@@ -221,8 +192,4 @@ void CSculptStatusBar::NumberChanged(CNumberField* pcField)
 		}
 	}
 }
-
-
-void CSculptStatusBar::AxesChosen(void) { mpcPage->SetTransformAxes((ESculptAxes)mpAxes->GetSelected()); }
-void CSculptStatusBar::CentreChosen(void) { mpcPage->SetTransformCentre((ESculptCentre)mpCentre->GetSelected()); }
 
