@@ -517,6 +517,7 @@ void TestSculptTransformDrags(void)
 		Ptr<CWindowTheme>			pTheme;
 		Ptr<CSculptPage>			pPage;
 		SDialogLook					sLook;
+		CChars						szHelp;
 		Ptr<CSculptInstance>		pFirst;
 		Ptr<CSculptInstance>		pSecond;
 		Ptr<CSculptInstance>		pThird;
@@ -606,7 +607,11 @@ void TestSculptTransformDrags(void)
 		sEvent.y = sTo.y;
 		pPage->GetView()->MovementAction(&sEvent);
 		AssertFloat(-1.0f, pFirst->msPosition.x, 1);
+		szHelp.Fake(pPage->GetHelp());
+		AssertTrue(szHelp.StartsWith("Let go to leave it so; right click puts it back."));
 		pPage->GetView()->RightPressAction(&sEvent);
+		szHelp.Fake(pPage->GetHelp());
+		AssertTrue(szHelp.StartsWith("Drag moves"));
 		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 0.0f), &pFirst->msPosition, 6);
 		pPage->GetView()->RightReleaseAction(&sEvent);
 		pPage->GetView()->MovementAction(&sEvent);

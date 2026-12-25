@@ -117,7 +117,12 @@ void CSculptSelectTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRe
 
 
 bool CSculptSelectTool::Stays(void) { return true; }
-const char* CSculptSelectTool::GetHelp(void) { return "Click or drag selects, with Control adds, with Alt removes."; }
+
+
+const char* CSculptSelectTool::GetPrompt(void)
+{
+	return mbDragging ? "Let go to select what the rectangle meets, with Control to add it, with Alt to remove it; right click gives it up." : "Click or drag selects, with Control adds, with Alt removes.";
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -146,7 +151,7 @@ void CSculptOperandTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 
 
 bool CSculptOperandTool::CanBeUsed(CSculptPage* pcPage) { return pcPage->FindCompound(pcPage->GetCurrent()).IsNotNull(); }
-const char* CSculptOperandTool::GetHelp(void) { return "Click an object to make it an operand; right click ends."; }
+const char* CSculptOperandTool::GetPrompt(void) { return "Click an object to make it an operand; right click ends."; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -175,7 +180,7 @@ void CSculptSurroundingTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 
 
 bool CSculptSurroundingTool::CanBeUsed(CSculptPage* pcPage) { return pcPage->GetCurrent().IsNotNull() && pcPage->GetCurrent()->mpObject->mpBase->UsesSurroundings(); }
-const char* CSculptSurroundingTool::GetHelp(void) { return "Click an object to have the plant grow by it; right click ends."; }
+const char* CSculptSurroundingTool::GetPrompt(void) { return "Click an object to have the plant grow by it; right click ends."; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -217,7 +222,7 @@ bool CSculptScatterTool::CanBeUsed(CSculptPage* pcPage)
 }
 
 
-const char* CSculptScatterTool::GetHelp(void)
+const char* CSculptScatterTool::GetPrompt(void)
 {
 	return (mePick == SCP_Copied) ? "Click an object to have copies of it scattered too; right click ends." : "Click the object to scatter the copies over; right click ends.";
 }
@@ -299,4 +304,4 @@ void CSculptAlignTool::Ask(void)
 }
 
 
-const char* CSculptAlignTool::GetHelp(void) { return "Click the object to align with; right click ends."; }
+const char* CSculptAlignTool::GetPrompt(void) { return "Click the object to align with; right click ends."; }

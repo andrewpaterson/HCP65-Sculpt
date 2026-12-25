@@ -68,7 +68,41 @@ void CSculptCreateTool::Class(void)
 void CSculptCreateTool::Free(void) { CSculptTool::Free(); }
 int32 CSculptCreateTool::GetKind(void) const { return miKind; }
 Ptr<CSculptInstance> CSculptCreateTool::GetMaking(void) const { return mpMaking; }
-const char* CSculptCreateTool::GetHelp(void) { return GetSculptKind(miKind).szHelp; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before its first drag the kind says how the whole of it is made.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSculptCreateTool::GetPrompt(void)
+{
+	SSculptKind	sKind;
+
+	sKind = GetSculptKind(miKind);
+	if (mpMaking.IsNull())
+	{
+		return sKind.szHelp;
+	}
+	if (miStep == 0)
+	{
+		return "Let go at the size it's to be; right click drops it.";
+	}
+	switch (sKind.pasSteps[miStep].eAlong)
+	{
+	case SCA_Height:
+		return "Move to its height and click; right click drops it.";
+
+	case SCA_TopRadius:
+		return "Move to its top's radius and click; right click drops it.";
+
+	case SCA_Thickness:
+		return "Move to its thickness and click; right click drops it.";
+
+	default:
+		return "Move to its other radius and click; right click drops it.";
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////

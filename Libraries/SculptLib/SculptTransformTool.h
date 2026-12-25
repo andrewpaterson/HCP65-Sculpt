@@ -58,7 +58,7 @@ public:
 	bool				Cancel(CSculptPage* pcPage) override;
 	bool				WantsHover(void) override;
 	ETransformGizmo		GetNumbers(void) override;
-	const char*			GetHelp(void) override;
+	const char*			GetPrompt(void) override;
 
 protected:
 	int32				HandleAt(CSculptPage* pcPage, SInt32Vec2* psPointer);

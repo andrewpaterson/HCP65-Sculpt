@@ -31,15 +31,16 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 class CSculptPage;
 
 
-//The bottom of the page, as 3ds Max's: what the page says (its status and its line of help), the numbers of what's selected, which can be
-//typed or dragged.
+//The bottom of the page, as 3ds Max's: what the page says (its status and its line of help), how far apart the active
+//view's grid lines are, and the numbers of what's selected, which can be typed or dragged.
 //
 //The three numbers are the position, the rotation in degrees or the scale in percent of the object selected last, as the tool is one that
 //moves, turns or scales (CSculptTool::GetNumbers).  Along the world's axes they are where it is, and typed ones are set in each object
 //selected.  Along its own the position and rotation are 0, and typed ones are how much further each goes.  Which is chosen on the
 //toolbar (CSculptToolbar).
 //
-//Changed has them shown again later, once for however many changes, but for one that's being typed or dragged.
+//Changed has them shown again later, once for however many changes, but for one that's being typed or dragged.  The page calls it as the
+//active view is drawn too, since the grid's lines and the tool's prompt change with what it draws.
 //
 //While the page waits to export (CSculptPage::Export), a Cancel is at the end of its second line.
 //Design page: Docs/sculpt/design.md
@@ -51,6 +52,7 @@ protected:
 	CSculptPage*			mpcPage;  //Which has it.
 	Ptr<CLabel>				mpStatus;
 	Ptr<CLabel>				mpHelp;
+	Ptr<CLabel>				mpGrid;
 	CArray<CNumberField>	mapNumbers;  //X, Y and Z.
 	SFloat32Vec3			msGone;  //How much of each along an object's own axes has been done, while it's dragged.
 	Ptr<CButton>			mpCancel;  //In the bar while an export waits.
@@ -66,6 +68,7 @@ public:
 
 	Ptr<CLabel>				GetStatus(void) const;
 	Ptr<CLabel>				GetHelp(void) const;
+	Ptr<CLabel>				GetGrid(void) const;
 	Ptr<CNumberField>		GetNumber(int32 iAxis);
 	Ptr<CButton>			GetCancel(void) const;
 	bool					IsCancelShown(void);

@@ -39,7 +39,8 @@ class CSculptInstance;
 //base changes: a tool that can't be any more is ended.  Cancel is called by a right click, and before it's let go of:
 //true if it was part way through something, which it has dropped.  WantsHover is asked for one told of the pointer's movements with
 //the button up too.  GetNumbers is what the status bar's three numbers are while it's the tool: Move's are positions, and so on.
-//GetHelp is what the page's line of help says of it.
+//GetPrompt is what the user's to do next with it, at each step of what it's part way through: a text that stays, which the page's
+//line of help starts with.
 //Design page: Docs/sculpt/design.md
 class CSculptTool : public CObject
 {
@@ -56,7 +57,7 @@ public:
 	virtual bool			Stays(void);
 	virtual bool			WantsHover(void);
 	virtual ETransformGizmo	GetNumbers(void);
-	virtual const char*		GetHelp(void) =0;
+	virtual const char*		GetPrompt(void) =0;
 };
 
 
@@ -80,7 +81,7 @@ public:
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) override;
 	bool			Stays(void) override;
-	const char*		GetHelp(void) override;
+	const char*		GetPrompt(void) override;
 };
 
 
@@ -97,7 +98,7 @@ public:
 
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool			CanBeUsed(CSculptPage* pcPage) override;
-	const char*		GetHelp(void) override;
+	const char*		GetPrompt(void) override;
 };
 
 
@@ -114,7 +115,7 @@ public:
 
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool			CanBeUsed(CSculptPage* pcPage) override;
-	const char*		GetHelp(void) override;
+	const char*		GetPrompt(void) override;
 };
 
 
@@ -142,7 +143,7 @@ public:
 
 	void				Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool				CanBeUsed(CSculptPage* pcPage) override;
-	const char*			GetHelp(void) override;
+	const char*			GetPrompt(void) override;
 	ESculptScatterPick	GetPick(void) const;
 };
 
@@ -165,7 +166,7 @@ public:
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool			CanBeUsed(CSculptPage* pcPage) override;
 	bool			Cancel(CSculptPage* pcPage) override;
-	const char*		GetHelp(void) override;
+	const char*		GetPrompt(void) override;
 	void			Ask(void);
 };
 

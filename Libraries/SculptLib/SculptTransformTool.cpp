@@ -350,15 +350,19 @@ void CSculptTransformTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, 
 }
 
 
-const char* CSculptTransformTool::GetHelp(void)
+const char* CSculptTransformTool::GetPrompt(void)
 {
-	static const char*	aszHelp[] =
+	static const char*	aszPrompts[] =
 	{
 		"Drag moves, with Shift clones; click selects.",
 		"Drag turns, with Shift clones; click selects.",
 		"Drag scales, with Shift clones; click selects.",
 	};
 
-	return aszHelp[meKind];
+	if (mpTransform.IsNotNull())
+	{
+		return "Let go to leave it so; right click puts it back.";
+	}
+	return mbDragging ? CSculptSelectTool::GetPrompt() : aszPrompts[meKind];
 }
 

@@ -662,7 +662,15 @@ end ([`CToolbar::OpenMoreMenu`]).
 
 ### Status bar
 
-The status bar ([`CSculptStatusBar`]) has what the page says, the line of help and three numbers.
+The status bar ([`CSculptStatusBar`]) has what the page says, the line of help, how far apart the grid's lines are and
+three numbers.
+
+The line of help starts with the tool's prompt ([`CSculptTool::GetPrompt`]): what the user is to do next with it, as 3ds
+Max's prompt line says. Making a cone it says to drag, then to let go, then to move to the height and click, then to the
+top's radius. The mouse's and the keys' part of the line follows ([`CSceneView::AppendHelp`]).
+
+The grid's spacing is the active view's. A flat view's lines are ten times further apart, or a hundred, when it is
+zoomed out so far that they would be too close ([`CSceneCanvasDraw::GetGridShown`]).
 
 The numbers are the object selected last's: its position, its rotation in degrees or its scale in percent, as the tool
 is one that moves, turns or scales, and its position with any other ([`CSculptTool::GetNumbers`]). They can be typed or

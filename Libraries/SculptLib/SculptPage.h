@@ -257,6 +257,7 @@ protected:
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
 	ESculptShow					meShow;  //What of the materials is shown, in every view (SetShow).
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
+	const char*					mszPrompt;  //What the line of help says of it: CSculptTool::GetPrompt's, NULL before there's one.
 	Ptr<CSculptClones>			mpClones;  //What's being cloned, until its dialog is answered; NULL for nothing.
 	bool						mbCloneInstances;  //What that dialog was answered last.
 	SDialogLook*				mpsLook;  //Not held: whoever made the page keeps it.
@@ -552,6 +553,7 @@ public:
 	void						AddCommands(Ptr<CCommandSet> pCommands);
 	void						KeysChanged(void);
 	const char*					GetHelp(void);
+	void						ShowPrompt(void);
 
 	bool						HasObjects(void);
 	bool						HasSelection(void);

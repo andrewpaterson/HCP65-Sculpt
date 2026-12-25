@@ -381,11 +381,13 @@ static void TestSculptViewsActivated(void)
 	}
 	TestSculptViewsButton(&s, 1, 'P', TestSculptViewsPixel(10, 10));
 	TestSculptViewsButton(&s, 1, 'M', TestSculptViewsPixel(90, 60));
+	AssertTrue(strncmp(s.pPage->GetHelp(), "Let go to select", 16) == 0);
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
 		AssertBool(i == 1, TestSculptViewsWhite(&s, i) > aiBefore[i] + 100);
 	}
 	TestSculptViewsButton(&s, 1, 'R', TestSculptViewsPixel(90, 60));
+	AssertTrue(strncmp(s.pPage->GetHelp(), "Click or drag selects", 21) == 0);
 
 	s.Select(s.pPage->GetScene()->GetObjectAt(0));
 	TestSculptViewsMake(&s, SP_Sphere);
@@ -408,6 +410,44 @@ static void TestSculptViewsActivated(void)
 	s.pPage->SetTool(NULL);
 
 	pViews = NULL;
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The status bar says how far apart the grid's lines are in the active view:
+// in a flat one ten times further once they'd be too near.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptViewsGrid(void)
+{
+	STestSculptStack	s;
+	Ptr<CSceneView>		pView;
+	STurntable			sView;
+
+	ObjectsInit();
+	s.Init();
+	s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
+	s.pWindow->RunPosted();
+	AssertString("Grid 1", s.pPage->GetStatusBar()->GetGrid()->GetText());
+	s.pPage->GetViews()->SetActive(0);
+	pView = s.pPage->GetView();
+	sView = pView->GetDraw()->GetView();
+	sView.fDistance *= 10.0f;
+	pView->GetDraw()->SetView(&sView);
+	pView->GetDraw()->Draw(pView);
+	s.pWindow->RunPosted();
+	AssertString("Grid 10", s.pPage->GetStatusBar()->GetGrid()->GetText());
+	sView.fDistance *= 0.1f;
+	pView->GetDraw()->SetView(&sView);
+	pView->GetDraw()->Draw(pView);
+	s.pWindow->RunPosted();
+	AssertString("Grid 1", s.pPage->GetStatusBar()->GetGrid()->GetText());
+
+	pView = NULL;
 	s.Kill();
 	ObjectsFlush();
 	ObjectsKill();
@@ -789,6 +829,7 @@ void TestSculptViews(void)
 	TestSculptViewsStart();
 	TestSculptViewsTools();
 	TestSculptViewsActivated();
+	TestSculptViewsGrid();
 	TestSculptViewsMenu();
 	TestSculptViewsRightClick();
 	TestSculptViewsEdges();

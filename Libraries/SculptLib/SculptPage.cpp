@@ -126,6 +126,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mbLocked = false;
 	meShow = SSH_Baked;
 	mpTool = OTMalloc<CSculptSelectTool>();
+	mszPrompt = NULL;
 	KeysChanged();
 
 	mpEditor = OTMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
@@ -284,6 +285,7 @@ void CSculptPage::Class(void)
 	U_Bool(mbLocked);
 	U_Enum(meShow);
 	M_Pointer(mpTool);
+	U_Pointer(mszPrompt);
 	U_Enum(meAxes);
 	U_Enum(meCentreOfOne);
 	U_Enum(meCentreOfSeveral);
@@ -4316,6 +4318,7 @@ void CSculptPage::LeftButton(CSceneView* pcView)
 
 	pTool = mpTool;  //Held, as what it does may end it.
 	pTool->Left(this, pcView->GetLeft());
+	ShowPrompt();
 }
 
 
@@ -4732,7 +4735,8 @@ bool CSculptPage::AreNumbersFurther(void) { return (meAxes == SA_Local) && (mpTo
 //////////////////////////////////////////////////////////////////////////
 //
 // The view is about to draw a frame: the brackets of what's selected and
-// the tool's lines are made for it.
+// the tool's lines are made for it.  Once the active one has, the status
+// bar says how far apart its grid's lines are and what the tool wants.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::MakeLines(CSceneCanvasDraw* pcDraw)
@@ -4746,6 +4750,10 @@ void CSculptPage::MakeLines(CSceneCanvasDraw* pcDraw)
 		mpBuilder->AddBrackets(&mpBrackets, &sView);
 		mpBuilder->AddOutlines(&mpToolLines);
 		mpTool->AddLines(this, &mpToolLines, &sView, pcDraw == &GetView()->GetDraw());
+	}
+	if (pcDraw == &GetView()->GetDraw())
+	{
+		mpStatusBar->Changed();
 	}
 }
 
@@ -5087,7 +5095,8 @@ void CSculptPage::KeysChanged(void)
 {
 	CChars	szHelp;
 
-	szHelp.Init(mpTool->GetHelp());
+	mszPrompt = mpTool->GetPrompt();
+	szHelp.Init(mszPrompt);
 	szHelp.Append("  ");
 	GetView()->AppendHelp(&szHelp);
 	mpStatusBar->GetHelp()->SetText(szHelp.Text());
@@ -5097,4 +5106,18 @@ void CSculptPage::KeysChanged(void)
 
 
 const char* CSculptPage::GetHelp(void) { return mpStatusBar->GetHelp()->GetText(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tool may be at another step than the line of help says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowPrompt(void)
+{
+	if (mpTool->GetPrompt() != mszPrompt)
+	{
+		KeysChanged();
+	}
+}
 

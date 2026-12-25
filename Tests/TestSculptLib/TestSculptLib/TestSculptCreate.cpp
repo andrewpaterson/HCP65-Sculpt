@@ -305,6 +305,16 @@ static void TestSculptCreateDrag(Ptr<CSculptPage> pPage, float32 x1, float32 z1,
 }
 
 
+//The page's line of help starts with szPrompt.
+static void TestSculptCreatePrompt(Ptr<CSculptPage> pPage, const char* szPrompt)
+{
+	CChars	szHelp;
+
+	szHelp.Fake(pPage->GetHelp());
+	AssertTrue(szHelp.StartsWith(szPrompt));
+}
+
+
 static Ptr<CSculptInstance> TestSculptCreateMaking(Ptr<CSculptPage> pPage)
 {
 	CSculptCreateTool*	pcTool;
@@ -551,7 +561,8 @@ void TestSculptCreateKinds(void)
 		{ SP_Plane,		"Plane01",		{ 2, 1 },		0,	{ { 0, 0, 0 }, { 0, 0, 0 } },			{ 1, 2, 4 },		{ 1, 0, 0.5f } },
 		{ SP_Disc,		"Disc01",		{ 1.5f, 0 },	0,	{ { 0, 0, 0 }, { 0, 0, 0 } },			{ 1.5, 1, 18 },		{ 1.5f, 0, 1.5f } },
 		{ SP_Ring,		"Ring01",		{ 1, 0 },		2,	{ { 1, 1, 0 }, { 1.5f, 1, 0 } },		{ 1, 1.5, 1 },		{ 1.5f, 1, 1.5f } },
-	};
+	};	const char*					aszAlong[] = { "", "Move to its other radius and click;", "", "Move to its height and click;", "Move to its top's radius and click;", "Move to its thickness and click;" };  //By ESculptCreateAlong.
+
 
 	ObjectsInit();
 	{
@@ -585,7 +596,11 @@ void TestSculptCreateKinds(void)
 			pPanel->GetKindButton(psKind->eKind)->Click();
 			AssertTrue(pPanel->GetKindButton(psKind->eKind)->IsHighlighted());
 
-			TestSculptCreateDrag(pPage, 0, 0, psKind->afDrag[0], psKind->afDrag[1]);
+			TestSculptCreatePrompt(pPage, GetSculptKind(psKind->eKind).szHelp);
+			TestSculptCreateMouse(pPage, 'P', 0, 0, 0);
+			TestSculptCreateMouse(pPage, 'M', psKind->afDrag[0], 0, psKind->afDrag[1]);
+			TestSculptCreatePrompt(pPage, "Let go at the size it's to be;");
+			TestSculptCreateMouse(pPage, 'R', psKind->afDrag[0], 0, psKind->afDrag[1]);
 			if (psKind->iClicks > 0)
 			{
 				AssertSize(0, pPage->GetScene()->NumObjects());
@@ -598,11 +613,14 @@ void TestSculptCreateKinds(void)
 				TestSculptCreateMouse(pPage, 'X', 0, 0, 0);
 				AssertTrue(TestSculptCreateMaking(pPage).IsNull());
 				AssertSize(0, pPage->GetBuilder()->NumPlaced());
+				pPage->GetStatusBar()->Refresh();
+				TestSculptCreatePrompt(pPage, GetSculptKind(psKind->eKind).szHelp);
 				TestSculptCreateDrag(pPage, 0, 0, psKind->afDrag[0], psKind->afDrag[1]);
 			}
 			for (k = 0; k < psKind->iClicks; k++)
 			{
 				AssertSize(0, pPage->GetScene()->NumObjects());
+				TestSculptCreatePrompt(pPage, aszAlong[psPrimitive->pasSteps[k + 1].eAlong]);
 				TestSculptCreateClick(pPage, psKind->afClicks[k][0], psKind->afClicks[k][1], psKind->afClicks[k][2]);
 			}
 			AssertSize(1, pPage->GetScene()->NumObjects());
