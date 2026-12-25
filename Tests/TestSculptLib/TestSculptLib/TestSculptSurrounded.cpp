@@ -132,7 +132,7 @@ static STestSculptSurrounded TestSculptSurroundedMeasure(STestSculptStack* ps, P
 	int						i;
 
 	memset(&sMeasure, 0, sizeof(sMeasure));
-	ps->pPage->BakeFine();
+	ps->pPage->GetBaker()->BakeFine();
 	asWorld.Init();
 	ps->World(pObject, &asWorld);
 	for (i = 0; i < asWorld.NumElements(); i++)
@@ -481,7 +481,7 @@ void TestSculptSurroundedForm(void)
 
 		pForm->AddClicked();
 		AssertTrue(s.pPage->IsPicking(SPK_Surrounding));
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		SculptTestViewFront(s.pPage);
 		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
 		sPoint.Init(TEST_SCULPT_SURROUNDED_WALL, 0.0f, TEST_SCULPT_SURROUNDED_WIDE * 0.95f);
@@ -541,7 +541,7 @@ static int32 TestSculptSurroundedOnWall(STestSculptStack* ps, Ptr<CSculptInstanc
 	int					i;
 
 	asWorld.Init();
-	ps->pPage->BakeFine();
+	ps->pPage->GetBaker()->BakeFine();
 	ps->World(pObject, &asWorld);
 	iOn = 0;
 	for (i = 0; i < asWorld.NumElements(); i++)
@@ -593,7 +593,7 @@ void TestSculptSurroundedClimber(void)
 		if (getenv("SCULPT_CLIMBER_PICTURE") != NULL)
 		{
 			TestSculptSurroundedSet(&s, pClimber, MCS_Leaves, 1.0);
-			s.pPage->BakeFine();
+			s.pPage->GetBaker()->BakeFine();
 			s.pPage->GetView()->GetDraw()->ZoomExtents();
 			s.pWindow->Show();
 			SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_CLIMBER_PICTURE"));

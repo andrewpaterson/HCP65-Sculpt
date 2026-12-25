@@ -55,9 +55,9 @@ void CSculptPage::StartExport(Ptr<CSculptExport> pExport)
 	mpStatusBar->SetExporting(true);
 	if (pExport->GetShow() != meShow)
 	{
-		Rebake(false, SRB_All);
+		mpBaker->BakeAll(false);
 	}
-	ShowStatus(false);
+	ShowStatus();
 	FinishExport();
 }
 
@@ -77,7 +77,7 @@ bool CSculptPage::ExportMaps(const char* szFilename, SSculptMapsOptions* psOptio
 	{
 		return false;
 	}
-	StartExport(OTMalloc<CSculptMapsExport>(szFilename, mpCurrent, psOptions, meShow, mpQueue->GetJobs()));
+	StartExport(OTMalloc<CSculptMapsExport>(szFilename, mpCurrent, psOptions, meShow, mpBaker->GetQueue()->GetJobs()));
 	return true;
 }
 
@@ -144,7 +144,7 @@ void CSculptPage::CancelExport(void)
 {
 	if (EndExport())
 	{
-		Rebake(false, SRB_All);
+		mpBaker->BakeAll(false);
 	}
 }
 
@@ -166,7 +166,7 @@ bool CSculptPage::EndExport(void)
 	bOther = (mpExport->GetShow() != meShow);
 	mpExport = NULL;
 	mpStatusBar->SetExporting(false);
-	ShowStatus(false);
+	ShowStatus();
 	return bOther;
 }
 
@@ -182,14 +182,14 @@ void CSculptPage::FinishExport(void)
 {
 	Ptr<CSculptExport>	pExport;
 
-	if (!IsExporting() || IsBaking())
+	if (!IsExporting() || mpBuilder->IsMaking())
 	{
 		return;
 	}
-	if (mbCoarse || mpBuilder->IsCoarse())
+	if (mpBuilder->IsCoarse())
 	{
-		Rebake(false, SRB_Coarse);
-		if (IsBaking() || mbCoarse || mpBuilder->IsCoarse())
+		mpBaker->BakeFine();
+		if (mpBuilder->IsMaking() || mpBuilder->IsCoarse())
 		{
 			return;
 		}

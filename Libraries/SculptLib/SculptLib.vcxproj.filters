@@ -219,6 +219,9 @@
     <ClCompile Include="SculptQueue.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
+    <ClCompile Include="SculptBaker.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
     <ClCompile Include="SculptBuilder.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
@@ -415,6 +418,9 @@
     </ClInclude>
     <ClInclude Include="SculptQueue.h">
       <Filter>Source\Bake</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptBaker.h">
+      <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="SculptBuilder.h">
       <Filter>Source\Scene</Filter>

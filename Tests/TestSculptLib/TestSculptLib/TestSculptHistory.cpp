@@ -63,7 +63,7 @@ static void TestSculptHistoryState(Ptr<CSculptPage> pPage, CChars* psz)
 {
 	CChars	szMade;
 
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	TestSculptSceneDescribe(pPage->GetScene(), psz);
 	szMade.Init();
 	TestSculptBaselineLine(pPage, "Current", &szMade);

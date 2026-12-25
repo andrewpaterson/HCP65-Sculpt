@@ -321,7 +321,7 @@ void TestSculptCollapseInstances(void)
 		pShared = pBox->mpObject;
 		pAgain = s.pPage->AddObject(NULL, pShared, Ptr<CSculptInstance>());
 		s.pPage->SetCurrent(pBox);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 
 		uiSteps = s.pPage->GetHistory()->NumDone();
 		s.Run("Edit.CollapseAll");
@@ -391,7 +391,7 @@ void TestSculptCollapseCompound(void)
 		s.Select(pBall, pBox);
 		AssertTrue(s.pPage->MakeCompound() == NULL);
 		pCompound = s.pPage->GetCurrent();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		iFaces = s.pPage->GetMeshEditor()->GetOutput()->NumFaces();
 		s.pWindow->RunPosted();
 		AssertTrue(s.pPage->GetExplorer()->FindNode(pBall) != TREE_NO_NODE);
@@ -414,7 +414,7 @@ void TestSculptCollapseCompound(void)
 		AssertTrue(CSculptCompoundBase::Of(&pBall).IsNotNull());
 		AssertTrue(s.pPage->GetExplorer()->FindNode(pBall) != TREE_NO_NODE);
 		s.pPage->SetCurrent(pCompound);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		AssertInt(iFaces, s.pPage->GetMeshEditor()->GetOutput()->NumFaces());
 
 		pBall = NULL;

@@ -193,7 +193,7 @@ static void TestSculptViewsBoxes(STestSculptStack* ps, SFloat32Vec3* asPlaces)
 		pBox = ps->Add(SP_Box, Ptr<CSculptMaterial>());
 		ps->pPage->PlaceObject(pBox, &asPlaces[i], NULL, &sScale);
 	}
-	ps->pPage->BakeFine();
+	ps->pPage->GetBaker()->BakeFine();
 	ps->pPage->SelectNone();
 }
 
@@ -710,7 +710,7 @@ static void TestSculptViewsShow(void)
 	{
 		pShown = s.pPage->GetBuilder()->FindBuilt(s.pPage->GetScene()->GetObjectAt(0)->mpObject)->mpMade;
 		AssertTrue(s.pCommands->Run(aszShows[i]));
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		AssertInt((int32)i, s.pPage->GetShow());
 		AssertTrue(s.pPage->GetBuilder()->FindBuilt(s.pPage->GetScene()->GetObjectAt(0)->mpObject)->mpMade != pShown);
 		for (j = 0; j < SSH_NumShows; j++)

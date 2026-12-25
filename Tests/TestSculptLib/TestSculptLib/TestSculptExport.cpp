@@ -250,7 +250,7 @@ void TestSculptExportScene(void)
 		s.Select(s.Add(SP_Box), s.Add(SP_Sphere));
 		AssertTrue(s.pPage->MakeCompound() == NULL);
 		pCompound = s.pPage->GetCurrent();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 
 		uiSteps = s.pPage->GetHistory()->NumDone();
 		TestSculptExportTo(&s, "Scene.DRG", false);
@@ -286,9 +286,9 @@ void TestSculptExportScene(void)
 
 		//What's coarse is made whole first.
 		s.pPage->PanelChanged();
-		AssertTrue(s.pPage->IsCoarse());
+		AssertTrue(s.pPage->GetBuilder()->IsCoarse());
 		TestSculptExportTo(&s, "Again.DRG", false);
-		AssertFalse(s.pPage->IsCoarse());
+		AssertFalse(s.pPage->GetBuilder()->IsCoarse());
 		AssertTrue(cFileUtil.Compare(szFirst.Text(), szAgain.Text()));
 
 		pMesh = NULL;
@@ -422,20 +422,20 @@ void TestSculptExportImages(void)
 
 		s.Init();
 		s.Add(SP_Box, s.pPage->NewMaterial(4));
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pBaked = TestSculptExportDrawn(&s);
 		s.pPage->SetShow(SSH_Colour);
 		s.pPage->PanelChanged();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pColour = TestSculptExportDrawn(&s);
 		s.pPage->SetShow(SSH_LitBumps);
 		s.pPage->PanelChanged();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pLit = TestSculptExportDrawn(&s);
 		pNormals = TestSculptExportDrawn(&s, MI_Bump);
 		s.pPage->SetShow(SSH_Height);
 		s.pPage->PanelChanged();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pGrey = TestSculptExportDrawn(&s);
 		AssertFalse(TestSculptJobSameImage(pBaked, pColour));
 		AssertFalse(TestSculptJobSameImage(pColour, pGrey));
@@ -446,7 +446,7 @@ void TestSculptExportImages(void)
 		AssertTrue(TestSculptJobSameImage(pBaked, pRead->GetImage(MI_Diffuse)->mpImage));
 		AssertTrue(pRead->GetImage(MI_Bump)->mpImage.IsNull());
 		AssertInt(SSH_Height, s.pPage->GetShow());
-		AssertFalse(s.pPage->IsCoarse());
+		AssertFalse(s.pPage->GetBuilder()->IsCoarse());
 		AssertTrue(TestSculptJobSameImage(pGrey, TestSculptExportDrawn(&s)));
 
 		TestSculptExportTo(&s, "Colour.DRG", false, SSH_Colour);
@@ -523,16 +523,16 @@ void TestSculptExportWaits(void)
 		s.pPage->GetExportEvent()->Add(&pExported, &CTestSculptExported::Exported);
 		pBar = s.pPage->GetStatusBar();
 		pSphere = s.Add(SP_Sphere, s.pPage->NewMaterial(0));
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 
 		AssertTrue(ObjectsLocking(true));
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start(1));
-		s.pPage->SetQueue(pQueue);  //Asked for again, and not shown until the test does.
+		s.pPage->GetBaker()->SetQueue(pQueue);  //Asked for again, and not shown until the test does.
 		for (iTry = 0; iTry < 2; iTry++)
 		{
-			AssertTrue(s.pPage->IsBaking());
+			AssertTrue(s.pPage->GetBuilder()->IsMaking());
 			AssertFalse(pBar->IsCancelShown());
 			AssertTrue(s.pPage->Export(szFile.Text(), false, (iTry == 0) ? SSH_LitBumps : SSH_Baked));
 			AssertTrue(s.pPage->IsExporting());
@@ -540,7 +540,7 @@ void TestSculptExportWaits(void)
 			AssertFalse(s.pPage->Export(szFile.Text(), false, SSH_Baked));
 			AssertTrue(pBar->IsCancelShown());
 			szStatus.Init();
-			s.pPage->MakeStatus(&szStatus, false);
+			s.pPage->MakeStatus(&szStatus);
 			AssertTrue(szStatus.Contains(", exporting, making 1 of 1"));
 			szStatus.Kill();
 			if (iTry == 0)
@@ -561,12 +561,12 @@ void TestSculptExportWaits(void)
 			AssertFalse(pBar->IsCancelShown());
 			if (iTry == 0)
 			{
-				s.pPage->SetQueue(pQueue);
+				s.pPage->GetBaker()->SetQueue(pQueue);
 			}
 		}
 		AssertTrue(s.pPage->WasExportWritten());
 
-		s.pPage->SetQueue(pQueue);
+		s.pPage->GetBaker()->SetQueue(pQueue);
 		AssertTrue(s.pPage->Export(szFile.Text(), false, SSH_Baked));
 		AssertTrue(s.pPage->IsExporting());
 		s.pPage->NewScene();
@@ -740,7 +740,7 @@ void TestSculptExportReport(void)
 		pMarble = s.pPage->NewMaterial(0);
 		pSphere = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere), OPMalloc<CSculptModifiers>(), pMarble), NULL);
 		s.pPage->SetCurrent(pSphere);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pMade = s.pPage->GetMeshEditor()->GetOutput()->mcMaterials.mapMaterials.Get(0);
 		pImage = pMade->GetImage(MI_Diffuse)->mpImage;
 		iSize = (int64)pImage->GetByteSize();
@@ -755,7 +755,7 @@ void TestSculptExportReport(void)
 		pMade = NULL;
 
 		cJobs.Init();
-		s.pPage->SetJobs(&cJobs);
+		s.pPage->GetBaker()->GetQueue()->SetJobs(&cJobs);
 		sMaps.Init();
 		TestSculptExportEmptyFolder();
 		TestSculptExportFile("Maps", &szFile);
@@ -766,7 +766,7 @@ void TestSculptExportReport(void)
 			printf("The sphere's six maps at %d: %.0f ms\n", sMaps.iSize, (GetDebugMicroseconds() - iStart) / 1000.0f);
 		}
 		szFile.Kill();
-		s.pPage->SetJobs(NULL);
+		s.pPage->GetBaker()->GetQueue()->SetJobs(NULL);
 		cJobs.Kill();
 
 		s.pPage->NewScene();
@@ -776,7 +776,7 @@ void TestSculptExportReport(void)
 		{
 			s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere), OPMalloc<CSculptModifiers>(), pMarble), NULL);
 		}
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		for (uiFile = 0; uiFile < 2; uiFile++)
 		{
 			TestSculptExportEmptyFolder();

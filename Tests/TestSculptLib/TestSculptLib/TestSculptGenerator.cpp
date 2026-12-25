@@ -254,7 +254,7 @@ void TestSculptGeneratorChanged(void)
 		AssertString("Rock", s.pPanel->GetBaseName());
 		AssertTrue(s.pPanel->GetParameterField(MRS_Seed).IsNotNull());
 		AssertTrue(s.pPanel->GetParameterField(MRS_NumSettings).IsNull());
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		for (j = 0; j < 2; j++)
 		{
 			pBuilt = s.pPage->GetBuilder()->FindBuilt(pObject);
@@ -276,28 +276,28 @@ void TestSculptGeneratorChanged(void)
 			fRoughness = pBase->GetValue(MRS_Roughness);
 			AssertDouble(pField->GetValue(), fRoughness, 6);
 			AssertFalse(fRoughness == 0.5);
-			s.pPage->BakeFine();
+			s.pPage->GetBaker()->BakeFine();
 			AssertFalse(s.pPage->GetBuilder()->FindBuilt(pObject)->mbCoarseShown);
 			AssertTrue(s.pPage->Undo());
 			pBase = pObject->mpBase;
 			AssertDouble(0.5, pBase->GetValue(MRS_Roughness), 6);
-			s.pPage->BakeFine();
+			s.pPage->GetBaker()->BakeFine();
 			AssertInt(iFaces, s.pPage->GetBuilder()->FindBuilt(pObject)->mpEditor->GetOutput()->NumFaces());
 			if (j == 0)
 			{
 				s.pPage->SetTexelsPerUnit(8.0f);
 				s.pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 4));
-				s.pPage->BakeFine();
+				s.pPage->GetBaker()->BakeFine();
 			}
 		}
 
 		//Another seed, set as the New button sets it.
 		uiHash = TestSculptBaselineMeshHash(&s.pPage->GetBuilder()->FindBuilt(pObject)->mpEditor->GetOutput());
 		s.pPanel->SetParameter(MRS_Seed, 5);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		AssertFalse(uiHash == TestSculptBaselineMeshHash(&s.pPage->GetBuilder()->FindBuilt(pObject)->mpEditor->GetOutput()));
 		AssertTrue(s.pPage->Undo());
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		AssertTrue(uiHash == TestSculptBaselineMeshHash(&s.pPage->GetBuilder()->FindBuilt(pObject)->mpEditor->GetOutput()));
 
 		//Written and read, it's made again as it was.
@@ -310,7 +310,7 @@ void TestSculptGeneratorChanged(void)
 		AssertTrue(s.pPage->Open(szFile));
 		s.pPage->SetCurrent(s.pPage->GetScene()->GetObjectAt(0));
 		s.pPage->SetTexelsPerUnit(8.0f);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pObject = s.pPage->GetCurrentObject();
 		pBase = pObject->mpBase;
 		AssertInt(SG_Rock, pBase->GetGenerator());
@@ -320,7 +320,7 @@ void TestSculptGeneratorChanged(void)
 
 		//A material that displaces it meshes its shape, and weathering has its inside.
 		s.pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4), 1.0f);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		AssertTrue(CSculptJob::IsDisplaced(&s.pPage->GetMeshEditor()));
 
 		pBase = NULL;
@@ -422,7 +422,7 @@ void TestSculptGeneratorPicture(void)
 			sPosition.Init((i % 5) * 2.4f - 4.8f, 0, (i / 5) * 2.4f - 2.4f);
 			s.pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
 		}
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		s.pWindow->Show();
 		SavePNG(s.pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_ROCKS_PICTURE"));
 		pInstance = NULL;

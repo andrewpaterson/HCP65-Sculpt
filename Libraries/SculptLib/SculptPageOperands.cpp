@@ -488,9 +488,8 @@ void CSculptPage::AddOperandClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection>
 	Ptr<CSculptBaseEdit>		pEdit;
 	size						uiIndex;
 	size						i;
-	bool						bApplying;
 
-	bApplying = BeginApplying();
+	BeginApplying();
 	for (i = 0; i < pOf->NumObjects(); i++)
 	{
 		pOriginal = pOf->GetObjectAt(i);
@@ -508,7 +507,7 @@ void CSculptPage::AddOperandClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection>
 		pStep->Add(pEdit);
 		pEdit->Redo(this);  //The next may be of the same compound.
 	}
-	EndApplying(bApplying);
+	EndApplying();
 }
 
 

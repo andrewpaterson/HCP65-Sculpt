@@ -190,8 +190,8 @@ Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bo
 //////////////////////////////////////////////////////////////////////////
 //
 // Posted when the drag ends, as a dialog can't be shown from input.  It's
-// not the page's own function that is, as a bake asked for meanwhile takes
-// back what the page has posted (CSculptPage::Rebake).
+// not the page's own function that is, so that dropping them takes back
+// this alone of what the page has posted (CSculptPage::DropClones).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptClones::Ask(void) { mpcPage->AskForClones(); }

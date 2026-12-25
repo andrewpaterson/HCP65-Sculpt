@@ -298,7 +298,7 @@ void TestSculptSceneSaveOpen(void)
 
 			AssertTrue(pPage->Save(szFirst));
 			TestSculptSceneDescribe(pPage->GetScene(), &szBefore);
-			pPage->BakeFine();
+			pPage->GetBaker()->BakeFine();
 			szMade.Init();
 			TestSculptBaselineLine(pPage, "Made", &szMade);
 			pPage->SetMaterial(MakeSolidRust(LT_Persistent, 3));
@@ -308,7 +308,7 @@ void TestSculptSceneSaveOpen(void)
 			TestSculptSceneDescribe(pPage->GetScene(), &szAfter);
 			AssertString(szBefore.Text(), szAfter.Text());
 			AssertTrue(pPage->GetCurrent() == pPage->GetScene()->GetObjectAt(0));
-			pPage->BakeFine();
+			pPage->GetBaker()->BakeFine();
 			szMadeAgain.Init();
 			TestSculptBaselineLine(pPage, "Made", &szMadeAgain);
 			AssertString(szMade.Text(), szMadeAgain.Text());
@@ -423,7 +423,7 @@ void TestSculptSceneMeasures(void)
 			pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 			ORoot()->Add(pQueue);
 			AssertTrue(pQueue->Start());
-			pPage->SetQueue(pQueue);
+			pPage->GetBaker()->SetQueue(pQueue);
 			pWindow->SetContainer(pPage);
 			pWindow->Layout();
 			TestSculptSceneFill(pPage, aiCounts[k] - 1);

@@ -189,7 +189,7 @@ void TestSculptMapsNumbers(void)
 		s.pPage->SetMaterial(pSurface);
 		s.pPage->SetShow(SSH_Height);
 		s.pPage->PanelChanged();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		uiSteps = s.pPage->GetHistory()->NumDone();
 
 		TestSculptMapsTo(&s, "Box.png", &sOptions);
@@ -280,7 +280,7 @@ void TestSculptMapsDrawn(void)
 		s.Add(SP_Box, s.pPage->NewMaterial(4));
 		s.pPage->SetShow(SSH_LitBumps);
 		s.pPage->PanelChanged();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pDrawn = s.pPage->GetMeshEditor()->GetOutput()->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage;
 		sOptions.Init();
 		sOptions.iSize = (pDrawn->GetWidth() > pDrawn->GetHeight()) ? (int32)pDrawn->GetWidth() : (int32)pDrawn->GetHeight();
@@ -515,7 +515,7 @@ void TestSculptMapsWaits(void)
 		sOptions.iSize = TEST_SCULPT_MAPS_SIZE;
 		pBox = s.Add(SP_Box, s.pPage->NewMaterial(0));
 		s.pPage->SetCurrent(pBox);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		AssertTrue(s.pPage->ExportMaps(szNowhere.Text(), &sOptions));
 		AssertFalse(s.pPage->IsExporting());
 		AssertFalse(s.pPage->WasExportWritten());
@@ -524,7 +524,7 @@ void TestSculptMapsWaits(void)
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start(1));
-		s.pPage->SetQueue(pQueue);
+		s.pPage->GetBaker()->SetQueue(pQueue);
 		AssertTrue(s.pPage->ExportMaps(szFile.Text(), &sOptions));
 		AssertTrue(s.pPage->IsExporting());
 		AssertFalse(s.pPage->CanExportMaps());
@@ -533,7 +533,7 @@ void TestSculptMapsWaits(void)
 		TestSculptMapsFinish(&s, pBox);
 		AssertFalse(TestSculptMapsExists("Waits_Colour.png"));
 
-		s.pPage->SetQueue(pQueue);
+		s.pPage->GetBaker()->SetQueue(pQueue);
 		AssertTrue(s.pPage->ExportMaps(szFile.Text(), &sOptions));
 		TestSculptMapsFinish(&s, pBox);
 		AssertFalse(s.pPage->IsExporting());
@@ -541,7 +541,7 @@ void TestSculptMapsWaits(void)
 		AssertTrue(TestSculptMapsExists("Waits_Colour.png"));
 
 		TestSculptMapsEmptyFolder();
-		s.pPage->SetQueue(pQueue);
+		s.pPage->GetBaker()->SetQueue(pQueue);
 		AssertTrue(s.pPage->ExportMaps(szFile.Text(), &sOptions));
 		AssertTrue(s.pPage->IsExporting());
 		s.pPage->DeleteCommand();

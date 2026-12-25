@@ -97,7 +97,7 @@ static STestSculptScatter TestSculptScatterMeasure(STestSculptStack* ps, Ptr<CSc
 	size				i;
 
 	memset(&sMeasure, 0, sizeof(sMeasure));
-	ps->pPage->BakeFine();
+	ps->pPage->GetBaker()->BakeFine();
 	ps->pPage->GetBuilder()->GetDrawn()->UpdateConnections();  //As a frame would.
 	pDrawn = ps->pPage->GetBuilder()->FindPlaced(pScatter)->mpDrawn;
 	sMeasure.iCopies = (int32)pDrawn->mapMeshes.NumElements();
@@ -179,7 +179,7 @@ void TestSculptScatterMade(void)
 		AssertTrue(sFirst.fNearest > TEST_SCULPT_SCATTER_GROUND * 0.95f);
 		AssertTrue(sFirst.fFurthest < TEST_SCULPT_SCATTER_GROUND * 1.001f);
 		szStatus.Init();
-		s.pPage->MakeStatus(&szStatus, false);
+		s.pPage->MakeStatus(&szStatus);
 		AssertTrue(szStatus.Contains(", 100 copies"));
 		szStatus.Kill();
 
@@ -470,7 +470,7 @@ void TestSculptScatterForm(void)
 		pGround = TestSculptScatterAdd(&s, SP_Sphere, 0.0f, 1.0f);
 		pOther = TestSculptScatterAdd(&s, SP_Sphere, 1.8f, 0.5f);
 		pPebble = TestSculptScatterAdd(&s, SP_Box, -1.6f, TEST_SCULPT_SCATTER_PEBBLE);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		SculptTestViewFront(s.pPage);
 		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
 
@@ -703,7 +703,7 @@ void TestSculptScatterExport(void)
 		pScatter = TestSculptScatterMake(&s, pTree, pRock);
 		TestSculptScatterSet(&s, pScatter, MSS_Number, 12);
 		TestSculptScatterSet(&s, pScatter, MSS_Steepest, 80);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pDrawn = s.pPage->GetBuilder()->FindPlaced(pScatter)->mpDrawn;
 		AssertSize(12, pDrawn->mapMeshes.NumElements());
 		for (iSelected = 0; iSelected < 2; iSelected++)
@@ -840,12 +840,12 @@ void TestSculptScatterReport(void)
 				pSelection->AddNew(pRock);
 				pPage->Select(pSelection);
 				AssertTrue(pPage->MakeScatter(pGround) == NULL);
-				pPage->BakeFine();
+				pPage->GetBaker()->BakeFine();
 				cTimer.Init();
 				pPage->GetMeshEditor()->mcModifiers.GetModifier(0)->SetParameterValue(MSS_Number, iNumber);
 				pPage->GetMeshEditor()->mcModifiers.Touch();
 				pPage->ModifiersChanged();
-				pPage->BakeFine();
+				pPage->GetBaker()->BakeFine();
 				cTimer.Update();
 				fMade = cTimer.GetUpdateTimeInSeconds();
 				AssertSize(iNumber, pPage->GetBuilder()->FindPlaced(pPage->GetCurrent())->mpDrawn->mapMeshes.NumElements());

@@ -297,7 +297,7 @@ static void TestSculptPresetsKinds(ESculptGenerator eGenerator, const char* szPi
 			uiMaterials += bFlowers ? 4 : 2;
 			AssertSize(uiMaterials, s.pPage->GetScene()->NumMaterials());
 			AssertBool(bFlowers, pPlant->mpObject->GetMaterial(PSL_Petal).IsNotNull());
-			s.pPage->BakeFine();
+			s.pPage->GetBaker()->BakeFine();
 			pMesh = s.pPage->GetMeshEditor()->GetOutput();
 			AssertTrue(pMesh->NumFaces() > 500);
 			auiHashes[iKind] = TestSculptBaselineMeshHash(&pMesh);
@@ -325,7 +325,7 @@ static void TestSculptPresetsKinds(ESculptGenerator eGenerator, const char* szPi
 			pPlant = s.pPage->GetScene()->GetObjectAt(uiFirst + iKind);
 			TestSculptPresetsAre(pPlant, iKind, pSame);
 			s.pPage->SetCurrent(pPlant);
-			s.pPage->BakeFine();
+			s.pPage->GetBaker()->BakeFine();
 			pMesh = s.pPage->GetMeshEditor()->GetOutput();
 			AssertTrue(auiHashes[iKind] == TestSculptBaselineMeshHash(&pMesh));
 		}

@@ -262,7 +262,7 @@ void TestSculptCloneKinds(void)
 		pPage->PlaceObject(pBox, NULL, &sRotation, NULL);
 		TestSculptCloneSelect(pPage, pBox);
 		pPage->SetSelectedColour(Set32BitColour((uint8)10, (uint8)20, (uint8)30));
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		pBox->msPivotPosition.Init(0, 1, 0);
 		uiSteps = pPage->GetHistory()->NumDone();
 
@@ -296,7 +296,7 @@ void TestSculptCloneKinds(void)
 		TestSculptCloneType(pPage, "5");
 		AssertDouble(5, Ptr<CSculptPrimitiveBase>(pCopy->mpObject->mpBase)->GetValue(0), 6);
 		AssertDouble(1, Ptr<CSculptPrimitiveBase>(pBox->mpObject->mpBase)->GetValue(0), 6);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertFalse(pBuilt->mpMade == TestSculptCloneBuilt(pPage, pBox)->mpMade);
 		AssertTrue(pPage->Undo());
 		AssertTrue(pPage->Undo());
@@ -380,7 +380,7 @@ void TestSculptCloneDrags(void)
 		sTest.Init();
 		pPage = sTest.pPage;
 		pBox = TestSculptCloneBox(pPage, NULL, 0, 0, 0);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		TestSculptCloneSelect(pPage, pBox);
 		AssertTrue(sTest.pCommands->Run("Edit.Move"));
 		AssertTrue(sTest.pCommands->Run("Edit.SelectionLock"));  //So a drag that starts anywhere is of the box, over the ground.
@@ -410,7 +410,7 @@ void TestSculptCloneDrags(void)
 		AssertInt(0, sTest.pPage->miAsked);
 		AssertSize(1, pPage->GetScene()->NumObjects());
 		sStep = pPage->GetBuilder()->GetPlaced(1)->mpInstance->msPosition;
-		pPage->BakeFine();  //What the page has posted is taken back, but not this.
+		pPage->GetBaker()->BakeFine();  //What the page has posted is taken back, but not this.
 		sTest.pWindow->Show();
 		AssertInt(1, sTest.pPage->miAsked);
 		AssertTrue(sTest.pPage->mbCopiesAsked);
@@ -514,7 +514,7 @@ void TestSculptCloneMany(void)
 		sTest.Init();
 		pPage = sTest.pPage;
 		pBox = TestSculptCloneBox(pPage, NULL, 0, 0, 0);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		TestSculptCloneSelect(pPage, pBox);
 		AssertTrue(sTest.pCommands->Run("Edit.Move"));
 		AssertTrue(sTest.pCommands->Run("Edit.SelectionLock"));
@@ -664,7 +664,7 @@ void TestSculptCloneUnique(void)
 		sTest.Init();
 		pPage = sTest.pPage;
 		pBox = TestSculptCloneBox(pPage, NULL, 0, 0, 0);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		sTest.pPage->Answer(true, true, 1);
 		TestSculptCloneSelect(pPage, pBox);
 		AssertFalse(sTest.pCommands->Run("Edit.MakeUnique"));

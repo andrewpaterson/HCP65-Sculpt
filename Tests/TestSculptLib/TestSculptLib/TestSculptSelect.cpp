@@ -68,7 +68,7 @@ static void TestSculptSelectGrid(Ptr<CSculptPage> pPage, int32 iSide)
 		sPosition.Init(((i % iSide) - (iSide - 1) * 0.5f) * TEST_SCULPT_SELECT_APART, ((i / iSide) - (iSide - 1) * 0.5f) * TEST_SCULPT_SELECT_APART, 0.0f);
 		pPage->PlaceObject(pObject, &sPosition, NULL, &sScale);
 	}
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	pPage->SelectNone();
 	pPage->GetView()->GetDraw()->Draw(pPage->GetView());
 }
@@ -269,7 +269,7 @@ void TestSculptSelectInView(void)
 		sPosition.z = 0.5f;
 		sScale = pPage->GetScene()->GetObjectAt(55)->msScale;
 		pPage->PlaceObject(pFront, &sPosition, NULL, &sScale);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		TestSculptSelectClick(pPage, TestSculptSelectWhere(pPage, 55), false, false);
 		TestSculptSelectIs(pPage, "100 ");
 		pPage->SetObjectFlags(pFront, false, true, true, true);

@@ -270,7 +270,7 @@ void TestSculptPrimitiveChanged(void)
 		AssertTrue(pPage->Redo());
 		pField = pPanel->GetParameterField(1);
 		AssertDouble(8, pField->GetValue(), 6);
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 
 		//A modifier on it is a step of its own, and the box under it still changes.
 		AssertTrue(pPanel->AddModifier(SculptTestListed("Edge collapse")));
@@ -304,18 +304,18 @@ void TestSculptPrimitiveChanged(void)
 		iFaces = pPage->GetMeshEditor()->GetOutput()->NumFaces();
 		pPage->SetTexelsPerUnit(4.0f);
 		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4));
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		pMesh = pPage->GetMeshEditor()->GetOutput();
 		AssertInt(iFaces, pMesh->NumFaces());
 		AssertTrue(pMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage.IsNotNull());
 		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4), 1.0f);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		pMesh = pPage->GetMeshEditor()->GetOutput();
 		AssertTrue(pMesh->NumFaces() > 20 * iFaces);
 		pField = pPanel->GetParameterField(1);
 		AssertDouble(8, pField->GetValue(), 6);  //Its settings are still what's shown.
 		pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4));
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertInt(iFaces, pPage->GetMeshEditor()->GetOutput()->NumFaces());
 
 		pMesh = NULL;

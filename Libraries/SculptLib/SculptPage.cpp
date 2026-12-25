@@ -33,12 +33,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/SolidMaterials.h"
 #include "SculptScene.h"
 #include "SculptStartingMaterials.h"
-#include "ProceduralLib/SolidChannel.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/Window.h"
 #include "SculptCreateTool.h"
 #include "SculptPage.h"
-#include "SculptRepeat.h"
 
 
 #define SCULPT_STACK_SIZE	1.0	//What a new modifier's distances are a share of, until the object's own size is known (ShowShapeInStack).
@@ -83,10 +81,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpsLook = psLook;
 	mbCloneInstances = false;
 	miSlot = 0;
-	mbCoarse = false;
 	mbShowing = false;
 	mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
-	msPrioritised.Init();
 	muiMakingShown = 0;
 	mbExportWritten = false;
 	mcExported.Init();
@@ -99,9 +95,8 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 
 	MakeViews(bVulkan);
 	mapModified.Init();
-	mbApplying = false;
+	miApplying = 0;
 	mbStacksApplied = false;
-	mbBuiltApplied = false;
 	mbLocked = false;
 	meShow = SSH_Baked;
 	mpTool = OTMalloc<CSculptSelectTool>();
@@ -143,9 +138,9 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	AddComponent(mpLayout->GetArea(), 0, 0, 1, 1, 1, 1);
 	AddComponent(mpStatusBar, 0, 1, 1, 1, 1, 0);
 
-	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 	mpHistory = OTMalloc<CSculptHistory>(SCULPT_UNDO_LEVELS);
 	MakeDrawnScene();
+	mpBaker = OTMalloc<CSculptBaker>(this, mpBuilder);
 	NewScene();
 
 	PostInit();
@@ -251,7 +246,7 @@ void CSculptPage::Class(void)
 	U_Pointer(mpsLook);
 	M_Pointer(mpTabs);
 	M_Pointer(mpBuilder);
-	M_Pointer(mpQueue);
+	M_Pointer(mpBaker);
 	W_Pointer(mwCommands);
 	M_Pointer(mpHistory);
 	M_Pointer(mpEditorUndo);
@@ -276,11 +271,8 @@ void CSculptPage::Class(void)
 	M_Pointer(mpBrackets);
 	M_Pointer(mpToolLines);
 	U_Bool(mbShowing);
-	U_Bool(mbApplying);
+	U_Int32(miApplying);
 	U_Bool(mbStacksApplied);
-	U_Bool(mbBuiltApplied);
-	U_Bool(mbCoarse);
-	U_Unknown(STurntable, msPrioritised);
 	U_Size(muiMakingShown);
 	M_Pointer(mpExport);
 	U_Bool(mbExportWritten);
@@ -305,6 +297,10 @@ void CSculptPage::Free(void)
 	if (mpWindow.IsNotNull())
 	{
 		mpWindow->CancelPosted(this);
+		if (mpBaker.IsNotNull())
+		{
+			mpBaker->CancelPosted();
+		}
 		if (mpClones.IsNotNull())
 		{
 			mpWindow->CancelPosted(&mpClones);
@@ -399,7 +395,7 @@ void CSculptPage::NewScene(void)
 	bView = mpScene.IsNotNull();
 	if (bView)
 	{
-		mpQueue->DropAll();
+		mpBaker->GetQueue()->DropAll();
 		mpScene = Ptr<CSculptScene>(dynamic_cast<CSculptScene*>(gcObjects.AllocateReplacingNamed("CSculptScene", SCULPT_SCENE_NAME)));
 		mpScene->Init();
 	}
@@ -444,7 +440,7 @@ void CSculptPage::ShowScene(bool bView)
 	meShow = (ESculptShow)mpScene->miShow;
 	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
 	ShowViews(bView);
-	Rebake(true, SRB_All);
+	mpBaker->BakeAll(true);
 	mpHistory->Clear();
 	KeepGraph();
 }
@@ -583,7 +579,7 @@ void CSculptPage::IsolateCommand(void)
 		return;
 	}
 	mpViews->GetViewed()->SceneChanged(NULL);
-	Prioritise(true);
+	mpBaker->Prioritise(true);
 }
 
 
@@ -785,7 +781,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 	}
 	ShowCurrentMaterial();
 	ShowModifyRows();
-	ShowStatus(false);
+	ShowStatus();
 }
 
 
@@ -1046,141 +1042,6 @@ Ptr<CSculptPrimitiveBase> CSculptPage::GetPrimitiveBase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's baked of pSurface, a material's surface: it, or for one of its
-// channels a grey of that channel of it.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> CSculptPage::MakeBaked(Ptr<CSolidTexture> pSurface)
-{
-	if (pSurface.IsNull())
-	{
-		return NULL;
-	}
-	switch (GetBakedShow())
-	{
-	case SSH_Height:	return OTMalloc<CSolidChannel>(SCH_Height, pSurface);
-	case SSH_Shine:		return OTMalloc<CSolidChannel>(SCH_Shine, pSurface);
-	case SSH_Gloss:		return OTMalloc<CSolidChannel>(SCH_Gloss, pSurface);
-	case SSH_Glow:		return OTMalloc<CSolidChannel>(SCH_Glow, pSurface);
-	default:			return pSurface;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A bake of pShape, a CSculptObject's base's, displaced by pSurface, its
-// material's surface (the page's own or a copy), fDisplacement times its
-// height averaged over the smallest cell it's meshed with
-// (CSculptJob::Displace), and pSurface baked as the panel says at pMaterial's density, or a
-// share of it for a coarse one, and no larger than its largest image.
-// pMaterial and pSurface are NULL for an object with none.  Only the
-// baked show has relief, as a channel's greys and the colour alone are
-// the texture's own.  A light of no length leaves pEditor's bake's as it
-// was.  The shape is meshed as pEditor's base row says, the
-// CSculptObject's editor's.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse)
-{
-	SFloat32Vec3					sLight;
-	float32							fShare;
-	Ptr<CSculptJob>					pBake;
-	Ptr<CSculptMaterialProperties>	pImage;
-	ESculptShow						eShow;
-
-	eShow = GetBakedShow();
-	pImage = OTMalloc<CSculptMaterialProperties>(pMaterial);
-	if (!mpPanel->GetUnitLight(&sLight))
-	{
-		sLight = CSculptJob::GetBake(&pEditor)->msLight;
-	}
-	fShare = bCoarse ? SCULPT_COARSE_SHARE : 1.0f;
-	pBake = OTMalloc<CSculptJob>(CSculptJob::Displace(pShape, pSurface, fDisplacement, CSculptJob::GetMeshing(&pEditor)->mfSmallest), MakeBaked(pSurface),
-			pImage->mfTexelsPerUnit * fShare,
-			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
-			(eShow == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
-			(eShow == SSH_LitBumps) ? SBN_Bumps : ((eShow == SSH_Normals) ? SBN_Colours : SBN_None));
-	pBake->miLargestImage = pImage->miLargestImage;
-	pBake->mbTwoSided = pImage->mbTwoSided;
-	pBake->mfDensityShare = fShare;
-	pBake->mpDisplacing = pSurface;
-	pBake->CopyMeshing(&pEditor);
-	return pBake;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The CSculptObjects eWhich says are baked again, as they are now, and
-// those that read them, and theirs: the queue is asked for a job for
-// each (AskFor), what is read before what reads it, and what it has
-// made is shown.  A coarse bake posts the whole ones for
-// SCULPT_FINE_PAUSE from now, in place of any already posted, for every
-// object asked for coarsely meanwhile; so does a whole one, if a reader
-// was asked for coarsely, as what it read was.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly)
-{
-	Ptr<CSculptBuilt>	pBuilt;
-	Ptr<CSculptGraph>	pCopied;
-	Ptr<CSculptGraph>	pCopy;
-	size				i;
-	int32				iDepth;
-
-	mpWindow->CancelPosted(this);
-	mbCoarse = bCoarse;
-	FindInView();
-	mpBuilder->FindReads();
-	for (i = 0; i < mpBuilder->NumBuilt(); i++)
-	{
-		pBuilt = mpBuilder->GetBuilt(i);
-		pBuilt->mbToAsk = IsRebaked(pBuilt, eWhich, pOnly);
-		pBuilt->mbApplied = pBuilt->mbApplied && !pBuilt->mbToAsk;
-	}
-	mpBuilder->MarkReaders();
-
-	for (iDepth = 0; iDepth <= mpBuilder->GetDeepest(); iDepth++)
-	{
-		for (i = 0; i < mpBuilder->NumBuilt(); i++)
-		{
-			pBuilt = mpBuilder->GetBuilt(i);
-			if (pBuilt->mbToAsk && (pBuilt->miDepth == iDepth))
-			{
-				pBuilt->mbToAsk = false;
-				AskFor(pBuilt, bCoarse, eWhich == SRB_Coarse, pCopied, pCopy);
-			}
-		}
-	}
-	if (mbCoarse)
-	{
-		mpWindow->PostAfter(SCULPT_FINE_PAUSE, this, &CSculptPage::BakeFine);
-	}
-	ShowBaked();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptPage::IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly)
-{
-	switch (eWhich)
-	{
-	case SRB_Modified:	return pBuilt->mbModified;
-	case SRB_Applied:	return pBuilt->mbApplied;
-	case SRB_Material:	return pBuilt->mpObject->HasMaterial(&mpMaterial);
-	case SRB_Coarse:	return pBuilt->mbCoarseAsked;
-	case SRB_One:		return pBuilt == pOnly;
-	default:			return true;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // pMaterial's graph: the node editor's for the material it shows, which
 // the material is given at each edit.  NULL for no material.
 //
@@ -1201,391 +1062,42 @@ Ptr<CSculptGraph> CSculptPage::GetGraph(Ptr<CSculptMaterial> pMaterial)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pGraph's surface for a job to bake: NULL for no graph.  One that
-// weathers is a copy of the job's own, given pInside, the shape of
-// something with an inside (NULL for none, and it's baked as something
-// flat).  With a started queue any other is a copy too, which nothing
-// changes while a maker reads it: pCopied and pCopy are the graph last
-// copied and its copy, as the objects of one material share one.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> CSculptPage::GetJobSurface(Ptr<CSculptGraph> pGraph, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
-{
-	Ptr<CSculptGraph>	pOwn;
-
-	if (pGraph.IsNull())
-	{
-		return NULL;
-	}
-	if (pInside.IsNotNull() && pGraph->NeedsShape())
-	{
-		pOwn = pGraph->Copy(Lifetime());
-		pOwn->GiveShape(pInside);
-		return pOwn->GetSurface();
-	}
-	if (!mpQueue->IsStarted())
-	{
-		return pGraph->GetSurface();
-	}
-	if (pCopied != pGraph)
-	{
-		pCopied = pGraph;
-		pCopy = pGraph->Copy(Lifetime());
-	}
-	return pCopy->GetSurface();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The queue is asked for a job for pBuilt's CSculptObject as it is now,
-// with a copy of its modifiers, and its editor is given the job's
-// settings (Apply), and its materials' surfaces are for the job's to read
-// (GetJobSurface, with pCopied and pCopy).  An object of several slots
-// gives the job what each is baked with.  A base that keeps a mesh has that made of it,
-// its shape, if any, only weathering it.  The current object's editor's
-// bottom row is named for its base.  With no shape and no mesh of its own
-// there's nothing to make, and nothing asked for earlier is shown.  The
-// job's priority is its CSculptObject's now, and the shape's bounds are
-// kept for finding it again.  bUnchanged, nothing has changed
-// since the last job was asked for: if that was a coarse one and still
-// waits, it's left to be shown before the whole one.
-//
-// A base that reads what is made of others (CSculptBase::ReadsMade) has
-// its shape made by the maker, from the jobs the builder gives the job
-// (GiveReads): none is made here, and its bounds aren't known.  If one of
-// those jobs is coarse the job is too, and the whole ones are posted; if
-// one has nothing to read, or a read of the base's was refused as a
-// ring, there's nothing to make.
-//
-// A scatter's has no surface to go over with nothing it reads, and is of no
-// mesh: its bounds are for the builder to find (CSculptBuilder::FindCopies).
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
-{
-	Ptr<CSculptObject>	pObject;
-	Ptr<CShape>			pShape;
-	Ptr<CShape>			pMeshed;  //What it's meshed from, or has its normals from.
-	Ptr<CShape>			pInside;
-	Ptr<CSculptGraph>	pGraph;
-	Ptr<CSolidTexture>	pSurface;
-	Ptr<CSculptJob>		pJob;
-	Ptr<CSculptJob>		pBefore;
-	float32				fDisplacement;
-	bool				bCurrent;
-	bool				bReader;
-	bool				bReadCoarse;
-	bool				bOwnMesh;
-	bool				bCopies;
-
-	pObject = pBuilt->mpObject;
-	bCurrent = (pObject == GetCurrentObject());
-	mpBuilder->Sync(pBuilt);
-	if (pBuilt->mbOperand)
-	{
-		KeepOperandShape(pBuilt, bCurrent);
-		return;
-	}
-	bReader = pObject->mpBase->ReadsMade();
-	bReadCoarse = false;
-	pGraph = GetGraph(pObject->GetMaterial());
-	if (pBuilt->mbRing || (bReader && !mpBuilder->HasReads(pBuilt, &bReadCoarse)))
-	{
-		mpBuilder->NothingToMake(pBuilt);
-		return;
-	}
-	bCopies = pObject->mpBase->MakesCopies();
-	if (bCopies || (!pObject->HasAnyMaterial() && (dynamic_cast<CSculptGeneratorBase*>(&pObject->mpBase) == NULL)))
-	{
-		bCoarse = false;  //Nothing is baked, and what's made is the same either way, so it's whole at once.
-	}
-	if (bReadCoarse && !bCoarse)
-	{
-		bCoarse = true;
-		mbCoarse = true;
-	}
-	pShape = bReader ? Ptr<CShape>() : pObject->mpBase->MakeShape();
-	if (pShape.IsNotNull() && !HasSculptEnds(&pShape))
-	{
-		pShape = NULL;  //A compound of half spaces alone.
-	}
-	bOwnMesh = CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull();
-	pMeshed = pObject->mpBase->GetMesh().IsNotNull() ? Ptr<CShape>() : pShape;
-	pInside = pObject->mpBase->HasInside() ? pShape : Ptr<CShape>();
-	fDisplacement = (pGraph.IsNotNull() && pObject->mpBase->CanBeDisplaced()) ? pGraph->GetOutput()->mfDisplacement : 0.0f;
-	pSurface = MakeRepeat(pObject->mpBase, GetJobSurface(pGraph, pInside, pCopied, pCopy));
-	if (bCurrent)
-	{
-		mpModify->ShowTile();  //A change to the material may change what it says.
-	}
-	pJob = DescribeBake(pMeshed, pObject->GetMaterial(), pSurface, fDisplacement, pBuilt->mpEditor, bCoarse);
-	if (pObject->mpBase->NumMeshSlots() > 1)
-	{
-		DescribeSlots(pJob, pObject, pObject->NumSlots(), pInside, pCopied, pCopy);
-	}
-	if (bOwnMesh && (pJob->mpShape == pMeshed))
-	{
-		pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
-	}
-	if (CSculptJob::SetDisplaced(&pBuilt->mpEditor, bOwnMesh && (pJob->mpShape != pMeshed)) && pBuilt->mbModified)
-	{
-		ShowStacksApplied();
-	}
-	pJob->Apply(&pBuilt->mpEditor);
-	if (bCurrent)
-	{
-		ShowShapeInStack(pShape);
-	}
-
-	if (pShape.IsNull() && !bReader && (!bOwnMesh || bCopies))
-	{
-		mpBuilder->NothingToMake(pBuilt);
-		if (bCurrent)
-		{
-			ShowStatus(true);
-		}
-		return;
-	}
-	if (bReader)
-	{
-		pJob->SetReads(pObject->mpBase, fDisplacement);
-		mpBuilder->GiveReads(pBuilt, pJob);
-	}
-	pJob->CopyModifiers(&pBuilt->mpEditor);
-	if (!bCopies)  //The builder has a scatter's, of its copies as they are.
-	{
-		FindBounds(pBuilt, pJob, pShape);
-	}
-	pJob->miPriority = GetPriority(pBuilt);
-	pJob->mbHidden = pBuilt->mbAllHidden;
-	if (bUnchanged && !bCoarse && pBuilt->mpAsked.IsNotNull() && pBuilt->mpAsked->mbCoarse)
-	{
-		pBefore = pBuilt->mpAsked;
-	}
-	mpBuilder->Asked(pBuilt, pJob, pBefore);
-	mpQueue->Ask(pJob, pBefore);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Nothing is made of a compound's operand but the shape its compound
-// reads, which is asked for after it (CSculptBuilder::MarkReaders).
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::KeepOperandShape(Ptr<CSculptBuilt> pBuilt, bool bCurrent)
-{
-	Ptr<CShape>	pShape;
-
-	pShape = pBuilt->mpObject->mpBase->MakeShape();
-	mpBuilder->KeepOperand(pBuilt, &pShape);
-	if (bCurrent)
-	{
-		ShowShapeInStack(pShape);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pSurface repeating as pBase does, or as it is on one that doesn't.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> CSculptPage::MakeRepeat(Ptr<CSculptBase> pBase, Ptr<CSolidTexture> pSurface)
-{
-	SSolidPeriod	sPeriod;
-	bool			bBlended;
-
-	if (pSurface.IsNull() || !pBase->GetTilePeriod(&sPeriod, &bBlended))
-	{
-		return pSurface;
-	}
-	return OTMalloc<CSculptRepeater>(&sPeriod)->Make(pSurface);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Its base's, as the modifiers pJob has move it, or none while the base
-// can't say: they're known once it's made.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::FindBounds(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob, Ptr<CShape> pShape)
-{
-	SFloat32Bounds	sBase;
-	SFloat4x4		sXForms;
-
-	pBuilt->msBounds.Init();
-	if (pBuilt->mpObject->mpBase->GetBounds(&pShape, &sBase))
-	{
-		CSculptJob::GetXForms(&pJob->mapModifiers, &sXForms);
-		pBuilt->msBounds.AddTransformed(&sBase, &sXForms);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pJob is given what each of pObject's slots is baked with, shown as the
-// job's own texture is.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::DescribeSlots(Ptr<CSculptJob> pJob, Ptr<CSculptObject> pObject, int32 iNumSlots, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
-{
-	Ptr<CSculptMaterialProperties>	pImage;
-	Ptr<CSolidTexture>				pSurface;
-	int32							i;
-
-	for (i = 0; i < iNumSlots; i++)
-	{
-		pSurface = GetJobSurface(GetGraph(pObject->GetMaterial(i)), pInside, pCopied, pCopy);
-		pImage = OTMalloc<CSculptMaterialProperties>(pObject->GetMaterial(i));
-		pJob->mapSlots.Add(OTMalloc<CSculptJobSlot>(MakeBaked(pSurface), pSurface, pImage->mfTexelsPerUnit * pJob->mfDensityShare, pImage->miLargestImage, pImage->mbTwoSided));
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What the queue has made is shown (CSculptBuilder::ShowMade), and the
-// status says it, and how many are still to make.  The waiting jobs'
-// priorities follow the view.  While there are jobs still to be made
-// this is posted again.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowBaked(void)
-{
-	bool	bShown;
-
-	Prioritise();
-	bShown = mpBuilder->ShowMade(!mpQueue->IsStarted());
-	if (bShown || (mpBuilder->NumMaking() != muiMakingShown))
-	{
-		ShowStatus(false);
-	}
-	if (IsBaking())
-	{
-		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::ShowBaked);
-	}
-	else if (IsExporting() && !mbCoarse)
-	{
-		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::FinishExport);  //Not now: this may be from input.
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pBuilt's job's priority: SCULPT_JOB_IN_VIEW if some object of it was in
-// the view at the last FindInView, and SCULPT_JOB_CURRENT if it's a
-// selected object's.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CSculptPage::GetPriority(Ptr<CSculptBuilt> pBuilt)
-{
-	int32	iPriority;
-
-	iPriority = 0;
-	if (pBuilt->mbInView)
-	{
-		iPriority += SCULPT_JOB_IN_VIEW;
-	}
-	if (pBuilt->mbModified)
-	{
-		iPriority += SCULPT_JOB_CURRENT;
-	}
-	return iPriority;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Which CSculptObjects are in the view as it is now, and which hidden
-// (CSculptBuilder::FindInView), for their jobs' priorities.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::FindInView(void)
-{
-	SInt32Vec2	sSize;
-
-	msPrioritised = GetView()->GetDraw()->GetView();
-	sSize = GetView()->GetActualSize();
-	mpBuilder->FindInView(&msPrioritised, sSize.x, sSize.y);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The view moved since the waiting jobs' priorities were found, or with
-// bShown what's shown changed: they're found again, so what is in view now
-// is made first.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::Prioritise(bool bShown)
-{
-	STurntable			sView;
-	Ptr<CSculptBuilt>	pBuilt;
-	size				i;
-
-	sView = GetView()->GetDraw()->GetView();
-	if (!bShown && (memcmp(&sView, &msPrioritised, sizeof(STurntable)) == 0))
-	{
-		return;
-	}
-	FindInView();
-	for (i = 0; i < mpBuilder->NumBuilt(); i++)
-	{
-		pBuilt = mpBuilder->GetBuilt(i);
-		PrioritiseJob(pBuilt, pBuilt->mpAsked);
-		PrioritiseJob(pBuilt, pBuilt->mpBefore);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pJob, one of pBuilt's or NULL, has pBuilt's priority if it still waits.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::PrioritiseJob(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
-{
-	if (pJob.IsNotNull() && (pJob->GetState() == SJS_Waiting))
-	{
-		mpQueue->SetPriority(pJob, GetPriority(pBuilt), pBuilt->mbAllHidden);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptPage::IsBaking(void)
-{
-	return mpBuilder->IsMaking();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The view is told the drawn scene changed, and the status says what the
 // current object is, and whether its mesh shown is at the coarse
-// density; bNothing, it has nothing to make, and the coarse density is
-// the last asked for.  With more than one CSculptObject, how many are
-// still to make, of how many ("making 37 of 100").  With no current
-// object, how many objects there are.
+// density.  With more than one CSculptObject, how many are still to make,
+// of how many ("making 37 of 100").  With no current object, how many
+// objects there are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowStatus(bool bNothing)
+void CSculptPage::ShowStatus(void)
 {
 	CChars	szName;
 
 	muiMakingShown = mpBuilder->NumMaking();
 	szName.Init();
-	MakeStatus(&szName, bNothing);
+	MakeStatus(&szName);
 	mpViews->GetViewed()->SceneChanged(szName.Text());
 	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The baker has looked at what the queue has made, and bAny, shown some:
+// the status says so, and how many are still to make, and an export that
+// waits for them all goes on, posted, as this may be from input.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::BakesShown(bool bAny)
+{
+	if (bAny || (mpBuilder->NumMaking() != muiMakingShown))
+	{
+		ShowStatus();
+	}
+	if (IsExporting() && !mpBuilder->IsMaking() && !mpBuilder->IsCoarse())
+	{
+		mpWindow->PostAfter(SCULPT_BAKED_PAUSE, this, &CSculptPage::FinishExport);
+	}
 }
 
 
@@ -1594,15 +1106,13 @@ void CSculptPage::ShowStatus(bool bNothing)
 // What ShowStatus says, appended to pszName.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
+void CSculptPage::MakeStatus(CChars* pszName)
 {
 	Ptr<CSculptBuilt>	pBuilt;
-	bool				bCoarse;
 	size				uiMaking;
 	size				uiCopies;
 
 	pBuilt = mpBuilder->FindBuilt(GetCurrentObject());
-	bCoarse = bNothing ? mbCoarse : (pBuilt.IsNotNull() && pBuilt->mbCoarseShown);
 	pszName->Append("Sculpt: ");
 	if (GetCurrentObject().IsNull())
 	{
@@ -1620,7 +1130,7 @@ void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
 		pszName->Append(uiCopies);
 		pszName->Append((uiCopies == 1) ? " copy" : " copies");
 	}
-	if (bCoarse)
+	if (pBuilt.IsNotNull() && pBuilt->mbCoarseShown)
 	{
 		pszName->Append(", coarse");
 	}
@@ -1885,7 +1395,7 @@ bool CSculptPage::Open(const char* szFilename, ESculptOpen* peResult)
 		return false;
 	}
 
-	mpQueue->DropAll();  //The jobs are of the scene that was.
+	mpBaker->GetQueue()->DropAll();  //The jobs are of the scene that was.
 	mpScene = pScene;  //It is already: what was read took the place of the page's scene.
 	apAll.Init();
 	mpScene->GetAll(&apAll);
@@ -1972,7 +1482,7 @@ bool CSculptPage::ExportMaterial(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::MaterialChanged(void)
 {
-	Rebake(true, SRB_Material);
+	RebakeMaterial(mpMaterial);
 	mpHistory->SettingHandled();
 }
 
@@ -1984,7 +1494,7 @@ void CSculptPage::MaterialChanged(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::PanelChanged(void)
 {
-	Rebake(true, SRB_All);
+	mpBaker->BakeAll(true);
 }
 
 
@@ -2065,7 +1575,8 @@ void CSculptPage::ModifiersChanged(void)
 	{
 		mpViews->GetViewed()->KeepMesh(mapModified.Get(i)->mpEditor);
 	}
-	Rebake(true, SRB_Modified);
+	mpBaker->MarkModified();
+	BakeMarked();
 	mpHistory->SettingHandled();
 }
 
@@ -2232,6 +1743,7 @@ Ptr<CSculptStatusBar> CSculptPage::GetStatusBar(void) const { return mpStatusBar
 Ptr<CSculptScene> CSculptPage::GetScene(void) const { return mpScene; }
 Ptr<CSculptInstance> CSculptPage::GetCurrent(void) const { return mpCurrent; }
 Ptr<CSculptBuilder> CSculptPage::GetBuilder(void) const { return mpBuilder; }
+Ptr<CSculptBaker> CSculptPage::GetBaker(void) const { return mpBaker; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2250,55 +1762,6 @@ void CSculptPage::SetTexelsPerUnit(float32 fTexelsPerUnit)
 		mpScene->GetMaterialAt(i)->mfTexelsPerUnit = fTexelsPerUnit;
 	}
 	mpNodes->ShowImageSize(fTexelsPerUnit, mpNodes->GetLargestImage());
-}
-
-
-void CSculptPage::SetJobs(CJobs* pcJobs) { mpQueue->SetJobs(pcJobs); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Bakes are pQueue's to make from now, and every object is asked for
-// again from it.  Given a started one, the objects leave the drawn scene
-// until the queue has made theirs, so that nothing asks a stack for a
-// mesh, which it would make then and there.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::SetQueue(Ptr<CSculptQueue> pQueue)
-{
-	mpQueue = pQueue;
-	if (mpQueue->IsStarted())
-	{
-		mpBuilder->TakeOutOfScene();
-	}
-	Rebake(mbCoarse, SRB_All);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The last bakes asked for are at the coarse density: the whole ones are
-// to come.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptPage::IsCoarse(void) const
-{
-	return mbCoarse;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Nothing has changed for a while: every object last asked for at the
-// coarse density is baked at the whole one.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::BakeFine(void)
-{
-	if (mbCoarse)
-	{
-		Rebake(false, SRB_Coarse);
-	}
 }
 
 
@@ -3555,8 +3018,8 @@ bool CSculptPage::Redo(bool bStep)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Applied(bool bDone)
 {
-	mbBuiltApplied = mpBuilder->FindMoved() || mbBuiltApplied;
-	EndApplying(false);
+	mpBuilder->MarkMoved();
+	EndApplying();
 	ShowModifyRows();
 	return bDone;
 }
@@ -3566,36 +3029,35 @@ bool CSculptPage::Applied(bool bDone)
 //
 // Between these two the Apply functions only mark what they change, and at
 // the end it's shown and asked for all together.  One pair may be inside
-// another: bWas is what BeginApplying returned, and only the outer one's end
-// asks.
+// another: the outermost's end asks.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::BeginApplying(void)
+void CSculptPage::BeginApplying(void) { miApplying++; }
+
+
+void CSculptPage::EndApplying(void)
 {
-	bool	bWas;
-
-	bWas = mbApplying;
-	mbApplying = true;
-	return bWas;
-}
-
-
-void CSculptPage::EndApplying(bool bWas)
-{
-	mbApplying = bWas;
-	if (mbApplying)
-	{
-		return;
-	}
-	if (mbStacksApplied)
+	miApplying--;
+	if ((miApplying == 0) && mbStacksApplied)
 	{
 		mbStacksApplied = false;
 		mpModify->GetStack()->StacksChanged();
 	}
-	if (mbBuiltApplied)
+	BakeMarked();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the baker has been told changed is baked again: now, or at the end of
+// the step that's being done, undone or redone, with all else it changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::BakeMarked(void)
+{
+	if (miApplying == 0)
 	{
-		mbBuiltApplied = false;
-		Rebake(true, SRB_Applied);
+		mpBaker->BakeMarked(true);
 	}
 }
 
@@ -3615,7 +3077,7 @@ void CSculptPage::ShowModifyRows(void)
 
 void CSculptPage::ShowStacksApplied(void)
 {
-	if (mbApplying)
+	if (miApplying > 0)
 	{
 		mbStacksApplied = true;
 		return;
@@ -3751,7 +3213,7 @@ void CSculptPage::ApplyAssign(Ptr<CSculptObject> pObject, int32 iSlot, Ptr<CScul
 	{
 		RebakeBuilt(pBuilt);
 	}
-	ShowStatus(false);
+	ShowStatus();
 }
 
 
@@ -3762,22 +3224,8 @@ void CSculptPage::ApplyAssign(Ptr<CSculptObject> pObject, int32 iSlot, Ptr<CScul
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::RebakeMaterial(Ptr<CSculptMaterial> pMaterial)
 {
-	Ptr<CSculptBuilt>	pBuilt;
-	size				i;
-
-	if ((pMaterial == mpMaterial) && !mbApplying)
-	{
-		Rebake(true, SRB_Material);
-		return;
-	}
-	for (i = 0; i < mpBuilder->NumBuilt(); i++)
-	{
-		pBuilt = mpBuilder->GetBuilt(i);
-		if (pBuilt->mpObject->HasMaterial(&pMaterial))
-		{
-			RebakeBuilt(pBuilt);
-		}
-	}
+	mpBaker->MarkMaterial(pMaterial);
+	BakeMarked();
 }
 
 
@@ -3876,15 +3324,14 @@ void CSculptPage::ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyPlaces(CArray<CSculptInstance>* papObjects, CArraySculptPlaces* pasPlaces)
 {
-	bool	bApplying;
 	size	i;
 
-	bApplying = BeginApplying();
+	BeginApplying();
 	for (i = 0; i < papObjects->NumElements(); i++)
 	{
 		ApplyPlace(papObjects->Get(i), pasPlaces->Get(i));
 	}
-	EndApplying(bApplying);
+	EndApplying();
 }
 
 
@@ -4086,25 +3533,19 @@ void CSculptPage::ApplyRemove(Ptr<CSculptInstance> pObject)
 	}
 	mpExplorer->Changed(true);
 	mpBuilder->Removed(pObject);
-	ShowStatus(false);
+	ShowStatus();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pBuilt is made again: now, or at the end of the undo or the redo that's
-// going on, with all else it changes.
+// pBuilt is made again (BakeMarked).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::RebakeBuilt(Ptr<CSculptBuilt> pBuilt)
 {
-	if (mbApplying)
-	{
-		pBuilt->mbApplied = true;
-		mbBuiltApplied = true;
-		return;
-	}
-	Rebake(true, SRB_One, pBuilt);
+	mpBaker->Mark(pBuilt);
+	BakeMarked();
 }
 
 

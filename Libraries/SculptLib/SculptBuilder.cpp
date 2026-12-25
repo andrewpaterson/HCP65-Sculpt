@@ -57,7 +57,6 @@ void CSculptBuilt::Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
 	mbRing = false;
 	mbToAsk = false;
 	mbModified = false;
-	mbApplied = false;
 	mbOperand = false;
 	PostInit();
 }
@@ -87,7 +86,6 @@ void CSculptBuilt::Class(void)
 	U_Bool(mbRing);
 	U_Bool(mbToAsk);
 	U_Bool(mbModified);
-	U_Bool(mbApplied);
 	U_Bool(mbOperand);
 }
 
@@ -662,7 +660,7 @@ bool CSculptBuilder::TakeMade(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pLike
 
 	pMade = FindBuilt(pLike);
 	if (pMade.IsNull() || (pMade == pBuilt) || (pBuilt->muiAsked != 0) || pMade->mpMade.IsNull() || !pMade->mbMeshShown ||
-		(pMade->muiShown != pMade->muiAsked) || pMade->mbCoarseShown || pMade->mbApplied || pMade->mbRing)
+		(pMade->muiShown != pMade->muiAsked) || pMade->mbCoarseShown || pMade->mbToAsk || pMade->mbRing)
 	{
 		return false;
 	}
@@ -2236,6 +2234,26 @@ bool CSculptBuilder::WouldRing(Ptr<CSculptObject> pReader, Ptr<CSculptBase> pBas
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Some CSculptBuilt is to be asked for (CSculptBuilt::mbToAsk).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptBuilder::IsMarked(void)
+{
+	size	i;
+
+	for (i = 0; i < mapBuilt.NumElements(); i++)
+	{
+		if (mapBuilt.Get(i)->mbToAsk)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every reader of a CSculptBuilt marked to be asked for (mbToAsk) is
 // marked too, and theirs: a change to what is read makes its readers
 // again.
@@ -2477,21 +2495,19 @@ static bool SameSculptPlacing(SFloat4x4* psFirst, SFloat4x4* psSecond)
 //////////////////////////////////////////////////////////////////////////
 //
 // Those with an SR_Placed read that stands elsewhere from them than when
-// they were last asked for are to be asked for (mbApplied), as they or
+// they were last asked for are to be asked for (mbToAsk), as they or
 // it moved.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptBuilder::FindMoved(void)
+void CSculptBuilder::MarkMoved(void)
 {
 	Ptr<CSculptBuilt>		pBuilt;
 	CArraySculptPlacings	asPlacings;
 	size					i;
 	int						j;
 	bool					bMoved;
-	bool					bFound;
 
 	asPlacings.Init();
-	bFound = false;
 	for (i = 0; i < mapBuilt.NumElements(); i++)
 	{
 		pBuilt = mapBuilt.Get(i);
@@ -2507,12 +2523,10 @@ bool CSculptBuilder::FindMoved(void)
 		}
 		if (bMoved)
 		{
-			pBuilt->mbApplied = true;
-			bFound = true;
+			pBuilt->mbToAsk = true;
 		}
 	}
 	asPlacings.Kill();
-	return bFound;
 }
 
 

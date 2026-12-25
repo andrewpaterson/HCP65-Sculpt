@@ -86,6 +86,7 @@
     <ClCompile Include="SculptScene.cpp" />
     <ClCompile Include="SculptSelection.cpp" />
     <ClCompile Include="SculptStatusBar.cpp" />
+    <ClCompile Include="SculptBaker.cpp" />
     <ClCompile Include="SculptBuilder.cpp" />
     <ClCompile Include="SculptBase.cpp" />
     <ClCompile Include="SculptEvolve.cpp" />
@@ -153,6 +154,7 @@
     <ClInclude Include="SculptScene.h" />
     <ClInclude Include="SculptSelection.h" />
     <ClInclude Include="SculptStatusBar.h" />
+    <ClInclude Include="SculptBaker.h" />
     <ClInclude Include="SculptBuilder.h" />
     <ClInclude Include="SculptBase.h" />
     <ClInclude Include="SculptEvolve.h" />

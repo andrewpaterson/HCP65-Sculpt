@@ -139,7 +139,6 @@ void CSculptPage::GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> 
 	Ptr<CMeshModifier>		pSettings;
 	size					uiFirst;
 	size					i;
-	bool					bApplying;
 
 	if ((pObject->mpObject->mpBase->GetKind() != mpCreate->GetKind()) || (mpCreate->GetPreset() == -1))
 	{
@@ -151,12 +150,12 @@ void CSculptPage::GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> 
 	apObjects.Add(pObject->mpObject);
 	AddPresetMaterials(pStep, &apObjects, static_cast<CMeshGenerator*>(&pSettings), mpCreate->GetPreset());
 	apObjects.Kill();
-	bApplying = BeginApplying();
+	BeginApplying();
 	for (i = uiFirst; i < pStep->mapEdits.NumElements(); i++)
 	{
 		pStep->mapEdits.Get(i)->Redo(this);
 	}
-	EndApplying(bApplying);
+	EndApplying();
 }
 
 

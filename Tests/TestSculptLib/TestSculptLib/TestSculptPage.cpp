@@ -130,7 +130,7 @@ void TestSculptPageShapes(void)
 		AssertTrue(pPage->GetShape().IsNotNull());
 		AssertInt(SSH_Baked, pPage->GetShow());
 		AssertInt(MESH_BAKE_SAMPLES, pPage->GetPanel()->GetSamples());
-		AssertInt(pPage->IsCoarse() ? 1 : MESH_BAKE_SAMPLES, pPage->GetBake()->miSamples);  //A coarse bake is one sample a texel.
+		AssertInt(pPage->GetBuilder()->IsCoarse() ? 1 : MESH_BAKE_SAMPLES, pPage->GetBake()->miSamples);  //A coarse bake is one sample a texel.
 		AssertFloat(1.0f, pPage->GetBake()->mfRelief, 6);
 		AssertTrue(pPage->GetBake()->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
 
@@ -174,7 +174,7 @@ void TestSculptPageShapes(void)
 		pPage->SetShow(SSH_Baked);
 		pPage->PanelChanged();
 		AssertInt(1, pPage->GetBake()->miSamples);  //Coarse at first: one sample a texel.
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertInt(2, pPage->GetBake()->miSamples);
 		AssertFloat(0.5f, pPage->GetBake()->mfRelief, 6);
 		AssertFloat3(SFloat32Vec3(0, 0, 1), &pPage->GetBake()->msLight, 6);
@@ -214,10 +214,10 @@ void TestSculptPageShapes(void)
 		AssertTrue(SculptTestViewPixel(pImage, sSize.x / 2, sSize.y / 2) != uiBackground);
 
 		//It was baked coarsely, the whole bake to come; with it done, nothing is.
-		pPage->BakeFine();
-		AssertFalse(pPage->IsCoarse());
-		pPage->BakeFine();
-		AssertFalse(pPage->IsCoarse());
+		pPage->GetBaker()->BakeFine();
+		AssertFalse(pPage->GetBuilder()->IsCoarse());
+		pPage->GetBaker()->BakeFine();
+		AssertFalse(pPage->GetBuilder()->IsCoarse());
 
 		//With no tool chosen a click selects.
 		sEvent = TestSculptPageEvent(40, 30);
@@ -241,7 +241,7 @@ void TestSculptPageShapes(void)
 		AssertSize(2, pPage->GetHistory()->NumDone());
 		AssertTrue(pPage->Undo());
 		AssertInt(STS_Box, SculptTestShape(pPage));
-		AssertTrue(pPage->IsCoarse());
+		AssertTrue(pPage->GetBuilder()->IsCoarse());
 		AssertTrue(pPage->Undo());
 		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertFalse(pPage->GetHistory()->CanUndo());
@@ -261,7 +261,7 @@ void TestSculptPageShapes(void)
 		pPage->SetMaterial(MakeSolidWood(LT_Persistent, 1));
 		AssertTrue(pPage->GetNodes()->GetGraph()->GetNode(1)->mpTexture == pPage->GetNodes()->GetGraph()->GetSurface());
 		AssertString("Material Output", pPage->GetNodes()->GetEditor()->GetNode(0)->GetTitle());
-		AssertTrue(pPage->IsCoarse());
+		AssertTrue(pPage->GetBuilder()->IsCoarse());
 
 		//Each of the materials there are to start from is a graph of more than its output; one there isn't is none.
 		AssertSize(8, NumStartingMaterials());
@@ -293,10 +293,14 @@ void TestSculptPageShapes(void)
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->GetNodes()->GetEditor()->NumNodes() > uiNodes + 3);
 
-		//A setting changed in a node bakes coarsely again.
-		pPage->BakeFine();
+		//With nothing to bake nothing is coarse.  A setting changed in a node bakes a shape coarsely again.
 		pPage->GetNodes()->FieldChanged();
-		AssertTrue(pPage->IsCoarse());
+		AssertFalse(pPage->GetBuilder()->IsCoarse());
+		SculptTestSetShape(pPage, STS_Sphere);
+		pPage->GetBaker()->BakeFine();
+		AssertFalse(pPage->GetBuilder()->IsCoarse());
+		pPage->GetNodes()->FieldChanged();
+		AssertTrue(pPage->GetBuilder()->IsCoarse());
 
 		pImage = NULL;
 		pCommands = NULL;
@@ -746,7 +750,7 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 	{
 		psTest->iLongest = GetDebugMicroseconds() - psTest->iTicked;
 	}
-	if (psTest->pcPage->IsBaking())
+	if (psTest->pcPage->GetBuilder()->IsMaking())
 	{
 		ThreadSleep(1);
 		psTest->iBaking++;
@@ -776,7 +780,7 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 		}
 		else if (iStep == 3)
 		{
-			psTest->pcPage->BakeFine();
+			psTest->pcPage->GetBaker()->BakeFine();
 		}
 		else
 		{
@@ -795,7 +799,7 @@ static bool TestSculptPageRebakeTick(Ptr<CWindow> pWindow, int32 iWindowTick, vo
 	}
 	if (iTick == 24)
 	{
-		psTest->pcPage->BakeFine();
+		psTest->pcPage->GetBaker()->BakeFine();
 	}
 	psTest->iTicked = GetDebugMicroseconds();
 	return iTick < (psTest->bMarble ? 28 : 20);
@@ -843,14 +847,14 @@ void TestSculptPageRebaked(bool bVulkan, bool bThread)
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageRebakeTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, bVulkan);
-		pPage->SetJobs(pcJobs);
+		pPage->GetBaker()->GetQueue()->SetJobs(pcJobs);
 		if (bThread)
 		{
 			AssertTrue(ObjectsLocking(true));
 			pQueue = OTMalloc<CSculptQueue>(pcJobs);
 			ORoot()->Add(pQueue);
 			AssertTrue(pQueue->Start());
-			pPage->SetQueue(pQueue);
+			pPage->GetBaker()->SetQueue(pQueue);
 		}
 		sTest.pcPage = &pPage;
 		sTest.iTick = 0;
@@ -865,7 +869,7 @@ void TestSculptPageRebaked(bool bVulkan, bool bThread)
 		pWindow->SetContainer(pPage);
 		pWindow->Show();
 		AssertInt(sTest.bMarble ? 28 : 20, sTest.iTick);
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 		AssertTrue(bThread == (sTest.iBaking > 0));
 		if (pcJobs != NULL)
 		{
@@ -926,7 +930,7 @@ static bool TestSculptPageNormalsTick(Ptr<CWindow> pWindow, int32 iWindowTick, v
 	SInt32Vec2			sSize;
 
 	psTest = (STestSculptNormals*)pvData;
-	if (psTest->pcPage->IsBaking())
+	if (psTest->pcPage->GetBuilder()->IsMaking())
 	{
 		ThreadSleep(1);
 		return true;
@@ -936,7 +940,7 @@ static bool TestSculptPageNormalsTick(Ptr<CWindow> pWindow, int32 iWindowTick, v
 	sSize = pView->GetActualSize();
 	if (psTest->iTick == 2)
 	{
-		psTest->pcPage->BakeFine();
+		psTest->pcPage->GetBaker()->BakeFine();
 	}
 	else if ((psTest->iTick == 6) || (psTest->iTick == 10) || (psTest->iTick == 14))
 	{
@@ -1304,17 +1308,17 @@ void TestSculptPageModify(void)
 		uiFaces = pEditor->GetOutput()->NumFaces();
 
 		//A modifier added is baked onto, coarsely first.
-		pPage->BakeFine();
-		AssertFalse(pPage->IsCoarse());
+		pPage->GetBaker()->BakeFine();
+		AssertFalse(pPage->GetBuilder()->IsCoarse());
 		uiChanges = pEditor->NumModifierChanges();
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
-		AssertTrue(pPage->IsCoarse());
+		AssertTrue(pPage->GetBuilder()->IsCoarse());
 		AssertTrue(pEditor->NumModifierChanges() > uiChanges);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 1, pEditor->mcModifiers.NumModifiers());
 		AssertTrue(&pEditor->mcModifiers.GetModifier(SCULPT_SHAPE_MODIFIERS) == &pModifiers->GetModifier(0));
 		AssertDouble(0.01, pModifiers->GetModifier(0)->GetParameterValue(0), 6);  //A hundredth of the sphere's radius.
 		pModifiers->SetParameter(0, 0.05);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertTrue((size)pEditor->GetOutput()->NumFaces() < uiFaces);
 		AssertTrue(pEditor->GetOutput()->mcUVs.mcLayers.NumElements() > 0);
 
@@ -1322,15 +1326,15 @@ void TestSculptPageModify(void)
 		pModifiers->SetShowEndResult(false);
 		pModifiers->Select(-1);
 		AssertInt(SCULPT_SHAPE_MODIFIERS, pEditor->mcModifiers.GetShown());
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertSize(uiFaces, pEditor->GetOutput()->NumFaces());
 		AssertTrue(pEditor->GetOutput()->mcUVs.mcLayers.NumElements() > 0);
 		pModifiers->SetShowEndResult(true);
 
 		//A change in Settings bakes again, and names the bottom row for the shape.
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		SculptTestSetShape(pPage, STS_Box);
-		AssertTrue(pPage->IsCoarse());
+		AssertTrue(pPage->GetBuilder()->IsCoarse());
 		AssertString("Box", pModifiers->GetBaseName());
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
 		AssertInt(0, pModifiers->GetSelected());  //Added above the shape, selected.
@@ -1380,7 +1384,7 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	SInt32Vec2				sSize;
 
 	psTest = (STestSculptModifyBaked*)pvData;
-	if (psTest->pcPage->IsBaking())
+	if (psTest->pcPage->GetBuilder()->IsMaking())
 	{
 		ThreadSleep(1);
 		psTest->iBaking++;
@@ -1391,7 +1395,7 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	{
 		psTest->pcPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse"));
 		psTest->pcPage->GetModifyPanel()->GetStack()->SetParameter(0, 0.05);
-		psTest->bAddedBaking = psTest->pcPage->IsBaking();
+		psTest->bAddedBaking = psTest->pcPage->GetBuilder()->IsMaking();
 	}
 	if (psTest->iTick == 8)
 	{
@@ -1403,7 +1407,7 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	{
 		psTest->pcPage->Undo();
 		psTest->pcPage->Undo();
-		psTest->bUndoneBaking = psTest->pcPage->IsBaking();
+		psTest->bUndoneBaking = psTest->pcPage->GetBuilder()->IsMaking();
 	}
 	if (psTest->iTick == 12)
 	{
@@ -1449,7 +1453,7 @@ void TestSculptPageModifyBaked(void)
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start());
-		pPage->SetQueue(pQueue);
+		pPage->GetBaker()->SetQueue(pQueue);
 		sTest.pcPage = &pPage;
 		sTest.iTick = 0;
 		sTest.iBaking = 0;
@@ -1462,7 +1466,7 @@ void TestSculptPageModifyBaked(void)
 		AssertInt(12, sTest.iTick);
 		AssertTrue(sTest.bAddedBaking);  //Not iBaking > 0: a bake made within one look (SCULPT_BAKED_PAUSE) is shown before a tick sees it.
 		AssertTrue(sTest.bUndoneBaking);
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pPage->GetMeshEditor()->mcModifiers.NumModifiers());
 		AssertInt(0, pPage->GetModifyPanel()->GetStack()->NumModifiers());
 		AssertTrue(((sTest.uiSeen >> 16) & 0xFF) > 2 * (((sTest.uiSeen >> 8) & 0xFF) + (sTest.uiSeen & 0xFF)));
@@ -1652,10 +1656,10 @@ static void TestSculptPageNothingCurrent(Ptr<CSculptPage> pPage)
 	AssertFalse(pPage->ImportMaterial("Output" _FS_ "TestSculptPageNone" _FS_ "Material"));
 	AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
 	AssertSize(uiDone, pPage->GetHistory()->NumDone());
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 
 	szStatus.Init();
-	pPage->MakeStatus(&szStatus, false);
+	pPage->MakeStatus(&szStatus);
 	AssertTrue(StringStartsWith(szStatus.Text(), (pPage->GetScene()->NumObjects() == 1) ? "Sculpt: 1 object" : "Sculpt: 0 objects"));
 	szStatus.Kill();
 }
@@ -1755,7 +1759,7 @@ void TestSculptPageNone(void)
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
 		AssertTrue(pPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse")));
 		AssertTrue(pPage->Undo());
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertTrue(pPage->Save(szFile));
 		pBare = NULL;
 		pObject = NULL;
@@ -1770,7 +1774,7 @@ void TestSculptPageNone(void)
 		AssertTrue(pPage->GetCurrentMaterial()->mpGraph == pPage->GetNodes()->GetGraph());
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->Undo());
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 
 		//Added with one current: that one still is.
 		pBare = pPage->GetCurrent();

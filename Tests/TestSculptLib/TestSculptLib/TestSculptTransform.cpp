@@ -67,7 +67,7 @@ static void TestSculptTransformBoxes(Ptr<CSculptPage> pPage, size uiBoxes)
 		sPosition.Init((float32)i * 2.0f, 0.0f, 0.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, &sScale);
 	}
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	pPage->SelectNone();
 	SculptTestViewFront(pPage);
 	pPage->GetView()->GetDraw()->Draw(pPage->GetView());

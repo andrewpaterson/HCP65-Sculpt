@@ -101,7 +101,7 @@ void TestSculptCreateEmpty(void)
 		AssertSize(0, pPage->GetSelection()->NumObjects());
 		AssertTrue(pPage->GetCurrent().IsNull());
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 		AssertFalse(pPage->IsChanged());
 		AssertFalse(pPage->Undo());
 		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
@@ -110,7 +110,7 @@ void TestSculptCreateEmpty(void)
 		pPage->SelectAll();
 		AssertFalse(pPage->Undo(true));
 		szStatus.Init();
-		pPage->MakeStatus(&szStatus, false);
+		pPage->MakeStatus(&szStatus);
 		AssertString("Sculpt: 0 objects", szStatus.Text());
 		szStatus.Kill();
 		AssertTrue(pPage->Save(szFile));
@@ -1255,7 +1255,7 @@ void TestSculptCreateThreaded(void)
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start());
-		pPage->SetQueue(pQueue);
+		pPage->GetBaker()->SetQueue(pQueue);
 		for (i = 0; i < 8; i++)
 		{
 			pPage->GetCreatePanel()->GetKindButton((i % 2 == 0) ? SP_Box : SP_Sphere)->Click();
@@ -1270,10 +1270,10 @@ void TestSculptCreateThreaded(void)
 			}
 		}
 		AssertSize(6, pPage->GetScene()->NumObjects());
-		while (pPage->IsBaking())
+		while (pPage->GetBuilder()->IsMaking())
 		{
 			ThreadSleep(1);
-			pPage->ShowBaked();
+			pPage->GetBaker()->ShowBaked();
 		}
 		AssertSize(6, pPage->GetBuilder()->NumPlaced());
 		for (i = 0; i < 6; i++)
@@ -1382,7 +1382,7 @@ void TestSculptCreateGenerators(void)
 		AssertString("Tree01", pPage->GetCurrent()->mszName.Text());
 		pBase = pPage->GetCurrentObject()->mpBase;
 		AssertTrue(fabs(pBase->GetValue(MTS_Joint) - 1.5 * 0.043) < 0.003);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		pMesh = pPage->GetMeshEditor()->GetOutput();
 		sBounds.Init();
 		for (i = 0; i < pMesh->NumCorners(); i++)

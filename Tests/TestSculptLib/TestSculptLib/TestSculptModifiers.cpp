@@ -253,7 +253,7 @@ void TestSculptPageModifyUndo(void)
 		AssertTrue(pPage->Undo());
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pEditor->mcModifiers.NumModifiers());
-		AssertTrue(pPage->IsCoarse());
+		AssertTrue(pPage->GetBuilder()->IsCoarse());
 		AssertTrue(pPage->Redo());
 		AssertInt(1, pModifiers->NumModifiers());
 		AssertInt(0, pModifiers->GetSelected());
@@ -588,7 +588,7 @@ static void TestSculptModifySeveralIs(Ptr<CSculptPage> pPage, Ptr<CSculptInstanc
 	pBase = Ptr<CSculptPrimitiveBase>(dynamic_cast<CSculptPrimitiveBase*>(&pObject->mpObject->mpBase));
 	AssertDouble(fFirst, pBase->GetValue(0), 6);
 	pBuilt = pPage->GetBuilder()->FindBuilt(pObject->mpObject);
-	AssertFalse(pBuilt->mbApplied);
+	AssertFalse(pBuilt->mbToAsk);
 	AssertDouble(fFirst, pBuilt->mpEditor->mcModifiers.GetModifier(0)->GetParameterValue(0), 6);
 	pBase->MakeShape()->GetBounds(&sBounds);
 	AssertFloat(sBounds.sMinimum.x, pBuilt->msBounds.sMinimum.x, 5);

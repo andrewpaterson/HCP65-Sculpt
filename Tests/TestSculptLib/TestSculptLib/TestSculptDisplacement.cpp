@@ -307,7 +307,7 @@ static Ptr<CSculptInstance> TestSculptDisplacementAdd(Ptr<CSculptPage> pPage, ES
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CMesh> TestSculptDisplacementMade(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pObject)
 {
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	return pPage->GetBuilder()->FindBuilt(pObject->mpObject)->mpMade->mpMesh;
 }
 

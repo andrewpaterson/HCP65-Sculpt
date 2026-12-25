@@ -40,7 +40,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SHOW_MOST	50	//and at most this.
 
 
-#define SCULPT_PLACING_SAME		1e-4f	//Placings nearer than this are the same (CSculptBuilder::FindMoved): two objects moved together differ by rounding.
+#define SCULPT_PLACING_SAME		1e-4f	//Placings nearer than this are the same (CSculptBuilder::MarkMoved): two objects moved together differ by rounding.
 #define SCULPT_BRACKET_SHARE	0.2f	//Of a box's side, each of the lines at its corners that says an object is selected.
 #define SCULPT_BRACKET_GAP		0.01f	//Of a box's longest side, how far they're outside it, so that they aren't in a box's own faces.
 
@@ -106,9 +106,8 @@ public:
 	CArraySculptPlacings	masPlacings;  //Where each SR_Placed read of its base's stood from it for the last job asked for.
 	int32				miDepth;  //0 if it reads nothing, otherwise one more than the deepest it reads.
 	bool				mbRing;  //A read of its base's would close a ring, and was refused: nothing is made of it.
-	bool				mbToAsk;  //To be asked for at the page's Rebake, now going on.
+	bool				mbToAsk;  //Something changed it: to be asked for when the baker next asks (CSculptBaker::BakeMarked).
 	bool				mbModified;  //Its stack is one of those the Modify tab shows.
-	bool				mbApplied;  //An undo or a redo now going on changed it: to be asked for at its end.
 	bool				mbOperand;  //It's an operand's (CSculptPlaced::mbOperand): nothing is made of it but what its compound reads.
 
 	void	Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor);
@@ -187,7 +186,7 @@ typedef CHashMapPrimitiveTemplate<CConnection*, CSculptPlaced*>		CHashMapSculptD
 //its readers again; and each CSculptBuilt's depth (GetDeepest) lets the page ask for what is read before what reads
 //it.  HasReads and GiveReads find the jobs a reader's job reads: the newest asked for of each, or the one shown.
 //
-//Where an SR_Placed read stands from its reader is found then too, and FindMoved finds those that have moved since, which the page asks at the end
+//Where an SR_Placed read stands from its reader is found then too, and MarkMoved marks those that have moved since, which the page asks at the end
 //of each step: not while something is dragged, as growing a tree again takes longer than a frame.
 //
 //A compound's operands (CSculptCompoundBase), which aren't in the scene's list, have a CSculptPlaced and a CSculptBuilt each as an
@@ -289,11 +288,12 @@ public:
 	void					FindReads(void);
 	bool					Reads(Ptr<CSculptBuilt> pReader, Ptr<CSculptBuilt> pRead);
 	bool					WouldRing(Ptr<CSculptObject> pReader, Ptr<CSculptBase> pBase);
+	bool					IsMarked(void);
 	void					MarkReaders(void);
 	int32					GetDeepest(void);
 	bool					HasReads(Ptr<CSculptBuilt> pBuilt, bool* pbCoarse);
 	void					GiveReads(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
-	bool					FindMoved(void);  //Marks them (CSculptBuilt::mbApplied); false for none.
+	void					MarkMoved(void);  //CSculptBuilt::mbToAsk, as MarkReaders.
 
 	static void				LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static void				WorldMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);

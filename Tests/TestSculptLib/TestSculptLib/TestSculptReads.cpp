@@ -177,7 +177,7 @@ static bool TestSculptReadsWholeTick(Ptr<CWindow> pWindow, int32 iTick, void* pv
 	{
 		return false;
 	}
-	return pcPage->IsBaking() || pcPage->IsCoarse();
+	return pcPage->GetBuilder()->IsMaking() || pcPage->GetBuilder()->IsCoarse();
 }
 
 
@@ -386,11 +386,11 @@ void TestSculptReadsChain(void)
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start(TEST_SCULPT_READS_MAKERS));
-		pPage->SetQueue(pQueue);
+		pPage->GetBaker()->SetQueue(pQueue);
 		pcPage = &pPage;
 		pWindow->Show();
-		AssertFalse(pPage->IsBaking());
-		AssertFalse(pPage->IsCoarse());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
+		AssertFalse(pPage->GetBuilder()->IsCoarse());
 		AssertFalse(pBuilder->FindBuilt(pFirst)->mbCoarseShown);
 		AssertFalse(pBuilder->FindBuilt(pSecond)->mbCoarseShown);
 		AssertFalse(pThirdBuilt->mbCoarseShown);
@@ -601,7 +601,7 @@ void TestSculptReadsReplaced(void)
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start(TEST_SCULPT_READS_MAKERS));
-		pPage->SetQueue(pQueue);
+		pPage->GetBaker()->SetQueue(pQueue);
 
 		pFirst = pPage->GetCurrent()->mpObject;
 		pSecond = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptReadingBase>(pFirst, SR_Made), 3.0f);
@@ -673,14 +673,14 @@ void TestSculptReadsGenerator(void)
 		pSettings = GetSculptKind(SculptGeneratorKind(SG_Rock)).fMakeSource(LT_Transient);
 		pRock = TestSculptReadsAdd(pPage, MakeSculptBase(SculptGeneratorKind(SG_Rock)), 3.0f);
 		pReader = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptReadingBase>(pRock, SR_Made), 6.0f);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		fRadius = TestSculptReadsRadius(pPage, pRock);
 		AssertTrue(fRadius > 0.7f);
 		AssertTrue(TestSculptReadsIs(pPage, pReader, fRadius * TEST_SCULPT_READS_GROWTH));
 
 		pSettings->SetParameterValue(0, 2.0);
 		pPage->ApplyBase(pRock, MakeSculptBase(SculptGeneratorKind(SG_Rock), &pSettings));
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertFloat(fRadius * 2.0f, TestSculptReadsRadius(pPage, pRock), 1);
 		AssertTrue(TestSculptReadsIs(pPage, pReader, TestSculptReadsRadius(pPage, pRock) * TEST_SCULPT_READS_GROWTH));
 

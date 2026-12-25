@@ -141,7 +141,7 @@ static bool TestSculptGrownDragTick(Ptr<CWindow> pWindow, int32 iTick, void* pvD
 	{
 		psTest->Change();
 	}
-	return (psTest->iChanges < TEST_SCULPT_GROWN_CHANGES) || psTest->pPage->IsCoarse() || psTest->pPage->IsBaking();
+	return (psTest->iChanges < TEST_SCULPT_GROWN_CHANGES) || psTest->pPage->GetBuilder()->IsCoarse() || psTest->pPage->GetBuilder()->IsMaking();
 }
 
 
@@ -164,7 +164,7 @@ void STestSculptGrown::Init(bool bVulkan, SculptTestTickFunc fTick)
 	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 	pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
 	SculptTestOneView(pPage);
-	pPage->SetJobs(&cJobs);
+	pPage->GetBaker()->GetQueue()->SetJobs(&cJobs);
 	pWindow->SetContainer(pPage);
 	pWindow->Layout();
 }
@@ -172,7 +172,7 @@ void STestSculptGrown::Init(bool bVulkan, SculptTestTickFunc fTick)
 
 void STestSculptGrown::Kill(void)
 {
-	pPage->SetJobs(NULL);
+	pPage->GetBaker()->GetQueue()->SetJobs(NULL);
 	pPage = NULL;
 	sLook.Kill();
 	pTheme = NULL;
@@ -189,7 +189,7 @@ void STestSculptGrown::Start(void)
 	pQueue = OTMalloc<CSculptQueue>(&cJobs);
 	ORoot()->Add(pQueue);
 	AssertTrue(pQueue->Start(SCULPT_QUEUE_MAKERS));
-	pPage->SetQueue(pQueue);
+	pPage->GetBaker()->SetQueue(pQueue);
 }
 
 
@@ -235,7 +235,7 @@ float64 STestSculptGrown::MakeWhole(void)
 	int64	iStart;
 
 	iStart = GetDebugMicroseconds();
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	return (GetDebugMicroseconds() - iStart) / 1000000.0;
 }
 
@@ -243,7 +243,7 @@ float64 STestSculptGrown::MakeWhole(void)
 //Until the makers have made what's asked for and it's shown.
 void STestSculptGrown::Wait(void)
 {
-	while (pPage->IsBaking())
+	while (pPage->GetBuilder()->IsMaking())
 	{
 		ThreadSleep(1);
 		pPage->GetBuilder()->ShowMade(true);
@@ -715,8 +715,8 @@ static void TestSculptGrownOpen(void)
 		AssertTrue(s.pPage->Open(szFile));
 		printf("%d trees, %d bytes, read in %.0f ms", (int32)s.pPage->GetScene()->NumObjects(), (int32)cFileUtil.Size(szFile), (GetDebugMicroseconds() - iStart) / 1000.0);
 		s.Wait();
-		printf(", %s in %.1f s", s.pPage->IsCoarse() ? "coarse" : "whole", (GetDebugMicroseconds() - iStart) / 1000000.0);
-		s.pPage->BakeFine();
+		printf(", %s in %.1f s", s.pPage->GetBuilder()->IsCoarse() ? "coarse" : "whole", (GetDebugMicroseconds() - iStart) / 1000000.0);
+		s.pPage->GetBaker()->BakeFine();
 		s.Wait();
 		printf(", whole in %.1f s\n", (GetDebugMicroseconds() - iStart) / 1000000.0);
 		fflush(stdout);
@@ -751,7 +751,7 @@ static void TestSculptGrownDrag(bool bVulkan)
 		s.pPage->PanelChanged();
 		s.Wait();
 		iStart = GetDebugMicroseconds();
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		s.pWindow->Show();
 		AssertInt(TEST_SCULPT_GROWN_CHANGES, s.iChanges);
 		printf("%s: a change shown in %.0f ms, %.0f at the longest; %.1f ms a frame, %.1f at the longest; all whole in %.1f s\n", bVulkan ? "Vulkan" : "rasteriser",

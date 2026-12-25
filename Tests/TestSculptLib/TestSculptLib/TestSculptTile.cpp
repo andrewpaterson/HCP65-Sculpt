@@ -149,7 +149,7 @@ static Ptr<CSolidTexture> TestSculptTileImage(STestSculptStack* ps, Ptr<CSculptI
 	Ptr<CSculptBuilt>	pBuilt;
 	Ptr<CMeshTile>		pSource;
 
-	ps->pPage->BakeFine();
+	ps->pPage->GetBaker()->BakeFine();
 	pBuilt = ps->pPage->GetBuilder()->FindPlaced(pTile)->mpBuilt;
 	pSource = pTile->mpObject->mpBase->MakeSource(LT_Transient);
 	return pSource->MakeImageTexture(LT_Transient, pBuilt->mpMade->mpTexture);

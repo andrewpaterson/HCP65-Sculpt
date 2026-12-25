@@ -285,7 +285,7 @@ void TestSculptBuilderObjects(int32 iObjects)
 		AssertSize(iObjects, pPage->GetScene()->NumObjects());
 		AssertSize(iObjects, pBuilder->NumPlaced());
 		AssertSize(1 + ((iObjects - 1) + TEST_SCULPT_BUILDER_SHARED - 1) / TEST_SCULPT_BUILDER_SHARED, pBuilder->NumBuilt());
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 		AssertSize(iObjects, pBuilder->GetDrawn()->mapInstances.NumElements());
 
 		pBuilder->GetDrawn()->UpdateConnections();
@@ -325,8 +325,8 @@ void TestSculptBuilderObjects(int32 iObjects)
 			AssertTrue(pBuilder->GetPlaced(iObjects)->mbInScene);  //Drawn at once: its CSculptObject is made.
 		}
 
-		pPage->BakeFine();
-		AssertFalse(pPage->IsCoarse());
+		pPage->GetBaker()->BakeFine();
+		AssertFalse(pPage->GetBuilder()->IsCoarse());
 		TestSculptBuilderByHand(pPage, pBuilder->GetBuilt(0));
 		if (pBuilder->NumBuilt() > 1)
 		{
@@ -707,7 +707,7 @@ static bool TestSculptBuilderThreadTick(Ptr<CWindow> pWindow, int32 iTick, void*
 	{
 		return false;  //It never finished: bMade says so.
 	}
-	if (pcPage->IsBaking() || pcPage->IsCoarse())
+	if (pcPage->GetBuilder()->IsMaking() || pcPage->GetBuilder()->IsCoarse())
 	{
 		return true;
 	}
@@ -784,7 +784,7 @@ void TestSculptBuilderThread(void)
 		pQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start());
-		pPage->SetQueue(pQueue);
+		pPage->GetBaker()->SetQueue(pQueue);
 		TestSculptBuilderFill(pPage, 100);
 		sTest.pcPage = &pPage;
 		giTestSculptCounted = 0;
@@ -795,7 +795,7 @@ void TestSculptBuilderThread(void)
 		AssertTrue(sTest.iPickedKept > 0);
 		AssertTrue(sTest.iPickedMade > 0);
 		AssertInt(0, giTestSculptCounted);
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 
 		pQueue->Stop();
 		ORoot()->Remove(pQueue);
@@ -837,7 +837,7 @@ static bool TestSculptBuilderFramesTick(Ptr<CWindow> pWindow, int32 iTick, void*
 	int64						iNow;
 
 	psTest = (STestSculptBuilderFrames*)pvData;
-	if (psTest->pcPage->IsBaking() || psTest->pcPage->IsCoarse())
+	if (psTest->pcPage->GetBuilder()->IsMaking() || psTest->pcPage->GetBuilder()->IsCoarse())
 	{
 		ThreadSleep(1);
 		return iTick < 100000 * TEST_SCULPT_WAIT_SCALE;
@@ -1109,7 +1109,7 @@ void TestSculptBuilderInViewFirst(void)
 		pBusy->mbCoarse = true;  //Nothing the page asks for stops it.
 		pQueue->Ask(pBusy);
 		AssertTrue(TestSculptBuilderBegun(pBusy));
-		pPage->SetQueue(pQueue);  //Every object asked for again, whole.
+		pPage->GetBaker()->SetQueue(pQueue);  //Every object asked for again, whole.
 		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW, pQueue->NumWaiting());
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
@@ -1121,7 +1121,7 @@ void TestSculptBuilderInViewFirst(void)
 			AssertInt(abInView[i] ? SCULPT_JOB_IN_VIEW + ((i == 0) ? SCULPT_JOB_CURRENT : 0) : 0, apJobs[i]->miPriority);
 		}
 		szStatus.Init();
-		pPage->MakeStatus(&szStatus, false);
+		pPage->MakeStatus(&szStatus);
 		AssertTrue(szStatus.Contains(", making "));
 		AssertTrue(szStatus.EndsWith(", making 40 of 40"));
 		szStatus.Kill();
@@ -1143,9 +1143,9 @@ void TestSculptBuilderInViewFirst(void)
 		}
 		AssertTrue(uiLastInView < uiFirstOut);
 		AssertTrue(pBuilder->ShowMade(true));
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 		szStatus.Init();
-		pPage->MakeStatus(&szStatus, false);
+		pPage->MakeStatus(&szStatus);
 		AssertFalse(szStatus.Contains(", making "));
 		szStatus.Kill();
 
@@ -1160,7 +1160,7 @@ void TestSculptBuilderInViewFirst(void)
 		{
 			apCoarse[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
 		}
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW * 2, pQueue->NumWaiting());
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
@@ -1180,13 +1180,13 @@ void TestSculptBuilderInViewFirst(void)
 			AssertTrue(apJobs[i]->IsDropped());
 			apCoarse[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
 		}
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 
 		//The view moves: the priorities of both follow it.
 		sWalked = sView;
 		sWalked.Walk(1000.0f, 0.0f, 0.0f);
 		pPage->GetView()->GetDraw()->SetView(&sWalked);
-		pPage->ShowBaked();
+		pPage->GetBaker()->ShowBaked();
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
 			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
@@ -1194,7 +1194,7 @@ void TestSculptBuilderInViewFirst(void)
 			AssertInt((i == 0) ? SCULPT_JOB_CURRENT : 0, apJobs[i]->miPriority);
 		}
 		pPage->GetView()->GetDraw()->SetView(&sView);
-		pPage->ShowBaked();
+		pPage->GetBaker()->ShowBaked();
 
 		//Every change is shown coarsely, then whole.
 		pBusy->Stop();
@@ -1212,7 +1212,7 @@ void TestSculptBuilderInViewFirst(void)
 		}
 		AssertTrue(uiLastCoarse < uiFirstWhole);
 		AssertTrue(pBuilder->ShowMade(true));
-		AssertFalse(pPage->IsBaking());
+		AssertFalse(pPage->GetBuilder()->IsMaking());
 		for (i = 0; i < pBuilder->NumBuilt(); i++)
 		{
 			AssertFalse(pBuilder->GetBuilt(i)->mbCoarseShown);
@@ -1330,7 +1330,7 @@ void TestSculptBuilderReport(void)
 					TestSculptBuilderGrid(pPage, aiCounts[k], (uiShared == 0) ? aiCounts[k] : 1);
 					cTimer.Update();
 					fAdded = cTimer.GetUpdateTimeInSeconds();
-					pPage->BakeFine();
+					pPage->GetBaker()->BakeFine();
 					cTimer.Update();
 					fMade = cTimer.GetUpdateTimeInSeconds();
 					cTimer.Kill();
@@ -1508,7 +1508,7 @@ void TestSculptBuilderTrianglesReport(void)
 							pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
 						}
 					}
-					pPage->BakeFine();
+					pPage->GetBaker()->BakeFine();
 					cTimer.Update();
 					fMade = cTimer.GetUpdateTimeInSeconds();
 					cTimer.Kill();
@@ -1586,7 +1586,7 @@ static bool TestSculptBuilderMakersTick(Ptr<CWindow> pWindow, int32 iTick, void*
 		return false;  //Twenty minutes: it never finished, and aiMade says so.
 	}
 
-	if (pcPage->IsBaking() || ((psTest->iPhase == 0) && pcPage->IsCoarse()))
+	if (pcPage->GetBuilder()->IsMaking() || ((psTest->iPhase == 0) && pcPage->GetBuilder()->IsCoarse()))
 	{
 		return true;
 	}
@@ -1596,14 +1596,14 @@ static bool TestSculptBuilderMakersTick(Ptr<CWindow> pWindow, int32 iTick, void*
 		psTest->iStarted = GetDebugMicroseconds();
 		pcPage->PanelChanged();
 		psTest->pcWindow->CancelPosted(pcPage);
-		pcPage->ShowBaked();
+		pcPage->GetBaker()->ShowBaked();
 	}
 	else if (psTest->iPhase == 1)
 	{
 		psTest->aiMade[0] = iNow - psTest->iStarted;
 		psTest->iPhase = 2;
 		psTest->iStarted = GetDebugMicroseconds();
-		pcPage->BakeFine();
+		pcPage->GetBaker()->BakeFine();
 	}
 	else
 	{
@@ -1651,8 +1651,8 @@ static void TestSculptBuilderMakersCase(CJobs* pcJobs, int32 iObjects, size uiMa
 		pQueue = OTMalloc<CSculptQueue>(pcJobs);
 		ORoot()->Add(pQueue);
 		AssertTrue(pQueue->Start(uiMakers));
-		pPage->SetJobs(pcJobs);
-		pPage->SetQueue(pQueue);
+		pPage->GetBaker()->GetQueue()->SetJobs(pcJobs);
+		pPage->GetBaker()->SetQueue(pQueue);
 		pPage->SetMaterial(MakeStartingMaterial(LT_Persistent, uiMaterial, SCULPT_MATERIAL_SEED), fDisplacement);
 		TestSculptBuilderGrid(pPage, iObjects, 1);
 

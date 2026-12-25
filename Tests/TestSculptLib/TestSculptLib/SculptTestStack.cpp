@@ -100,7 +100,7 @@ void STestSculptStack::Run(const char* szCommand)
 {
 	AssertTrue(pCommands->Run(szCommand));
 	pWindow->RunPosted();
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 }
 
 
@@ -108,7 +108,7 @@ void STestSculptStack::Run(const char* szCommand)
 void STestSculptStack::Made(Ptr<CSculptInstance> pInstance, CChars* pszDest)
 {
 	pPage->SetCurrent(pInstance);
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	pszDest->Init();
 	TestSculptBaselineLine(pPage, "Made", pszDest);
 }
@@ -143,7 +143,7 @@ void STestSculptStack::World(Ptr<CSculptInstance> pObject, CArrayFloat32Vec3* pa
 	int				k;
 
 	pPage->SetCurrent(pObject);
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	pMesh = pPage->GetMeshEditor()->GetOutput();
 	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
 	pasDest->Init();

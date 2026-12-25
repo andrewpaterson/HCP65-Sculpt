@@ -79,7 +79,7 @@ static uint32 TestSculptSlotsColour(STestSculptStack* ps, Ptr<CSculptInstance> p
 	int					iUV;
 	int					i;
 
-	ps->pPage->BakeFine();
+	ps->pPage->GetBaker()->BakeFine();
 	pPlaced = ps->pPage->GetBuilder()->FindPlaced(pObject);
 	pDrawn = pPlaced->mpDrawn->mapMeshes.Get(0);
 	pMesh = pPlaced->mpBuilt->mpEditor->GetOutput();
@@ -305,7 +305,7 @@ void TestSculptSlotsStack(void)
 		AssertTrue(s.pPage->AssignMaterial(pGreen, s.pPage->GetSelection()));
 		s.pPage->GetNodes()->SetDisplacement(20.0f);
 		AssertFalse(StrEmpty(s.pPage->GetNodes()->GetNote()));
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pMesh = s.pPage->GetMeshEditor()->GetOutput();
 		for (i = 0; i < 3; i++)
 		{
@@ -315,7 +315,7 @@ void TestSculptSlotsStack(void)
 
 		s.AddRow("Displace");
 		s.pPanel->SetParameter(0, 1.0);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		pMesh = s.pPage->GetMeshEditor()->GetOutput();
 		for (i = 0; i < 3; i++)
 		{
@@ -480,7 +480,7 @@ static bool TestSculptSlotsTick(Ptr<CWindow> pWindow, int32 iWindowTick, void* p
 	psTest->iTick++;
 	if (psTest->iTick == 2)
 	{
-		psTest->pcPage->BakeFine();
+		psTest->pcPage->GetBaker()->BakeFine();
 	}
 	else if (psTest->iTick == 6)
 	{

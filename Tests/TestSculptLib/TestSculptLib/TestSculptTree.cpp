@@ -76,7 +76,7 @@ static Ptr<CMesh> TestSculptTreeMesh(STestSculptStack* ps)
 	SFloat32Bounds		sBounds;
 	int					i;
 
-	ps->pPage->BakeFine();
+	ps->pPage->GetBaker()->BakeFine();
 	pMesh = ps->pPage->GetMeshEditor()->GetOutput();
 	pBuilt = ps->pPage->GetBuilder()->FindBuilt(ps->pPage->GetCurrentObject());
 	sBounds.Init();
@@ -515,7 +515,7 @@ void TestSculptTreeReport(void)
 		}
 		if (getenv("SCULPT_TREE_PICTURE") != NULL)
 		{
-			s.pPage->BakeFine();
+			s.pPage->GetBaker()->BakeFine();
 			s.pPage->GetView()->GetDraw()->ZoomExtents();
 			if (getenv("SCULPT_TREE_ZOOM") != NULL)
 			{

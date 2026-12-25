@@ -345,7 +345,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 		SculptTestOneView(pPage);
 		pPage->GetLayout()->Show(SPN_Command, false);
 		pPage->GetLayout()->Show(SPN_Nodes, false);
-		pPage->SetJobs(pcJobs);
+		pPage->GetBaker()->GetQueue()->SetJobs(pcJobs);
 		SculptTestViewFront(pPage);  //As when the baseline was made: the spheres are on the plane that faces the view.
 		sTest.pcPage = &pPage;
 		sTest.bPlaced = false;
@@ -377,7 +377,7 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 					{
 						if (uiWhole == 1)
 						{
-							pPage->BakeFine();
+							pPage->GetBaker()->BakeFine();
 						}
 						szName.Init(GetStartingMaterialName(uiMaterial));
 						szName.Append('/');

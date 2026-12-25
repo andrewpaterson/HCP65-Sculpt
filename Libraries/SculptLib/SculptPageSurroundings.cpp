@@ -154,8 +154,6 @@ void CSculptPage::AddWithoutSurroundings(Ptr<CSculptStep> pStep, Ptr<CSculptSele
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AskForMoved(void)
 {
-	if (mpBuilder->FindMoved())
-	{
-		Rebake(true, SRB_Applied);
-	}
+	mpBuilder->MarkMoved();
+	BakeMarked();
 }

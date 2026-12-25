@@ -97,7 +97,7 @@ static void TestSculptMaterialsSet(Ptr<CSculptPage> pPage, Ptr<CNumberField> pFi
 {
 	pField->SetValue(fValue);
 	pField->GetChangeEvent()->Call(&pField);
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 }
 
 
@@ -107,7 +107,7 @@ static bool TestSculptMaterialsTwoSidedMade(Ptr<CSculptPage> pPage, Ptr<CSculptI
 	Ptr<CSculptJob>	pMade;
 	bool			bTwoSided;
 
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	pMade = pPage->GetBuilder()->FindBuilt(pInstance->mpObject)->mpMade;
 	bTwoSided = pMade->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbTwoSided;
 	AssertTrue(bTwoSided == pMade->mpCooked->masSubmeshes.Get(0)->bTwoSided);
@@ -262,7 +262,7 @@ void TestSculptMaterialsImageSize(void)
 		AssertFloat(32.0f, pBricks->mfTexelsPerUnit, 6);
 		pLarge = TestSculptMaterialsSphere(pPage, "Large", 4.0f, pMaterial);
 		pOther = TestSculptMaterialsSphere(pPage, "Other", 1.0f, pBricks);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		iSmall = TestSculptMaterialsSide(pPage, pSmall);
 		iLarge = TestSculptMaterialsSide(pPage, pLarge);
 		iOther = TestSculptMaterialsSide(pPage, pOther);
@@ -297,24 +297,24 @@ void TestSculptMaterialsImageSize(void)
 
 		//Undone one at a time, the fields and what's baked with them, and redone.
 		AssertTrue(pPage->Undo());
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertFloat(32.0f, pMaterial->mfTexelsPerUnit, 6);
 		AssertInt(512, pMaterial->miLargestImage);
 		AssertDouble(32.0, pNodes->GetTexelsPerUnitField()->GetValue(), 6);
 		AssertInt(iSmall, TestSculptMaterialsSide(pPage, pSmall));
 		AssertTrue(pPage->Undo());
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertInt(SCULPT_LARGEST_IMAGE, pMaterial->miLargestImage);
 		AssertDouble(SCULPT_LARGEST_IMAGE, pNodes->GetLargestImageField()->GetValue(), 6);
 		AssertInt(iLarge, TestSculptMaterialsSide(pPage, pLarge));
 		AssertTrue(pPage->Redo());
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertDouble(512, pNodes->GetLargestImageField()->GetValue(), 6);
 		AssertTrue(TestSculptMaterialsSide(pPage, pLarge) <= 512);
 
 		AssertTrue(pPage->Open(szFile));
 		SculptTestSelectFirst(pPage);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		AssertFloat(8.0f, pPage->GetCurrentMaterial()->mfTexelsPerUnit, 6);
 		AssertInt(512, pPage->GetCurrentMaterial()->miLargestImage);
 		AssertDouble(8.0, pNodes->GetTexelsPerUnitField()->GetValue(), 6);
@@ -350,7 +350,7 @@ void TestSculptMaterialsImageSize(void)
 static void TestSculptMaterialsMade(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pInstance, CChars* pszDest)
 {
 	pPage->SetCurrent(pInstance);
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 	pszDest->Init();
 	TestSculptBaselineLine(pPage, "Made", pszDest);
 }
@@ -640,7 +640,7 @@ void STestSculptMaterials::Run(const char* szCommand)
 {
 	AssertTrue(pCommands->Run(szCommand));
 	pWindow->RunPosted();
-	pPage->BakeFine();
+	pPage->GetBaker()->BakeFine();
 }
 
 
@@ -741,12 +741,12 @@ void TestSculptMaterialsList(void)
 		AssertTrue(sTest.IsBaked(pOther));
 		AssertFalse(sTest.pPage->AssignMaterial(pWood, sTest.pPage->GetSelection()));  //They have it.
 		AssertTrue(sTest.pPage->Undo());
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 		AssertTrue(pBox->mpObject->GetMaterial().IsNull());
 		AssertFalse(sTest.IsBaked(pBox));
 		AssertFalse(sTest.IsBaked(pOther));
 		AssertTrue(sTest.pPage->Redo());
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 		AssertTrue(sTest.IsBaked(pBox));
 		AssertInt(0, sTest.pPage->miAsked);
 
@@ -759,7 +759,7 @@ void TestSculptMaterialsList(void)
 		sTest.ListIs("Marble01 Oak ");
 		AssertFalse(sTest.pCommands->Find("Material.TakeOff")->IsEnabled());
 		AssertTrue(sTest.pPage->Undo());
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 		AssertTrue(sTest.IsBaked(pBox));
 		sTest.ListIs("Marble01 Oak* ");
 
@@ -800,7 +800,7 @@ void TestSculptMaterialsList(void)
 		sTest.Select(pBox);
 		uiDone = sTest.pPage->GetHistory()->NumDone();
 		sTest.pPage->GetMaterialList()->DeletePressed();
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 		sTest.ListIs("Marble01 ");
 		AssertSize(uiDone + 1, sTest.pPage->GetHistory()->NumDone());
 		AssertFalse(sTest.IsBaked(pBox));
@@ -808,7 +808,7 @@ void TestSculptMaterialsList(void)
 		sTest.pPage->GetMaterialList()->DeletePressed();  //Nothing's shown.
 		sTest.ListIs("Marble01 ");
 		AssertTrue(sTest.pPage->Undo());
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 		sTest.ListIs("Marble01 Oak* ");
 		AssertTrue(sTest.IsBaked(pBox));
 		AssertTrue(sTest.IsBaked(pOther));
@@ -864,7 +864,7 @@ void TestSculptMaterialsInstances(void)
 		pThird = sTest.pPage->AddObject("Third", pBox->mpObject, Ptr<CSculptInstance>());
 		pAlone = sTest.AddBox("Alone");
 		pWood = sTest.pPage->NewMaterial(1);
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 
 		//Cancelled.
 		sTest.Select(pAlone, pBox, pSecond);
@@ -891,13 +891,13 @@ void TestSculptMaterialsInstances(void)
 		AssertTrue(sTest.IsBaked(pAlone));
 		AssertFalse(sTest.IsBaked(pThird));
 		AssertTrue(sTest.pPage->Undo());
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 		AssertTrue(pBox->mpObject == pThird->mpObject);
 		AssertTrue(pBox->mpObject == pSecond->mpObject);
 		AssertFalse(sTest.IsBaked(pBox));
 		AssertFalse(sTest.IsBaked(pAlone));
 		AssertTrue(sTest.pPage->Redo());
-		sTest.pPage->BakeFine();
+		sTest.pPage->GetBaker()->BakeFine();
 		AssertTrue(sTest.IsBaked(pSecond));
 		AssertFalse(sTest.IsBaked(pThird));
 		AssertTrue(sTest.pPage->Undo());

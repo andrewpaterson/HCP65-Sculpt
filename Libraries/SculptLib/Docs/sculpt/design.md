@@ -948,7 +948,7 @@ and so has one whose last is taken off.
 Where a tree is, against what it grows by, is part of what it's made of:
 
 - Moving either grows it again. That waits for the step to be done, so it isn't while something is dragged, as a tree
-  takes longer to grow than a frame ([`CSculptBuilder::FindMoved`]). Both moved together, nothing is made again.
+  takes longer to grow than a frame ([`CSculptBuilder::MarkMoved`]). Both moved together, nothing is made again.
 - A clone is always a copy, as a compound's is. It has the same surroundings, and grows by them where it's put. Cloned
   with some of them, it has the clones of those ([`CSculptBase::MakeWith`]).
 - What it grows by being deleted, or made an operand, is taken off its list in the same step. So undo brings back both.
@@ -1500,16 +1500,18 @@ by 1,800, rust displaced on the sculpted shape, and most are 840 by 960.
 
 A change of the shape, the material or the panel is baked at once at a quarter of the density (32 texels a unit, a
 sixteenth of the texels) with one sample a texel, and at the whole density (the material's, with the panel's samples)
-once nothing has changed for 330 ms ([`CSculptPage::Rebake`], posted with [`CWindow::PostAfter`]; a new change
+once nothing has changed for 330 ms ([`CSculptBaker::BakeFine`], posted with [`CWindow::PostAfter`]; a new change
 cancels the post). The status line says "coarse" while the coarse bake is shown.  The coarse and whole densities
 follow from the bake times under [Speed](#speed).
 
-What makes each bake is a queue ([`CSculptQueue`]), given it as a job for a CSculptObject ([`CSculptPage::Rebake`]).
+What makes each bake is a queue ([`CSculptQueue`]), given it as a job for a CSculptObject by the page's
+baker ([`CSculptBaker::AskFor`]).
 No editor's stack is ever meshed: each holds its CSculptObject's modifiers and the last bake's settings, and is given
 each mesh made as its output ([`CMeshEditor::SetOutput`]), which the view draws. There is one way of making a mesh,
 [`CSculptJob::Make`], whether the queue has a thread or not.
 
-Which CSculptObjects a change makes again depends on the change ([`ESculptRebake`]):
+What a change makes again is marked ([`CSculptBuilt::mbToAsk`]) and asked for together ([`CSculptBaker::BakeMarked`]), a
+step's at its end:
 
 - A base or the modifiers changed: the current object's alone.
 - The graph or the image's size changed: every CSculptObject of the current object's material.
@@ -1520,11 +1522,11 @@ Which CSculptObjects a change makes again depends on the change ([`ESculptRebake
 The whole bakes, once nothing has changed for 330 ms, are of every CSculptObject last asked for coarsely meanwhile.
 Each job's revision is one more than the last asked for of any CSculptObject, and a job asked for before the mesh
 shown is never shown ([`CSculptBuilder::ShowMade`]). With the queue's thread, each job has a copy of its material's
-graph; objects of one material asked for one after another share one.
+graph; the objects of one material asked for together share one.
 
 Two kinds of threads make a bake, and both are the app's:
 
-- **The pool.** A bake's rows are shared among a [`CWorkerThreadJobs`] ([`CSculptPage::SetJobs`],
+- **The pool.** A bake's rows are shared among a [`CWorkerThreadJobs`] ([`CSculptQueue::SetJobs`],
   [`CMeshBake::SetJobs`]) of as many threads as the hardware runs at once, less the makers'
   ([`NumSculptBakeThreads()`]). The makers share it, each through a [`CJobsGroup`] of its own: [`CJobs`]' Wait returns
   once every job given it so far has finished, so without the groups two bakes would each wait for the other's rows. The
@@ -1541,7 +1543,7 @@ Two kinds of threads make a bake, and both are the app's:
   object system, so the stack it makes the mesh with, which a modifier may write to as it runs, is all its own. It
   makes the mesh, cooks it as the renderer wants it ([`CCookedMesh`]) and makes it ready to pick
   ([`CScenePickMade`]); all three are adopted by the main object system
-  ([`ObjectsAdopt`]) before the job is said to be made. The page looks every 2 ms ([`CSculptPage::ShowBaked`]), as
+  ([`ObjectsAdopt`]) before the job is said to be made. The page looks every 2 ms ([`CSculptBaker::ShowBaked`]), as
   WindowLib has no way for another thread to wake a window, and none is to be built for this; it makes the newest
   mesh made its stack's output and gives the view the cooked mesh ([`CViewedScene::SetCooked`]); with Vulkan only
   the copy to the graphics card is left to the window's thread. Once it has given one, it gives no more after a
@@ -1562,7 +1564,7 @@ The queue keeps one job waiting for each [`CSculptObject`], or a coarse one and 
   made, as an object may be exported or read by another though hidden.
 - Then every coarse job before any whole one.
 - Then the higher priority first ([`CSculptJob::miPriority`]): a CSculptObject with an object in the view gains
-  [`SCULPT_JOB_IN_VIEW`], and a selected object's [`SCULPT_JOB_CURRENT`] ([`CSculptPage::GetPriority`]). Then the order
+  [`SCULPT_JOB_IN_VIEW`], and a selected object's [`SCULPT_JOB_CURRENT`] ([`CSculptBaker::GetPriority`]). Then the order
   asked.
 - A coarse job asked while every maker is making a whole job stops the one begun last, which waits again, first of
   the whole ones, and is made from the start once no coarse job waits ([`CSculptJob::Restart`]). Otherwise a setting
@@ -1571,7 +1573,7 @@ The queue keeps one job waiting for each [`CSculptObject`], or a coarse one and 
 An object is in view when its shape's bounds, placed, are inside the four sides the active view sees between and not
 behind the eye ([`CSculptBuilder::IsInView`]); the bounds are kept from the shape the last job was asked with, and a
 CSculptObject with none known is taken to be in view. When the view moves while jobs wait, the page finds their
-priorities again at its next look ([`CSculptPage::Prioritise`], [`CSculptQueue::SetPriority`]).
+priorities again at its next look ([`CSculptBaker::Prioritise`], [`CSculptQueue::SetPriority`]).
 
 While more than one CSculptObject is still to be made, the status line says how many, of how many ("making 37 of
 100", [`CSculptPage::MakeStatus`]). New and Open drop the jobs that wait and stop those being made
@@ -1627,14 +1629,14 @@ A base may read other CSculptObjects ([`CSculptBase::NumReads`], [`CSculptBase::
   ([`CSculptJob::GiveSurroundings`]). One of which nothing is made is passed over, where an [`SR_Made`] one would leave
   the reader with nothing.
 
-The builder keeps who reads whom, found again at each Rebake for every base changed since
+The builder keeps who reads whom, found again each time the baker asks for every base changed since
 ([`CSculptBuilder::FindReads`]):
 
 - A read that would close a ring is refused. It is logged, and nothing is made of that object, nor of what reads it
   ([`CSculptBuilt`]'s `mbRing`). [`CSculptBuilder::WouldRing`] says so beforehand, for whatever makes a read.
 - A change to an object makes its readers again, and theirs ([`CSculptBuilder::MarkReaders`]).
-- Each object has a depth, 0 for one that reads nothing, so the page asks for what is read before what reads it
-  ([`CSculptPage::Rebake`]). Without the queue's threads each job is made as it is asked for, so that order is enough.
+- Each object has a depth, 0 for one that reads nothing, so the baker asks for what is read before what reads it
+  ([`CSculptBaker::AskForMarked`]). Without the queue's threads each job is made as it is asked for, so that order is enough.
 
 A reader's job is given the jobs it reads ([`CSculptRead`]): the newest asked for of each, or else the one shown
 ([`CSculptBuilder::GiveReads`]). A result is never changed, only replaced, so a maker reads one without a lock.

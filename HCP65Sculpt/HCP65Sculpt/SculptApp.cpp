@@ -150,7 +150,7 @@ void CSculptApp::MakePage(void)
 		pTurned = OTMalloc<CFontColours>(pTurned)->GetFont(mpTheme->GetColour(TC_Text));
 	}
 	mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours, true, pTurned);
-	mpPage->SetJobs(&gcSculptJobs);
+	mpPage->GetBaker()->GetQueue()->SetJobs(&gcSculptJobs);
 	GetSculptBackupFolder(&szBackupFolder);
 	mpBackup = OTMalloc<CSculptAutoBackup>(mpPage, szBackupFolder.Text());
 	szBackupFolder.Kill();
@@ -173,7 +173,7 @@ void CSculptApp::StartQueue(void)
 	mpQueue = OTMalloc<CSculptQueue>(&gcSculptJobs);
 	if (mpQueue->Start((iMakers > 0) ? (size)iMakers : SCULPT_QUEUE_MAKERS))
 	{
-		mpPage->SetQueue(mpQueue);
+		mpPage->GetBaker()->SetQueue(mpQueue);
 	}
 }
 
@@ -754,7 +754,7 @@ void CSculptApp::Snapshot(Ptr<CWindow> pWindow)
 	CFileUtil		cFileUtil;
 	const char*		szFilename;
 
-	if (mpPage->IsBaking())
+	if (mpPage->GetBuilder()->IsMaking())
 	{
 		//What's to be seen is still being made on the queue's thread: the ticks are counted from when it's shown.
 		pWindow->RequestTick(1);

@@ -209,7 +209,7 @@ void CSculptPage::SetShow(ESculptShow eShow)
 	if (meShow != eShow)
 	{
 		meShow = eShow;
-		Rebake(true, SRB_All);
+		mpBaker->BakeAll(true);
 	}
 }
 

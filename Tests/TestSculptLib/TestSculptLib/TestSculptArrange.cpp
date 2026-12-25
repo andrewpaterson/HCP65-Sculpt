@@ -698,7 +698,7 @@ void TestSculptArrangeAlignClicked(void)
 		s.pPage->PlaceObject(pTarget, &sPosition, NULL, NULL);
 		sPosition.Init(2.0f, 0.0f, 0.0f);
 		s.pPage->PlaceObject(pBox, &sPosition, NULL, NULL);
-		s.pPage->BakeFine();
+		s.pPage->GetBaker()->BakeFine();
 		s.Run("Edit.Align");
 		AssertTrue(s.pPage->IsAligning());
 		AssertTrue(s.pCommands->Find("Edit.Align")->IsChecked());
@@ -1088,7 +1088,7 @@ void TestSculptArrangeDrawn(void)
 		pPage->PlaceObject(pBox, NULL, &sRotation, &sScale);
 		pPage->SetCurrent(pBox);
 		pPage->SetTransformAxes(SA_Local);
-		pPage->BakeFine();
+		pPage->GetBaker()->BakeFine();
 		memset(&sTest, 0, sizeof(sTest));
 		sTest.pcPage = &pPage;
 		pWindow->Show();

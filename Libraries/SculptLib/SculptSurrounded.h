@@ -26,7 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //A generator's base that grows by what's about it: which objects of the scene those are, picked by the user (CSculptPage::AddSurrounding).
 //What's made of each is read where it stands from its own object (SR_Placed), so it's made again when one of them changes or either is
-//moved (CSculptBuilder::FindMoved).
+//moved (CSculptBuilder::MarkMoved).
 //
 //Without any it's a CSculptGeneratorBase again, which is what Create makes.  Where it stands is its object's, so two objects can't share one: a
 //clone is always a copy, with the same surroundings, or their clones if they're cloned with it.
