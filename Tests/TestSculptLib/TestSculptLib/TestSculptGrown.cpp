@@ -30,6 +30,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define PSAPI_VERSION 2
 #include <psapi.h>
 #endif // LINUX_GNU
+#include <math.h>
 #include "BaseLib/FileUtil.h"
 #include "ThreadLib/WorkerThreadJobs.h"
 #include "StandardLib/Objects.h"
@@ -46,6 +47,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define TEST_SCULPT_GROWN_FOLDER	"Output" _FS_ "TestSculptGrown"
 #define TEST_SCULPT_GROWN_FRAMES	20
+#define TEST_SCULPT_GROWN_ROUNDS	10
 #define TEST_SCULPT_GROWN_LOOKS		3
 #define TEST_SCULPT_GROWN_STONE		2	//Of the starting materials.
 #define TEST_SCULPT_GROWN_TREES		10
@@ -73,6 +75,7 @@ struct STestSculptGrown
 	int64						iLongest;
 	int32						iFrames;
 	int32						iTimedFrom;  //The tick after which they're timed.
+	int64						iDrawn;  //When the view was last drawn.
 	int32						iLook;  //Which of gaszTestSculptGrownLooks the view has.
 	int32						iChanges;  //How often the current tree was changed,
 	int64						iChanged;  //when it last was, 0 once that's shown,
@@ -149,6 +152,7 @@ void STestSculptGrown::Init(bool bVulkan, SculptTestTickFunc fTick)
 	iLongest = 0;
 	iFrames = 0;
 	iTimedFrom = 4;
+	iDrawn = 0;
 	iLook = 0;
 	iChanges = 0;
 	iChanged = 0;
@@ -572,6 +576,124 @@ static void TestSculptGrownFrames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The frames of the view being worked in, of a scene that changes as soon
+// as it has drawn it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptGrownViewsTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
+{
+	STestSculptGrown*	psTest;
+	int64				iDrawn;
+
+	psTest = (STestSculptGrown*)pvData;
+	iDrawn = psTest->pPage->GetView()->GetDraw()->GetLastDrawn();
+	if ((psTest->iTicked != 0) && (iDrawn == psTest->iDrawn))
+	{
+		return true;
+	}
+	psTest->iDrawn = iDrawn;
+	if (psTest->iTicked == 0)
+	{
+		psTest->iTimedFrom = iTick + 1;  //The window's ticks go on from when it was last shown.
+	}
+	psTest->Frame(iTick);
+	return psTest->iFrames < TEST_SCULPT_GROWN_FRAMES;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long the views shown take to be drawn once, one of them and four, and
+// then the window's frame as while an object's dragged; of 1, 100 and 1,000
+// spheres of one mesh, and of a wood of a hundred trees, by both renderers.
+// The round comes first, as what a view's last frame took says when it's
+// next drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptGrownViews(void)
+{
+	STestSculptGrown		s;
+	Ptr<CSculptInstance>	pFirst;
+	Ptr<CSculptInstance>	pSphere;
+	SFloat32Vec3			sPosition;
+	int32					aiSpheres[] = { 1, 100, 1000, 0 };  //None for the wood.
+	int64					iStart = 0;
+	float64					fRound;
+	size					uiView;
+	int32					iRenderer;
+	int32					iCase;
+	int32					iFour;
+	int32					iAcross;
+	int32					iRound;
+	int32					i;
+
+	for (iRenderer = 0; iRenderer < 2; iRenderer++)
+	{
+		for (iCase = 0; iCase < 4; iCase++)
+		{
+			ObjectsInit();
+			{
+				s.Init(iRenderer == 1, TestSculptGrownViewsTick);
+				s.pWindow->SetPartialRedraw(true);  //As the app's.
+				if (aiSpheres[iCase] == 0)
+				{
+					TestSculptGrownWood(&s, 100);
+				}
+				else
+				{
+					iAcross = (int32)ceil(sqrt((float64)aiSpheres[iCase]));
+					for (i = 0; i < aiSpheres[iCase]; i++)
+					{
+						pSphere = (i == 0) ? s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>()) :
+											 s.pPage->AddObject(NULL, pFirst->mpObject, Ptr<CSculptInstance>());
+						pFirst = (i == 0) ? pSphere : pFirst;
+						sPosition.Init((i % iAcross) * 3.0f, 0.0f, (i / iAcross) * 3.0f);
+						s.pPage->PlaceObject(pSphere, &sPosition, NULL, NULL);
+					}
+					s.MakeWhole();
+				}
+				s.pPage->GetViews()->ZoomExtentsAll();
+				printf("%s, %d %s:", (iRenderer == 1) ? "Vulkan" : "rasteriser", (aiSpheres[iCase] == 0) ? 100 : aiSpheres[iCase], (aiSpheres[iCase] == 0) ? "trees" : "spheres");
+				for (iFour = 0; iFour < 2; iFour++)
+				{
+					s.pPage->GetViews()->SetOne(iFour == 0);
+					s.pWindow->Layout();
+					for (iRound = -1; iRound < TEST_SCULPT_GROWN_ROUNDS; iRound++)
+					{
+						iStart = (iRound <= 0) ? GetDebugMicroseconds() : iStart;  //The first of all makes what's drawn from.
+						s.pPage->GetView()->GetDraw()->SceneChanged(NULL);
+						for (uiView = 0; uiView < SCENE_VIEWS_NUM; uiView++)
+						{
+							if ((iFour == 1) || (uiView == s.pPage->GetViews()->GetActiveIndex()))
+							{
+								s.pPage->GetViews()->GetView(uiView)->GetDraw()->Draw(s.pPage->GetViews()->GetView(uiView));
+							}
+						}
+					}
+					fRound = (GetDebugMicroseconds() - iStart) / (TEST_SCULPT_GROWN_ROUNDS * 1000.0);
+					s.iTicked = 0;
+					s.iTotal = 0;
+					s.iLongest = 0;
+					s.iFrames = 0;
+					s.pWindow->Show();
+					printf("%s a round %.1f ms, %.1f a frame, %.1f at the longest", (iFour == 0) ? " one view" : "; four", fRound, s.iTotal / (s.iFrames * 1000.0), s.iLongest / 1000.0);
+				}
+				printf("\n");
+				fflush(stdout);
+				pSphere = NULL;
+				pFirst = NULL;
+				s.Kill();
+			}
+			ORoot()->RemoveAll();
+			ObjectsFlush();
+			ObjectsKill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file of ten trees, opened with the app's makers: until
 // it's read and asked for, until every tree is shown coarse, and whole.
 //
@@ -694,7 +816,7 @@ static void TestSculptGrownExport(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// SCULPT_GROWN_REPORT=trees, rocks, frames, open or export prints what
+// SCULPT_GROWN_REPORT=trees, rocks, frames, views, open or export prints what
 // that takes; nothing without it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -721,6 +843,10 @@ void TestSculptGrown(void)
 		else if (strcmp(szReport, "frames") == 0)
 		{
 			TestSculptGrownFrames();
+		}
+		else if (strcmp(szReport, "views") == 0)
+		{
+			TestSculptGrownViews();
 		}
 		else if (strcmp(szReport, "open") == 0)
 		{

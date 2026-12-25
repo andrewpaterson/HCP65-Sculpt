@@ -69,7 +69,8 @@ void CSculptTestTick::Class(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The window is drawn again and ticked again at once, whatever the tick
-// did, until the test's function stops it.
+// did, until the test's function stops it.  One that redraws partially,
+// as the app's does, is drawn only where the tick changed it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptTestTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds)
@@ -81,7 +82,10 @@ void CSculptTestTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds,
 	}
 	else
 	{
-		pWindow->Invalidate();
+		if (!pWindow->IsPartialRedraw())
+		{
+			pWindow->Invalidate();
+		}
 		pWindow->RequestTick(0);
 	}
 }

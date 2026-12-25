@@ -1827,6 +1827,29 @@ the pool's threads and the unwrap's packing was made faster ([Many objects at on
 Exporting the wood of 100 as a scene file takes 0.4 s and 118 MB, as its trees share ten meshes. Ten trees as an OBJ
 take 5.9 s and 171 MB in 32 files.
 
+### One view and four
+
+The frame of the active view while the scene changes at each one, as while an object is dragged, with the active view
+filling the room and with all four shown. A round is every view shown drawn once. (`SCULPT_GROWN_REPORT`'s `views`,
+Release x64, 2026-12-25, a quiet machine, a window of 1,350 by 900, the average of two runs.)
+
+| In view | Drawn by | One: a round | One: a frame | Four: a round | Four: a frame | Longest |
+|---|---|---|---|---|---|---|
+| 1 sphere | rasteriser | 2 ms | 21 ms | 3 ms | 21 ms | 21 ms |
+| 100 spheres | rasteriser | 7 ms | 26 ms | 19 ms | 37 ms | 41 ms |
+| 1,000 spheres | rasteriser | 61 ms | 82 ms | 204 ms | 83 ms | 150 ms |
+| 100 trees | rasteriser | 652 ms | 674 ms | 2,164 ms | 842 ms | 1,270 ms |
+| 1 sphere | Vulkan | 1 ms | 20 ms | 2 ms | 19 ms | 22 ms |
+| 100 spheres | Vulkan | 2 ms | 21 ms | 5 ms | 24 ms | 28 ms |
+| 1,000 spheres | Vulkan | 38 ms | 55 ms | 138 ms | 47 ms | 82 ms |
+| 100 trees | Vulkan | 162 ms | 174 ms | 612 ms | 221 ms | 324 ms |
+
+A window paints no more than sixty times a second, so about 20 ms is the least a frame can be. The spheres are of one
+mesh. With four views the active one is smaller, which is why a thousand spheres take no longer.
+
+The other three take turns ([`CSceneViews::GiveTurnsAt`]), so a heavy scene costs the active view a third more at most
+and not three times as much. They catch up a tenth of a second after the last change.
+
 ### Many objects at once
 
 A tree's bake is mostly its rows, which take 5 to 8 times as long on one thread as on 16, and its unwrap, which is on
