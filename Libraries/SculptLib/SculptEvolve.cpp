@@ -95,6 +95,7 @@ bool EvolveSculptFile(const char* szFilename, CChars* pszMessage)
 	{
 		gcLogger.SetConfig(&sLogConfig);
 		pszMessage->Append("Not evolved: it isn't a file of objects.");
+		cFile.Kill();
 		szCopy.Kill();
 		return false;
 	}
