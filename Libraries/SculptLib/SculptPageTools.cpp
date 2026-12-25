@@ -543,7 +543,6 @@ bool CSculptPage::SetProperties(Ptr<CSculptSelection> pObjects, Ptr<CSculptPrope
 	Ptr<CSculptProperties>		pAfter;
 	Ptr<CSculptPropertiesEdit>	pEdit;
 	Ptr<CSculptSelection>		pGone;
-	Ptr<CSculptStep>			pStep;
 	size						i;
 
 	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
@@ -570,15 +569,7 @@ bool CSculptPage::SetProperties(Ptr<CSculptSelection> pObjects, Ptr<CSculptPrope
 			pGone->AddNew(pObjects->GetObjectAt(i));
 		}
 	}
-	if (pEdit->mapObjects.NumElements() == 0)
-	{
-		return false;
-	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Object Properties");
-	AddDeselect(pStep, pGone);
-	pStep->Add(pEdit);
-	Do(pStep);
-	return true;
+	return DoProperties("Object Properties", pEdit, pGone);
 }
 
 
@@ -650,7 +641,7 @@ void CSculptPage::PickAt(ESculptPick ePick, int32 x, int32 y)
 	}
 	if (szWhyNot != NULL)
 	{
-		mpOperandForm->Refuse(szWhyNot, szTitle);
+		mpModify->GetOperandForm()->Refuse(szWhyNot, szTitle);
 	}
 	else if (bOver)
 	{

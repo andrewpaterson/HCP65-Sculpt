@@ -161,6 +161,7 @@ public:
 	void	Free(void) override;
 
 	bool	IsSame(Ptr<CSculptProperties> pOther);
+	void	Give(Ptr<CSculptInstance> pObject);
 };
 
 

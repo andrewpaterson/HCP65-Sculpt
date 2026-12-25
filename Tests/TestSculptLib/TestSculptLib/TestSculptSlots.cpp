@@ -147,7 +147,7 @@ void TestSculptSlotsAssigned(void)
 		s.Init();
 		pRed = TestSculptSlotsMaterial(&s.pPage, "Red", 200, 0);
 		pGreen = TestSculptSlotsMaterial(&s.pPage, "Green", 0, 200);
-		pList = s.pPage->GetSlotList();
+		pList = s.pPage->GetModifyPanel()->GetSlotList();
 		AssertFalse(pList->GetParent().IsNotNull());
 		pObject = TestSculptSlotsAdd(&s.pPage, 2);
 		AssertInt(2, pObject->mpObject->NumSlots());
@@ -351,7 +351,7 @@ void TestSculptSlotsStack(void)
 		pObject = s.pPage->GetScene()->GetObjectAt(0);
 		s.pPage->SetCurrent(pObject);
 		AssertInt(3, pObject->mpObject->NumSlots());
-		AssertString("Second", s.pPage->GetSlotList()->GetTable()->GetCellText(1, 0));
+		AssertString("Second", s.pPage->GetModifyPanel()->GetSlotList()->GetTable()->GetCellText(1, 0));
 		AssertSize(2, pObject->mpObject->mpMaterials->NumElements());
 		AssertTrue(pObject->mpObject->GetMaterial(0).IsNull());
 		AssertTrue(pObject->mpObject->GetMaterial(1) == s.pPage->GetScene()->GetMaterialAt(0));

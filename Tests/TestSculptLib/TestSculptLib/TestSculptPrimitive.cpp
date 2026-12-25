@@ -239,7 +239,7 @@ void TestSculptPrimitiveChanged(void)
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
-		pPanel = pPage->GetModifierPanel();
+		pPanel = pPage->GetModifyPanel()->GetStack();
 		pInstance = pPage->AddObject(NULL, TestSculptPrimitiveObject(SP_Box, 2, 4), Ptr<CSculptInstance>());
 		AssertString("Box01", pInstance->mszName.Text());
 		pPage->SetCurrent(pInstance);

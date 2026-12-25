@@ -44,7 +44,7 @@ The panels are WindowLib's docking panes ([Docking](../libraries/windowlib/docki
   however that came about ([`CSculptLayout::GetShownEvent`]).
 - A panel's contents are in another window once it's floated. What is made for it later has to be made in that one
   ([`CSculptNodeRows`]), and a row the page keeps while it isn't in its tab is moved there as it's put back
-  ([`CSculptPage::ShowModifyRow`]).
+  ([`CSculptModifyPanel::ShowRow`]).
 
 The layout is kept beside the settings, in Layout.xml ([`GetSculptLayoutFile`]), written as the window closes and read
 as Sculpt starts; HCP65_SCULPT_LAYOUT names another.

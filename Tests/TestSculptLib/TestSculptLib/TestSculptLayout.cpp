@@ -231,12 +231,12 @@ static void TestSculptLayoutFloated(void)
 	//Two that share: Make Unique's row is put in the Modify tab.
 	pMaterial = s.pPage->NewMaterial((size)0);
 	pBox = s.Add(SP_Box, pMaterial);
-	AssertFalse(s.pPage->IsMakeUniqueShown());
+	AssertFalse(s.pPage->GetModifyPanel()->IsUniqueShown());
 	s.pPage->AddObject("Second", pBox->mpObject, Ptr<CSculptInstance>());
 	s.pPage->SetCurrent(pBox);
-	AssertTrue(s.pPage->IsMakeUniqueShown());
-	AssertTrue(s.pPage->GetMakeUniqueButton()->GetWindow() == pCommand);
-	AssertTrue(s.pPage->GetModifierPanel()->GetWindow() == pCommand);
+	AssertTrue(s.pPage->GetModifyPanel()->IsUniqueShown());
+	AssertTrue(s.pPage->GetModifyPanel()->GetUniqueButton()->GetWindow() == pCommand);
+	AssertTrue(s.pPage->GetModifyPanel()->GetStack()->GetWindow() == pCommand);
 
 	//The material's nodes, made since.
 	AssertTrue(pEditor->NumNodes() > 1);

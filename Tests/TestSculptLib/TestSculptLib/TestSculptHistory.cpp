@@ -300,7 +300,7 @@ void TestSculptHistoryKinds(void)
 				szName = "Weather";
 				break;
 			case 1:
-				AssertTrue(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+				AssertTrue(pPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse")));
 				szName = "Modifier Stack";
 				break;
 			case 2:

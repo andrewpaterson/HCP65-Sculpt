@@ -19,6 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "WindowLib/Label.h"
+#include "SculptButtons.h"
 #include "SculptTransform.h"
 #include "SculptCreatePanel.h"
 
@@ -32,10 +33,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 {
-	Ptr<CForm>			pKinds;
-	Ptr<CGridContainer>	pCompounds;
-	int32				iGap;
-	int32				i;
+	Ptr<CForm>	pKinds;
+	int32		iGap;
+	int32		i;
 
 	PreInit();
 	CGridContainer::Init(pWindow);
@@ -45,7 +45,7 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mapTyped.Init();
 	mbTyping = false;
 	mcTypedClicked.Init();
-	miKind = -1;
+	miKind = SCULPT_NO_KIND;
 	miClicked = -1;
 	mcKindClicked.Init();
 	mcSettingChanged.Init();
@@ -66,26 +66,15 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	pKinds->AddDivider("Generators");
 	pKinds->AddRow(NULL, AddKinds(psLook, SP_NumPrimitives, SG_NumGenerators));
 	pKinds->AddDivider("Compound Objects");
-	mpCompound = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Compound");
-	mpCompound->SetAlignment(CSH_Stretch, CSV_Center);
-	mpCompound->SetDesiredSize(0, -1);
-	mpScatter = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Scatter");
-	mpScatter->SetDesiredSize(0, -1);
-	mpScatter->SetAlignment(CSH_Stretch, CSV_Center);
-	pCompounds = OTMalloc<CGridContainer>(pWindow);
-	pCompounds->SetAlignment(CSH_Stretch, CSV_Center);
-	pCompounds->AddComponent(mpCompound, 0, 0, 1, 1, 1, 0);
-	pCompounds->AddGap(1, 0, iGap, 1);
-	pCompounds->AddComponent(mpScatter, 2, 0, 1, 1, 1, 0);
-	pKinds->AddRow(NULL, pCompounds);
+	mpCompound = CreateSculptButton(pWindow, psLook, "Compound");
+	mpScatter = CreateSculptButton(pWindow, psLook, "Scatter");
+	pKinds->AddRow(NULL, CreateSculptButtonPair(pWindow, psLook, mpCompound, mpScatter));
 	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
 	mpTyped = OTMalloc<CForm>(pWindow, psLook);
 	mpTypedRows = OTMalloc<CModifierParameterRows>(mpTyped, psLook->pcTheme);
-	mpTyping = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Keyboard Entry");
-	mpTyping->SetAlignment(CSH_Stretch, CSV_Center);
+	mpTyping = CreateSculptButton(pWindow, psLook, "Keyboard Entry");
 	mpTyping->GetClickEvent()->Add(this, &CSculptCreatePanel::TypingClicked);
-	mpCreateTyped = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Create");
-	mpCreateTyped->SetAlignment(CSH_Stretch, CSV_Center);
+	mpCreateTyped = CreateSculptButton(pWindow, psLook, "Create");
 	mpCreateTyped->GetClickEvent()->Add(this, &CSculptCreatePanel::TypedClicked);
 	for (i = 0; i < 3; i++)
 	{
@@ -140,9 +129,8 @@ Ptr<CGridContainer> CSculptCreatePanel::AddKinds(SDialogLook* psLook, int32 iFir
 		iColumn = iButton % SCULPT_CREATE_COLUMNS;
 		iRow = iButton / SCULPT_CREATE_COLUMNS;
 		iButton++;
-		pButton = OTMalloc<CButton>(mpWindow, psLook->pcTheme, GetSculptKind(iFirst + i).szName);
+		pButton = CreateSculptButton(mpWindow, psLook, GetSculptKind(iFirst + i).szName);
 		pButton->SetDesiredSize(0, -1);  //So the columns are as wide as each other.
-		pButton->SetAlignment(CSH_Stretch, CSV_Center);
 		pButton->GetClickEvent()->Add(this, &CSculptCreatePanel::KindClicked);
 		pButtons->AddComponent(pButton, 2 * iColumn, 2 * iRow, 1, 1, 1, 0);
 		if (iColumn == 0)
@@ -264,7 +252,7 @@ void CSculptCreatePanel::ShowTyped(void)
 	mpTyped->RemoveAllRows();
 	mpTypedRows->Forget();
 	mpTyping->SetHighlighted(mbTyping);
-	if (miKind != -1)
+	if (miKind != SCULPT_NO_KIND)
 	{
 		mpTyped->AddRow(NULL, mpTyping);
 		if (mbTyping)
@@ -329,7 +317,7 @@ void CSculptCreatePanel::SetHighlighted(int32 iKind)
 
 Ptr<CMeshModifier> CSculptCreatePanel::GetSettings(void)
 {
-	return (miKind == -1) ? Ptr<CMeshModifier>() : mapSettings.Get(miKind);
+	return (miKind == SCULPT_NO_KIND) ? Ptr<CMeshModifier>() : mapSettings.Get(miKind);
 }
 
 
@@ -352,7 +340,7 @@ void CSculptCreatePanel::SetSetting(int32 iSetting, float64 fValue)
 }
 
 
-int32 CSculptCreatePanel::GetPreset(void) const { return (miKind == -1) ? -1 : maiPresets[miKind]; }
+int32 CSculptCreatePanel::GetPreset(void) const { return (miKind == SCULPT_NO_KIND) ? -1 : maiPresets[miKind]; }
 Ptr<CSculptPresetForm> CSculptCreatePanel::GetPresetForm(void) const { return mpPresets; }
 CComponentEvent<CSculptCreatePanel>* CSculptCreatePanel::GetPresetEvent(void) { return &mcPresetChosen; }
 int32 CSculptCreatePanel::GetKind(void) const { return miKind; }

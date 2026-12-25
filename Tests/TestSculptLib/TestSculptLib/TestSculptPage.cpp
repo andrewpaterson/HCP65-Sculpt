@@ -1262,7 +1262,7 @@ void TestSculptPageModify(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pTabs = pPage->GetTabs();
-		pModifiers = pPage->GetModifierPanel();
+		pModifiers = pPage->GetModifyPanel()->GetStack();
 		pEditor = pPage->GetMeshEditor();
 
 		AssertSize(5, pTabs->NumTabs());
@@ -1274,7 +1274,7 @@ void TestSculptPageModify(void)
 		AssertTrue(pTabs->GetSelected() == pTabs->GetTab(0));
 		AssertTrue(pTabs->GetPage(0) == pPage->GetCreatePanel()->GetParent());
 		AssertTrue(pTabs->GetPage(1) == pModifiers->GetParent());
-		AssertTrue(pTabs->GetPage(1) == pPage->GetNameRow()->GetParent());
+		AssertTrue(pTabs->GetPage(1) == pPage->GetModifyPanel()->GetNameRow()->GetParent());
 		AssertTrue(pTabs->GetPage(4) == pPage->GetPanel());
 		AssertInt(SCULPT_PANEL_WIDTH, pTabs->GetActualSize().x);
 		AssertTrue(pTabs->GetTab(4)->GetPosition().x + pTabs->GetTab(4)->GetActualSize().x <= pTabs->GetPosition().x + SCULPT_PANEL_WIDTH);
@@ -1389,8 +1389,8 @@ static bool TestSculptPageModifyBakedTick(Ptr<CWindow> pWindow, int32 iWindowTic
 	psTest->iTick++;
 	if (psTest->iTick == 4)
 	{
-		psTest->pcPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse"));
-		psTest->pcPage->GetModifierPanel()->SetParameter(0, 0.05);
+		psTest->pcPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse"));
+		psTest->pcPage->GetModifyPanel()->GetStack()->SetParameter(0, 0.05);
 		psTest->bAddedBaking = psTest->pcPage->IsBaking();
 	}
 	if (psTest->iTick == 8)
@@ -1464,7 +1464,7 @@ void TestSculptPageModifyBaked(void)
 		AssertTrue(sTest.bUndoneBaking);
 		AssertFalse(pPage->IsBaking());
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pPage->GetMeshEditor()->mcModifiers.NumModifiers());
-		AssertInt(0, pPage->GetModifierPanel()->NumModifiers());
+		AssertInt(0, pPage->GetModifyPanel()->GetStack()->NumModifiers());
 		AssertTrue(((sTest.uiSeen >> 16) & 0xFF) > 2 * (((sTest.uiSeen >> 8) & 0xFF) + (sTest.uiSeen & 0xFF)));
 		AssertTrue(((sTest.uiUndone >> 16) & 0xFF) > 2 * (((sTest.uiUndone >> 8) & 0xFF) + (sTest.uiUndone & 0xFF)));
 
@@ -1526,7 +1526,7 @@ void TestSculptPageScene(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
-		pModifiers = pPage->GetModifierPanel();
+		pModifiers = pPage->GetModifyPanel()->GetStack();
 
 		//Persistent and the root's; the page is transient.
 		pScene = pPage->GetScene();
@@ -1577,10 +1577,10 @@ void TestSculptPageScene(void)
 		//Another base, a step undone with the rest.
 		SculptTestSetShape(pPage, STS_Box);
 		AssertInt(STS_Box, SculptTestShape(pPage));
-		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
+		AssertString("Box", pPage->GetModifyPanel()->GetStack()->GetBaseName());
 		AssertTrue(pPage->Undo());
 		AssertInt(STS_Sphere, SculptTestShape(pPage));
-		AssertString("Sphere", pPage->GetModifierPanel()->GetBaseName());
+		AssertString("Sphere", pPage->GetModifyPanel()->GetStack()->GetBaseName());
 		AssertTrue(pPage->Redo());
 		AssertInt(STS_Box, SculptTestShape(pPage));
 		AssertTrue(pPage->Undo());
@@ -1638,13 +1638,13 @@ static void TestSculptPageNothingCurrent(Ptr<CSculptPage> pPage)
 	AssertTrue(pPage->GetShape().IsNull());
 	AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
 	AssertSize(0, pPage->GetNodes()->GetEditor()->NumNodes());
-	AssertInt(0, pPage->GetModifierPanel()->NumModifiers());
-	AssertTrue(pPage->GetModifierPanel()->GetParameterField(0).IsNull());
+	AssertInt(0, pPage->GetModifyPanel()->GetStack()->NumModifiers());
+	AssertTrue(pPage->GetModifyPanel()->GetStack()->GetParameterField(0).IsNull());
 
 	uiDone = pPage->GetHistory()->NumDone();
-	AssertFalse(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
-	pPage->GetModifierPanel()->SetShowEndResult(false);
-	pPage->GetModifierPanel()->SetShowEndResult(true);
+	AssertFalse(pPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse")));
+	pPage->GetModifyPanel()->GetStack()->SetShowEndResult(false);
+	pPage->GetModifyPanel()->GetStack()->SetShowEndResult(true);
 	pPage->GetNodes()->SetDisplacement(0.1f);
 	pPage->WeatherMaterial();
 	pPage->SetMaterial(MakeSolidMarble(LT_Persistent, 1));
@@ -1701,32 +1701,32 @@ void TestSculptPageNone(void)
 		//Deleted, undone, redone.
 		pFirst = pPage->GetCurrent();
 		pGraph = pPage->GetNodes()->GetGraph();
-		AssertTrue(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+		AssertTrue(pPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse")));
 		AssertTrue(pPage->RemoveObject(pFirst));
 		AssertSize(0, pPage->GetScene()->NumObjects());
 		TestSculptPageNothingCurrent(pPage);
 		AssertTrue(pPage->Undo());
 		AssertTrue(pPage->GetCurrent() == pFirst);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertInt(1, pPage->GetModifierPanel()->NumModifiers());
+		AssertInt(1, pPage->GetModifyPanel()->GetStack()->NumModifiers());
 		AssertTrue(pPage->GetMeshEditor().IsNotNull());
 		AssertTrue(pFirst->mpObject->mpModifiers->Same(&pPage->GetMeshEditor()));
 		AssertTrue(pPage->Undo());  //The modifier, of the editor there is now.
-		AssertInt(0, pPage->GetModifierPanel()->NumModifiers());
+		AssertInt(0, pPage->GetModifyPanel()->GetStack()->NumModifiers());
 		AssertTrue(pPage->Redo());
 		AssertTrue(pPage->Redo());
 		TestSculptPageNothingCurrent(pPage);
 
 		//None current, with the object still in the scene: its whole stack is drawn, though only part of it was shown.
 		AssertTrue(pPage->Undo());
-		pPage->GetModifierPanel()->Select(-1);
-		pPage->GetModifierPanel()->SetShowEndResult(false);
+		pPage->GetModifyPanel()->GetStack()->Select(-1);
+		pPage->GetModifyPanel()->GetStack()->SetShowEndResult(false);
 		AssertTrue(pPage->GetMeshEditor()->mcModifiers.GetShown() != MESH_MODIFIER_STACK_ALL);
 		pPage->SetCurrent(Ptr<CSculptInstance>());
 		AssertTrue(pPage->GetBuilder()->FindBuilt(pFirst->mpObject)->mpEditor->mcModifiers.GetShown() == MESH_MODIFIER_STACK_ALL);
 		AssertTrue(pPage->GetMeshEditor().IsNull());
 		pPage->SetCurrent(pFirst);
-		AssertInt(1, pPage->GetModifierPanel()->NumModifiers());
+		AssertInt(1, pPage->GetModifyPanel()->GetStack()->NumModifiers());
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertTrue(pPage->RemoveObject(pFirst));
 
@@ -1750,10 +1750,10 @@ void TestSculptPageNone(void)
 		AssertTrue(pPage->GetCurrentMaterial().IsNull());
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
 		AssertInt(STS_Box, SculptTestShape(pPage));
-		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
+		AssertString("Box", pPage->GetModifyPanel()->GetStack()->GetBaseName());
 		pPage->WeatherMaterial();
 		AssertTrue(pPage->GetNodes()->GetGraph().IsNull());
-		AssertTrue(pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+		AssertTrue(pPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse")));
 		AssertTrue(pPage->Undo());
 		pPage->BakeFine();
 		AssertTrue(pPage->Save(szFile));

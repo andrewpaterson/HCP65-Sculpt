@@ -211,7 +211,7 @@ void TestSculptTileSays(void)
 		Ptr<CMesh>				pMesh;
 
 		s.Init();
-		pForm = s.pPage->GetTileForm();
+		pForm = s.pPage->GetModifyPanel()->GetTileForm();
 		pNoise = TestSculptTileNoise(0.25f, 5);
 		pMaterial = s.pPage->AddMaterial("Clouds", OPMalloc<CSculptGraph>(pNoise));
 		pMaterial->mfTexelsPerUnit = TEST_SCULPT_STACK_TEXELS;

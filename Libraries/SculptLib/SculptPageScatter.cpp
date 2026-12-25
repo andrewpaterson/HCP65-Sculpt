@@ -224,25 +224,12 @@ void CSculptPage::ScatterCommand(void)
 	}
 	if (szWhyNot != NULL)
 	{
-		mpOperandForm->Refuse(szWhyNot, "Scatter");
+		mpModify->GetOperandForm()->Refuse(szWhyNot, "Scatter");
 		return;
 	}
 	Pick(SPK_Scatter);
 }
 
 
-Ptr<CSculptScatterForm> CSculptPage::GetScatterForm(void) const { return mpScatterForm; }
-Ptr<CSculptTileForm> CSculptPage::GetTileForm(void) const { return mpTileForm; }
 Ptr<CSculptMaterialForm> CSculptPage::GetMaterialForm(void) const { return mpMaterialForm; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The current object's rows, there while it's a scatter.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowScatter(void)
-{
-	ShowModifyRow(mpScatterForm, SMR_Scatter, mpScatterForm->Show(mpCurrent));
-}
 

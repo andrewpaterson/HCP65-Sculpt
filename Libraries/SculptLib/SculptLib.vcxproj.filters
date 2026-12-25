@@ -162,6 +162,15 @@
     <ClCompile Include="SculptOperandForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptButtons.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptModifyPanel.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptHierarchyPanel.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptRow.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -348,6 +357,15 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptOperandForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptButtons.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptModifyPanel.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptHierarchyPanel.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptRow.h">

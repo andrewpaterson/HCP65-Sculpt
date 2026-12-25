@@ -628,20 +628,7 @@ void CSculptPage::CompoundCommand(void)
 	szWhyNot = MakeCompound();
 	if (szWhyNot != NULL)
 	{
-		mpOperandForm->Refuse(szWhyNot);
+		mpModify->GetOperandForm()->Refuse(szWhyNot);
 	}
 }
 
-
-Ptr<CSculptOperandForm> CSculptPage::GetOperandForm(void) const { return mpOperandForm; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The current object's rows, there while it's a compound or an operand.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowOperandForm(void)
-{
-	ShowModifyRow(mpOperandForm, SMR_Operand, mpOperandForm->Show(mpCurrent));
-}

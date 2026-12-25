@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/Window.h"
+#include "SculptButtons.h"
 #include "SculptPage.h"
 #include "SculptOperandForm.h"
 
@@ -38,8 +39,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CSculptOperandForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage)
 {
-	Ptr<CGridContainer>	pButtons;
-
 	PreInit();
 	CForm::Init(pWindow, psLook);
 	SetAlignment(CSH_Stretch, CSV_Center);
@@ -54,24 +53,14 @@ void CSculptOperandForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculpt
 	mpBlend->SetAlignment(CSH_Stretch, CSV_Center);
 	mpBlend->GetChangeEvent()->Add(this, &CSculptOperandForm::BlendChanged);
 	AddRow(NULL, mpBlend);
-	mpExtract = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Extract Operand");
-	mpExtract->SetAlignment(CSH_Stretch, CSV_Center);
+	mpExtract = CreateSculptButton(pWindow, psLook, "Extract Operand");
 	mpExtract->GetClickEvent()->Add(this, &CSculptOperandForm::ExtractClicked);
 	AddRow(NULL, mpExtract);
-	pButtons = OTMalloc<CGridContainer>(pWindow);
-	pButtons->SetAlignment(CSH_Stretch, CSV_Center);
-	mpAdd = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Add Operand");
-	mpAdd->SetDesiredSize(0, -1);  //So they're as wide as each other.
-	mpAdd->SetAlignment(CSH_Stretch, CSV_Center);
+	mpAdd = CreateSculptButton(pWindow, psLook, "Add Operand");
 	mpAdd->GetClickEvent()->Add(this, &CSculptOperandForm::AddClicked);
-	mpHalfSpace = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Half Space");
-	mpHalfSpace->SetDesiredSize(0, -1);
-	mpHalfSpace->SetAlignment(CSH_Stretch, CSV_Center);
+	mpHalfSpace = CreateSculptButton(pWindow, psLook, "Half Space");
 	mpHalfSpace->GetClickEvent()->Add(this, &CSculptOperandForm::HalfSpaceClicked);
-	pButtons->AddComponent(mpAdd, 0, 0, 1, 1, 1, 0);
-	pButtons->AddGap(1, 0, psLook->pcTheme->GetMetric(TM_DialogRowGap), 1);
-	pButtons->AddComponent(mpHalfSpace, 2, 0, 1, 1, 1, 0);
-	AddRow(NULL, pButtons);
+	AddRow(NULL, CreateSculptButtonPair(pWindow, psLook, mpAdd, mpHalfSpace));
 	Show(Ptr<CSculptInstance>());
 	PostInit();
 }

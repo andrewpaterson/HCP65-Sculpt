@@ -146,21 +146,6 @@ void CSculptPage::AddWithoutSurroundings(Ptr<CSculptStep> pStep, Ptr<CSculptSele
 }
 
 
-Ptr<CSculptSurroundingsForm> CSculptPage::GetSurroundingsForm(void) const { return mpSurroundings; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The current object's rows, there while it's one that grows by what's
-// about it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowSurroundings(void)
-{
-	ShowModifyRow(mpSurroundings, SMR_Surroundings, mpSurroundings->Show(mpCurrent));
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A step that was made as it was dragged is done: what grows by something

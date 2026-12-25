@@ -385,9 +385,9 @@ void TestSculptTransformPivotOnly(void)
 
 		//The Hierarchy tab's button: the numbers are the pivot's, and set it.
 		pPage->GetTabs()->Select(pPage->GetTabs()->GetTab(2));
-		pPage->GetPivotOnlyButton()->GetClickEvent()->Call(&pPage->GetPivotOnlyButton());
+		pPage->GetHierarchyPanel()->GetPivotOnlyButton()->GetClickEvent()->Call(&pPage->GetHierarchyPanel()->GetPivotOnlyButton());
 		AssertTrue(pPage->IsPivotOnly());
-		AssertTrue(pPage->GetPivotOnlyButton()->IsHighlighted());
+		AssertTrue(pPage->GetHierarchyPanel()->GetPivotOnlyButton()->IsHighlighted());
 		pPage->MoveCommand();
 		uiSteps = pHistory->NumDone();
 		pPage->SetTransformNumber(0, 5.0f);
@@ -425,7 +425,7 @@ void TestSculptTransformPivotOnly(void)
 		//Another tab ends it, and the object turns about the pivot.
 		pPage->GetTabs()->Select(pPage->GetTabs()->GetTab(1));
 		AssertFalse(pPage->IsPivotOnly());
-		AssertFalse(pPage->GetPivotOnlyButton()->IsHighlighted());
+		AssertFalse(pPage->GetHierarchyPanel()->GetPivotOnlyButton()->IsHighlighted());
 		pPage->RotateCommand();
 		pPage->SetTransformNumber(1, 90.0f);
 		AssertString("Rotate", pHistory->GetUndoName());
@@ -442,7 +442,7 @@ void TestSculptTransformPivotOnly(void)
 		//Reset, the object staying, as a step; and nothing to do again.
 		uiSteps = pHistory->NumDone();
 		TestSculptTransformPoints(pObject, asWas);
-		pPage->GetResetPivotButton()->GetClickEvent()->Call(&pPage->GetResetPivotButton());
+		pPage->GetHierarchyPanel()->GetResetPivotButton()->GetClickEvent()->Call(&pPage->GetHierarchyPanel()->GetResetPivotButton());
 		AssertString("Reset Pivot", pHistory->GetUndoName());
 		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 0.0f), &pObject->msPivotPosition, 6);
 		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 0.0f), &pObject->msPivotRotation, 6);

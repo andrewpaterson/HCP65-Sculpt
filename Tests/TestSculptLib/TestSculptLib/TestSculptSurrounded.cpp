@@ -471,7 +471,7 @@ void TestSculptSurroundedForm(void)
 		SInt32Vec2						sWhere;
 
 		s.Init();
-		pForm = s.pPage->GetSurroundingsForm();
+		pForm = s.pPage->GetModifyPanel()->GetSurroundingsForm();
 		pTree = TestSculptSurroundedAdd(&s, true, 0.0f);
 		pWall = TestSculptSurroundedWallAdd(&s);
 		AssertTrue(pForm->GetParent().IsNull());

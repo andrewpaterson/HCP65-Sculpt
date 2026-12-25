@@ -1151,7 +1151,7 @@ void TestSculptCreateChanged(void)
 		AssertTrue(pPage->Undo());
 		AssertDouble(fRadius, pPage->GetPrimitiveBase()->GetValue(0), 6);
 		AssertDouble(fRadius, pField->GetValue(), 6);
-		pPage->GetModifierPanel()->SetParameter(1, 12);
+		pPage->GetModifyPanel()->GetStack()->SetParameter(1, 12);
 		AssertDouble(12, pPage->GetPrimitiveBase()->GetValue(1), 6);
 
 		//Nothing current: the settings are the next one's, which has them.
@@ -1177,7 +1177,7 @@ void TestSculptCreateChanged(void)
 		pRow->GetNameField()->SetText("");
 		pRow->GetNameField()->SetText("Moon");
 		AssertString("Moon", pSecond->mszName.Text());
-		AssertString("Moon", pPage->GetNameRow()->GetNameField()->GetText());
+		AssertString("Moon", pPage->GetModifyPanel()->GetNameRow()->GetNameField()->GetText());
 		AssertSize(uiSteps + 1, pPage->GetHistory()->NumDone());
 		AssertString("Rename", pPage->GetHistory()->GetUndoName());
 		AssertTrue(pPage->Undo());
@@ -1189,7 +1189,7 @@ void TestSculptCreateChanged(void)
 		pBoth->Add(pFirst);
 		pBoth->Add(pSecond);
 		AssertTrue(pPage->Select(pBoth));
-		pRow = pPage->GetNameRow();
+		pRow = pPage->GetModifyPanel()->GetNameRow();
 		AssertInt(SculptObjectColour(1) & 0xffffff, pRow->GetColour() & 0xffffff);
 		uiSteps = pPage->GetHistory()->NumDone();
 		pRow->GetColourField()->OpenPicker();

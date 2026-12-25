@@ -39,7 +39,7 @@ void STestSculptStack::Init(void)
 	pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptStackNoTick, NULL);
 	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 	pPage = OTMalloc<CTestSculptAnswersPage>(pWindow, &sLook, pFontColours);
-	pPanel = pPage->GetModifierPanel();
+	pPanel = pPage->GetModifyPanel()->GetStack();
 	pCommands = OTMalloc<CCommandSet>();
 	pCommands->SetPostWindow(pWindow);
 	pPage->AddCommands(pCommands);

@@ -463,8 +463,8 @@ void TestSculptEvolveFile(void)
 		AssertFloat(1.0f, sLight.x, 6);
 		AssertFloat(0.7f, pPage->GetView()->GetDraw()->GetView().fYaw, 6);
 		AssertInt(TTK_Perspective, pPage->GetView()->GetDraw()->GetView().eKind);
-		AssertInt(1, pPage->GetModifierPanel()->NumModifiers());
-		AssertString("Box", pPage->GetModifierPanel()->GetBaseName());
+		AssertInt(1, pPage->GetModifyPanel()->GetStack()->NumModifiers());
+		AssertString("Box", pPage->GetModifyPanel()->GetStack()->GetBaseName());
 		pScene = pPage->GetScene();
 		AssertString(SCULPT_SCENE_NAME, pScene->GetName());
 		AssertString("CSculptScene", pScene->ClassName());

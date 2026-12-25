@@ -55,7 +55,7 @@ void CSculptBase::AddOutline(CArrayFloat32Vec3* pasEnds) {}
 Ptr<CShape> CSculptBase::MakeShape(void) { return NULL; }
 Ptr<CMeshModifier> CSculptBase::MakeSource(ELifetime eLifetime) { return NULL; }
 const char* CSculptBase::GetKindName(void) { return "Object"; }
-int32 CSculptBase::GetKind(void) { return -1; }
+int32 CSculptBase::GetKind(void) { return SCULPT_NO_KIND; }
 size CSculptBase::NumReads(void) { return 0; }
 Ptr<CSculptObject> CSculptBase::GetRead(size uiRead) { return NULL; }
 ESculptRead CSculptBase::GetReadKind(size uiRead) { return SR_Settings; }

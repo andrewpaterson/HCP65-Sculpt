@@ -190,7 +190,7 @@ void TestSculptPresetsModify(void)
 		size						uiSphere;
 
 		s.Init();
-		pForm = s.pPage->GetPresetForm();
+		pForm = s.pPage->GetModifyPanel()->GetPresetForm();
 		uiSphere = s.pPage->GetScene()->NumObjects();
 		pSphere = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(MakeSculptBase(SP_Sphere), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
 		s.Select(pSphere);
@@ -311,7 +311,7 @@ static void TestSculptPresetsKinds(ESculptGenerator eGenerator, const char* szPi
 		}
 
 		//The last again, as another kind.
-		TestSculptPresetsChoose(s.pPage->GetPresetForm(), 0);
+		TestSculptPresetsChoose(s.pPage->GetModifyPanel()->GetPresetForm(), 0);
 		TestSculptPresetsAre(pPlant, 0, pSame);
 		AssertTrue(s.pPage->Undo());
 		TestSculptPresetsAre(pPlant, iNumKinds - 1, pSame);

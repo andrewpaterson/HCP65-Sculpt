@@ -64,6 +64,9 @@
     <ClCompile Include="SculptExplorer.cpp" />
     <ClCompile Include="SculptNameRow.cpp" />
     <ClCompile Include="SculptOperandForm.cpp" />
+    <ClCompile Include="SculptButtons.cpp" />
+    <ClCompile Include="SculptModifyPanel.cpp" />
+    <ClCompile Include="SculptHierarchyPanel.cpp" />
     <ClCompile Include="SculptRow.cpp" />
     <ClCompile Include="SculptTableList.cpp" />
     <ClCompile Include="SculptOutputRows.cpp" />
@@ -128,6 +131,9 @@
     <ClInclude Include="SculptExplorer.h" />
     <ClInclude Include="SculptNameRow.h" />
     <ClInclude Include="SculptOperandForm.h" />
+    <ClInclude Include="SculptButtons.h" />
+    <ClInclude Include="SculptModifyPanel.h" />
+    <ClInclude Include="SculptHierarchyPanel.h" />
     <ClInclude Include="SculptRow.h" />
     <ClInclude Include="SculptTableList.h" />
     <ClInclude Include="SculptOutputRows.h" />

@@ -178,7 +178,7 @@ void TestSculptTreeSheet(void)
 		AssertInt(PSL_Leaf, pTree->mpObject->mpBase->GetMeshSlot(TEST_SCULPT_TREE_LEAVES));
 		AssertFalse(pTree->mpObject->mpBase->HasInside());
 		AssertFalse(pTree->mpObject->mpBase->CanBeOperand());
-		AssertTrue(s.pPage->GetSlotList()->GetParent().IsNotNull());
+		AssertTrue(s.pPage->GetModifyPanel()->GetSlotList()->GetParent().IsNotNull());
 		pMesh = TestSculptTreeMesh(&s);
 		AssertSize(TEST_SCULPT_TREE_ALL, pMesh->mcMaterials.mapMaterials.NumElements());
 		AssertTrue(TestSculptTreeFaces(&pMesh, PSL_Stem, false) > 1000);

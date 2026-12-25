@@ -364,7 +364,7 @@ void TestSculptDisplacementModifier(void)
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
-		pPanel = pPage->GetModifierPanel();
+		pPanel = pPage->GetModifyPanel()->GetStack();
 
 		pBox = TestSculptDisplacementAdd(pPage, SP_Box, MakeSolidBricks(LT_Persistent, 1));
 		AssertString("", pPage->GetNodes()->GetNote());
@@ -469,7 +469,7 @@ void TestSculptDisplacementPrimitive(void)
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
-		pPanel = pPage->GetModifierPanel();
+		pPanel = pPage->GetModifyPanel()->GetStack();
 
 		pBox = TestSculptDisplacementAdd(pPage, SP_Box, MakeSolidBricks(LT_Persistent, 1));
 		iOwn = pPage->GetMeshEditor()->mcModifiers.GetModifier(0)->NumParameters();

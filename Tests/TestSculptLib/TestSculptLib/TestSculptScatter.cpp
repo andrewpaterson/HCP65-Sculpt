@@ -465,7 +465,7 @@ void TestSculptScatterForm(void)
 		size						i;
 
 		s.Init();
-		pForm = s.pPage->GetScatterForm();
+		pForm = s.pPage->GetModifyPanel()->GetScatterForm();
 		AssertFalse(s.CanRun("Edit.Scatter"));
 		pGround = TestSculptScatterAdd(&s, SP_Sphere, 0.0f, 1.0f);
 		pOther = TestSculptScatterAdd(&s, SP_Sphere, 1.8f, 0.5f);

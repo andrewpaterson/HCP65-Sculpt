@@ -34,7 +34,7 @@ void CSculptPresetForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	PreInit();
 	CForm::Init(pWindow, psLook);
 	SetAlignment(CSH_Stretch, CSV_Center);
-	miKind = -1;
+	miKind = SCULPT_NO_KIND;
 	mpPresets = NULL;
 	miChosen = -1;
 	mcChosen.Init();
@@ -89,7 +89,7 @@ bool CSculptPresetForm::Show(int32 iKind)
 		mpPresets->GetSelectionEvent()->Remove(this);
 		mpPresets = NULL;
 	}
-	if (iKind == -1)
+	if (iKind == SCULPT_NO_KIND)
 	{
 		return false;
 	}

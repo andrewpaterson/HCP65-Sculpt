@@ -35,7 +35,7 @@ class CSculptPresetForm : public CForm
 CONSTRUCTABLE(CSculptPresetForm);
 DESTRUCTABLE(CSculptPresetForm);
 protected:
-	int32									miKind;  //Whose they are, -1 for none.
+	int32									miKind;  //Whose they are, SCULPT_NO_KIND for none.
 	Ptr<CComboBox>							mpPresets;  //NULL for a kind that has none.
 	int32									miChosen;  //The last.
 	CComponentEvent<CSculptPresetForm>		mcChosen;
@@ -45,7 +45,7 @@ public:
 	void									Class(void) override;
 	void									Free(void) override;
 
-	bool									Show(int32 iKind);  //GetSculptKind's.  False, with no row, for one with no presets, or -1.
+	bool									Show(int32 iKind);  //GetSculptKind's.  False, with no row, for one with no presets, or SCULPT_NO_KIND.
 	Ptr<CComboBox>							GetBox(void) const;
 	int32									GetChosen(void) const;
 	CComponentEvent<CSculptPresetForm>*		GetChosenEvent(void);

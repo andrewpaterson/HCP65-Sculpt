@@ -222,7 +222,7 @@ static void TestSculptCloneType(Ptr<CSculptPage> pPage, const char* szNumber)
 {
 	CNumberField*	pcField;
 
-	pcField = dynamic_cast<CNumberField*>(&pPage->GetModifierPanel()->GetParameterField(0));
+	pcField = dynamic_cast<CNumberField*>(&pPage->GetModifyPanel()->GetStack()->GetParameterField(0));
 	pcField->BeginEdit();
 	pcField->GetEdit()->SetText(szNumber);
 	pcField->EndEdit(true);
@@ -290,7 +290,7 @@ void TestSculptCloneKinds(void)
 		AssertTrue(pBuilt->mbMeshShown);
 		AssertTrue(pBuilt->mpMade == TestSculptCloneBuilt(pPage, pBox)->mpMade);
 		AssertSize(0, pPage->GetBuilder()->NumMaking());
-		AssertFalse(pPage->IsMakeUniqueShown());
+		AssertFalse(pPage->GetModifyPanel()->IsUniqueShown());
 
 		//Changed, only it is.
 		TestSculptCloneType(pPage, "5");
@@ -317,7 +317,7 @@ void TestSculptCloneKinds(void)
 		AssertString("Crate 7", pInstance->mszName.Text());
 		AssertTrue(pInstance->mpObject == pBox->mpObject);
 		AssertSize(1, pPage->GetBuilder()->NumBuilt());
-		AssertTrue(pPage->IsMakeUniqueShown());
+		AssertTrue(pPage->GetModifyPanel()->IsUniqueShown());
 		TestSculptCloneType(pPage, "4");
 		AssertDouble(4, Ptr<CSculptPrimitiveBase>(pBox->mpObject->mpBase)->GetValue(0), 6);
 		AssertTrue(pPage->Undo());
@@ -335,10 +335,10 @@ void TestSculptCloneKinds(void)
 
 		//Undone, there's no other for it to be an instance of.
 		TestSculptCloneSelect(pPage, pBox);
-		AssertTrue(pPage->IsMakeUniqueShown());
+		AssertTrue(pPage->GetModifyPanel()->IsUniqueShown());
 		AssertTrue(pPage->Undo());
 		AssertSize(1, pPage->GetScene()->NumObjects());
-		AssertFalse(pPage->IsMakeUniqueShown());
+		AssertFalse(pPage->GetModifyPanel()->IsUniqueShown());
 
 		pBuilt = NULL;
 		pInstance = NULL;
@@ -674,9 +674,9 @@ void TestSculptCloneUnique(void)
 		pShared = pBox->mpObject;
 
 		TestSculptCloneSelect(pPage, pInstance);
-		AssertTrue(pPage->IsMakeUniqueShown());
-		pPage->GetMakeUniqueButton()->Click();
-		AssertFalse(pPage->IsMakeUniqueShown());
+		AssertTrue(pPage->GetModifyPanel()->IsUniqueShown());
+		pPage->GetModifyPanel()->GetUniqueButton()->Click();
+		AssertFalse(pPage->GetModifyPanel()->IsUniqueShown());
 		pOwn = pInstance->mpObject;
 		AssertFalse(pOwn == pShared);
 		AssertTrue(pBox->mpObject == pShared);
@@ -694,7 +694,7 @@ void TestSculptCloneUnique(void)
 		AssertTrue(pPage->Undo());
 		AssertTrue(pInstance->mpObject == pShared);
 		AssertSize(2, pPage->GetBuilder()->NumBuilt());  //The box's and the child's.
-		AssertTrue(pPage->IsMakeUniqueShown());
+		AssertTrue(pPage->GetModifyPanel()->IsUniqueShown());
 		AssertTrue(pPage->GetBuilder()->FindPlaced(pInstance)->mbInScene);
 		AssertTrue(pPage->Redo());
 		AssertTrue(pInstance->mpObject == pOwn);

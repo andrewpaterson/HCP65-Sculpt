@@ -201,17 +201,3 @@ void CSculptPage::PresetChosen(CSculptPresetForm* pcForm)
 	apObjects.Kill();
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The current object's list, there while its generator has presets.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowPresets(void)
-{
-	ShowModifyRow(mpPresets, SMR_Presets, mpPresets->Show(mpCurrent.IsNull() ? -1 : mpCurrent->mpObject->mpBase->GetKind()));
-}
-
-
-Ptr<CSculptPresetForm> CSculptPage::GetPresetForm(void) const { return mpPresets; }
-

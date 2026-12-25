@@ -304,7 +304,7 @@ void TestSculptOperandsMake(void)
 		AssertTrue(s.pPage->MakeCompound() != NULL);
 		TestSculptOperandsSelect(s.pPage, pChild);
 		uiSteps = s.pPage->GetHistory()->NumDone();
-		AssertTrue(s.pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse")));
+		AssertTrue(s.pPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse")));
 		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
 		AssertTrue(s.pPage->AddOperand(pCompound, pChild) != NULL);
 		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
@@ -398,7 +398,7 @@ void TestSculptOperandsChange(void)
 		//Its radius typed in the Modify tab, which has its settings while it's selected.
 		TestSculptOperandsSelect(s.pPage, pSmall);
 		AssertPointer(&pSmall, &s.pPage->GetCurrent());
-		pcField = dynamic_cast<CNumberField*>(&s.pPage->GetModifierPanel()->GetParameterField(0));
+		pcField = dynamic_cast<CNumberField*>(&s.pPage->GetModifyPanel()->GetStack()->GetParameterField(0));
 		AssertTrue(pcField != NULL);
 		pcField->BeginEdit();
 		pcField->GetEdit()->SetText("0.75");
@@ -454,7 +454,7 @@ void TestSculptOperandsChange(void)
 		AssertFalse(s.pPage->CanAssignMaterial());
 		s.pPage->AssignMaterialCommand();
 		AssertTrue(pSmall->mpObject->GetMaterial().IsNull());
-		s.pPage->GetModifierPanel()->AddModifier(SculptTestListed("Edge collapse"));
+		s.pPage->GetModifyPanel()->GetStack()->AddModifier(SculptTestListed("Edge collapse"));
 		AssertInt(0, pSmall->mpObject->mpModifiers->NumModifiers());
 		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
 		TestSculptOperandsSelect(s.pPage, pSmall, pCompound);
@@ -1217,7 +1217,7 @@ void TestSculptOperandsTabs(void)
 		size						uiSteps;
 
 		s.Init();
-		pForm = s.pPage->GetOperandForm();
+		pForm = s.pPage->GetModifyPanel()->GetOperandForm();
 		pCommands = OTMalloc<CCommandSet>();
 		s.pPage->AddCommands(pCommands);
 		AssertTrue(pForm->GetParent().IsNull());

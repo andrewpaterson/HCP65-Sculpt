@@ -28,10 +28,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Shape.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/GridContainer.h"
-#include "WindowLib/Label.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/TabbedContainer.h"
-#include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneViews.h"
 #include "SculptBuilder.h"
 #include "SculptHistory.h"
@@ -46,12 +44,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCompound.h"
 #include "SculptExport.h"
 #include "SculptLayout.h"
-#include "SculptOperandForm.h"
-#include "SculptPresetForm.h"
-#include "SculptScatterForm.h"
-#include "SculptTileForm.h"
+#include "SculptHierarchyPanel.h"
 #include "SculptMaterialForm.h"
-#include "SculptSurroundingsForm.h"
+#include "SculptModifyPanel.h"
 #include "SculptCreatePanel.h"
 #include "SculptNameRow.h"
 #include "SculptExplorer.h"
@@ -59,7 +54,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptMaterialList.h"
 #include "SculptGenerator.h"
 #include "SculptIcons.h"
-#include "SculptSlotList.h"
 #include "SculptStatusBar.h"
 #include "SculptTool.h"
 #include "SculptToolDialogs.h"
@@ -99,8 +93,6 @@ enum ESculptOpen
 };
 
 
-
-
 //One of an object's flags, set for several at once (CSculptPage::SetObjectsFlag).
 enum ESculptObjectFlag
 {
@@ -121,15 +113,41 @@ enum ESculptAssign
 typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //How many of a scene's objects are of each CSculptObject.
 
 
+//How one of the page's commands is given.
+enum ESculptCommand
+{
+	SCC_Plain,			//Wherever the focus is, at once.
+	SCC_Posted,			//The same, once what gave it is done with, as it shows a dialog or changes the menu's own.
+	SCC_View,			//At once, its keys where a view has the focus.
+	SCC_PostedInView,
+};
+
+
+class CSculptPage;
+
+
+//One of the page's commands (CSculptPage::AddCommands).
+struct SSculptCommand
+{
+	ESculptCommand	eKind;
+	const char*		szName;
+	const char*		szText;
+	const char*		szKeys;  //NULL for none, as the next two.
+	void			(CSculptPage::*fRun)(void);
+	bool			(CSculptPage::*fIsEnabled)(void);
+	bool			(CSculptPage::*fIsChecked)(void);
+};
+
+
 //Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in four views above (SceneViewLib's CSceneViews,
 //with 3D Studio Max's buttons and keys, SVB_Max: the middle button's drag pans, with Alt turns the view, with Control+Alt
 //zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, the
 //up arrow walks (Max's Walkthrough) and Home puts the view back); and its material's graph in a node editor below
 //(CSculptNodes), a sash between the two.  Under them all is the status bar (CSculptStatusBar).  To their right are
-//tabs, as 3ds Max's command panel has them: Create (CSculptCreatePanel), shown first; Modify, the current object's name
-//and colour (CSculptNameRow) and its modifier stack (SceneViewLib's CModifierStackPanel); Material, its material as rollouts
-//(CSculptMaterialForm); Hierarchy, the buttons for the pivots and Reset XForm; and Settings, a panel (CSculptPanel) of what
-//isn't the materials': what's shown, and the bake's settings.  Which tab is shown isn't kept in a file.
+//tabs, as 3ds Max's command panel has them: Create (CSculptCreatePanel), shown first; Modify, the current object's name,
+//colour and modifier stack (CSculptModifyPanel); Hierarchy, the buttons for the pivots and Reset XForm (CSculptHierarchyPanel);
+//Material, its material as rollouts (CSculptMaterialForm); and Settings, a panel (CSculptPanel) of what isn't the materials':
+//what's shown, and the bake's settings.  Which tab is shown isn't kept in a file.
 //
 //The stack's bottom row is the base, named for its kind (Sphere, Compound), standing for the modifiers that make its
 //mesh, and the unwrap and bake at its top aren't listed (CModifierStackPanel::SetFixed): what the
@@ -219,48 +237,6 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //undone.  IsChanged says whether there's unsaved work: the history isn't at the step the scene was saved, opened or
 //made new at, or the panel's settings aren't the scene's.
 //Design page: Docs/sculpt/design.md
-//The Modify tab's rows, from its top.  Those between the name and the stack are there only for an object that has them.
-enum ESculptModifyRow
-{
-	SMR_Name,
-	SMR_NameGap,
-	SMR_Unique,
-	SMR_Operand,
-	SMR_Slots,
-	SMR_Surroundings,
-	SMR_Presets,
-	SMR_Scatter,
-	SMR_Tile,
-	SMR_Stack,
-};
-
-
-//How one of the page's commands is given.
-enum ESculptCommand
-{
-	SCC_Plain,			//Wherever the focus is, at once.
-	SCC_Posted,			//The same, once what gave it is done with, as it shows a dialog or changes the menu's own.
-	SCC_View,			//At once, its keys where a view has the focus.
-	SCC_PostedInView,
-};
-
-
-class CSculptPage;
-
-
-//One of the page's commands (CSculptPage::AddCommands).
-struct SSculptCommand
-{
-	ESculptCommand	eKind;
-	const char*		szName;
-	const char*		szText;
-	const char*		szKeys;  //NULL for none, as the next two.
-	void			(CSculptPage::*fRun)(void);
-	bool			(CSculptPage::*fIsEnabled)(void);
-	bool			(CSculptPage::*fIsChecked)(void);
-};
-
-
 class CSculptPage : public CGridContainer
 {
 CONSTRUCTABLE(CSculptPage);
@@ -273,13 +249,12 @@ protected:
 	Ptr<CSculptNodes>			mpNodes;  //The material's graph, in mpEditor.
 	Ptr<CSculptExplorer>		mpExplorer;
 	Ptr<CSculptMaterialList>	mpMaterialList;
-	Ptr<CSculptCreatePanel>		mpCreate;  //The Create tab,
-	Ptr<CSculptNameRow>			mpNameRow;  //the current object's name and colour, over the stack in the Modify tab,
+	Ptr<CSculptCreatePanel>		mpCreate;  //The Create tab's,
 	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
-	Ptr<CModifierStackPanel>	mpModifiers;  //the Modify tab's stack,
-	Ptr<CScrollPane>			mpCreatePane;  //the Create tab, mpCreate in it,
-	Ptr<CGridContainer>			mpModify;  //the Modify tab,
-	Ptr<CGridContainer>			mpHierarchy;  //the Hierarchy tab,
+	Ptr<CScrollPane>			mpCreatePane;  //the Create tab, which scrolls over it,
+	Ptr<CSculptModifyPanel>		mpModify;  //the Modify tab,
+	Ptr<CSculptHierarchyPanel>	mpHierarchy;  //the Hierarchy tab,
+	Ptr<CSculptMaterialForm>	mpMaterialForm;  //the Material tab,
 	Ptr<CTabbedContainer>		mpTabs;  //and the tabs they're in.
 	Ptr<CSculptBuilder>			mpBuilder;  //SupportLib's scene, what the view draws, kept in step with mpScene.
 	Ptr<CSculptQueue>			mpQueue;  //What makes the bakes: one of the page's own, not started, until SetQueue.
@@ -307,18 +282,6 @@ protected:
 	ESculptCentre				meCentreOfOne;  //and what one object is turned and scaled about,
 	ESculptCentre				meCentreOfSeveral;  //and several, each as it was chosen while there were that many.
 	bool						mbPivotOnly;  //They move and turn the pivots, not the objects.
-	Ptr<CButton>				mpPivotOnly;  //In the Hierarchy tab.
-	Ptr<CButton>				mpResetPivot;
-	Ptr<CButton>				mpResetXForm;
-	Ptr<CGridContainer>			mpUniqueRow;  //In the Modify tab while a selected object is an instance:
-	Ptr<CButton>				mpUnique;  //Make Unique.
-	Ptr<CSculptOperandForm>		mpOperandForm;  //In the Modify tab while the current object is a compound or an operand.
-	Ptr<CSculptSlotList>		mpSlots;  //In the Modify tab while the current object has several material slots.
-	Ptr<CSculptSurroundingsForm>	mpSurroundings;  //In the Modify tab while the current object grows by what's about it,
-	Ptr<CSculptScatterForm>		mpScatterForm;  //and while it's a scatter,
-	Ptr<CSculptTileForm>		mpTileForm;  //and a tile with a material.
-	Ptr<CSculptMaterialForm>	mpMaterialForm;  //The Material tab.
-	Ptr<CSculptPresetForm>		mpPresets;  //In the Modify tab while the current object's generator has presets.
 	Ptr<CRenderLines>			mpBrackets;  //Round what's selected,
 	Ptr<CRenderLines>			mpToolLines;  //and what the tool draws, over everything: both made before each frame.
 	bool						mbShowing;  //The Modify tab is being given the selected objects' editors, which it takes for a change.
@@ -343,21 +306,16 @@ public:
 	Ptr<CSculptNodes>			GetNodes(void) const;
 	Ptr<CSculptPanel>			GetPanel(void) const;
 	Ptr<CSculptCreatePanel>		GetCreatePanel(void) const;
-	Ptr<CSculptNameRow>			GetNameRow(void) const;
+	Ptr<CSculptModifyPanel>		GetModifyPanel(void) const;
+	Ptr<CSculptHierarchyPanel>	GetHierarchyPanel(void) const;
 	Ptr<CSculptExplorer>		GetExplorer(void) const;
 	Ptr<CSculptMaterialList>	GetMaterialList(void) const;
 	Ptr<CSculptLayout>			GetLayout(void) const;
 	ESculptShow					GetShow(void) const;
 	void						SetShow(ESculptShow eShow);
 	void						AddShows(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
-	Ptr<CModifierStackPanel>	GetModifierPanel(void) const;
 	Ptr<CTabbedContainer>		GetTabs(void) const;
 	Ptr<CSculptStatusBar>		GetStatusBar(void) const;
-	Ptr<CButton>				GetPivotOnlyButton(void) const;
-	Ptr<CButton>				GetResetPivotButton(void) const;
-	Ptr<CButton>				GetResetXFormButton(void) const;
-	Ptr<CButton>				GetMakeUniqueButton(void) const;
-	bool						IsMakeUniqueShown(void);
 	Ptr<CMeshEditor>			GetMeshEditor(void);  //The current object's, the builder's; NULL for none.
 	Ptr<CSculptScene>			GetScene(void) const;
 	Ptr<CSculptInstance>		GetCurrent(void) const;
@@ -365,8 +323,9 @@ public:
 	Ptr<CSculptMaterial>		GetCurrentMaterial(void);
 	Ptr<CSculptMaterial>		GetMaterial(void) const;
 	int32						GetSlotOf(Ptr<CSculptObject> pObject);
+	int32						GetCurrentSlot(void);
+	Ptr<CSculptGraph>			GetGraph(Ptr<CSculptMaterial> pMaterial);
 	void						ChooseSlot(int32 iSlot);
-	Ptr<CSculptSlotList>		GetSlotList(void) const;
 	void						SetCurrent(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptSelection>		GetSelection(void) const;
 	bool						Select(Ptr<CSculptSelection> pSelection);
@@ -422,7 +381,6 @@ public:
 	Ptr<CMeshBake>				GetBake(void);  //The current object's stack's, which has its last bake's settings; NULL for none.
 	void						SetJobs(CJobs* pcJobs);  //Threads to bake rows on (CMeshBake::SetJobs), the queue's.  They outlive the page.
 	void						SetQueue(Ptr<CSculptQueue> pQueue);  //What makes the bakes, a thread's, in place of the page's own.
-	Ptr<CSculptQueue>			GetQueue(void) const;
 	bool						IsBaking(void);  //The queue has jobs of the page's still to make, or the page to show.
 	void						ShowBaked(void);
 	void						MakeStatus(CChars* pszName, bool bNothing);
@@ -482,6 +440,7 @@ public:
 	void						PropertiesCommand(void);
 	void						Rename(Ptr<CSculptInstance> pObject, const char* szName);
 	void						SetSelectedColour(ARGB32 uiColour);
+	bool						DoProperties(const char* szStep, Ptr<CSculptPropertiesEdit> pEdit, Ptr<CSculptSelection> pGone);
 	bool						SetObjectsFlag(Ptr<CSculptSelection> pObjects, ESculptObjectFlag eFlag, bool bSet);
 	bool						Link(Ptr<CSculptSelection> pChildren, Ptr<CSculptInstance> pParent);
 	bool						Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
@@ -506,21 +465,16 @@ public:
 	void						Pick(ESculptPick ePick);
 	bool						IsPicking(ESculptPick ePick);
 	void						PickAt(ESculptPick ePick, int32 x, int32 y);
-	Ptr<CSculptOperandForm>		GetOperandForm(void) const;
 	const char*					AddSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculptInstance> pObject);  //Why it can't, NULL if it did.
 	bool						RemoveSurrounding(Ptr<CSculptInstance> pPlant, size uiIndex);
-	Ptr<CSculptSurroundingsForm>	GetSurroundingsForm(void) const;
 	const char*					MakeScatter(Ptr<CSculptInstance> pSurface);  //These three return why they can't, NULL if they did.
 	const char*					SetSurface(Ptr<CSculptInstance> pScatter, Ptr<CSculptInstance> pSurface);
 	const char*					AddCopied(Ptr<CSculptInstance> pScatter, Ptr<CSculptInstance> pObject);
 	bool						RemoveCopied(Ptr<CSculptInstance> pScatter, size uiIndex);
 	void						ScatterCommand(void);
-	Ptr<CSculptScatterForm>		GetScatterForm(void) const;
-	Ptr<CSculptTileForm>		GetTileForm(void) const;
 	Ptr<CSculptMaterialForm>	GetMaterialForm(void) const;
 	void						UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int32 iPreset);
 	void						PresetChosen(CSculptPresetForm* pcForm);
-	Ptr<CSculptPresetForm>		GetPresetForm(void) const;
 	bool						SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation eOperation, float32 fBlend);
 	bool						MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo);
 	Ptr<CSculptInstance>		FindCompound(Ptr<CSculptInstance> pObject);
@@ -597,6 +551,7 @@ public:
 	void						KeysChanged(void);
 	const char*					GetHelp(void);
 	void						ShowPrompt(void);
+	void						ShowHelp(void);
 
 	bool						HasObjects(void);
 	bool						HasSelection(void);
@@ -632,25 +587,16 @@ protected:
 	bool						CanCollapseAll(void);
 	void						CountUses(CHashMapSculptUses* pcUses);
 	void						ShowMaterial(Ptr<CSculptMaterial> pMaterial);
+	void						ShowCurrentMaterial(void);
 	void						SelectAllBut(Ptr<CSculptSelection> pBut);
 	void						MakeClones(void);
 	bool						HasFlag(ESculptObjectFlag eFlag);
-	void						ShowModifyRow(Ptr<CComponent> pRow, ESculptModifyRow eRow, bool bShown);
 	void						ShowModifyRows(void);
 	void						MakeViews(bool bVulkan);
 	void						MakeNodeEditor(void);
 	void						MakeCreateTab(void);
-	void						MakeModifyTab(void);
-	void						MakeHierarchyTab(void);
-	Ptr<CButton>				MakeButton(const char* szCaption, void (CSculptPage::*fClicked)(void));
-	void						ShowUnique(void);
-	void						ShowOperandForm(void);
 	void						ShowSlots(void);
-	void						ShowSurroundings(void);
-	void						ShowScatter(void);
-	void						ShowTile(void);
 	const char*					WhyNotScattered(Ptr<CSculptInstance> pObject);
-	void						ShowPresets(void);
 	Ptr<CSculptMaterial>		MakeMaterial(const char* szName, Ptr<CSculptGraph> pGraph);
 	void						AddPresetMaterials(Ptr<CSculptStep> pStep, CArray<CSculptObject>* papObjects, CMeshGenerator* pcGenerator, int32 iPreset);
 	void						GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
@@ -659,6 +605,7 @@ protected:
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);
 	bool						IsTransforming(ETransformGizmo eKind);
+	void						TransformSettingsChanged(void);
 	void						ShowScene(bool bView);
 	void						ShowViews(bool bPlace);
 	void						KeepViews(void);
@@ -692,13 +639,11 @@ protected:
 	bool						BeginApplying(void);
 	void						EndApplying(bool bWas);
 	void						KeepBaseSettings(void);
-	size						FindObject(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptInstance>		NewInstance(Ptr<CSculptBase> pBase, Ptr<CSculptMaterial> pMaterial, Ptr<CSculptInstance> pParent);
 	void						KeepGraph(void);
 	void						Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly = Ptr<CSculptBuilt>());
 	bool						IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly);
 	void						AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
-	Ptr<CSculptGraph>			GetGraph(Ptr<CSculptMaterial> pMaterial);
 	Ptr<CSolidTexture>			GetJobSurface(Ptr<CSculptGraph> pGraph, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
 	void						KeepOperandShape(Ptr<CSculptBuilt> pBuilt, bool bCurrent);
 	Ptr<CSolidTexture>			MakeRepeat(Ptr<CSculptBase> pBase, Ptr<CSolidTexture> pSurface);
@@ -707,9 +652,8 @@ protected:
 	void						RebakeMaterial(Ptr<CSculptMaterial> pMaterial);
 	Ptr<CSculptJob>				DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse);
 	void						ShowDisplaced(void);
-	Ptr<CShape>					DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor);
 	ESculptShow					GetBakedShow(void);
-	Ptr<CSolidTexture>			GetShown(Ptr<CSolidTexture> pSurface);
+	Ptr<CSolidTexture>			MakeBaked(Ptr<CSolidTexture> pSurface);
 	bool						EndExport(void);
 	void						StartExport(Ptr<CSculptExport> pExport);
 	void						ShowStatus(bool bNothing);

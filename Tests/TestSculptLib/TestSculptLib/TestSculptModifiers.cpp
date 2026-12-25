@@ -242,7 +242,7 @@ void TestSculptPageModifyUndo(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
-		pModifiers = pPage->GetModifierPanel();
+		pModifiers = pPage->GetModifyPanel()->GetStack();
 		pEditor = pPage->GetMeshEditor();
 		iIndex = CSculptJob::UserModifierIndex(0);
 		AssertFalse(pPage->GetHistory()->CanUndo());
@@ -361,7 +361,7 @@ void TestSculptPageModifyFile(void)
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
-		pModifiers = pPage->GetModifierPanel();
+		pModifiers = pPage->GetModifyPanel()->GetStack();
 		pEditor = pPage->GetMeshEditor();
 		iIndex = CSculptJob::UserModifierIndex(0);
 
@@ -458,7 +458,7 @@ void TestSculptPageModifyMeshing(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pNodes = pPage->GetNodes();
-		pModifiers = pPage->GetModifierPanel();
+		pModifiers = pPage->GetModifyPanel()->GetStack();
 		pEditor = pPage->GetMeshEditor();
 		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
 		SculptTestSetShape(pPage, STS_SphereAndBox);  //A step.
@@ -624,7 +624,7 @@ void TestSculptPageModifySeveral(void)
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
-		pPanel = pPage->GetModifierPanel();
+		pPanel = pPage->GetModifyPanel()->GetStack();
 		pNarrow = TestSculptModifySeveralAdd(pPage, SP_Box, 1);
 		pWide = TestSculptModifySeveralAdd(pPage, SP_Box, 6);
 		pAgain = pPage->AddObject(NULL, pWide->mpObject, Ptr<CSculptInstance>());
@@ -759,7 +759,7 @@ void TestSculptPageModifyMany(void)
 		pPage->SelectAll();
 		cTimer.Update();
 		fSelected = cTimer.GetUpdateTimeInSeconds() * 1000.0;
-		pPage->GetModifierPanel()->SetParameter(0, 2.5);
+		pPage->GetModifyPanel()->GetStack()->SetParameter(0, 2.5);
 		cTimer.Update();
 		fChanged = cTimer.GetUpdateTimeInSeconds() * 1000.0;
 		TestSculptModifySeveralIs(pPage, pPage->GetScene()->GetObjectAt(500), 2.5);

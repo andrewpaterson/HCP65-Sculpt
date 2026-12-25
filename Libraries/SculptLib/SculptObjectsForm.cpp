@@ -22,6 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
+#include "SculptButtons.h"
 #include "SculptObjectsForm.h"
 #include "SculptPage.h"
 #include "SculptTableList.h"
@@ -49,19 +50,13 @@ void CSculptObjectsForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculpt
 	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTable->AddColumn(szCaption, SCULPT_OBJECTS_WIDTH);
 	mpTree = mpTable->GetTree();
-	mpAdd = OTMalloc<CButton>(pWindow, mpTheme, "Add Object");
-	mpAdd->SetDesiredSize(0, -1);  //So they're as wide as each other.
-	mpAdd->SetAlignment(CSH_Stretch, CSV_Center);
+	mpAdd = CreateSculptButton(pWindow, psLook, "Add Object");
 	mpAdd->GetClickEvent()->Add(this, &CSculptObjectsForm::AddClicked);
-	mpRemove = OTMalloc<CButton>(pWindow, mpTheme, "Remove");
-	mpRemove->SetDesiredSize(0, -1);
-	mpRemove->SetAlignment(CSH_Stretch, CSV_Center);
+	mpRemove = CreateSculptButton(pWindow, psLook, "Remove");
 	mpRemove->GetClickEvent()->Add(this, &CSculptObjectsForm::RemoveClicked);
-	AddComponent(mpTable, 0, 2, 3, 1, 1, 0);
+	AddComponent(mpTable, 0, 2, 1, 1, 1, 0);
 	AddGap(0, 3, 1, iGap);
-	AddComponent(mpAdd, 0, 4, 1, 1, 1, 0);
-	AddGap(1, 4, iGap, 1);
-	AddComponent(mpRemove, 2, 4, 1, 1, 1, 0);
+	AddComponent(CreateSculptButtonPair(pWindow, psLook, mpAdd, mpRemove), 0, 4, 1, 1, 1, 0);
 	SetInsets(4, 0, 4, iGap);
 	SetAlignment(CSH_Stretch, CSV_Center);
 	PostInit();

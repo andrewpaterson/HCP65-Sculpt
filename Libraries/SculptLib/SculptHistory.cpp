@@ -183,6 +183,19 @@ bool CSculptProperties::IsSame(Ptr<CSculptProperties> pOther)
 }
 
 
+//pObject has them.
+void CSculptProperties::Give(Ptr<CSculptInstance> pObject)
+{
+	pObject->mszName.Set(mszName.Text());
+	pObject->mpParent = mpParent;
+	pObject->mbHidden = mbHidden;
+	pObject->mbFrozen = mbFrozen;
+	pObject->mbCastShadows = mbCastShadows;
+	pObject->mbReceiveShadows = mbReceiveShadows;
+	pObject->muiColour = muiColour;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //

@@ -29,6 +29,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
+#define SCULPT_NO_KIND	-1	//None of Create's kinds (GetSculptKind).
+
+
 //What a base reads of another CSculptObject.
 enum ESculptRead
 {
@@ -87,7 +90,7 @@ public:
 	virtual bool			CanBeOperand(void);  //Of a compound (CSculptCompoundBase): its shape has an inside.
 	virtual Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime);  //NULL for one meshed from its shape.
 	virtual const char*		GetKindName(void);
-	virtual int32			GetKind(void);  //Which of Create's kinds (GetSculptKind), whose settings its source has; -1 for one Create doesn't make.
+	virtual int32			GetKind(void);  //Which of Create's kinds (GetSculptKind), whose settings its source has; SCULPT_NO_KIND for one Create doesn't make.
 	virtual int32			NumSlots(void);  //How many materials its mesh is of (CMeshMaterials' mcFaces are its slots), at least 1.
 	virtual const char*		GetSlotName(int32 iSlot);
 	virtual int32			NumSheets(void);

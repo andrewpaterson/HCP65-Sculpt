@@ -269,7 +269,7 @@ void TestSculptToolsReset(void)
 
 		uiSteps = s.pPage->GetHistory()->NumDone();
 		AssertTrue(s.CanRun("Edit.ResetXForm"));
-		s.pPage->GetResetXFormButton()->GetClickEvent()->Call(&s.pPage->GetResetXFormButton());
+		s.pPage->GetHierarchyPanel()->GetResetXFormButton()->GetClickEvent()->Call(&s.pPage->GetHierarchyPanel()->GetResetXFormButton());
 		s.pWindow->RunPosted();
 		AssertSize(uiSteps + 1, s.pPage->GetHistory()->NumDone());
 		AssertInt(0, s.pPage->miAsked);

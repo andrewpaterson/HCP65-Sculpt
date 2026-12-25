@@ -151,6 +151,7 @@ public:
 	size					muiRevision;  //Which of its object's jobs: the asker's count.
 	//noinspection LockConsistency: set before the job is given to the queue, then changed and read under the queue's mutex.
 	int32					miPriority;  //Among jobs alike, a higher first: what is in view, the current object's (SCULPT_JOB_IN_VIEW).
+	//noinspection LockConsistency: as miPriority.
 	bool					mbHidden;  //Every object of its CSculptObject is hidden: made after every other job.
 	size					muiBegun;  //The queue's count of jobs begun when a maker began it; 0 until then.
 	ESculptBakeNormals		meNormals;

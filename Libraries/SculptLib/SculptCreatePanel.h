@@ -48,7 +48,7 @@ DESTRUCTABLE(CSculptCreatePanel);
 protected:
 	CArray<CButton>							mapKinds;  //A button for each of GetSculptKind's,
 	CArray<CMeshModifier>					mapSettings;  //and its settings, a source of it (SSculptKind::fMakeSource).
-	int32									miKind;  //The one whose settings are shown, -1 for none yet.
+	int32									miKind;  //The one whose settings are shown, SCULPT_NO_KIND for none yet.
 	int32									miClicked;  //The one whose button was clicked last.
 	Ptr<CSculptNameRow>						mpNameRow;
 	Ptr<CForm>								mpRollout;
@@ -77,7 +77,7 @@ public:
 
 	void									ShowKind(int32 iKind);
 	int32									GetKind(void) const;
-	void									SetHighlighted(int32 iKind);  //The one being made with the mouse, -1 for none.
+	void									SetHighlighted(int32 iKind);  //The one being made with the mouse, SCULPT_NO_KIND for none.
 	Ptr<CMeshModifier>						GetSettings(void);  //The shown kind's, NULL for none.
 	void									SetSetting(int32 iSetting, float64 fValue);
 	int32									GetPreset(void) const;  //The shown kind's last chosen, -1 for none.

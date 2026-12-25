@@ -413,12 +413,12 @@ void TestSculptMaterialFormSlots(void)
 		//By the tab's list, which the Modify tab's follows.
 		pForm->GetSlots()->GetTree()->SelectNode(1);
 		AssertInt(1, s.pPage->GetSlotOf(pObject->mpObject));
-		AssertInt(1, s.pPage->GetSlotList()->GetTree()->GetSelectedNode());
+		AssertInt(1, s.pPage->GetModifyPanel()->GetSlotList()->GetTree()->GetSelectedNode());
 		AssertString("No material", pForm->GetNameLabel()->GetText());
 		AssertSize(0, pForm->NumSections());
 		AssertTrue(s.pPage->AssignMaterial(pWood, s.pPage->GetSelection()));
 		AssertString("Surface: Mix", pForm->GetSectionTitle("0."));
-		s.pPage->GetSlotList()->GetTree()->SelectNode(0);
+		s.pPage->GetModifyPanel()->GetSlotList()->GetTree()->SelectNode(0);
 		AssertInt(0, pForm->GetSlots()->GetTree()->GetSelectedNode());
 		AssertString("Marble", pForm->GetNameLabel()->GetText());
 		AssertString("Surface: Color Ramp", pForm->GetSectionTitle("0."));
