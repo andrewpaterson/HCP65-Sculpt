@@ -46,6 +46,16 @@
     <ClCompile Include="SculptPlacedTexture.cpp" />
     <ClCompile Include="SculptPageCollapse.cpp" />
     <ClCompile Include="SculptPageExport.cpp" />
+    <ClCompile Include="SculptPageClones.cpp" />
+    <ClCompile Include="SculptPageCommands.cpp" />
+    <ClCompile Include="SculptPageCreate.cpp" />
+    <ClCompile Include="SculptPageFiles.cpp" />
+    <ClCompile Include="SculptPageMaterials.cpp" />
+    <ClCompile Include="SculptPageModify.cpp" />
+    <ClCompile Include="SculptPageObjects.cpp" />
+    <ClCompile Include="SculptPageSelection.cpp" />
+    <ClCompile Include="SculptPageSteps.cpp" />
+    <ClCompile Include="SculptPageTransform.cpp" />
     <ClCompile Include="SculptPageTools.cpp" />
     <ClCompile Include="SculptMaterialList.cpp" />
     <ClCompile Include="SculptMaps.cpp" />
