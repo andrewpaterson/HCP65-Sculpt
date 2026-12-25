@@ -122,6 +122,19 @@ protected:
 };
 
 
+//Which button answered a question.
+enum ESculptAsked
+{
+	SAK_OK,
+	SAK_Other,
+	SAK_Cancel,
+};
+
+
+//szText in a dialog over pWindow, with szOK, szOther if it isn't NULL, and Cancel for its buttons.
+ESculptAsked AskSculptQuestion(Ptr<CWindow> pWindow, SDialogLook* psLook, const char* szTitle, const char* szText, const char* szOK, const char* szOther);
+
+
 //pDialog, whose own Get takes options like pOptions, is shown.  Whether OK was clicked, which gives pOptions what it says.
 template<class DIALOG, class OPTIONS>
 bool AskSculptDialog(Ptr<DIALOG> pDialog, OPTIONS pOptions)

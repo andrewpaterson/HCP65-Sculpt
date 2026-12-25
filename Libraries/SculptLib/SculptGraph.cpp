@@ -31,16 +31,18 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // The uiInput'th of the texture's pointers that isn't hidden: NULL if it
-// has fewer.
+// has fewer, and puiCount, if it isn't NULL, is how many.
 //
 //////////////////////////////////////////////////////////////////////////
-static CPointerField* SolidInputPointerField(CSolidTexture* pcTexture, size uiInput)
+static CPointerField* SolidInputPointerField(CSolidTexture* pcTexture, size uiInput, size* puiCount = NULL)
 {
 	CArrayVoidPtr*		papcFields;
 	CPointerField*		pcField;
 	SSolidFieldShow*	psShow;
+	size				uiCount;
 	size				i;
 
+	uiCount = 0;
 	papcFields = pcTexture->GetClass()->GetPointerFields();
 	for (i = 0; i < papcFields->NumElements(); i++)
 	{
@@ -48,12 +50,16 @@ static CPointerField* SolidInputPointerField(CSolidTexture* pcTexture, size uiIn
 		psShow = FindSolidFieldShow(pcTexture, pcField->GetName());
 		if ((psShow == NULL) || (psShow->eShow != SFS_Hidden))
 		{
-			if (uiInput == 0)
+			if (uiCount == uiInput)
 			{
 				return pcField;
 			}
-			uiInput--;
+			uiCount++;
 		}
+	}
+	if (puiCount != NULL)
+	{
+		*puiCount = uiCount;
 	}
 	return NULL;
 }
@@ -68,10 +74,7 @@ size SolidNumInputs(CSolidTexture* pcTexture)
 	size	uiCount;
 
 	uiCount = 0;
-	while (SolidInputPointerField(pcTexture, uiCount) != NULL)
-	{
-		uiCount++;
-	}
+	SolidInputPointerField(pcTexture, SIZE_MAX, &uiCount);  //None is that far along.
 	return uiCount;
 }
 
@@ -148,6 +151,14 @@ void CSculptNode::Class(void)
 void CSculptNode::Free(void) {}
 bool CSculptNode::IsOutput(void) const { return mpTexture.IsNull(); }
 void CSculptNode::Place(int32 x, int32 y) { msPosition.Init(x, y); mbPlaced = true; }
+
+
+void CSculptNode::PlaceAs(CSculptNode* pcOther)
+{
+	msPosition = pcOther->msPosition;
+	mbPlaced = pcOther->mbPlaced;
+	mfDisplacement = pcOther->mfDisplacement;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -475,40 +486,6 @@ bool CSculptGraph::RemoveNode(Ptr<CSculptNode> pNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many links the node is from the output by the longest way: 0 for
-// the output, and for a node that doesn't reach it.
-//
-//////////////////////////////////////////////////////////////////////////
-size CSculptGraph::GetDepth(CSculptNode* pcNode)
-{
-	Ptr<CSculptNode>	pOther;
-	size				uiDepth;
-	size				uiOther;
-	size				i;
-	size				j;
-
-	uiDepth = 0;
-	for (i = 0; i < mapNodes.NumElements(); i++)
-	{
-		pOther = mapNodes.Get(i);
-		for (j = 0; j < NumInputs(&pOther); j++)
-		{
-			if (!pcNode->IsOutput() && (&GetInput(&pOther, j) == &pcNode->mpTexture))
-			{
-				uiOther = GetDepth(&pOther);
-				if (pOther->IsOutput() || (uiOther > 0))
-				{
-					uiDepth = (uiOther + 1 > uiDepth) ? uiOther + 1 : uiDepth;
-				}
-			}
-		}
-	}
-	return uiDepth;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Where pcNode is among the nodes: their number if it isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -546,16 +523,13 @@ Ptr<CSculptGraph> CSculptGraph::Copy(ELifetime eLifetime)
 	size				j;
 
 	pCopy = OLMalloc<CSculptGraph>(eLifetime, Ptr<CSolidTexture>());
-	pCopy->GetOutput()->msPosition = GetOutput()->msPosition;
-	pCopy->GetOutput()->mbPlaced = GetOutput()->mbPlaced;
-	pCopy->GetOutput()->mfDisplacement = GetOutput()->mfDisplacement;
+	pCopy->GetOutput()->PlaceAs(&GetOutput());
 	for (i = 1; i < mapNodes.NumElements(); i++)
 	{
 		pNode = mapNodes.Get(i);
 		pTexture = SolidCopy(eLifetime, &pNode->mpTexture);
 		pNew = OLMalloc<CSculptNode>(eLifetime, pTexture.IsNotNull() ? pTexture : pNode->mpTexture);
-		pNew->msPosition = pNode->msPosition;
-		pNew->mbPlaced = pNode->mbPlaced;
+		pNew->PlaceAs(&pNode);
 		pCopy->mapNodes.Add(pNew);
 	}
 
@@ -582,6 +556,16 @@ Ptr<CSculptGraph> CSculptGraph::Copy(ELifetime eLifetime)
 }
 
 
+//pcNode's texture if it's a cavity with no shape of its own, and otherwise NULL.
+static CSolidCavity* ShapelessCavity(CSculptNode* pcNode)
+{
+	CSolidCavity*	pcCavity;
+
+	pcCavity = dynamic_cast<CSolidCavity*>(&pcNode->mpTexture);
+	return ((pcCavity != NULL) && pcCavity->mpShape.IsNull()) ? pcCavity : NULL;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a node is a cavity with no shape of its own.
@@ -589,13 +573,11 @@ Ptr<CSculptGraph> CSculptGraph::Copy(ELifetime eLifetime)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptGraph::NeedsShape(void)
 {
-	CSolidCavity*	pcCavity;
-	size			i;
+	size	i;
 
 	for (i = 1; i < mapNodes.NumElements(); i++)
 	{
-		pcCavity = dynamic_cast<CSolidCavity*>(&mapNodes.Get(i)->mpTexture);
-		if ((pcCavity != NULL) && pcCavity->mpShape.IsNull())
+		if (ShapelessCavity(&mapNodes.Get(i)) != NULL)
 		{
 			return true;
 		}
@@ -616,8 +598,8 @@ void CSculptGraph::GiveShape(Ptr<CShape> pShape)
 
 	for (i = 1; i < mapNodes.NumElements(); i++)
 	{
-		pcCavity = dynamic_cast<CSolidCavity*>(&mapNodes.Get(i)->mpTexture);
-		if ((pcCavity != NULL) && pcCavity->mpShape.IsNull())
+		pcCavity = ShapelessCavity(&mapNodes.Get(i));
+		if (pcCavity != NULL)
 		{
 			pcCavity->mpShape = pShape;
 		}

@@ -1200,14 +1200,14 @@ void TestSculptPageKeymap(void)
 		AssertTrue(TestSculptPageHelpSays(pPage, "Z or J fits"));
 
 		//Sculpt's own file, in the user's settings, unless HCP65_SCULPT_KEYMAP names another.
-		GetSculptKeymapFile(&szPlace);
-		if (getenv(SCULPT_KEYMAP_VARIABLE) == NULL)
+		GetSculptUserFile(SUF_Keymap, &szPlace);
+		if (getenv(GetSculptUserFileVariable(SUF_Keymap)) == NULL)
 		{
-			AssertTrue(szPlace.EndsWith(SCULPT_USER_DIRECTORY _FS_ SCULPT_KEYMAP_FILE));
+			AssertTrue(szPlace.EndsWith(SCULPT_USER_DIRECTORY _FS_ "Keymap.xml"));
 		}
 		else
 		{
-			AssertString(getenv(SCULPT_KEYMAP_VARIABLE), szPlace.Text());
+			AssertString(getenv(GetSculptUserFileVariable(SUF_Keymap)), szPlace.Text());
 		}
 		szPlace.Kill();
 

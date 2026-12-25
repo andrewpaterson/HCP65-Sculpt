@@ -46,7 +46,7 @@ The panels are WindowLib's docking panes ([Docking](../libraries/windowlib/docki
   ([`CSculptNodeRows`]), and a row the page keeps while it isn't in its tab is moved there as it's put back
   ([`CSculptModifyPanel::ShowRow`]).
 
-The layout is kept beside the settings, in Layout.xml ([`GetSculptLayoutFile`]), written as the window closes and read
+The layout is kept beside the settings, in Layout.xml ([`SUF_Layout`]), written as the window closes and read
 as Sculpt starts; HCP65_SCULPT_LAYOUT names another.
 
 ### Modify tab
@@ -401,7 +401,7 @@ Its OK binds the keys, and writes the commands whose keys differ from their defa
 the IDE's: %APPDATA%\HCP65Sculpt\Keymap.xml on Windows, or ~/.config/HCP65Sculpt/Keymap.xml on Linux.
 HCP65_SCULPT_KEYMAP names another file. The file is read as Sculpt starts ([`CSculptApp::BindKeys`]); one that can't
 be read is logged and the defaults are kept. The groups and the file's place are SculptLib's
-([`GetSculptKeymapGroups`], [`GetSculptKeymapFile`]), so the tests reach them.
+([`GetSculptKeymapGroups`], [`SUF_Keymap`]), so the tests reach them.
 
 The line of help in the status bar says the keys the commands have now. It is made again at start and after
 Preferences' OK ([`CSculptPage::KeysChanged`], from [`CSceneView::AppendHelp`]), and the status says them too while
@@ -1337,7 +1337,7 @@ Export waits until every object is made whole, hidden ones too. The status says 
 worked on while it waits, and what is written is the scene as it is when everything is made. Cancel, New or Open ends it
 with nothing written.
 
-A scene file ([`CSculptExport`]) has an instance for each object:
+A scene file ([`CSculptSceneExport`]) has an instance for each object:
 
 - Its first connection is at the object's pivot, turned as the pivot is, and hangs from its parent's. A door whose pivot
   is at its hinge is opened by turning that one connection.
@@ -1441,7 +1441,7 @@ one of those that move along and go.
 
 File's Open Recent, as Max's, lists the ten files opened or saved last, the latest first, each once (BaseLib's
 [`CRecentFiles`]). They are kept in Recent.xml beside the keymap, in %APPDATA%\HCP65Sculpt or ~/.config/HCP65Sculpt
-([`GetSculptRecentFile`]), or where `HCP65_SCULPT_RECENT` says, written after every change. One that is no longer
+([`SUF_Recent`]), or where `HCP65_SCULPT_RECENT` says, written after every change. One that is no longer
 there says so when it's chosen, and leaves the list.
 
 ## Baking

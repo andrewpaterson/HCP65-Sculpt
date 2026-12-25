@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
+#include "WindowLib/MessageDialog.h"
 #include "SculptCloneDialog.h"
 #include "SculptNameRow.h"
 #include "SculptToolDialogs.h"
@@ -43,6 +44,24 @@ static const char*			gaszSculptExportImages[] = { "Colour with its Bumps Shaded 
 #define SCULPT_NUM_MAPS_SIZES		((int32)(sizeof(gaszSculptMapsSizes) / sizeof(gaszSculptMapsSizes[0])))
 #define SCULPT_NUM_MIRROR_AXES		((int32)(sizeof(gaiSculptMirrorAxes) / sizeof(gaiSculptMirrorAxes[0])))
 #define SCULPT_NUM_EXPORT_IMAGES	((int32)(sizeof(gaiSculptExportImages) / sizeof(gaiSculptExportImages[0])))
+
+
+ESculptAsked AskSculptQuestion(Ptr<CWindow> pWindow, SDialogLook* psLook, const char* szTitle, const char* szText, const char* szOK, const char* szOther)
+{
+	Ptr<CMessageDialog>	pMessage;
+
+	pMessage = OTMalloc<CMessageDialog>(pWindow, psLook, szTitle, szText);
+	pMessage->GetDialog()->SetOKCaption(szOK);
+	if (szOther != NULL)
+	{
+		pMessage->GetDialog()->AddExtraButton(szOther);
+	}
+	if (pMessage->Show())
+	{
+		return SAK_OK;
+	}
+	return ((szOther != NULL) && (StringCompare(pMessage->GetClicked(), szOther) == 0)) ? SAK_Other : SAK_Cancel;
+}
 
 
 //Which of a list's aiValues iValue is: the first if it's none of them.

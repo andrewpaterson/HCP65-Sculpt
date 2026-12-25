@@ -697,7 +697,6 @@ void TestSculptNodesAddCopyRemove(void)
 		AssertSize(1, pEditor->NumSelected());
 		AssertInt(0, sChanges.iChanges);
 		AssertInt(sPan.x, pEditor->GetPan().x);
-		AssertSize(0, pGraph->GetDepth(&pNode));
 
 		//A class there isn't adds nothing.
 		AssertTrue(pNodes->AddNodeOf(NumSolidNodeShows()).IsNull());

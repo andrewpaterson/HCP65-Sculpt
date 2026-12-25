@@ -19,7 +19,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "ProceduralLib/SolidMaterials.h"
-#include "WindowLib/MessageDialog.h"
 #include "SculptPage.h"
 #include "SculptStartingMaterials.h"
 
@@ -555,16 +554,12 @@ bool CSculptPage::ChooseInstances(Ptr<CSculptSelection> pObjects, CArray<CSculpt
 //////////////////////////////////////////////////////////////////////////
 ESculptAssign CSculptPage::AskInstances(const char* szTitle, const char* szMessage)
 {
-	Ptr<CMessageDialog>	pMessage;
-
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, szTitle, szMessage);
-	pMessage->GetDialog()->SetOKCaption("Make a Copy");
-	pMessage->GetDialog()->AddExtraButton("All Instances");
-	if (pMessage->Show())
+	switch (AskSculptQuestion(mpWindow, mpsLook, szTitle, szMessage, "Make a Copy", "All Instances"))
 	{
-		return SAS_Copy;
+	case SAK_OK:	return SAS_Copy;
+	case SAK_Other:	return SAS_All;
+	default:		return SAS_Cancel;
 	}
-	return (StringCompare(pMessage->GetClicked(), "All Instances") == 0) ? SAS_All : SAS_Cancel;
 }
 
 

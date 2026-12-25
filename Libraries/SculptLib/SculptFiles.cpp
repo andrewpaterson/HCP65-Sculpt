@@ -52,7 +52,7 @@ void CSculptFiles::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CImageCel
 	meExportShow = SSH_NumShows;
 	mszMapsFile.Init();
 	msMaps.Init();
-	mbMapsLast = false;
+	mszExporting.Init();
 	mpPage->GetExportEvent()->Add(this, &CSculptFiles::Exported);
 	mcRecentChanged.Init();
 	mcRecent.Init();
@@ -84,7 +84,7 @@ void CSculptFiles::Class(void)
 	U_Enum(meExportShow);
 	U_String(mszMapsFile);
 	U_Unknown(SSculptMapsOptions, msMaps);
-	U_Bool(mbMapsLast);
+	U_String(mszExporting);
 	U_Unknown(CRecentFiles, mcRecent);
 	U_String(mszRecentFile);
 	U_Unknown(CComponentEvent<CSculptFiles>, mcRecentChanged);
@@ -106,6 +106,7 @@ void CSculptFiles::Free(void)
 	mcRecentChanged.Kill();
 	mszSceneFile.Kill();
 	mszMaterialFile.Kill();
+	mszExporting.Kill();
 	mszMapsFile.Kill();
 	mszFile.Kill();
 }
@@ -167,7 +168,7 @@ bool CSculptFiles::Open(void)
 		return false;
 	}
 	szChosen.Init();
-	bOpened = ChooseFile("Open", false, mszFile.Text(), &szChosen) && OpenChosen(szChosen.Text());
+	bOpened = ChooseFile(SCH_Open, "Open", mszFile.Text(), &szChosen) && OpenChosen(szChosen.Text());
 	szChosen.Kill();
 	return bOpened;
 }
@@ -301,7 +302,7 @@ bool CSculptFiles::SaveAs(void)
 		cFileUtil.AppendToPath(&szStart, SCULPT_UNTITLED_FILE);
 	}
 	szChosen.Init();
-	bSaved = ChooseFile("Save As", true, szStart.Text(), &szChosen) && SaveTo(szChosen.Text());
+	bSaved = ChooseFile(SCH_Save, "Save As", szStart.Text(), &szChosen) && SaveTo(szChosen.Text());
 	szChosen.Kill();
 	szStart.Kill();
 	return bSaved;
@@ -328,7 +329,7 @@ bool CSculptFiles::ImportMaterial(void)
 	SuggestExport(&mszMaterialFile, SCULPT_MATERIAL_FILE, &szStart);
 	szChosen.Init();
 	bImported = false;
-	if (ChooseFile("Import Material", false, szStart.Text(), &szChosen))
+	if (ChooseFile(SCH_Open, "Import Material", szStart.Text(), &szChosen))
 	{
 		bOld = false;
 		bImported = mpPage->ImportMaterial(szChosen.Text(), &bOld);
@@ -365,7 +366,7 @@ bool CSculptFiles::ExportMaterial(void)
 	SuggestExport(&mszMaterialFile, SCULPT_MATERIAL_FILE, &szStart);
 	szChosen.Init();
 	bWritten = false;
-	if (ChooseFile("Export Material", true, szStart.Text(), &szChosen))
+	if (ChooseFile(SCH_Save, "Export Material", szStart.Text(), &szChosen))
 	{
 		bWritten = mpPage->ExportMaterial(szChosen.Text());
 		if (bWritten)
@@ -410,7 +411,7 @@ bool CSculptFiles::Export(bool bSelected)
 	SuggestExport(&mszSceneFile, SCULPT_SCENE_FILE, &szStart);
 	szChosen.Init();
 	bExports = false;
-	if (ChooseExport(szTitle, szStart.Text(), &szChosen))
+	if (ChooseFile(SCH_Export, szTitle, szStart.Text(), &szChosen))
 	{
 		if (!mszFile.Empty() && cFileUtil.IsSameFile(szChosen.Text(), mszFile.Text()))
 		{
@@ -423,7 +424,7 @@ bool CSculptFiles::Export(bool bSelected)
 			{
 				mszSceneFile.Set(szChosen.Text());
 				meExportShow = sOptions.eShow;
-				mbMapsLast = false;
+				mszExporting.Set(szChosen.Text());
 				bExports = mpPage->Export(szChosen.Text(), bSelected, sOptions.eShow);
 			}
 		}
@@ -466,7 +467,7 @@ bool CSculptFiles::ExportMaps(void)
 	szChosen.Init();
 	sOptions = msMaps;
 	bExports = false;
-	if (ChooseMaps(szStart.Text(), &szChosen) && AskMaps(&sOptions) && sOptions.HasAny())
+	if (ChooseFile(SCH_Maps, "Export Maps", szStart.Text(), &szChosen) && AskMaps(&sOptions) && sOptions.HasAny())
 	{
 		aszFiles.Init();
 		CSculptMapsExport::FindFiles(&aszFiles, szChosen.Text(), &mpPage->GetCurrentObject()->mpBase, &sOptions);
@@ -474,7 +475,7 @@ bool CSculptFiles::ExportMaps(void)
 		{
 			mszMapsFile.Set(szChosen.Text());
 			msMaps = sOptions;
-			mbMapsLast = true;
+			mszExporting.Set(szChosen.Text());
 			bExports = mpPage->ExportMaps(szChosen.Text(), &sOptions);
 		}
 		aszFiles.Kill();
@@ -529,7 +530,7 @@ void CSculptFiles::Exported(CSculptPage* pcPage)
 {
 	if (!pcPage->WasExportWritten())
 	{
-		Report("Couldn't export.", mbMapsLast ? mszMapsFile.Text() : mszSceneFile.Text());
+		Report("Couldn't export.", mszExporting.Text());
 	}
 }
 
@@ -650,54 +651,62 @@ CComponentEvent<CSculptFiles>* CSculptFiles::GetRecentEvent(void) { return &mcRe
 //////////////////////////////////////////////////////////////////////////
 //
 // A file chooser, starting at szStart: the file chosen, or false if it
-// was cancelled.
+// was cancelled.  It adds the chosen type's extension to a name without
+// it, so what is saved always has one, and an export's first type is what
+// szStart is.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptFiles::ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen)
+bool CSculptFiles::ChooseFile(ESculptChooser eChooser, const char* szTitle, const char* szStart, CChars* pszChosen)
 {
-	static SFileChooserType	asTypes[] =
+	static SFileChooserType	asSculptTypes[] =
 	{
-		{ "Sculpt and Material Files (*.DRG)", "DRG" },
+		{ "Sculpt and Material Files (*." OBJECT_FILE_EXTENSION ")", OBJECT_FILE_EXTENSION },
 		{ "All Files", NULL },
 	};
-
-	return ShowChooser(szTitle, bSave, szStart, asTypes, bSave ? 1 : 2, pszChosen);  //What is saved always has the extension.
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The first type is what szStart is, as the chooser adds the chosen
-// type's extension to a name without it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptFiles::ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen)
-{
-	static SFileChooserType	asTypes[] =
+	static SFileChooserType	asExportTypes[] =
 	{
-		{ "Scene Files (*.DRG)", "DRG" },
-		{ "Wavefront OBJ Files (*.OBJ)", SCULPT_EXPORT_OBJ },
-		{ "Scene Files (*.DRG)", "DRG" },
+		{ "Scene Files (*." OBJECT_FILE_EXTENSION ")", OBJECT_FILE_EXTENSION },
+		{ "Wavefront OBJ Files (*." SCULPT_EXPORT_OBJ ")", SCULPT_EXPORT_OBJ },
+		{ "Scene Files (*." OBJECT_FILE_EXTENSION ")", OBJECT_FILE_EXTENSION },
 	};
+	static SFileChooserType	asMapsTypes[] =
+	{
+		{ "PNG Images (*." SCULPT_MAPS_FILE ")", SCULPT_MAPS_FILE },
+	};
+	Ptr<CFileChooser>	pChooser;
+	SFileChooserType*	asTypes;
+	size				uiNumTypes;
 
-	return ShowChooser(szTitle, true, szStart, &asTypes[CSculptExport::IsOBJ(szStart) ? 1 : 0], 2, pszChosen);
+	switch (eChooser)
+	{
+	case SCH_Export:
+		asTypes = &asExportTypes[CSculptExport::IsOBJ(szStart) ? 1 : 0];
+		uiNumTypes = 2;
+		break;
+
+	case SCH_Maps:
+		asTypes = asMapsTypes;
+		uiNumTypes = 1;
+		break;
+
+	default:
+		asTypes = asSculptTypes;
+		uiNumTypes = (eChooser == SCH_Save) ? 1 : 2;
+		break;
+	}
+	pChooser = OTMalloc<CFileChooser>(mpWindow, mpsLook, szTitle, eChooser != SCH_Open, szStart, asTypes, uiNumTypes, mpFolderIcon, mpFileIcon);
+	if (!pChooser->Show())
+	{
+		return false;
+	}
+	pszChosen->Set(pChooser->GetChosen());
+	return true;
 }
 
 
 bool CSculptFiles::AskExport(const char* szTitle, SSculptExportOptions* psOptions)
 {
 	return AskSculptDialog(OTMalloc<CSculptExportDialog>(mpWindow, mpsLook, szTitle, psOptions), psOptions);
-}
-
-
-bool CSculptFiles::ChooseMaps(const char* szStart, CChars* pszChosen)
-{
-	static SFileChooserType	asTypes[] =
-	{
-		{ "PNG Images (*.PNG)", SCULPT_MAPS_FILE },
-	};
-
-	return ShowChooser("Export Maps", true, szStart, asTypes, 1, pszChosen);
 }
 
 
@@ -715,38 +724,15 @@ bool CSculptFiles::AskMaps(SSculptMapsOptions* psOptions)
 bool CSculptFiles::AskReplace(CArrayChars* paszFiles)
 {
 	Ptr<CMessageDialog>	pMessage;
-	CChars				szText;
-	bool				bReplace;
+	size				i;
 
-	szText.Init("Replace what's there already?\n");
-	szText.Append(paszFiles->Get(0)->Text());
-	if (paszFiles->NumElements() > 1)
+	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, "Replace what's there already?");
+	for (i = 0; i < paszFiles->NumElements(); i++)
 	{
-		szText.Append("\nand ");
-		szText.Append((int32)paszFiles->NumElements() - 1);
-		szText.Append(" more");
+		pMessage->AddItem(paszFiles->GetText(i));
 	}
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, szText.Text());
 	pMessage->GetDialog()->SetOKCaption("Replace");
-	pMessage->GetDialog()->AddExtraButton("Cancel");
-	bReplace = pMessage->Show();
-	szText.Kill();
-	return bReplace;
-}
-
-
-bool CSculptFiles::ShowChooser(const char* szTitle, bool bSave, const char* szStart, SFileChooserType* asTypes, size uiNumTypes, CChars* pszChosen)
-{
-	Ptr<CFileChooser>	pChooser;
-	bool				bChosen;
-
-	pChooser = OTMalloc<CFileChooser>(mpWindow, mpsLook, szTitle, bSave, szStart, asTypes, uiNumTypes, mpFolderIcon, mpFileIcon);
-	bChosen = pChooser->Show();
-	if (bChosen)
-	{
-		pszChosen->Set(pChooser->GetChosen());
-	}
-	return bChosen;
+	return pMessage->Show();
 }
 
 
@@ -768,23 +754,14 @@ void CSculptFiles::SuggestExport(CChars* pszLast, const char* szWhat, CChars* ps
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// Asks szQuestion with Save, Don't Save and Cancel.
-//
-//////////////////////////////////////////////////////////////////////////
 ESculptAnswer CSculptFiles::AskToSave(void)
 {
-	Ptr<CMessageDialog>	pMessage;
-
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, SCULPT_ASK_TO_SAVE);
-	pMessage->GetDialog()->SetOKCaption("Save");
-	pMessage->GetDialog()->AddExtraButton("Don't Save");
-	if (pMessage->Show())
+	switch (AskSculptQuestion(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, SCULPT_ASK_TO_SAVE, "Save", "Don't Save"))
 	{
-		return SAN_Save;
+	case SAK_OK:	return SAN_Save;
+	case SAK_Other:	return SAN_DontSave;
+	default:		return SAN_Cancel;
 	}
-	return (StringCompare(pMessage->GetClicked(), "Don't Save") == 0) ? SAN_DontSave : SAN_Cancel;
 }
 
 

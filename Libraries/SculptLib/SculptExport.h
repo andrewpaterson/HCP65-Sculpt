@@ -39,10 +39,32 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CConnection*>	CHashMapSculpt
 typedef CHashMapPrimitiveTemplate<CSculptBuilt*, CMeshEditor*>		CHashMapSculptMesh;
 
 
-//What File's Export and Export Selected write: the scene's objects, or those that were selected when it was
-//asked for and are still in it when it's written.  The page keeps one while what the objects are drawn with is made (CSculptPage::Export), and
-//Write then writes it: an OBJ (SupportLib's SaveOBJ) if the file's name says so, otherwise a scene file.  The objects are made with the
-//images it was asked for (GetShow), whatever the views' Show is.
+//Something File's exports write, to a file or files named by the name chosen.  The page keeps one while what the objects are drawn with is made
+//(CSculptPage::StartExport), and Write then writes it.  The objects are made with the images it was asked for (GetShow), whatever the views'
+//Show is.
+//Design page: Docs/sculpt/design.md
+class CSculptExport : public CObject
+{
+CONSTRUCTABLE(CSculptExport);
+DESTRUCTABLE(CSculptExport);
+protected:
+	CChars		mszFilename;
+	ESculptShow	meShow;
+
+public:
+	void			Init(const char* szFilename, ESculptShow eShow);
+	void			Class(void) override;
+	void			Free(void) override;
+
+	const char*		GetFilename(void) const;
+	ESculptShow		GetShow(void) const;
+	virtual bool	Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene) = 0;  //False if it couldn't be.
+	static bool		IsOBJ(const char* szFilename);
+};
+
+
+//What Export and Export Selected write: the scene's objects, or those that were selected when it was
+//asked for and are still in it when it's written.  It's an OBJ (SupportLib's SaveOBJ) if the file's name says so, otherwise a scene file.
 //
 //MakeScene is a scene of SupportLib's for either: an instance for each object, hidden ones too, as nothing in a file says they are.
 //An instance's first connection is at the object's pivot, turned as it is, so a door exported with its pivot at the hinge is turned by that
@@ -50,35 +72,30 @@ typedef CHashMapPrimitiveTemplate<CSculptBuilt*, CMeshEditor*>		CHashMapSculptMe
 //CSculptObject share, is what the object is drawn with, on that connection, or, as they may have a pivot each, on a second one
 //that puts it back where it was from the pivot.  An object that makes nothing is its connection alone, for what hangs from it.  A compound's
 //operands aren't written.  A mesh's material has its CSculptMaterial's name; an object with none has a plain one of its colour, its own.
-//Design page: Docs/sculpt/design.md
-class CSculptExport : public CObject
+class CSculptSceneExport : public CSculptExport
 {
-CONSTRUCTABLE(CSculptExport);
-DESTRUCTABLE(CSculptExport);
+CONSTRUCTABLE(CSculptSceneExport);
+DESTRUCTABLE(CSculptSceneExport);
 protected:
-	CChars						mszFilename;
 	Ptr<CSculptSelection>		mpOnly;  //What was selected; NULL for the whole scene.
-	int32						miShow;  //An ESculptShow.
 	CHashMapSculptConnection	mcConnections;  //Each object's first, while a scene is made.
 	CHashMapSculptMesh			mcMeshes;  //Each mesh in the scene being made.
 
 public:
-	void			Init(const char* szFilename, Ptr<CSculptSelection> pOnly, ESculptShow eShow);
-	void			Class(void) override;
-	void			Free(void) override;
+	void				Init(const char* szFilename, Ptr<CSculptSelection> pOnly, ESculptShow eShow);
+	void				Class(void) override;
+	void				Free(void) override;
 
-	const char*		GetFilename(void) const;
-	ESculptShow		GetShow(void) const;
-	Ptr<CScene>		MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
-	virtual bool	Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
-	static bool		IsOBJ(const char* szFilename);
+	bool				Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene) override;
 
 protected:
-	Ptr<CInstance>	MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced);
+	Ptr<CScene>			MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pcScene);
+	Ptr<CInstance>		MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced);
 	void				AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced, Ptr<CInstance> pMade, Ptr<CConnection> pConnection);
-	void			Hang(CSculptInstance* pcInstance);
+	void				Hang(CSculptInstance* pcInstance);
 	Ptr<CMeshEditor>	GetMesh(Ptr<CSculptPlaced> pPlaced);
-	static bool		PivotMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
+	static Ptr<CConnection>	AddConnection(Ptr<CInstance> pMade, const char* szName, Ptr<CConnection> pParent);
+	static bool			PivotMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 };
 
 

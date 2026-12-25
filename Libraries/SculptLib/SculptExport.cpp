@@ -28,17 +28,14 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pOnly is a selection of what's to be written, NULL for the scene.
+//
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptExport::Init(const char* szFilename, Ptr<CSculptSelection> pOnly, ESculptShow eShow)
+void CSculptExport::Init(const char* szFilename, ESculptShow eShow)
 {
 	PreInit();
 	mszFilename.Init(szFilename);
-	mpOnly = pOnly;
-	miShow = eShow;
-	mcConnections.Init();
-	mcMeshes.Init();
+	meShow = eShow;
 	PostInit();
 }
 
@@ -47,23 +44,13 @@ void CSculptExport::Class(void)
 {
 	Transient();  //The page's: never saved.
 	U_String(mszFilename);
-	M_Pointer(mpOnly);
-	U_Int32(miShow);
-	U_Unknown(CHashMapSculptConnection, mcConnections);
-	U_Unknown(CHashMapSculptMesh, mcMeshes);
+	U_Enum(meShow);
 }
 
 
-void CSculptExport::Free(void)
-{
-	mcMeshes.Kill();
-	mcConnections.Kill();
-	mszFilename.Kill();
-}
-
-
+void CSculptExport::Free(void) { mszFilename.Kill(); }
 const char* CSculptExport::GetFilename(void) const { return mszFilename.Text(); }
-ESculptShow CSculptExport::GetShow(void) const { return (ESculptShow)miShow; }
+ESculptShow CSculptExport::GetShow(void) const { return meShow; }
 
 
 bool CSculptExport::IsOBJ(const char* szFilename)
@@ -76,11 +63,44 @@ bool CSculptExport::IsOBJ(const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pOnly is a selection of what's to be written, NULL for the scene.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSceneExport::Init(const char* szFilename, Ptr<CSculptSelection> pOnly, ESculptShow eShow)
+{
+	PreInit();
+	CSculptExport::Init(szFilename, eShow);
+	mpOnly = pOnly;
+	mcConnections.Init();
+	mcMeshes.Init();
+	PostInit();
+}
+
+
+void CSculptSceneExport::Class(void)
+{
+	CSculptExport::Class();
+	M_Pointer(mpOnly);
+	U_Unknown(CHashMapSculptConnection, mcConnections);
+	U_Unknown(CHashMapSculptMesh, mcMeshes);
+}
+
+
+void CSculptSceneExport::Free(void)
+{
+	mcMeshes.Kill();
+	mcConnections.Kill();
+	CSculptExport::Free();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What's made of the scene's objects as they are now.  A coarse mesh is
 // taken as it is: the page waits for whole ones.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CScene> CSculptExport::MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pcScene)
+Ptr<CScene> CSculptSceneExport::MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pcScene)
 {
 	Ptr<CScene>				pMade;
 	Ptr<CSculptInstance>	pInstance;
@@ -109,40 +129,41 @@ Ptr<CScene> CSculptExport::MakeScene(CSculptBuilder* pcBuilder, CSculptScene* pc
 }
 
 
-Ptr<CInstance> CSculptExport::MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced)
+Ptr<CInstance> CSculptSceneExport::MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced)
 {
 	Ptr<CInstance>			pMade;
 	Ptr<CInstanceMesh>		pMesh;
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CConnection>		pConnection;
-	Ptr<CConnection>		pBack;
 	CSculptInstance*		pcInstance;
+	CChars					szMesh;
 	SFloat4x4				sPivot;
+	bool					bCopies;
 
 	pcInstance = &pPlaced->mpInstance;
 	pMade = OTMalloc<CInstance>();
 	pMade->mszName.Set(pcInstance->mszName.Text());
-	pConnection = OTMalloc<CConnection>();
-	pConnection->mszName.Set(pcInstance->mszName.Text());
-	pMade->mapConnections.Add(pConnection);
+	pConnection = AddConnection(pMade, pcInstance->mszName.Text(), Ptr<CConnection>());
 	*mcConnections.Put(pcInstance) = &pConnection;
 
-	pEditor = GetMesh(pPlaced);
-	if (pEditor.IsNull() && !pPlaced->MakesCopies())
+	bCopies = pPlaced->MakesCopies();
+	if (!bCopies)
 	{
-		return pMade;
+		pEditor = GetMesh(pPlaced);
+		if (pEditor.IsNull())
+		{
+			return pMade;
+		}
 	}
 	if (PivotMatrix(pcInstance, &sPivot))
 	{
-		pBack = OTMalloc<CConnection>();
-		pBack->mszName.Set(pcInstance->mszName.Text());
-		pBack->mszName.Append(" Mesh");
-		pBack->mpParent = pConnection;
-		sPivot.Inverse(&pBack->msLocalMatrix, NULL);
-		pMade->mapConnections.Add(pBack);
-		pConnection = pBack;
+		szMesh.Init(pcInstance->mszName.Text());
+		szMesh.Append(" Mesh");
+		pConnection = AddConnection(pMade, szMesh.Text(), pConnection);
+		sPivot.Inverse(&pConnection->msLocalMatrix, NULL);
+		szMesh.Kill();
 	}
-	if (pPlaced->MakesCopies())
+	if (bCopies)
 	{
 		AddCopies(pcBuilder, pPlaced, pMade, pConnection);
 		return pMade;
@@ -154,6 +175,19 @@ Ptr<CInstance> CSculptExport::MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculp
 }
 
 
+//A new connection of pMade's that hangs from pParent, NULL for none.
+Ptr<CConnection> CSculptSceneExport::AddConnection(Ptr<CInstance> pMade, const char* szName, Ptr<CConnection> pParent)
+{
+	Ptr<CConnection>	pConnection;
+
+	pConnection = OTMalloc<CConnection>();
+	pConnection->mszName.Set(szName);
+	pConnection->mpParent = pParent;
+	pMade->mapConnections.Add(pConnection);
+	return pConnection;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The copies pPlaced, a scatter, shows: an instance of its mesh each, on a
@@ -161,7 +195,7 @@ Ptr<CInstance> CSculptExport::MakeInstance(CSculptBuilder* pcBuilder, Ptr<CSculp
 // materials.  The object copied needn't be written itself.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptExport::AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced, Ptr<CInstance> pMade, Ptr<CConnection> pConnection)
+void CSculptSceneExport::AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPlaced, Ptr<CInstance> pMade, Ptr<CConnection> pConnection)
 {
 	Ptr<CSculptBase>		pBase;
 	Ptr<CSculptInstance>	pCopied;
@@ -193,11 +227,8 @@ void CSculptExport::AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPla
 		{
 			continue;
 		}
-		pCopy = OTMalloc<CConnection>();
-		pCopy->mszName.Set(pCopied->mszName.Text());
-		pCopy->mpParent = pConnection;
+		pCopy = AddConnection(pMade, pCopied->mszName.Text(), pConnection);
 		pCopy->msLocalMatrix = sLocal;
-		pMade->mapConnections.Add(pCopy);
 		pMesh = pMade->AddMesh(pEditor);
 		pMesh->mapConnections.Add(pCopy);
 		pFirst = apFirst.Get(uiCopied);
@@ -223,7 +254,7 @@ void CSculptExport::AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced> pPla
 // materials is all that's done to what the view draws.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshEditor> CSculptExport::GetMesh(Ptr<CSculptPlaced> pPlaced)
+Ptr<CMeshEditor> CSculptSceneExport::GetMesh(Ptr<CSculptPlaced> pPlaced)
 {
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CMesh>				pMesh;
@@ -269,7 +300,7 @@ Ptr<CMeshEditor> CSculptExport::GetMesh(Ptr<CSculptPlaced> pPlaced)
 // pivot.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptExport::Hang(CSculptInstance* pcInstance)
+void CSculptSceneExport::Hang(CSculptInstance* pcInstance)
 {
 	CConnection**		ppcConnection;
 	CConnection**		ppcParent;
@@ -315,7 +346,7 @@ void CSculptExport::Hang(CSculptInstance* pcInstance)
 // object's own origin, not turned: psDest is then the identity.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptExport::PivotMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest)
+bool CSculptSceneExport::PivotMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest)
 {
 	SFloat32Vec3*	psPosition;
 	SFloat32Vec3*	psRotation;
@@ -336,7 +367,7 @@ bool CSculptExport::PivotMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest)
 // False if it couldn't be, leaving no file.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptExport::Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene)
+bool CSculptSceneExport::Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene)
 {
 	Ptr<CScene>	pMade;
 

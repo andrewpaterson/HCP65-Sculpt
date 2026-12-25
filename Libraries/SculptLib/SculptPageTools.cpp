@@ -20,7 +20,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include "SupportLib/MeshXForm.h"
-#include "WindowLib/MessageDialog.h"
 #include "SculptPage.h"
 
 //CSculptPage's functions for 3ds Max's tools on the selected objects: Mirror, Array, Align, Reset XForm and Object
@@ -266,11 +265,7 @@ bool CSculptPage::ResetXForm(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::AskResetCopies(void)
 {
-	Ptr<CMessageDialog>	pMessage;
-
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, "Reset XForm", "What's selected has instances, which share its modifiers but not its turn and scale.");
-	pMessage->GetDialog()->SetOKCaption("Make a Copy");
-	return pMessage->Show();
+	return AskSculptQuestion(mpWindow, mpsLook, "Reset XForm", "What's selected has instances, which share its modifiers but not its turn and scale.", "Make a Copy", NULL) == SAK_OK;
 }
 
 

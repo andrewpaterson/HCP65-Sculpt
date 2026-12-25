@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/RecentFiles.h"
 #include "StandardLib/Object.h"
+#include "StandardLib/ObjectFileGeneral.h"
 #include "StandardLib/Pointer.h"
 #include "SupportLib/ImageCel.h"
 #include "WindowLib/CommandSet.h"
@@ -39,11 +40,21 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_PROGRAM_NAME		"HCP65 Sculpt"	//The end of the window's title, and the title of its messages.
 #define SCULPT_UNTITLED			"Untitled"	//What the title calls a scene not yet saved, as Max's does.
 #define SCULPT_OLD_FILE			"Couldn't open it: another version of Sculpt wrote it."
-#define SCULPT_UNTITLED_FILE	"untitled.DRG"	//What Save As suggests with no Sculpt file yet.
+#define SCULPT_UNTITLED_FILE	"untitled." OBJECT_FILE_EXTENSION	//What Save As suggests with no Sculpt file yet.
 #define SCULPT_ASK_TO_SAVE		"The scene has been modified.\nDo you want to save your changes?"	//Max's question.
 
 
-#define SCULPT_SCENE_FILE		" Scene.DRG"	//What Export suggests, after the Sculpt file's name.
+#define SCULPT_SCENE_FILE		" Scene." OBJECT_FILE_EXTENSION	//What Export suggests, after the Sculpt file's name.
+
+
+//What a file is chosen for.
+enum ESculptChooser
+{
+	SCH_Open,
+	SCH_Save,
+	SCH_Export,
+	SCH_Maps,
+};
 
 
 //An answer to the question before unsaved work is lost.
@@ -63,7 +74,7 @@ enum ESculptAnswer
 //Before unsaved work is lost (CSculptPage::IsChanged), at New, Open, a recent file and closing, it asks Max's question:
 //Save saves (Save As with no file, cancelling which cancels what was asked for), Don't Save goes on, Cancel leaves
 //everything as it was.  The recent files are the ten opened or saved last, the latest first (BaseLib's CRecentFiles),
-//kept in the user's file (GetSculptRecentFile) after every change; one no longer there says so when it's chosen and
+//kept in the user's file (SUF_Recent) after every change; one no longer there says so when it's chosen and
 //leaves the list.  GetTitle is the window's: the file's name, Untitled with none, an asterisk first while there's
 //unsaved work.
 //
@@ -91,7 +102,7 @@ protected:
 	ESculptShow			meExportShow;  //What it was last exported with, SSH_NumShows if it hasn't been.
 	CChars				mszMapsFile;  //What maps were last exported as, empty if none have been.
 	SSculptMapsOptions	msMaps;  //And how.
-	bool				mbMapsLast;  //The export going on, or the last there was, was of maps.
+	CChars				mszExporting;  //What the export going on, or the last there was, is written to.
 	CRecentFiles		mcRecent;
 	CChars				mszRecentFile;  //Where mcRecent is kept, empty for nowhere.
 	CComponentEvent<CSculptFiles>	mcRecentChanged;
@@ -126,15 +137,12 @@ public:
 	virtual void		Report(const char* szMessage, const char* szFilename);
 
 protected:
-	virtual bool			ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
-	virtual bool			ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen);
+	virtual bool			ChooseFile(ESculptChooser eChooser, const char* szTitle, const char* szStart, CChars* pszChosen);
 	virtual bool			AskExport(const char* szTitle, SSculptExportOptions* psOptions);
-	virtual bool			ChooseMaps(const char* szStart, CChars* pszChosen);
 	virtual bool			AskMaps(SSculptMapsOptions* psOptions);
 	virtual bool			AskReplace(CArrayChars* paszFiles);
 	virtual ESculptAnswer	AskToSave(void);
 
-	bool				ShowChooser(const char* szTitle, bool bSave, const char* szStart, SFileChooserType* asTypes, size uiNumTypes, CChars* pszChosen);
 	void				SuggestExport(CChars* pszLast, const char* szWhat, CChars* pszDest);
 	void				SuggestMaps(CChars* pszDest);
 	bool				OpenChosen(const char* szFilename);

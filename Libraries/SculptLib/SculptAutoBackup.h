@@ -30,7 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_BACKUP_BUSY		500				//Milliseconds until it looks again at a tool that was part way through something.
 
 
-//Backs up unsaved work, as Max's Auto Backup does: a copy of the scene in the user's folder (GetSculptBackupFolder) at every interval, the
+//Backs up unsaved work, as Max's Auto Backup does: a copy of the scene in the user's folder (SUF_Backups) at every interval, the
 //newest few kept.  The scene stays unsaved, and its own file isn't touched.
 //
 //Tick is given the time, in milliseconds, and says how long until it's to be called again, -1 if there's nothing to wait for.  The interval
@@ -66,6 +66,7 @@ public:
 
 protected:
 	bool	IsWanted(void);
+	int32	GetInterval(void) const;  //In milliseconds.
 	bool	Write(void);
 	void	GetFile(int32 iFile, CChars* pszDest);
 };

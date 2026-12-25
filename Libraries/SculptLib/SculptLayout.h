@@ -50,7 +50,7 @@ enum ESculptPane
 //(WindowLib's CDockManager).  GetArea is the component that holds them all.
 //
 //Each panel has a command that shows it and hides it, ticked while it's shown, and Reset Layout puts them all back.  GetShownEvent is
-//called when a panel that wasn't shown is, however that came about.  Save and Load are the user's layout file (GetSculptLayoutFile);
+//called when a panel that wasn't shown is, however that came about.  Save and Load are the user's layout file (SUF_Layout);
 //Load is false, and changes nothing, for one that isn't there or can't be read.
 //Design page: Docs/sculpt/design.md
 class CSculptLayout : public CObject, public CDockManagerListener

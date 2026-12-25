@@ -96,7 +96,7 @@ int32 CSculptAutoBackup::Tick(int64 iNow)
 	{
 		miSince = iNow;
 	}
-	iDue = miSince + (int64)miMinutes * 60 * 1000;
+	iDue = miSince + GetInterval();
 	if (iNow < iDue)
 	{
 		return (int32)(iDue - iNow);
@@ -111,7 +111,7 @@ int32 CSculptAutoBackup::Tick(int64 iNow)
 		gcLogger.Warning2(__METHOD__, " Couldn't write a backup in [", mszFolder.Text(), "].", NULL);
 		mpPage->ShowNotice("Auto Backup couldn't write its file.");
 		miSince = iNow;
-		return miMinutes * 60 * 1000;
+		return GetInterval();
 	}
 	mpPage->ShowNotice("");
 	miSince = -1;
@@ -135,6 +135,9 @@ bool CSculptAutoBackup::IsWanted(void)
 	mpPage->GetShown(&sShown);
 	return !mbWritten || (mpPage->GetHistory()->GetChanges() != miChanges) || !sShown.IsSame(&msShown);
 }
+
+
+int32 CSculptAutoBackup::GetInterval(void) const { return miMinutes * 60 * 1000; }
 
 
 //////////////////////////////////////////////////////////////////////////

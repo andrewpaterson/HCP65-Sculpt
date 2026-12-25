@@ -28,7 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // The scene, or what's selected, is written to szFilename as soon as
-// every object is made whole, now if they all are (CSculptExport).  While
+// every object is made whole, now if they all are (CSculptSceneExport).  While
 // it waits the status bar says so and has a Cancel (CancelExport), and the
 // scene may be worked on: what's written is as it is then.  The images are
 // those of eShow: everything is made with them first, and drawn with them
@@ -44,7 +44,7 @@ bool CSculptPage::Export(const char* szFilename, bool bSelected, ESculptShow eSh
 	{
 		return false;
 	}
-	StartExport(OTMalloc<CSculptExport>(szFilename, bSelected ? mpSelection : Ptr<CSculptSelection>(), eShow));
+	StartExport(OTMalloc<CSculptSceneExport>(szFilename, bSelected ? mpSelection : Ptr<CSculptSelection>(), eShow));
 	return true;
 }
 

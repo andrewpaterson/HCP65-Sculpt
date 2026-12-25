@@ -80,9 +80,9 @@ void CSculptApp::Init(void)
 	mbInputs = false;
 	muiRecent = 0;
 	mszTitle.Init();
-	GetSculptKeymapFile(&mszKeymapFile);
-	GetSculptSettingsFile(&mszSettingsFile);
-	GetSculptLayoutFile(&mszLayoutFile);
+	GetSculptUserFile(SUF_Keymap, &mszKeymapFile);
+	GetSculptUserFile(SUF_Settings, &mszSettingsFile);
+	GetSculptUserFile(SUF_Layout, &mszLayoutFile);
 	miSnapshotTicks = (getenv(SCULPT_SNAPSHOT_VARIABLE) != NULL) ? SCULPT_SNAPSHOT_TICKS : -1;
 
 	PostInit();
@@ -151,7 +151,7 @@ void CSculptApp::MakePage(void)
 	}
 	mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours, true, pTurned);
 	mpPage->GetBaker()->GetQueue()->SetJobs(&gcSculptJobs);
-	GetSculptBackupFolder(&szBackupFolder);
+	GetSculptUserFile(SUF_Backups, &szBackupFolder);
 	mpBackup = OTMalloc<CSculptAutoBackup>(mpPage, szBackupFolder.Text());
 	szBackupFolder.Kill();
 	ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
@@ -184,7 +184,7 @@ void CSculptApp::MakeContent(void)
 	CChars	szRecentFile;
 
 	MakeIcons();
-	GetSculptRecentFile(&szRecentFile);
+	GetSculptUserFile(SUF_Recent, &szRecentFile);
 	mpFiles = OTMalloc<CSculptFiles>(mpWindow, &msDialogLook, mpFolderIcon, mpFileIcon, mpPage, szRecentFile.Text());
 	mpFiles->GetRecentEvent()->Add(this, &CSculptApp::ShowRecentMenu);
 	szRecentFile.Kill();

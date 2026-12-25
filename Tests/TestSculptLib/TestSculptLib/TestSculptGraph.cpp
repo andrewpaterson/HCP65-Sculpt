@@ -169,12 +169,6 @@ void TestSculptGraphMarble(void)
 	AssertTrue(pGraph->GetLinked(&pWarp, 0) == pGradient);
 	AssertTrue(pGraph->GetLinked(&pWarp, 1) == pNoise);
 
-	AssertSize(0, pGraph->GetDepth(&pOutput));
-	AssertSize(1, pGraph->GetDepth(&pRamp));
-	AssertSize(2, pGraph->GetDepth(&pWarp));
-	AssertSize(3, pGraph->GetDepth(&pGradient));
-	AssertSize(3, pGraph->GetDepth(&pNoise));
-
 	AssertFalse(pRamp->mbPlaced);
 	pRamp->Place(40, -30);
 	AssertTrue(pRamp->mbPlaced);
@@ -227,8 +221,6 @@ void TestSculptGraphLinks(void)
 	AssertTrue(pRampTexture->mpInput == pNoise->mpTexture);
 	AssertTrue(pGraph->GetLinked(&pRamp, 0) == pNoise);
 	AssertSize(5, pGraph->NumNodes());
-	AssertSize(0, pGraph->GetDepth(&pWarp));
-	AssertSize(2, pGraph->GetDepth(&pNoise));
 
 	//Taken off, the ramp's input has a middle grey of its own; taken off again it keeps it.
 	pGraph->Unlink(&pRamp, 0);

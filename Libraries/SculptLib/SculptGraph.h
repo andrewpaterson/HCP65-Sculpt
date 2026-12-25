@@ -46,6 +46,7 @@ public:
 
 	bool	IsOutput(void) const;
 	void	Place(int32 x, int32 y);
+	void	PlaceAs(CSculptNode* pcOther);  //Where it is, and moving the surface as much.
 };
 
 
@@ -97,7 +98,6 @@ public:
 
 	Ptr<CSculptNode>	AddNode(Ptr<CSolidTexture> pTexture);
 	bool				RemoveNode(Ptr<CSculptNode> pNode);
-	size				GetDepth(CSculptNode* pcNode);
 	Ptr<CSculptGraph>	Copy(ELifetime eLifetime);
 	bool				NeedsShape(void);
 	void				GiveShape(Ptr<CShape> pShape);

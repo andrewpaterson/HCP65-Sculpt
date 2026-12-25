@@ -53,7 +53,7 @@ struct SSculptMapsOptions
 	bool	abMaps[SMP_NumMaps];
 
 	void	Init(void);  //All of them, 1024.
-	bool	HasAny(void);
+	bool	HasAny(void) const;
 };
 
 
@@ -108,6 +108,10 @@ public:
 
 protected:
 	bool			WritePart(CSculptMapsPart* pcPart, CSculptBase* pcBase, CChars* pszHeights);
+	void			GetPartSize(CSculptMapsPart* pcPart, int32* piWidth, int32* piHeight);
+	bool			WriteColourAndNormals(CSculptMapsPart* pcPart, CSculptBase* pcBase, int32 iWidth, int32 iHeight);
+	bool			WriteNumbers(CSculptMapsPart* pcPart, CSculptBase* pcBase, int32 iWidth, int32 iHeight);
+	bool			WriteHeights(CSculptMapsPart* pcPart, CSculptBase* pcBase, int32 iWidth, int32 iHeight, CChars* pszHeights);
 	bool			WriteImage(Ptr<CImage> pImage, CSculptBase* pcBase, int32 iMeshSlot, ESculptMap eMap);
 	Ptr<CImage>		BakeHeights(CSculptMapsPart* pcPart, int32 iWidth, int32 iHeight, float32* pfLowest, float32* pfHighest);
 };

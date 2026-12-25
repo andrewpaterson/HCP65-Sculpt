@@ -109,7 +109,7 @@ void SSculptMapsOptions::Init(void)
 }
 
 
-bool SSculptMapsOptions::HasAny(void)
+bool SSculptMapsOptions::HasAny(void) const
 {
 	int32	i;
 
@@ -161,7 +161,7 @@ void CSculptMapsPart::Free(void) {}
 void CSculptMapsExport::Init(const char* szFilename, Ptr<CSculptInstance> pInstance, SSculptMapsOptions* psOptions, ESculptShow eShow, CJobs* pcJobs)
 {
 	PreInit();
-	CSculptExport::Init(szFilename, NULL, eShow);
+	CSculptExport::Init(szFilename, eShow);
 	mpInstance = pInstance;
 	msOptions = *psOptions;
 	mpcJobs = pcJobs;
@@ -289,7 +289,9 @@ void CSculptMapsExport::GetMapFilename(CChars* pszDest, const char* szChosen, CS
 void CSculptMapsExport::GetHeightsFilename(CChars* pszDest, const char* szChosen, CSculptBase* pcBase)
 {
 	GetMapsStem(pszDest, szChosen, pcBase);
-	pszDest->Append("_Height.txt");
+	pszDest->Append("_");
+	pszDest->Append(gaszSculptMaps[SMP_Height]);
+	pszDest->Append(".txt");
 }
 
 
@@ -391,88 +393,132 @@ bool CSculptMapsExport::Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptMapsExport::WritePart(CSculptMapsPart* pcPart, CSculptBase* pcBase, CChars* pszHeights)
 {
-	SMeshBakeSettings	sSettings;
-	Ptr<CSolidTexture>	pNumbers;
-	Ptr<CImage>			pImage;
-	Ptr<CImage>			pNormals;
-	Ptr<CImage>			pGrey;
-	CChars				szFile;
-	CFileUtil			cFileUtil;
-	float32				fLowest;
-	float32				fHighest;
-	int32				iWidth;
-	int32				iHeight;
-	int32				iMap;
-	size				i;
-	bool				bWritten;
+	int32	iWidth;
+	int32	iHeight;
 
-	iWidth = msOptions.iSize;
-	iHeight = msOptions.iSize;
+	GetPartSize(pcPart, &iWidth, &iHeight);
+	return WriteColourAndNormals(pcPart, pcBase, iWidth, iHeight) &&
+		   WriteNumbers(pcPart, pcBase, iWidth, iHeight) &&
+		   WriteHeights(pcPart, pcBase, iWidth, iHeight, pszHeights);
+}
+
+
+//Its longer side is as many texels as was asked for.
+void CSculptMapsExport::GetPartSize(CSculptMapsPart* pcPart, int32* piWidth, int32* piHeight)
+{
+	*piWidth = msOptions.iSize;
+	*piHeight = msOptions.iSize;
 	if (pcPart->miAcross > pcPart->miDown)
 	{
-		iHeight = (int32)(((int64)msOptions.iSize * pcPart->miDown + pcPart->miAcross / 2) / pcPart->miAcross);
+		*piHeight = (int32)(((int64)msOptions.iSize * pcPart->miDown + pcPart->miAcross / 2) / pcPart->miAcross);
 	}
 	else
 	{
-		iWidth = (int32)(((int64)msOptions.iSize * pcPart->miAcross + pcPart->miDown / 2) / pcPart->miDown);
+		*piWidth = (int32)(((int64)msOptions.iSize * pcPart->miAcross + pcPart->miDown / 2) / pcPart->miDown);
 	}
-	iWidth = (iWidth < 1) ? 1 : iWidth;
-	iHeight = (iHeight < 1) ? 1 : iHeight;
+	*piWidth = (*piWidth < 1) ? 1 : *piWidth;
+	*piHeight = (*piHeight < 1) ? 1 : *piHeight;
+}
+
+
+//The normals' bake makes the colour too.
+bool CSculptMapsExport::WriteColourAndNormals(CSculptMapsPart* pcPart, CSculptBase* pcBase, int32 iWidth, int32 iHeight)
+{
+	SMeshBakeSettings	sSettings;
+	Ptr<CImage>			pColour;
+	Ptr<CImage>			pNormals;
 
 	sSettings.Init();
 	sSettings.iSamples = SCULPT_MAPS_SAMPLES;
 	sSettings.pcJobs = mpcJobs;
-	bWritten = true;
 	if (msOptions.abMaps[SMP_Normals])
 	{
-		pImage = BakeMeshTexture(LT_Transient, &pcPart->mpMesh, 0, &pcPart->mpTexture, iWidth, iHeight, NULL, &sSettings, pNormals);
+		pColour = BakeMeshTexture(LT_Transient, &pcPart->mpMesh, 0, &pcPart->mpTexture, iWidth, iHeight, NULL, &sSettings, pNormals);
+		if (pNormals.IsNull())
+		{
+			return false;
+		}
 		pNormals->RenameChannel(IMAGE_NORMAL_X, IMAGE_DIFFUSE_RED);  //A PNG has only colours.
 		pNormals->RenameChannel(IMAGE_NORMAL_Y, IMAGE_DIFFUSE_GREEN);
 		pNormals->RenameChannel(IMAGE_NORMAL_Z, IMAGE_DIFFUSE_BLUE);
-		bWritten = WriteImage(pNormals, pcBase, pcPart->miMeshSlot, SMP_Normals);
+		if (!WriteImage(pNormals, pcBase, pcPart->miMeshSlot, SMP_Normals))
+		{
+			return false;
+		}
 	}
 	else if (msOptions.abMaps[SMP_Colour])
 	{
-		pImage = BakeMeshTexture(LT_Transient, &pcPart->mpMesh, 0, &pcPart->mpTexture, iWidth, iHeight, NULL, &sSettings);
+		pColour = BakeMeshTexture(LT_Transient, &pcPart->mpMesh, 0, &pcPart->mpTexture, iWidth, iHeight, NULL, &sSettings);
 	}
-	if (bWritten && msOptions.abMaps[SMP_Colour])
-	{
-		bWritten = WriteImage(pImage, pcBase, pcPart->miMeshSlot, SMP_Colour);
-	}
+	return !msOptions.abMaps[SMP_Colour] || WriteImage(pColour, pcBase, pcPart->miMeshSlot, SMP_Colour);
+}
 
-	if (bWritten && (msOptions.abMaps[SMP_Shine] || msOptions.abMaps[SMP_Gloss] || msOptions.abMaps[SMP_Glow]))
+
+//Its shine, gloss and glow, a grey image each, from one bake.
+bool CSculptMapsExport::WriteNumbers(CSculptMapsPart* pcPart, CSculptBase* pcBase, int32 iWidth, int32 iHeight)
+{
+	SMeshBakeSettings	sSettings;
+	Ptr<CSolidTexture>	pNumbers;
+	Ptr<CImage>			pImage;
+	Ptr<CImage>			pGrey;
+	int32				iMap;
+	size				i;
+
+	if (!msOptions.abMaps[SMP_Shine] && !msOptions.abMaps[SMP_Gloss] && !msOptions.abMaps[SMP_Glow])
 	{
-		pNumbers = OTMalloc<CSculptNumbersTexture>(pcPart->mpTexture, false);
-		pImage = BakeMeshTexture(LT_Transient, &pcPart->mpMesh, 0, &pNumbers, iWidth, iHeight, NULL, &sSettings);
-		for (iMap = SMP_Shine; bWritten && (iMap <= SMP_Glow); iMap++)
+		return true;
+	}
+	sSettings.Init();
+	sSettings.iSamples = SCULPT_MAPS_SAMPLES;
+	sSettings.pcJobs = mpcJobs;
+	pNumbers = OTMalloc<CSculptNumbersTexture>(pcPart->mpTexture, false);
+	pImage = BakeMeshTexture(LT_Transient, &pcPart->mpMesh, 0, &pNumbers, iWidth, iHeight, NULL, &sSettings);
+	if (pImage.IsNull())
+	{
+		return false;
+	}
+	for (iMap = SMP_Shine; iMap <= SMP_Glow; iMap++)
+	{
+		if (msOptions.abMaps[iMap])
 		{
-			if (msOptions.abMaps[iMap])
+			pGrey = OTMalloc<CImage>((uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+			for (i = 0; i < (size)iWidth * (size)iHeight; i++)
 			{
-				pGrey = OTMalloc<CImage>((uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
-				for (i = 0; i < (size)iWidth * (size)iHeight; i++)
-				{
-					((uint8*)pGrey->GetData())[i] = ((uint8*)pImage->GetData())[i * 3 + (size)(iMap - SMP_Shine)];
-				}
-				bWritten = WriteImage(pGrey, pcBase, pcPart->miMeshSlot, (ESculptMap)iMap);
+				((uint8*)pGrey->GetData())[i] = ((uint8*)pImage->GetData())[i * 3 + (size)(iMap - SMP_Shine)];
+			}
+			if (!WriteImage(pGrey, pcBase, pcPart->miMeshSlot, (ESculptMap)iMap))
+			{
+				return false;
 			}
 		}
 	}
+	return true;
+}
 
-	if (bWritten && msOptions.abMaps[SMP_Height])
+
+bool CSculptMapsExport::WriteHeights(CSculptMapsPart* pcPart, CSculptBase* pcBase, int32 iWidth, int32 iHeight, CChars* pszHeights)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+	Ptr<CImage>	pImage;
+	float32		fLowest;
+	float32		fHighest;
+
+	if (!msOptions.abMaps[SMP_Height])
 	{
-		pImage = BakeHeights(pcPart, iWidth, iHeight, &fLowest, &fHighest);
-		bWritten = WriteImage(pImage, pcBase, pcPart->miMeshSlot, SMP_Height);
-		GetMapFilename(&szFile, GetFilename(), pcBase, pcPart->miMeshSlot, SMP_Height);
-		cFileUtil.RemovePath(&szFile);
-		pszHeights->Append(szFile.Text());
-		pszHeights->Append(": lowest ");
-		pszHeights->Append(fLowest, 6);
-		pszHeights->Append(", highest ");
-		pszHeights->Append(fHighest, 6);
-		pszHeights->Append("\n");
-		szFile.Kill();
+		return true;
 	}
-	return bWritten;
+	pImage = BakeHeights(pcPart, iWidth, iHeight, &fLowest, &fHighest);
+	GetMapFilename(&szFile, GetFilename(), pcBase, pcPart->miMeshSlot, SMP_Height);
+	cFileUtil.RemovePath(&szFile);
+	pszHeights->Append(szFile.Text());
+	pszHeights->Append(": lowest ");
+	pszHeights->Append(fLowest, 6);
+	pszHeights->Append(", highest ");
+	pszHeights->Append(fHighest, 6);
+	pszHeights->Append("\n");
+	szFile.Kill();
+	return WriteImage(pImage, pcBase, pcPart->miMeshSlot, SMP_Height);
 }
 
 

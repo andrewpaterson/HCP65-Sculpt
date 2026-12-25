@@ -41,7 +41,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_BACKUP_MINUTES_MOST	1440	//A day.
 
 
-//What the user's settings file (GetSculptSettingsFile) keeps between runs, whatever the scene.  Init is what Sculpt starts with
+//What the user's settings file (SUF_Settings) keeps between runs, whatever the scene.  Init is what Sculpt starts with
 //when there's no file, or it doesn't say.
 struct SSculptSettings
 {

@@ -26,29 +26,28 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/MenuContainer.h"
 
 
-#define SCULPT_KEYMAP_VARIABLE	"HCP65_SCULPT_KEYMAP"	//Names the keymap file in place of the user's, for tests and trying it.
 #define SCULPT_USER_DIRECTORY	"HCP65Sculpt"	//The user's settings' folder, in %APPDATA% or ~/.config.
-#define SCULPT_KEYMAP_FILE		"Keymap.xml"
-#define SCULPT_RECENT_VARIABLE	"HCP65_SCULPT_RECENT"	//Names the recent files' file in place of the user's.
-#define SCULPT_RECENT_FILE		"Recent.xml"
-#define SCULPT_SETTINGS_VARIABLE	"HCP65_SCULPT_SETTINGS"	//Names the settings' file in place of the user's.
-#define SCULPT_SETTINGS_FILE	"Settings.xml"
-#define SCULPT_LAYOUT_VARIABLE	"HCP65_SCULPT_LAYOUT"	//Names the layout's file in place of the user's.
-#define SCULPT_LAYOUT_FILE		"Layout.xml"
-#define SCULPT_BACKUP_VARIABLE	"HCP65_SCULPT_BACKUP"	//Names the backups' folder in place of the user's.
-#define SCULPT_BACKUP_FOLDER	"AutoBackup"
 
 
-//Sculpt's keymap: the groups its Preferences' Keymap page shows the commands in (File, Edit, the view's View and Walk,
-//the page's Shape), and the file the keys the user changed are kept in, Sculpt's own, not the HCP65 IDE's.  Beside it
-//are the file of File's Open Recent (CSculptFiles), the settings' (CSculptGeneralPage) and the panels' layout (CSculptLayout).
-SKeymapGroup*	GetSculptKeymapGroups(size* puiNumGroups);
-void			GetSculptKeymapFile(CChars* pszDest);
-void			GetSculptRecentFile(CChars* pszDest);
-void			GetSculptSettingsFile(CChars* pszDest);
-void			GetSculptLayoutFile(CChars* pszDest);
-void			GetSculptBackupFolder(CChars* pszDest);
-void			GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDest);
+//A file, or a folder, of the user's own, not the HCP65 IDE's.  Each has an environment variable that names another in its place, for tests and
+//trying it.
+enum ESculptUserFile
+{
+	SUF_Keymap,		//The keys the user changed,
+	SUF_Recent,		//File's Open Recent (CSculptFiles),
+	SUF_Settings,	//the settings (CSculptGeneralPage),
+	SUF_Layout,		//the panels' layout (CSculptLayout),
+	SUF_Backups,	//and Auto Backup's folder (CSculptAutoBackup).
+
+	SUF_NumFiles,
+};
+
+
+void			GetSculptUserFile(ESculptUserFile eFile, CChars* pszDest);
+const char*		GetSculptUserFileVariable(ESculptUserFile eFile);
+
+
+SKeymapGroup*	GetSculptKeymapGroups(size* puiNumGroups);  //What the Preferences' Keymap page shows the commands in.
 
 //Adds the items of the commands named, in their order, to pMenu: a NULL name adds a separator.
 void			AddSculptMenuItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands, const char* const* aszNames, size uiNumNames);

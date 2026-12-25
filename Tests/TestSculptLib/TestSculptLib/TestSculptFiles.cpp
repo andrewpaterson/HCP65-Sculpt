@@ -47,7 +47,7 @@ public:
 	int32			miAsked;
 	int32			miReported;
 	CChars			mszReported;  //The last message Report said.
-	CChars			mszStart;  //Where ChooseExport was to start.
+	CChars			mszStart;  //Where ChooseFile was last to start for an export.
 	int32			miImages;  //What AskExport answers, an ESculptShow, SSH_NumShows to cancel and -1 for what it suggests.
 	int32			miSuggested;  //What it last suggested.
 	bool			mbMaps;  //Whether AskMaps is answered, with the colour alone at 64.
@@ -103,21 +103,19 @@ public:
 	void Answer(ESculptAnswer eAnswer) { miAnswer = eAnswer; }
 
 protected:
-	bool ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen) override
+	bool ChooseFile(ESculptChooser eChooser, const char* szTitle, const char* szStart, CChars* pszChosen) override
 	{
 		miChosen++;
+		if ((eChooser == SCH_Export) || (eChooser == SCH_Maps))
+		{
+			mszStart.Set(szStart);
+		}
 		if (mszChoose.Empty())
 		{
 			return false;
 		}
 		pszChosen->Set(mszChoose.Text());
 		return true;
-	}
-
-	bool ChooseExport(const char* szTitle, const char* szStart, CChars* pszChosen) override
-	{
-		mszStart.Set(szStart);
-		return ChooseFile(szTitle, true, szStart, pszChosen);
 	}
 
 	bool AskExport(const char* szTitle, SSculptExportOptions* psOptions) override
@@ -129,12 +127,6 @@ protected:
 		}
 		psOptions->eShow = (miImages == -1) ? psOptions->eShow : (ESculptShow)miImages;
 		return true;
-	}
-
-	bool ChooseMaps(const char* szStart, CChars* pszChosen) override
-	{
-		mszStart.Set(szStart);
-		return ChooseFile("Export Maps", true, szStart, pszChosen);
 	}
 
 	bool AskMaps(SSculptMapsOptions* psOptions) override

@@ -33,6 +33,23 @@ static SKeymapGroup	gasSculptKeymapGroups[] =
 };
 
 
+struct SSculptUserFile
+{
+	const char*	szVariable;
+	const char*	szFile;
+};
+
+
+static const SSculptUserFile	gasSculptUserFiles[SUF_NumFiles] =
+{
+	{ "HCP65_SCULPT_KEYMAP", "Keymap.xml" },
+	{ "HCP65_SCULPT_RECENT", "Recent.xml" },
+	{ "HCP65_SCULPT_SETTINGS", "Settings.xml" },
+	{ "HCP65_SCULPT_LAYOUT", "Layout.xml" },
+	{ "HCP65_SCULPT_BACKUP", "AutoBackup" },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The Keymap page's groups, in the order it shows them.
@@ -47,35 +64,23 @@ SKeymapGroup* GetSculptKeymapGroups(size* puiNumGroups)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The user's keymap file, the recent files', the settings' and the
-// panels' layout's, and the backups' folder (GetSculptUserFile).
+// As its variable says if it is set, else in %APPDATA%\HCP65Sculpt, or
+// ~/.config/HCP65Sculpt on Linux, as the HCP65 IDE's user files are.
+// Empty if there's no such place.
 //
 //////////////////////////////////////////////////////////////////////////
-void GetSculptKeymapFile(CChars* pszDest) { GetSculptUserFile(SCULPT_KEYMAP_VARIABLE, SCULPT_KEYMAP_FILE, pszDest); }
-void GetSculptRecentFile(CChars* pszDest) { GetSculptUserFile(SCULPT_RECENT_VARIABLE, SCULPT_RECENT_FILE, pszDest); }
-void GetSculptSettingsFile(CChars* pszDest) { GetSculptUserFile(SCULPT_SETTINGS_VARIABLE, SCULPT_SETTINGS_FILE, pszDest); }
-void GetSculptLayoutFile(CChars* pszDest) { GetSculptUserFile(SCULPT_LAYOUT_VARIABLE, SCULPT_LAYOUT_FILE, pszDest); }
-void GetSculptBackupFolder(CChars* pszDest) { GetSculptUserFile(SCULPT_BACKUP_VARIABLE, SCULPT_BACKUP_FOLDER, pszDest); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file of the user's: szVariable's value if it is set, else szFile in
-// %APPDATA%\HCP65Sculpt, or ~/.config/HCP65Sculpt on Linux, as the HCP65
-// IDE's user files are.  Empty if there's no such place.
-//
-//////////////////////////////////////////////////////////////////////////
-void GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDest)
+void GetSculptUserFile(ESculptUserFile eFile, CChars* pszDest)
 {
 	CFileUtil	cFileUtil;
 	const char*	szBase;
 
-	pszDest->Init();
-	if (getenv(szVariable) != NULL)
+	szBase = getenv(gasSculptUserFiles[eFile].szVariable);
+	if (szBase != NULL)
 	{
-		pszDest->Set(getenv(szVariable));
+		pszDest->Init(szBase);
 		return;
 	}
+	pszDest->Init();
 #ifdef _WIN32
 	szBase = getenv("APPDATA");
 	if (szBase != NULL)
@@ -95,8 +100,11 @@ void GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDe
 		return;
 	}
 	cFileUtil.AppendToPath(pszDest, SCULPT_USER_DIRECTORY);
-	cFileUtil.AppendToPath(pszDest, szFile);
+	cFileUtil.AppendToPath(pszDest, gasSculptUserFiles[eFile].szFile);
 }
+
+
+const char* GetSculptUserFileVariable(ESculptUserFile eFile) { return gasSculptUserFiles[eFile].szVariable; }
 
 
 //////////////////////////////////////////////////////////////////////////
