@@ -40,7 +40,7 @@ Made in CommonLibraries for Sculpt, and used by others since:
 
 ## What it is built on
 
-What is looked at is a stack of mesh modifiers ([`CSculptJob::MakeEditor`]):
+What is looked at is a stack of mesh modifiers ([`CSculptStack::MakeEditor`]):
 
 - ProceduralLib's [`CMeshShapeEditor`] meshes a [`CShape`]: a sphere or a box alone by its own mesh editor, anything
   else as an isosurface.

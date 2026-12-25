@@ -58,12 +58,12 @@ int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
 	}
 	if (bAll)
 	{
-		iModifiers = CSculptJob::NumUserModifiers(&pBuilt->mpEditor);
+		iModifiers = CSculptStack::NumUserModifiers(&pBuilt->mpEditor);
 	}
 	else
 	{
 		iSelected = mpModify->GetStack()->GetSelectedIn(uiModified);
-		iModifiers = (iSelected < 0) ? 0 : iSelected - CSculptJob::UserModifierIndex(0) + 1;
+		iModifiers = (iSelected < 0) ? 0 : iSelected - CSculptStack::UserModifierIndex(0) + 1;
 	}
 	return ((iModifiers == 0) && pBase->GetMesh().IsNotNull()) ? -1 : iModifiers;
 }

@@ -196,10 +196,10 @@ static void TestSculptQueueMade(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMa
 	pBaked = NULL;
 
 	//With a modifier of the user's: the thread runs a copy of its own, and makes the same mesh as this thread does.
-	pEditor = CSculptJob::MakeEditor();
+	pEditor = CSculptStack::MakeEditor();
 	pCollapse = TestSculptJobListed("CMeshEdgeCollapse", 1.0f);
 	pCollapse->SetParameterValue(0, 0.1);
-	pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), pCollapse);
+	pEditor->mcModifiers.InsertModifier(CSculptStack::UserModifierIndex(0), pCollapse);
 	pJob = TestSculptJobDescribed(pMaterial, 16.0f);
 	pJob->CopyModifiers(&pEditor);
 	pQueue->Ask(pJob);
@@ -226,8 +226,8 @@ static void TestSculptQueueMade(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMa
 
 	//Meshed finer than MakeEditor's: the meshing copied from a stack is the thread's, which meshes two spheres as this
 	//thread does, with more faces.
-	pEditor = CSculptJob::MakeEditor();
-	CSculptJob::GetShapeEditor(&pEditor)->SetParameterValue(0, 0.025);
+	pEditor = CSculptStack::MakeEditor();
+	CSculptStack::GetShapeEditor(&pEditor)->SetParameterValue(0, 0.025);
 	pJob = TestSculptJobUnion(pMaterial);
 	pAlone2 = TestSculptJobUnion(pMaterial);
 	pAlone2->Make(NULL);

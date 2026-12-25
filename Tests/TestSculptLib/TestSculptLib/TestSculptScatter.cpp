@@ -30,6 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidChecker.h"
 #include "ProceduralLib/MeshScatter.h"
 #include "ProceduralLib/MeshTree.h"
+#include "SculptLib/SculptMatrix.h"
 #include "SculptLib/SculptScatter.h"
 #include "SculptTestStack.h"
 #include "TestLib/Assert.h"
@@ -391,7 +392,7 @@ void TestSculptScatterMaterial(void)
 		pScatter = TestSculptScatterMake(&s, pPebble, pGround);
 		pChecker = OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint32)0, (uint32)0, (uint32)0, (uint32)255), Set32BitColour((uint32)255, (uint32)255, (uint32)255, (uint32)255));
 		pMaterial = OPMalloc<CSculptMaterial>("Where", OPMalloc<CSculptGraph>(pChecker));
-		CSculptBuilder::WorldMatrix(&pGround, &sGround);
+		pGround->GetWorldMatrix(&sGround);
 		for (iWith = 0; iWith < 2; iWith++)
 		{
 			if (iWith == 1)
@@ -406,7 +407,7 @@ void TestSculptScatterMaterial(void)
 			aiBlack[iWith] = 0;
 			for (i = 0; i < pDrawn->mapMeshes.NumElements(); i++)
 			{
-				AssertTrue(CSculptBuilder::LocalFromWorld(&pDrawn->mapMeshes.Get(i)->mapConnections.Get(0)->msWorldMatrix, &sGround, &sLocal));
+				AssertTrue(SculptLocalFromWorld(&pDrawn->mapMeshes.Get(i)->mapConnections.Get(0)->msWorldMatrix, &sGround, &sLocal));
 				sAt.Init(sLocal.pos.x, sLocal.pos.y, sLocal.pos.z);
 				sNormal = sAt;
 				sNormal.Normalize();

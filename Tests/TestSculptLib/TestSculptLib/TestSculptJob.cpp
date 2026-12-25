@@ -421,14 +421,14 @@ void TestSculptJobModifiers(void)
 	iNoneFaces = pNone->mpMesh->NumFaces();
 	AssertTrue(iNoneFaces > 100);
 
-	pEditor = CSculptJob::MakeEditor();
-	AssertInt(0, CSculptJob::NumUserModifiers(&pEditor));
+	pEditor = CSculptStack::MakeEditor();
+	AssertInt(0, CSculptStack::NumUserModifiers(&pEditor));
 	pCollapse = TestSculptJobListed("CMeshEdgeCollapse", TEST_SCULPT_JOB_RADIUS);
 	pCollapse->SetParameterValue(0, 0.1);
-	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), pCollapse));
-	AssertInt(1, CSculptJob::NumUserModifiers(&pEditor));
-	AssertString("CMeshBake", CSculptJob::GetBake(&pEditor)->ClassName());
-	AssertString("CMeshUnwrap", CSculptJob::GetUnwrap(&pEditor)->ClassName());
+	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptStack::UserModifierIndex(0), pCollapse));
+	AssertInt(1, CSculptStack::NumUserModifiers(&pEditor));
+	AssertString("CMeshBake", CSculptStack::GetBake(&pEditor)->ClassName());
+	AssertString("CMeshUnwrap", CSculptStack::GetUnwrap(&pEditor)->ClassName());
 
 	pBake = TestSculptJobDescribed(pMaterial, 16.0f);
 	pBake->CopyModifiers(&pEditor);
@@ -447,24 +447,24 @@ void TestSculptJobModifiers(void)
 	AssertTrue(TestSculptJobImage(pBake).IsNotNull());
 
 	//Off, or not shown, it's passed over.
-	pEditor->mcModifiers.SetEnabled(CSculptJob::UserModifierIndex(0), false);
+	pEditor->mcModifiers.SetEnabled(CSculptStack::UserModifierIndex(0), false);
 	pBake = TestSculptJobDescribed(pMaterial, 16.0f);
 	pBake->CopyModifiers(&pEditor);
 	AssertSize(0, pBake->mapModifiers.NumElements());
 	pBake->Make(NULL);
 	AssertInt(iNoneFaces, pBake->mpMesh->NumFaces());
-	pEditor->mcModifiers.SetEnabled(CSculptJob::UserModifierIndex(0), true);
-	pEditor->mcModifiers.SetShown(CSculptJob::UserModifierIndex(0));
+	pEditor->mcModifiers.SetEnabled(CSculptStack::UserModifierIndex(0), true);
+	pEditor->mcModifiers.SetShown(CSculptStack::UserModifierIndex(0));
 	pBake = TestSculptJobDescribed(pMaterial, 16.0f);
 	pBake->CopyModifiers(&pEditor);
 	AssertSize(0, pBake->mapModifiers.NumElements());
 	pEditor->mcModifiers.SetShown(MESH_MODIFIER_STACK_ALL);
 
 	//The user's own unwrap, under Sculpt's: Sculpt's is still the one given the bake's density.
-	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(1), TestSculptJobListed("CMeshUnwrap", TEST_SCULPT_JOB_RADIUS)));
+	AssertTrue(pEditor->mcModifiers.InsertModifier(CSculptStack::UserModifierIndex(1), TestSculptJobListed("CMeshUnwrap", TEST_SCULPT_JOB_RADIUS)));
 	pBake = TestSculptJobDescribed(pMaterial, 24.0f);
 	pBake->Apply(&pEditor);
-	AssertFloat(24.0f, CSculptJob::GetUnwrap(&pEditor)->mfTexelsPerUnit, 3);
+	AssertFloat(24.0f, CSculptStack::GetUnwrap(&pEditor)->mfTexelsPerUnit, 3);
 	pBake->CopyModifiers(&pEditor);
 	AssertSize(2, pBake->mapModifiers.NumElements());
 	pBake->Make(NULL);

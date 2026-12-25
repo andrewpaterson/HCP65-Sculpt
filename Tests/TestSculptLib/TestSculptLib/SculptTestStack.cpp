@@ -145,7 +145,7 @@ void STestSculptStack::World(Ptr<CSculptInstance> pObject, CArrayFloat32Vec3* pa
 	pPage->SetCurrent(pObject);
 	pPage->GetBaker()->BakeFine();
 	pMesh = pPage->GetMeshEditor()->GetOutput();
-	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	pObject->GetWorldMatrix(&sWorld);
 	pasDest->Init();
 	for (i = 0; i < pMesh->NumFaces(); i++)
 	{

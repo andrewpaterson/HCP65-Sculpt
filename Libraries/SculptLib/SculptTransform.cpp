@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "SculptBuilder.h"
 #include "SculptHistory.h"
+#include "SculptMatrix.h"
 #include "SculptPage.h"
 #include "SculptTransform.h"
 
@@ -186,7 +187,7 @@ static float32 NearAngle(float32 fAngle, float32 fNear)
 //////////////////////////////////////////////////////////////////////////
 //
 // The three angles of a turn nearest to psNear: they aren't only the ones
-// CSculptBuilder::TurnFromMatrix finds, so turning past a quarter about y
+// SculptTurnFromMatrix finds, so turning past a quarter about y
 // isn't a jump of half a turn of the other two.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -195,7 +196,7 @@ static void NearestTurn(SFloat32Vec3* psDest, SFloat4x4* psTurn, SFloat32Vec3* p
 	SFloat32Vec3	sFirst;
 	SFloat32Vec3	sSecond;
 
-	CSculptBuilder::TurnFromMatrix(psTurn, &sFirst);
+	SculptTurnFromMatrix(psTurn, &sFirst);
 	sSecond.x = NearAngle(sFirst.x + N_PI, psNear->x);
 	sSecond.y = NearAngle(N_PI - sFirst.y, psNear->y);
 	sSecond.z = NearAngle(sFirst.z + N_PI, psNear->z);
@@ -261,25 +262,25 @@ void SSculptMoved::Describe(CSculptInstance* pcObject, bool bPivot)
 	sIdentity.Identity();
 	sFromWorld = sIdentity;
 	sParentTurn = sIdentity;
-	CSculptBuilder::WorldMatrix(pcObject, &sDrawn);
+	pcObject->GetWorldMatrix(&sDrawn);
 	if (pcObject->mpParent.IsNotNull())
 	{
-		CSculptBuilder::WorldMatrix(&pcObject->mpParent, &sParent);
-		bCan = CSculptBuilder::LocalFromWorld(&sIdentity, &sParent, &sFromWorld) &&
+		pcObject->mpParent->GetWorldMatrix(&sParent);
+		bCan = SculptLocalFromWorld(&sIdentity, &sParent, &sFromWorld) &&
 			TurnAlone(&sParentTurn, &sParent, &bMirrored);
 	}
 	if (bPivot)
 	{
-		bCan = CSculptBuilder::LocalFromWorld(&sIdentity, &sDrawn, &sFromWorld) && bCan;
+		bCan = SculptLocalFromWorld(&sIdentity, &sDrawn, &sFromWorld) && bCan;
 	}
 
-	CSculptBuilder::TurnMatrix(&sWas.sRotation, &sOwn);
+	SculptTurnMatrix(&sWas.sRotation, &sOwn);
 	if (bMirrored)
 	{
 		MirrorTurn(&sOwn);
 	}
 	Float4x4Multiply(&sTurn, &sOwn, &sParentTurn);
-	CSculptBuilder::TurnMatrix(&sWas.sPivotRotation, &sOwn);
+	SculptTurnMatrix(&sWas.sPivotRotation, &sOwn);
 	Float4x4Multiply(&sAxes, &sOwn, &sTurn);
 	Float32Vec3TransformCoord(&sPivot, &sWas.sPivotPosition, &sDrawn);
 }
@@ -326,7 +327,7 @@ void SSculptMoved::GetTurn(SFloat32Vec3* psRotation)
 		*psRotation = sWas.sRotation;
 		return;
 	}
-	CSculptBuilder::TurnFromMatrix(&sAxes, psRotation);
+	SculptTurnFromMatrix(&sAxes, psRotation);
 }
 
 
@@ -453,7 +454,7 @@ static SFloat32Vec3 PivotOffset(SFloat32Vec3* psPivot, SSculptPlace* psPlace)
 	SFloat32Vec3	sOffset;
 
 	sScaled.Init(psPivot->x * psPlace->sScale.x, psPivot->y * psPlace->sScale.y, psPivot->z * psPlace->sScale.z);
-	CSculptBuilder::TurnMatrix(&psPlace->sRotation, &sTurn);
+	SculptTurnMatrix(&psPlace->sRotation, &sTurn);
 	Float32Vec3TransformNormal(&sOffset, &sScaled, &sTurn);
 	return sOffset;
 }
@@ -500,7 +501,7 @@ void CSculptTransform::SetAxes(SSculptMoved* psMoved, SFloat4x4* psAxes)
 		NearestTurn(&psMoved->sNow.sPivotRotation, &sLocal, &psMoved->sWas.sPivotRotation);
 		return;
 	}
-	CSculptBuilder::TurnMatrix(&psMoved->sWas.sPivotRotation, &sPivotTurn);
+	SculptTurnMatrix(&psMoved->sWas.sPivotRotation, &sPivotTurn);
 	UndoTurn(&sUndo, &sPivotTurn);
 	Float4x4Multiply(&sTurn, &sUndo, psAxes);
 	UndoTurn(&sUndo, &psMoved->sParentTurn);
@@ -803,7 +804,7 @@ void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 			sOwn *= -1.0f;
 			SetMatrixRow(&sTurn, iNearest, sOwn);
 		}
-		CSculptBuilder::TurnMatrix(&psMoved->sWas.sPivotRotation, &sPivotTurn);
+		SculptTurnMatrix(&psMoved->sWas.sPivotRotation, &sPivotTurn);
 		Float4x4Multiply(&sAxes, &sPivotTurn, &sTurn);
 		SetAxes(psMoved, &sAxes);
 		SetPivot(psMoved, &sTo);
@@ -825,7 +826,7 @@ void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptInstance> 
 
 	if ((ePoint == SAP_Pivot) || !pcPage->GetBuilder()->GetWorldBounds(pObject, &sBounds))
 	{
-		CSculptBuilder::WorldMatrix(&pObject, &sMatrix);
+		pObject->GetWorldMatrix(&sMatrix);
 		Float32Vec3TransformCoord(psDest, &pObject->msPivotPosition, &sMatrix);
 	}
 	else
@@ -1006,7 +1007,7 @@ void CSculptTransform::SetTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation)
 		psMoved->sNow.sRotation = *psRotation;
 		return;
 	}
-	CSculptBuilder::TurnMatrix(psRotation, &sAxes);
+	SculptTurnMatrix(psRotation, &sAxes);
 	SetAxes(psMoved, &sAxes);
 }
 

@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/OBJWriter.h"
 #include "SculptExport.h"
+#include "SculptMatrix.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -321,12 +322,12 @@ void CSculptSceneExport::Hang(CSculptInstance* pcInstance)
 	PivotMatrix(pcInstance, &sPivot);
 	if (ppcParent == NULL)
 	{
-		CSculptBuilder::WorldMatrix(pcInstance, &sPlace);
+		pcInstance->GetWorldMatrix(&sPlace);
 		Float4x4Multiply(&(*ppcConnection)->msLocalMatrix, &sPivot, &sPlace);
 		return;
 	}
 	(*ppcConnection)->mpParent = Ptr<CConnection>(*ppcParent);
-	CSculptBuilder::LocalMatrix(pcInstance, &sPlace);
+	pcInstance->GetLocalMatrix(&sPlace);
 	Float4x4Multiply(&sFromParent, &sPivot, &sPlace);
 	if (PivotMatrix(pcParent, &sParentPivot))
 	{
@@ -353,7 +354,7 @@ bool CSculptSceneExport::PivotMatrix(CSculptInstance* pcInstance, SFloat4x4* psD
 
 	psPosition = &pcInstance->msPivotPosition;
 	psRotation = &pcInstance->msPivotRotation;
-	CSculptBuilder::TurnMatrix(psRotation, psDest);
+	SculptTurnMatrix(psRotation, psDest);
 	psDest->pos.x = psPosition->x;
 	psDest->pos.y = psPosition->y;
 	psDest->pos.z = psPosition->z;

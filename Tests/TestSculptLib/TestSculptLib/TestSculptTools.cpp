@@ -262,7 +262,7 @@ void TestSculptToolsReset(void)
 		pTorus->msScale.Init(2.0f, 0.5f, 1.25f);
 		pTorus->msPivotPosition.Init(0.5f, -0.25f, 1.0f);
 		pTorus->msPivotRotation.Init(0.0f, 0.3f, 0.0f);
-		CSculptBuilder::WorldMatrix(&pTorus, &sWorld);
+		pTorus->GetWorldMatrix(&sWorld);
 		Float32Vec3TransformCoord(&sPivot, &pTorus->msPivotPosition, &sWorld);
 		s.AddRow("Tessellate");
 		s.World(pTorus, &asWas);
@@ -275,7 +275,7 @@ void TestSculptToolsReset(void)
 		AssertInt(0, s.pPage->miAsked);
 		TestSculptToolsPlain(pTorus);
 		AssertFloat3(sPosition, &pTorus->msPosition, 6);
-		CSculptBuilder::WorldMatrix(&pTorus, &sWorld);
+		pTorus->GetWorldMatrix(&sWorld);
 		Float32Vec3TransformCoord(&sNow, &pTorus->msPivotPosition, &sWorld);
 		AssertFloat3(sPivot, &sNow, 4);
 		AssertFloat(0.0f, pTorus->msPivotRotation.y, 6);

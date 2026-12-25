@@ -36,30 +36,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RenderLib/CookedMesh.h"
 #include "SculptJobSlots.h"
 #include "SculptScene.h"
+#include "SculptStack.h"
 
 
 class CSculptMapsPart;
-
-
-#define SCULPT_SMALLEST_CELL	0.05f	//The isosurface octree's cells, smallest
-#define SCULPT_LARGEST_CELL		0.8f	//and largest.
-#define SCULPT_SHAPE_MODIFIERS	2		//At the bottom of the stack MakeEditor makes: CMeshShapeEditor and CSculptShapeNormals.
-#define SCULPT_BAKE_MODIFIERS	2		//At its top: CMeshUnwrap and CMeshBake.  The user's modifiers are between them.
-
-
-//How a shape is meshed: CMeshShapeEditor's settings.
-struct SSculptMeshing
-{
-	float32	fSmallest;
-	float32	fLargest;
-	float32	fSplitAngle;  //Radians.
-	float32	fCentreTolerance;
-
-	void	Init(void);  //As MakeEditor meshes one.
-	void	Read(CMeshShapeEditor* pcFrom);
-	void	Give(CMeshShapeEditor* pcTo);
-	bool	Same(SSculptMeshing* psOther);
-};
 
 
 //Where a job is, between the thread that described it and the queue's.
@@ -88,15 +68,11 @@ enum ESculptBakeNormals
 
 //What Sculpt's page shows of one CSculptObject, described, for a CSculptQueue to make: a shape meshed as an isosurface
 //(ProceduralLib's CMeshShapeEditor) with the shape's normals (CSculptShapeNormals), the user's modifiers, unwrapped
-//(CMeshUnwrap) and a texture baked onto it (CMeshBake).  MakeEditor is an editor whose stack of those modifiers makes
-//it, the user's none, and Apply gives such a stack this bake's settings.  Sculpt's own modifiers are found in a stack
-//by where they are, SCULPT_SHAPE_MODIFIERS at the bottom and SCULPT_BAKE_MODIFIERS at the top, not by class: the user
-//may add an Unwrap of their own.
+//(CMeshUnwrap) and a texture baked onto it (CMeshBake), by a stack of those modifiers (CSculptStack).  Apply gives such a stack
+//this bake's settings.
 //
-//CopyMeshing copies the shape's meshing (CMeshShapeEditor's cells, split angle and centre tolerance, the Modify tab's
-//base row) from the page's stack, and Apply gives it to the stack the mesh is made with.  It's
-//MakeEditor's (DefaultMeshing) until then.  A stack with a base's own modifier in the mesher's place has a meshing too, for
-//when the material displaces it (GetMeshing), which the base row shows only then (SetDisplaced).
+//CopyMeshing copies the shape's meshing (SSculptMeshing, the Modify tab's base row) from the page's stack, and Apply gives it to the
+//stack the mesh is made with.  It's CSculptStack::MakeEditor's until then.
 //
 //CopyModifiers copies the user's modifiers from the page's stack into mapModifiers, those that are on and shown, as
 //modifiers of their classes from SupportLib's Modifier list given their parameters (CopyListedMeshModifier), so the
@@ -207,29 +183,13 @@ protected:
 	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
 	void				TakeMade(Ptr<CMesh> pMesh);
 	static void			SetStops(CMeshEditor* pcEditor, int32* piStop);
-	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 
 public:
-	static Ptr<CMeshEditor>	MakeEditor(ELifetime eLifetime = LT_Persistent, CSculptBase* pcBase = NULL);
-	static bool				GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase);
 	static Ptr<CMaterial>	MakePlainMaterial(ELifetime eLifetime, ARGB32 uiColour);
 	static Ptr<CMaterial>	MakeDefaultMaterial(void);  //A mesh's own where nothing is baked, which an object's colour takes the place of.
-	static CMeshGenerator*	GetGenerator(CMeshEditor* pcEditor);  //What makes the stack's mesh, NULL if none does.
-	static int32			NumUserModifiers(CMeshEditor* pcEditor);
-	static int32			UserModifierIndex(int32 iModifier);  //The stack's index of the user's iModifier'th.
-	static Ptr<CMeshBake>	GetBake(CMeshEditor* pcEditor);
-	static Ptr<CMeshUnwrap>	GetUnwrap(CMeshEditor* pcEditor);
-	static Ptr<CMeshShapeEditor>	GetShapeEditor(CMeshEditor* pcEditor);  //NULL if a base's own modifier is there.
-	static Ptr<CMeshShapeEditor>	GetMeshing(CMeshEditor* pcEditor);  //How the shape is meshed: GetShapeEditor's, or what's kept beside a base's own.
-	static bool				SetDisplaced(CMeshEditor* pcEditor, bool bDisplaced);
-	static bool				IsDisplaced(CMeshEditor* pcEditor);
-	static void				DefaultMeshing(CMeshEditor* pcEditor);
-	static bool				IsDefaultMeshing(CMeshEditor* pcEditor);
 	void					CopyMeshing(CMeshEditor* pcEditor);
 	void					CopyModifiers(CMeshEditor* pcEditor);
 	Ptr<CMesh>				MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iModifiers, SFloat4x4* psXForms);
-	static void				GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDest);
-	static void				GetXForms(CMeshEditor* pcEditor, SFloat4x4* psDest);
 	void					Apply(CMeshEditor* pcEditor);
 	static Ptr<CShape>		Displace(Ptr<CShape> pShape, Ptr<CSolidTexture> pSurface, float32 fDisplacement, float32 fSmallest);
 	void					SetReads(Ptr<CSculptBase> pBase, float32 fDisplacement);

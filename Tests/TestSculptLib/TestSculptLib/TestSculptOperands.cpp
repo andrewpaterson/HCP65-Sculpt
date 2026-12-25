@@ -205,7 +205,7 @@ static void TestSculptOperandsAt(Ptr<CSculptInstance> pObject, float32 x, float3
 {
 	SFloat4x4	sWorld;
 
-	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	pObject->GetWorldMatrix(&sWorld);
 	AssertFloat(x, sWorld.pos.x, 4);
 	AssertFloat(y, sWorld.pos.y, 4);
 }

@@ -150,6 +150,10 @@ public:
 	void	Free(void) override;
 
 	bool	IsAtOrUnder(CSculptInstance* pcOther);  //It is pcOther, or hangs from it, however far down.
+	void	GetLocalMatrix(SFloat4x4* psDest);
+	void	GetWorldMatrix(SFloat4x4* psDest);
+	void	SetPlace(SFloat4x4* psLocal);
+	bool	PlaceUnder(Ptr<CSculptInstance> pParent);  //Placed from pParent, or from the world for NULL, where it is in the world.  False, and as it was, for a parent that's flat.
 };
 
 

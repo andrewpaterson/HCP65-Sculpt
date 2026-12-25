@@ -137,7 +137,7 @@ static Ptr<CInstance> TestSculptExportIs(STestSculptStack* psStack, Ptr<CScene> 
 	{
 		return pRead;
 	}
-	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	pObject->GetWorldMatrix(&sWorld);
 	Float32Vec3TransformCoord(&sPivot, &pObject->msPivotPosition, &sWorld);
 	sApart.Init(pRead->mapConnections.Get(0)->msWorldMatrix.pos.x, pRead->mapConnections.Get(0)->msWorldMatrix.pos.y, pRead->mapConnections.Get(0)->msWorldMatrix.pos.z);
 	sApart -= sPivot;

@@ -289,7 +289,7 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 		mpModify->GetStack()->SetBaseName(szName.Text());
 	}
 	szName.Kill();
-	szNote.Init(CSculptJob::IsDisplaced(&GetMeshEditor()) ? SCULPT_DISPLACED_NOTE : "");
+	szNote.Init(CSculptStack::IsDisplaced(&GetMeshEditor()) ? SCULPT_DISPLACED_NOTE : "");
 	pMesh = mpCurrent->mpObject->mpBase->GetMesh();
 	if (pMesh.IsNotNull())
 	{
@@ -327,7 +327,7 @@ Ptr<CMeshBake> CSculptPage::GetBake(void)
 	Ptr<CMeshEditor>	pEditor;
 
 	pEditor = GetMeshEditor();
-	return pEditor.IsNull() ? Ptr<CMeshBake>() : CSculptJob::GetBake(&pEditor);
+	return pEditor.IsNull() ? Ptr<CMeshBake>() : CSculptStack::GetBake(&pEditor);
 }
 
 

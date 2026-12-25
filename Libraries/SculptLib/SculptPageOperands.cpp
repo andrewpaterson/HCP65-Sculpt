@@ -255,7 +255,7 @@ const char* CSculptPage::MakeCompound(void)
 	}
 	pCompound = NewInstance(pBase, mpCurrent->mpObject->GetMaterial(), Ptr<CSculptInstance>());
 	pCompound->muiColour = mpCurrent->muiColour;
-	CSculptBuilder::WorldMatrix(&mpCurrent, &sWorld);
+	mpCurrent->GetWorldMatrix(&sWorld);
 	pCompound->msPosition.Init(sWorld.pos.x, sWorld.pos.y, sWorld.pos.z);
 
 	pAfter = OLMalloc<CSculptSelection>(Lifetime(), pCompound);

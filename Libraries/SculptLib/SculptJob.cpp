@@ -24,7 +24,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshDisplace.h"
 #include "SupportLib/MeshModifierList.h"
-#include "SupportLib/MeshXForm.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "ProceduralLib/MeshGenerator.h"
 #include "ProceduralLib/MeshShapeEditor.h"
@@ -122,131 +121,6 @@ void CSculptJob::Class(void)
 void CSculptJob::Free(void) { masPlaces.Kill(); }
 
 
-static Ptr<CMeshShapeEditor> MakeMeshing(ELifetime eLifetime) { return OLMalloc<CMeshShapeEditor>(eLifetime, Ptr<CShape>(), SCULPT_SMALLEST_CELL, SCULPT_LARGEST_CELL); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SSculptMeshing::Init(void)
-{
-	fSmallest = SCULPT_SMALLEST_CELL;
-	fLargest = SCULPT_LARGEST_CELL;
-	fSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
-	fCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
-}
-
-
-void SSculptMeshing::Read(CMeshShapeEditor* pcFrom)
-{
-	fSmallest = pcFrom->mfSmallest;
-	fLargest = pcFrom->mfLargest;
-	fSplitAngle = pcFrom->mfSplitAngle;
-	fCentreTolerance = pcFrom->mfCentreTolerance;
-}
-
-
-void SSculptMeshing::Give(CMeshShapeEditor* pcTo)
-{
-	pcTo->mfSmallest = fSmallest;
-	pcTo->mfLargest = fLargest;
-	pcTo->mfSplitAngle = fSplitAngle;
-	pcTo->mfCentreTolerance = fCentreTolerance;
-}
-
-
-bool SSculptMeshing::Same(SSculptMeshing* psOther)
-{
-	return (fSmallest == psOther->fSmallest) && (fLargest == psOther->fLargest) && (fSplitAngle == psOther->fSplitAngle) && (fCentreTolerance == psOther->fCentreTolerance);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An editor of an empty mesh whose stack meshes a shape, gives the mesh
-// the shape's normals (so it's smooth), unwraps it and bakes a texture
-// onto it.  Apply says which shape and texture, and how.  The user's
-// modifiers go between the normals and the unwrap.  The unwrap and bake
-// are always shown, as the Modify tab has them, so that being given the
-// editor doesn't change it.  Of eLifetime, with its mesh: a
-// CSculptBuilder's are transient, as nothing saves them.  pcBase's own
-// modifier is at the bottom if it has one (GiveBase).
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime, CSculptBase* pcBase)
-{
-	Ptr<CMeshEditor>	pEditor;
-	int					iModifiers;
-	int					i;
-
-	pEditor = OLMalloc<CMeshEditor>(eLifetime, OLMalloc<CMesh>(eLifetime));
-	pEditor->mcModifiers.InsertModifier(0, MakeMeshing(eLifetime));
-	pEditor->AddModifier<CSculptShapeNormals>(MakeMeshing(eLifetime));
-	pEditor->AddModifier<CMeshUnwrap>(1.0f);
-	pEditor->AddModifier<CMeshBake>(Ptr<CSolidTexture>());
-	iModifiers = pEditor->mcModifiers.NumModifiers();
-	for (i = iModifiers - SCULPT_BAKE_MODIFIERS; i < iModifiers; i++)
-	{
-		pEditor->mcModifiers.SetAlwaysShown(i, true);
-	}
-	GiveBase(&pEditor, pcBase);
-	return pEditor;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The bottom of a stack MakeEditor made is as pcBase has it: its own
-// modifier with its settings, or the one that meshes a shape.  One of the
-// class it's to be is kept and given the settings, so a panel showing it
-// still is.  How the shape is meshed stays as it was.  False if it was so
-// already.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
-{
-	Ptr<CMeshModifier>	pSource;
-	Ptr<CMeshModifier>	pOld;
-	SSculptMeshing		sMeshing;
-	bool				bChanged;
-	int32				i;
-
-	pSource = (pcBase == NULL) ? Ptr<CMeshModifier>() : pcBase->MakeSource(pcEditor->Lifetime());
-	pOld = pcEditor->mcModifiers.GetModifier(0);
-	if (pSource.IsNull())
-	{
-		if (GetShapeEditor(pcEditor).IsNotNull())
-		{
-			return false;
-		}
-		pSource = MakeMeshing(pcEditor->Lifetime());
-	}
-	else if (StringCompare(pSource->ClassName(), pOld->ClassName()) == 0)
-	{
-		bChanged = GiveSculptMeshSource(&pOld, &pSource);
-		for (i = 0; i < pSource->NumParameters(); i++)
-		{
-			if (pOld->GetParameterValue(i) != pSource->GetParameterValue(i))
-			{
-				pOld->SetParameterValue(i, pSource->GetParameterValue(i));
-				bChanged = true;
-			}
-		}
-		if (bChanged)
-		{
-			pcEditor->mcModifiers.Touch();
-		}
-		return bChanged;
-	}
-	sMeshing.Read(&GetMeshing(pcEditor));
-	pcEditor->mcModifiers.RemoveModifier(0);
-	pcEditor->mcModifiers.InsertModifier(0, pSource);
-	sMeshing.Give(&GetMeshing(pcEditor));
-	return true;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A material of one colour, lit by the view's light.
@@ -267,160 +141,10 @@ Ptr<CMaterial> CSculptJob::MakeDefaultMaterial(void) { return MakePlainMaterial(
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many of a stack MakeEditor made are the user's.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CSculptJob::NumUserModifiers(CMeshEditor* pcEditor)
-{
-	return pcEditor->mcModifiers.NumModifiers() - SCULPT_SHAPE_MODIFIERS - SCULPT_BAKE_MODIFIERS;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CSculptJob::UserModifierIndex(int32 iModifier)
-{
-	return SCULPT_SHAPE_MODIFIERS + iModifier;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A stack MakeEditor made: its bake is last and its unwrap before it.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CMeshBake> CSculptJob::GetBake(CMeshEditor* pcEditor)
-{
-	return pcEditor->mcModifiers.GetModifier(pcEditor->mcModifiers.NumModifiers() - 1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CMeshUnwrap> CSculptJob::GetUnwrap(CMeshEditor* pcEditor)
-{
-	return pcEditor->mcModifiers.GetModifier(pcEditor->mcModifiers.NumModifiers() - 2);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A stack MakeEditor made: the shape editor is first, unless the base's
-// own modifier is.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CMeshShapeEditor> CSculptJob::GetShapeEditor(CMeshEditor* pcEditor)
-{
-	return Ptr<CMeshShapeEditor>(dynamic_cast<CMeshShapeEditor*>(&pcEditor->mcModifiers.GetModifier(0)));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The stack's second: the shape's normals.
-//
-//////////////////////////////////////////////////////////////////////////
-static Ptr<CSculptShapeNormals> GetShapeNormals(CMeshEditor* pcEditor)
-{
-	return pcEditor->mcModifiers.GetModifier(1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CMeshShapeEditor> CSculptJob::GetMeshing(CMeshEditor* pcEditor)
-{
-	Ptr<CMeshShapeEditor>	pShapeEditor;
-
-	pShapeEditor = GetShapeEditor(pcEditor);
-	return pShapeEditor.IsNotNull() ? pShapeEditor : GetShapeNormals(pcEditor)->mpMeshing;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A base's own mesh isn't what's drawn, as the material displaces it: its
-// shape is meshed, by the settings the base row shows after its own.  True
-// if that's a change, for whoever shows the row.  The stack isn't touched.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptJob::SetDisplaced(CMeshEditor* pcEditor, bool bDisplaced)
-{
-	Ptr<CSculptShapeNormals>	pNormals;
-	bool						bChanged;
-
-	pNormals = GetShapeNormals(pcEditor);
-	bChanged = (pNormals->mbDisplaced != bDisplaced);
-	pNormals->mbDisplaced = bDisplaced;
-	return bChanged;
-}
-
-
-bool CSculptJob::IsDisplaced(CMeshEditor* pcEditor) { return GetShapeNormals(pcEditor)->mbDisplaced; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The shape is meshed as MakeEditor meshes it, as before the meshing
-// could be changed.  The stack isn't touched.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptJob::DefaultMeshing(CMeshEditor* pcEditor)
-{
-	SSculptMeshing	sMeshing;
-
-	sMeshing.Init();
-	sMeshing.Give(&GetMeshing(pcEditor));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pcEditor's stack meshes the shape as DefaultMeshing has it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
-{
-	SSculptMeshing	sMeshing;
-	SSculptMeshing	sDefault;
-
-	sMeshing.Read(&GetMeshing(pcEditor));
-	sDefault.Init();
-	return sMeshing.Same(&sDefault);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The shape's meshing in pcEditor's stack (one MakeEditor made).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptJob::CopyMeshing(CMeshEditor* pcEditor) { msMeshing.Read(&GetMeshing(pcEditor)); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The stack's index past the last modifier shown: "Show end result" off
-// passes over those above the selected one.
-//
-//////////////////////////////////////////////////////////////////////////
-static int32 GetShownTop(CMeshEditor* pcEditor)
-{
-	int32	iShown;
-
-	iShown = pcEditor->mcModifiers.GetShown();
-	return (iShown == MESH_MODIFIER_STACK_ALL) ? pcEditor->mcModifiers.NumModifiers() : iShown;
-}
-
-
-//The stack's iIndex'th does something to what's made of those under iBelow.
-static bool IsModifierUsed(CMeshEditor* pcEditor, int32 iIndex, int32 iBelow) { return (iIndex < iBelow) && pcEditor->mcModifiers.IsEnabled(iIndex); }
+void CSculptJob::CopyMeshing(CMeshEditor* pcEditor) { msMeshing.Read(&CSculptStack::GetMeshing(pcEditor)); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -431,37 +155,7 @@ static bool IsModifierUsed(CMeshEditor* pcEditor, int32 iIndex, int32 iBelow) { 
 void CSculptJob::CopyModifiers(CMeshEditor* pcEditor)
 {
 	mapModifiers.RemoveAll();
-	CopyModifiers(Lifetime(), pcEditor, GetShownTop(pcEditor), &mapModifiers);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Copies of the user's modifiers that are on and under the stack's
-// iBelow'th, added to papDest.  One the Modifier list hasn't, which only
-// code could have added, isn't.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptJob::CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest)
-{
-	Ptr<CMeshModifier>	pCopy;
-	int32				i;
-	int32				iIndex;
-	int32				iNumModifiers;
-
-	iNumModifiers = NumUserModifiers(pcEditor);
-	for (i = 0; i < iNumModifiers; i++)
-	{
-		iIndex = UserModifierIndex(i);
-		if (IsModifierUsed(pcEditor, iIndex, iBelow))
-		{
-			pCopy = CopyListedMeshModifier(eLifetime, &pcEditor->mcModifiers.GetModifier(iIndex));
-			if (pCopy.IsNotNull())
-			{
-				papDest->Add(pCopy);
-			}
-		}
-	}
+	CSculptStack::CopyModifiers(Lifetime(), pcEditor, CSculptStack::GetShownTop(pcEditor), &mapModifiers);
 }
 
 
@@ -488,16 +182,16 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 	Ptr<CMeshBake>			pBake;
 
-	pShapeEditor = GetShapeEditor(pcEditor);
+	pShapeEditor = CSculptStack::GetShapeEditor(pcEditor);
 	if (pShapeEditor.IsNotNull())
 	{
 		pShapeEditor->mpShape = pShape;
 		msMeshing.Give(&pShapeEditor);
 	}
-	GetShapeNormals(pcEditor)->mpShape = pShape;
-	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
-	GetUnwrap(pcEditor)->SetLargestLayout(miLargestImage, mfDensityShare);
-	pBake = GetBake(pcEditor);
+	CSculptStack::GetShapeNormals(pcEditor)->mpShape = pShape;
+	CSculptStack::GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
+	CSculptStack::GetUnwrap(pcEditor)->SetLargestLayout(miLargestImage, mfDensityShare);
+	pBake = CSculptStack::GetBake(pcEditor);
 	pBake->mpTexture = mpTexture;
 	ApplyBake(&pBake);
 }
@@ -530,72 +224,6 @@ static void GivePlainMaterial(CMesh* pcMesh)
 	pcMesh->mcMaterials.mapMaterials.RemoveAll();
 	pcMesh->mcMaterials.mapMaterials.Add(CSculptJob::MakeDefaultMaterial());
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// psXForm moved as pcModifier moves a mesh, if it's an XForm.
-//
-//////////////////////////////////////////////////////////////////////////
-static void AddXForm(CMeshModifier* pcModifier, SFloat4x4* psXForm)
-{
-	CMeshXForm*	pcXForm;
-	SFloat4x4	sMatrix;
-	SFloat4x4	sSoFar;
-
-	pcXForm = dynamic_cast<CMeshXForm*>(pcModifier);
-	if (pcXForm != NULL)
-	{
-		pcXForm->GetMatrix(&sMatrix);
-		sSoFar = *psXForm;
-		Float4x4Multiply(psXForm, &sSoFar, &sMatrix);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Where the XForms among papModifiers put what's under them all.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptJob::GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDest)
-{
-	size	i;
-
-	psDest->Identity();
-	for (i = 0; i < papModifiers->NumElements(); i++)
-	{
-		AddXForm(&papModifiers->Get(i), psDest);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The same of the user's modifiers in a stack, those a job made of it has
-// (CopyModifiers).
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptJob::GetXForms(CMeshEditor* pcEditor, SFloat4x4* psDest)
-{
-	int32	iTop;
-	int32	iIndex;
-	int32	i;
-
-	psDest->Identity();
-	iTop = GetShownTop(pcEditor);
-	for (i = 0; i < NumUserModifiers(pcEditor); i++)
-	{
-		iIndex = UserModifierIndex(i);
-		if (IsModifierUsed(pcEditor, iIndex, iTop))
-		{
-			AddXForm(&pcEditor->mcModifiers.GetModifier(iIndex), psDest);
-		}
-	}
-}
-
-
-CMeshGenerator* CSculptJob::GetGenerator(CMeshEditor* pcEditor) { return dynamic_cast<CMeshGenerator*>(&pcEditor->mcModifiers.GetModifier(0)); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -695,8 +323,8 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 		pShape = Displace(mpBase->MakeShapeFrom(this), mpDisplacing, mfDisplacement, msMeshing.fSmallest);
 	}
 
-	pEditor = MakeEditor(Lifetime(), &mpSource);
-	pcGenerator = GetGenerator(&pEditor);
+	pEditor = CSculptStack::MakeEditor(Lifetime(), &mpSource);
+	pcGenerator = CSculptStack::GetGenerator(&pEditor);
 	GiveSurroundings(pcGenerator);
 	sXForm.Identity();
 	for (i = 0; i < papModifiers->NumElements(); i++)
@@ -707,13 +335,13 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 		{
 			GiveHeights(pcDisplace, pcGenerator, &sXForm);
 		}
-		AddXForm(&pModifier, &sXForm);
-		pEditor->mcModifiers.InsertModifier(UserModifierIndex((int32)i), pModifier);
+		CSculptStack::AddXForm(&pModifier, &sXForm);
+		pEditor->mcModifiers.InsertModifier(CSculptStack::UserModifierIndex((int32)i), pModifier);
 	}
 	Apply(&pEditor, pShape);
 	if (bBake)
 	{
-		GetBake(&pEditor)->mpTexture = PlaceTexture(pcGenerator, 0, mpTexture, &sXForm);
+		CSculptStack::GetBake(&pEditor)->mpTexture = PlaceTexture(pcGenerator, 0, mpTexture, &sXForm);
 	}
 	else
 	{
@@ -743,8 +371,8 @@ Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int3
 	CMeshGenerator*			pcGenerator;
 
 	apModifiers.Init();
-	CopyModifiers(Lifetime(), pcEditor, UserModifierIndex(iModifiers), &apModifiers);
-	GetXForms(&apModifiers, psXForms);
+	CSculptStack::CopyModifiers(Lifetime(), pcEditor, CSculptStack::UserModifierIndex(iModifiers), &apModifiers);
+	CSculptStack::GetXForms(&apModifiers, psXForms);
 	pStack = MakeStack(&apModifiers, false);
 	apModifiers.Kill();
 	if (pStack.IsNull())
@@ -753,7 +381,7 @@ Ptr<CMesh> CSculptJob::MakeMesh(ELifetime eLifetime, CMeshEditor* pcEditor, int3
 	}
 	pMesh = OLMalloc<CMesh>(eLifetime);
 	pMesh->CopyFrom(&pStack->GetOutput());
-	pcGenerator = GetGenerator(&pStack);
+	pcGenerator = CSculptStack::GetGenerator(&pStack);
 	if ((pcGenerator != NULL) && (pcGenerator->NumSheets() > 0))
 	{
 		CSculptSlotPart::MakeSlots(&pMesh, pcGenerator->NumSlots(), pcGenerator);  //A sheet's faces that an Unwrap laid out again are its slot's.
@@ -798,13 +426,13 @@ void CSculptJob::SetStops(CMeshEditor* pcEditor, int32* piStop)
 	Ptr<CMeshShapeEditor>	pShapeEditor;
 	CMeshGenerator*			pcGenerator;
 
-	GetBake(pcEditor)->SetStop(piStop);
-	pShapeEditor = GetShapeEditor(pcEditor);
+	CSculptStack::GetBake(pcEditor)->SetStop(piStop);
+	pShapeEditor = CSculptStack::GetShapeEditor(pcEditor);
 	if (pShapeEditor.IsNotNull())
 	{
 		pShapeEditor->SetStop(piStop);
 	}
-	pcGenerator = GetGenerator(pcEditor);
+	pcGenerator = CSculptStack::GetGenerator(pcEditor);
 	if (pcGenerator != NULL)
 	{
 		pcGenerator->SetStop(piStop);
@@ -836,8 +464,8 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	{
 		return false;  //What it reads was dropped, or isn't made: the queue without threads was asked out of order.
 	}
-	GetBake(&pEditor)->SetJobs(pcJobs);
-	pcGenerator = GetGenerator(&pEditor);
+	CSculptStack::GetBake(&pEditor)->SetJobs(pcJobs);
+	pcGenerator = CSculptStack::GetGenerator(&pEditor);
 	if (pcGenerator != NULL)
 	{
 		pcGenerator->SetCoarse(mbCoarse);
@@ -920,7 +548,7 @@ bool CSculptJob::ScatterCopies(void)
 	if ((mapRead.NumElements() > 0) && mapRead.Get(0)->mpJob->mpMesh.IsNotNull())
 	{
 		pRead = mapRead.Get(0);
-		GetXForms(&pRead->mpJob->mapModifiers, &sXForm);
+		CSculptStack::GetXForms(&pRead->mpJob->mapModifiers, &sXForm);
 		pTexture = CSculptPlacedTexture::Place(Lifetime(), mpDisplacing, &sXForm);
 		pcScatter->SetStop(&miStop);
 		pcScatter->Scatter(&pRead->mpJob->mpMesh, &pRead->msPlace, &pTexture, &asPlaces);

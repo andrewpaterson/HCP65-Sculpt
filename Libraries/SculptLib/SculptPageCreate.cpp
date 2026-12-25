@@ -90,7 +90,7 @@ void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> 
 	if (pCompound.IsNotNull())
 	{
 		mpBuilder->Removed(pObject);
-		CSculptBuilder::PlaceUnder(&pObject, pCompound);
+		pObject->PlaceUnder(pCompound);
 		pObject->mpParent = pCompound;
 		KeepOperand(pCompound, pObject, SOO_Union);
 		mpMade = pObject;

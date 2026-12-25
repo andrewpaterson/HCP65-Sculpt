@@ -312,7 +312,7 @@ void CSculptLinkEdit::Free(void) { CSculptEdit::Free(); }
 //////////////////////////////////////////////////////////////////////////
 //
 // pChild under pParent, NULL for the world.  One that can't be placed from
-// it (CSculptBuilder::PlaceUnder) keeps the place it has from its parent.
+// it (CSculptInstance::PlaceUnder) keeps the place it has from its parent.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptLinkEdit::Add(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent)
@@ -323,7 +323,7 @@ void CSculptLinkEdit::Add(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pPar
 
 	//Its place from its parent, which PlaceUnder sets in it: it's put back, as the step sets it.
 	sBefore.Get(&pChild);
-	if (CSculptBuilder::PlaceUnder(&pChild, pParent))
+	if (pChild->PlaceUnder(pParent))
 	{
 		sAfter.Get(&pChild);
 		sBefore.Set(&pChild);

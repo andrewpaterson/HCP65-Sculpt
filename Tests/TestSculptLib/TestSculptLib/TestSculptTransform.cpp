@@ -116,7 +116,7 @@ static void TestSculptTransformPoints(Ptr<CSculptInstance> pObject, SFloat32Vec3
 	SFloat32Vec3	sPoint;
 	int32			i;
 
-	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	pObject->GetWorldMatrix(&sWorld);
 	for (i = 0; i < 4; i++)
 	{
 		sPoint.Init((i == 1) ? 1.0f : 0.0f, (i == 2) ? 1.0f : 0.0f, (i == 3) ? 1.0f : 0.0f);
@@ -130,7 +130,7 @@ static SFloat32Vec3 TestSculptTransformPivot(Ptr<CSculptInstance> pObject)
 	SFloat4x4		sWorld;
 	SFloat32Vec3	sPivot;
 
-	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	pObject->GetWorldMatrix(&sWorld);
 	Float32Vec3TransformCoord(&sPivot, &pObject->msPivotPosition, &sWorld);
 	return sPivot;
 }

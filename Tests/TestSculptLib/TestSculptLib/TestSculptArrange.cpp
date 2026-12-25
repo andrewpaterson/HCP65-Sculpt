@@ -28,6 +28,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptBuilder.h"
 #include "SculptLib/SculptCloneDialog.h"
 #include "SculptLib/SculptCompound.h"
+#include "SculptLib/SculptMatrix.h"
 #include "SculptLib/SculptToolDialogs.h"
 #include "SculptTestStack.h"
 #include "TestLib/Assert.h"
@@ -42,7 +43,7 @@ static SFloat32Vec3 TestSculptArrangePivot(Ptr<CSculptInstance> pObject)
 	SFloat4x4		sWorld;
 	SFloat32Vec3	sPivot;
 
-	CSculptBuilder::WorldMatrix(&pObject, &sWorld);
+	pObject->GetWorldMatrix(&sWorld);
 	Float32Vec3TransformCoord(&sPivot, &pObject->msPivotPosition, &sWorld);
 	return sPivot;
 }
@@ -150,8 +151,8 @@ void TestSculptArrangeMirror(void)
 
 		//Along its own axes, which are its pivot's.
 		s.pPage->SetTransformAxes(SA_Local);
-		CSculptBuilder::TurnMatrix(&pTorus->msPivotRotation, &sPivotTurn);
-		CSculptBuilder::TurnMatrix(&pTorus->msRotation, &sTurn);
+		SculptTurnMatrix(&pTorus->msPivotRotation, &sPivotTurn);
+		SculptTurnMatrix(&pTorus->msRotation, &sTurn);
 		Float4x4Multiply(&sAxes, &sPivotTurn, &sTurn);
 		asWays[0].Init(sAxes.x.x, sAxes.x.y, sAxes.x.z);
 		asWays[1].Init(sAxes.y.x, sAxes.y.y, sAxes.y.z);

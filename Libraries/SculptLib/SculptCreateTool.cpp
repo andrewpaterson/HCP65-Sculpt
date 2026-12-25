@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include "SculptBuilder.h"
+#include "SculptMatrix.h"
 #include "SculptPage.h"
 #include "SculptCreatePanel.h"
 #include "SculptCreateTool.h"
@@ -297,7 +298,7 @@ void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
 	Float32Vec3TransformCoord(&sPosition, &msAt, &msPlane);
 	if (mpMaking.IsNull())
 	{
-		CSculptBuilder::TurnFromMatrix(&msPlane, &sRotation);
+		SculptTurnFromMatrix(&msPlane, &sRotation);
 		mpMaking = pcPage->DrawMaking(pBase, &sPosition, &sRotation);
 	}
 	else

@@ -66,7 +66,7 @@ static Ptr<CShape> TestSculptCompoundPlaced(CSculptInstance* pcInstance)
 {
 	SFloat4x4	sLocal;
 
-	CSculptBuilder::LocalMatrix(pcInstance, &sLocal);
+	pcInstance->GetLocalMatrix(&sLocal);
 	return OPMalloc<CShapeTransform>(pcInstance->mpObject->mpBase->MakeShape(), &sLocal);
 }
 

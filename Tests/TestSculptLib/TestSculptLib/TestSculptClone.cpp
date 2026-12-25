@@ -580,7 +580,7 @@ void TestSculptCloneLinked(void)
 		pChild = TestSculptCloneBox(pPage, NULL, 1, 1, 0);
 		pParent = TestSculptCloneBox(pPage, NULL, 0, 0, 0);
 		AssertTrue(pPage->Link(pChild, pParent));
-		CSculptBuilder::WorldMatrix(&pChild, &sWas);
+		pChild->GetWorldMatrix(&sWas);
 
 		sTest.pPage->Answer(true, false, 1);
 		TestSculptCloneSelect(pPage, pChild, pParent);
@@ -592,7 +592,7 @@ void TestSculptCloneLinked(void)
 		AssertString("Box04", pParentClone->mszName.Text());
 		AssertTrue(pChildClone->mpParent == pParentClone);
 		AssertTrue(pParentClone->mpParent.IsNull());
-		CSculptBuilder::WorldMatrix(&pChildClone, &sNow);
+		pChildClone->GetWorldMatrix(&sNow);
 		AssertFloat(sWas.pos.x, sNow.pos.x, 5);
 		AssertTrue(pPage->GetBuilder()->FindPlaced(pChildClone)->GetConnection()->mpParent ==
 			pPage->GetBuilder()->FindPlaced(pParentClone)->GetConnection());
@@ -621,7 +621,7 @@ void TestSculptCloneLinked(void)
 		AssertTrue(sTest.pCommands->Run("Edit.Unlink"));
 		AssertTrue(pChild->mpParent.IsNull());
 		AssertString("Unlink", pPage->GetHistory()->GetUndoName());
-		CSculptBuilder::WorldMatrix(&pChild, &sNow);
+		pChild->GetWorldMatrix(&sNow);
 		for (i = 0; i < 16; i++)
 		{
 			AssertFloat((&sWas.x.x)[i], (&sNow.x.x)[i], 5);

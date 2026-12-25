@@ -92,6 +92,12 @@
     <ClCompile Include="SculptTransformTool.cpp" />
     <ClCompile Include="SculptJob.cpp" />
     <ClCompile Include="SculptShapeNormals.cpp" />
+    <ClCompile Include="SculptBuilderCopies.cpp" />
+    <ClCompile Include="SculptBuilderReads.cpp" />
+    <ClCompile Include="SculptBuilderSeen.cpp" />
+    <ClCompile Include="SculptMatrix.cpp" />
+    <ClCompile Include="SculptPlaced.cpp" />
+    <ClCompile Include="SculptStack.cpp" />
     <ClCompile Include="SculptQueue.cpp" />
     <ClCompile Include="SculptScene.cpp" />
     <ClCompile Include="SculptSelection.cpp" />
@@ -160,6 +166,9 @@
     <ClInclude Include="SculptTransformTool.h" />
     <ClInclude Include="SculptJob.h" />
     <ClInclude Include="SculptShapeNormals.h" />
+    <ClInclude Include="SculptMatrix.h" />
+    <ClInclude Include="SculptPlaced.h" />
+    <ClInclude Include="SculptStack.h" />
     <ClInclude Include="SculptQueue.h" />
     <ClInclude Include="SculptScene.h" />
     <ClInclude Include="SculptSelection.h" />

@@ -61,10 +61,10 @@ void CSculptModifiers::Init(CMeshEditor* pcEditor)
 		mafBaseParameters.Add(GetStackBaseParameter(pcEditor, i));
 	}
 
-	iNumModifiers = CSculptJob::NumUserModifiers(pcEditor);
+	iNumModifiers = CSculptStack::NumUserModifiers(pcEditor);
 	for (i = 0; i < iNumModifiers; i++)
 	{
-		pModifier = pcEditor->mcModifiers.GetModifier(CSculptJob::UserModifierIndex(i));
+		pModifier = pcEditor->mcModifiers.GetModifier(CSculptStack::UserModifierIndex(i));
 		AddModifier(&pModifier, StackFlags(pcEditor, i));
 	}
 
@@ -299,9 +299,9 @@ float64 CSculptModifiers::GetBaseParameter(int32 iParameter)
 // these are kept for when its material displaces it.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor) { return CSculptJob::GetMeshing(pcEditor)->NumParameters(); }
-float64 CSculptModifiers::GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter) { return CSculptJob::GetMeshing(pcEditor)->GetParameterValue(iParameter); }
-void CSculptModifiers::SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue) { CSculptJob::GetMeshing(pcEditor)->SetParameterValue(iParameter, fValue); }
+int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor) { return CSculptStack::GetMeshing(pcEditor)->NumParameters(); }
+float64 CSculptModifiers::GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter) { return CSculptStack::GetMeshing(pcEditor)->GetParameterValue(iParameter); }
+void CSculptModifiers::SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue) { CSculptStack::GetMeshing(pcEditor)->SetParameterValue(iParameter, fValue); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -333,7 +333,7 @@ int CSculptModifiers::StackFlags(CMeshEditor* pcEditor, int32 iModifier)
 	int32	iIndex;
 	int		iFlags;
 
-	iIndex = CSculptJob::UserModifierIndex(iModifier);
+	iIndex = CSculptStack::UserModifierIndex(iModifier);
 	iFlags = pcEditor->mcModifiers.IsEnabled(iIndex) ? MESH_MODIFIER_ENABLED : 0;
 	iFlags |= pcEditor->mcModifiers.IsAlwaysShown(iIndex) ? MESH_MODIFIER_ALWAYS_SHOWN : 0;
 	return iFlags;
@@ -384,7 +384,7 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 
 	if (NumBaseParameters() == 0)
 	{
-		CSculptJob::DefaultMeshing(pcEditor);
+		CSculptStack::DefaultMeshing(pcEditor);
 	}
 	for (i = 0; (i < NumBaseParameters()) && (i < NumStackBaseParameters(pcEditor)); i++)
 	{
@@ -392,12 +392,12 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 	}
 
 	pcStack = &pcEditor->mcModifiers;
-	while (CSculptJob::NumUserModifiers(pcEditor) > 0)
+	while (CSculptStack::NumUserModifiers(pcEditor) > 0)
 	{
-		pcStack->RemoveModifier(CSculptJob::UserModifierIndex(0));
+		pcStack->RemoveModifier(CSculptStack::UserModifierIndex(0));
 	}
 
-	iIndex = CSculptJob::UserModifierIndex(0);
+	iIndex = CSculptStack::UserModifierIndex(0);
 	for (i = 0; i < NumModifiers(); i++)
 	{
 		iListed = ListedIndex(i);
@@ -477,7 +477,7 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 	bool				bSameValues;
 
 	SafeAssign(pbSameKinds, false);
-	if (CSculptJob::NumUserModifiers(pcEditor) != NumModifiers())
+	if (CSculptStack::NumUserModifiers(pcEditor) != NumModifiers())
 	{
 		return false;
 	}
@@ -485,7 +485,7 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 	bSameValues = SameBase(pcEditor);
 	for (i = 0; i < NumModifiers(); i++)
 	{
-		pModifier = pcEditor->mcModifiers.GetModifier(CSculptJob::UserModifierIndex(i));
+		pModifier = pcEditor->mcModifiers.GetModifier(CSculptStack::UserModifierIndex(i));
 		if ((StringCompare(pModifier->ClassName(), GetModifierClass(i)) != 0) || (StackFlags(pcEditor, i) != maiFlags.GetValue(i)) || (pModifier->NumParameters() != maiNumParameters.GetValue(i)))
 		{
 			return false;
@@ -515,7 +515,7 @@ bool CSculptModifiers::SameBase(CMeshEditor* pcEditor)
 
 	if (NumBaseParameters() == 0)
 	{
-		return CSculptJob::IsDefaultMeshing(pcEditor);
+		return CSculptStack::IsDefaultMeshing(pcEditor);
 	}
 	if (NumBaseParameters() != NumStackBaseParameters(pcEditor))
 	{

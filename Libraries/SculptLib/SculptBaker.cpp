@@ -279,7 +279,7 @@ void CSculptBaker::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchange
 	pShape = MakeShape(pBase);
 	pJob = DescribeJob(pBuilt, pShape, (bCoarse && IsBaked(pObject)) || bReadCoarse);
 	ShowShape(pObject, pShape);
-	if (pShape.IsNull() && !pBase->ReadsMade() && (pBase->MakesCopies() || CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNotNull()))
+	if (pShape.IsNull() && !pBase->ReadsMade() && (pBase->MakesCopies() || CSculptStack::GetShapeEditor(&pBuilt->mpEditor).IsNotNull()))
 	{
 		mpBuilder->NothingToMake(pBuilt);
 		if (pObject == mpcPage->GetCurrentObject())
@@ -417,13 +417,13 @@ Ptr<CSculptJob> CSculptBaker::DescribeJob(Ptr<CSculptBuilt> pBuilt, Ptr<CShape> 
 		DescribeSlots(pJob, pObject, pInside);
 	}
 
-	bOwnMesh = CSculptJob::GetShapeEditor(&pBuilt->mpEditor).IsNull();
+	bOwnMesh = CSculptStack::GetShapeEditor(&pBuilt->mpEditor).IsNull();
 	bDisplaced = (pJob->mpShape != pMeshed);
 	if (bOwnMesh && !bDisplaced)
 	{
 		pJob->mpSource = pBase;
 	}
-	if (CSculptJob::SetDisplaced(&pBuilt->mpEditor, bOwnMesh && bDisplaced) && pBuilt->mbModified)
+	if (CSculptStack::SetDisplaced(&pBuilt->mpEditor, bOwnMesh && bDisplaced) && pBuilt->mbModified)
 	{
 		mpcPage->ShowStacksApplied();
 	}
@@ -462,10 +462,10 @@ Ptr<CSculptJob> CSculptBaker::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMateri
 	pImage = OTMalloc<CSculptMaterialProperties>(pMaterial);
 	if (!mpcPage->GetPanel()->GetUnitLight(&sLight))
 	{
-		sLight = CSculptJob::GetBake(&pEditor)->msLight;
+		sLight = CSculptStack::GetBake(&pEditor)->msLight;
 	}
 	fShare = bCoarse ? SCULPT_COARSE_SHARE : 1.0f;
-	pBake = OTMalloc<CSculptJob>(CSculptJob::Displace(pShape, pSurface, fDisplacement, CSculptJob::GetMeshing(&pEditor)->mfSmallest), MakeBaked(pSurface),
+	pBake = OTMalloc<CSculptJob>(CSculptJob::Displace(pShape, pSurface, fDisplacement, CSculptStack::GetMeshing(&pEditor)->mfSmallest), MakeBaked(pSurface),
 			pImage->mfTexelsPerUnit * fShare,
 			bCoarse ? 1 : mpcPage->GetPanel()->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
 			(eShow == SSH_Baked) ? mpcPage->GetPanel()->GetRelief() : 0.0f, &sLight, bCoarse,
@@ -597,7 +597,7 @@ void CSculptBaker::FindBounds(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob, Pt
 	pBuilt->msBounds.Init();
 	if (pBuilt->mpObject->mpBase->GetBounds(&pShape, &sBase))
 	{
-		CSculptJob::GetXForms(&pJob->mapModifiers, &sXForms);
+		CSculptStack::GetXForms(&pJob->mapModifiers, &sXForms);
 		pBuilt->msBounds.AddTransformed(&sBase, &sXForms);
 	}
 }

@@ -52,7 +52,7 @@ static bool TestSculptModifiersNoTick(Ptr<CWindow> pWindow, int32 iTick, void* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A stack CSculptJob::MakeEditor makes with the user's modifiers: an
+// A stack CSculptStack::MakeEditor makes with the user's modifiers: an
 // edge collapse, and a quantise turned off.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -62,8 +62,8 @@ static Ptr<CMeshEditor> TestSculptModifiersEditor(void)
 	Ptr<CMeshModifier>	pModifier;
 	int32				iIndex;
 
-	pEditor = CSculptJob::MakeEditor();
-	iIndex = CSculptJob::UserModifierIndex(0);
+	pEditor = CSculptStack::MakeEditor();
+	iIndex = CSculptStack::UserModifierIndex(0);
 	pModifier = MakeListedMeshModifier(LT_Persistent, SculptTestListed("Edge collapse"), 1);
 	pModifier->SetParameterValue(0, 0.05);
 	pEditor->mcModifiers.InsertModifier(iIndex, pModifier);
@@ -107,7 +107,7 @@ void TestSculptModifiersValues(void)
 		int32					iIndex;
 
 		pEditor = TestSculptModifiersEditor();
-		iIndex = CSculptJob::UserModifierIndex(0);
+		iIndex = CSculptStack::UserModifierIndex(0);
 		pModifiers = OPMalloc<CSculptModifiers>(&pEditor);
 		AssertInt(2, pModifiers->NumModifiers());
 		AssertString("CMeshEdgeCollapse", pModifiers->GetModifierClass(0));
@@ -153,7 +153,7 @@ void TestSculptModifiersValues(void)
 		AssertDouble(0.03, pModifiers->GetBaseParameter(0), 6);
 
 		//Given to a stack, its own between Sculpt's: new modifiers, the same.
-		pOther = CSculptJob::MakeEditor();
+		pOther = CSculptStack::MakeEditor();
 		pOther->mcModifiers.InsertModifier(iIndex, MakeListedMeshModifier(LT_Persistent, SculptTestListed("Smooth faces"), 1));
 		pModifiers->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 2, pOther->mcModifiers.NumModifiers());
@@ -163,13 +163,13 @@ void TestSculptModifiersValues(void)
 		AssertFalse(pOther->mcModifiers.IsEnabled(iIndex + 1));
 		AssertString("CMeshUnwrap", pOther->mcModifiers.GetModifier(iIndex + 2)->ClassName());
 		AssertString("CMeshBake", pOther->mcModifiers.GetModifier(iIndex + 3)->ClassName());
-		AssertFloat(0.03f, CSculptJob::GetShapeEditor(&pOther)->mfSmallest, 6);
-		AssertFalse(CSculptJob::IsDefaultMeshing(&pOther));
+		AssertFloat(0.03f, CSculptStack::GetShapeEditor(&pOther)->mfSmallest, 6);
+		AssertFalse(CSculptStack::IsDefaultMeshing(&pOther));
 
 		//None, as a file written before they were kept: MakeEditor's meshing.
 		pNone->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pOther->mcModifiers.NumModifiers());
-		AssertTrue(CSculptJob::IsDefaultMeshing(&pOther));
+		AssertTrue(CSculptStack::IsDefaultMeshing(&pOther));
 		AssertTrue(pNone->Same(&pOther));
 		AssertFalse(pNone->Same(&pEditor));
 
@@ -244,7 +244,7 @@ void TestSculptPageModifyUndo(void)
 		pNodes = pPage->GetNodes();
 		pModifiers = pPage->GetModifyPanel()->GetStack();
 		pEditor = pPage->GetMeshEditor();
-		iIndex = CSculptJob::UserModifierIndex(0);
+		iIndex = CSculptStack::UserModifierIndex(0);
 		AssertFalse(pPage->GetHistory()->CanUndo());
 
 		//Added: a step.
@@ -363,7 +363,7 @@ void TestSculptPageModifyFile(void)
 		pWindow->Layout();
 		pModifiers = pPage->GetModifyPanel()->GetStack();
 		pEditor = pPage->GetMeshEditor();
-		iIndex = CSculptJob::UserModifierIndex(0);
+		iIndex = CSculptStack::UserModifierIndex(0);
 
 		AssertTrue(pModifiers->AddModifier(SculptTestListed("Edge collapse")));
 		pModifiers->SetParameter(0, 0.05);
@@ -460,10 +460,10 @@ void TestSculptPageModifyMeshing(void)
 		pNodes = pPage->GetNodes();
 		pModifiers = pPage->GetModifyPanel()->GetStack();
 		pEditor = pPage->GetMeshEditor();
-		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
+		pShapeEditor = CSculptStack::GetShapeEditor(&pEditor);
 		SculptTestSetShape(pPage, STS_SphereAndBox);  //A step.
 		iFaces = pEditor->GetOutput()->NumFaces();
-		AssertTrue(CSculptJob::IsDefaultMeshing(&pEditor));
+		AssertTrue(CSculptStack::IsDefaultMeshing(&pEditor));
 
 		//The base row shows the four.
 		pModifiers->Select(-1);
@@ -488,21 +488,21 @@ void TestSculptPageModifyMeshing(void)
 		//Undone, then redone.
 		AssertTrue(pPage->Undo());
 		AssertTrue(pPage->Undo());
-		pShapeEditor = CSculptJob::GetShapeEditor(&pEditor);
-		AssertTrue(CSculptJob::IsDefaultMeshing(&pEditor));
+		pShapeEditor = CSculptStack::GetShapeEditor(&pEditor);
+		AssertTrue(CSculptStack::IsDefaultMeshing(&pEditor));
 		AssertInt(iFaces, pEditor->GetOutput()->NumFaces());
 		AssertDouble(SCULPT_SMALLEST_CELL, pShapeEditor->GetParameterValue(0), 6);
 		AssertTrue(pPage->Redo());
-		AssertFloat(0.025f, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest, 6);
+		AssertFloat(0.025f, CSculptStack::GetShapeEditor(&pEditor)->mfSmallest, 6);
 		AssertInt(iFiner, pEditor->GetOutput()->NumFaces());
 
 		//Saved, put back and opened.
 		AssertTrue(pPage->Save(szFile));
-		CSculptJob::DefaultMeshing(&pEditor);
+		CSculptStack::DefaultMeshing(&pEditor);
 		AssertTrue(pPage->Open(szFile));
 		SculptTestSelectFirst(pPage);
 		pEditor = pPage->GetMeshEditor();  //The read object's.
-		AssertFloat(0.025f, CSculptJob::GetShapeEditor(&pEditor)->mfSmallest, 6);
+		AssertFloat(0.025f, CSculptStack::GetShapeEditor(&pEditor)->mfSmallest, 6);
 		AssertFalse(pPage->GetHistory()->CanUndo());
 
 		pShapeEditor = NULL;
@@ -695,8 +695,8 @@ void TestSculptPageModifySeveral(void)
 		TestSculptModifySeveralSelect(pPage, pNarrow, false);
 		AssertTrue(pPage->GetCurrent() == pWide);
 		pPanel->SetModifierEnabled(0, false);
-		AssertTrue(pPage->GetBuilder()->FindBuilt(pNarrow->mpObject)->mpEditor->mcModifiers.IsEnabled(CSculptJob::UserModifierIndex(0)));
-		AssertFalse(pPage->GetMeshEditor()->mcModifiers.IsEnabled(CSculptJob::UserModifierIndex(0)));
+		AssertTrue(pPage->GetBuilder()->FindBuilt(pNarrow->mpObject)->mpEditor->mcModifiers.IsEnabled(CSculptStack::UserModifierIndex(0)));
+		AssertFalse(pPage->GetMeshEditor()->mcModifiers.IsEnabled(CSculptStack::UserModifierIndex(0)));
 
 		//Shown up to a modifier, and whole again once the selection's another.
 		TestSculptModifySeveralSelect(pPage, pNarrow, true);

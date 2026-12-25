@@ -19,6 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/Objects.h"
+#include "SculptMatrix.h"
 #include "SculptPage.h"
 #include "SculptScatter.h"
 
@@ -91,15 +92,15 @@ const char* CSculptPage::MakeScatter(Ptr<CSculptInstance> pSurface)
 
 	mpTool->Cancel(this);
 	pScatter = NewInstance(pBase, Ptr<CSculptMaterial>(), Ptr<CSculptInstance>());
-	CSculptBuilder::WorldMatrix(&pSurface, &sSurface);
+	pSurface->GetWorldMatrix(&sSurface);
 	sWorld.Identity();
 	sWorld.pos = sSurface.pos;
-	if (CSculptBuilder::LocalFromWorld(&sWorld, &sSurface, &sLocal))
+	if (SculptLocalFromWorld(&sWorld, &sSurface, &sLocal))
 	{
 		pScatter->mpParent = pSurface;
 		sWorld = sLocal;
 	}
-	CSculptBuilder::SetPlace(&pScatter, &sWorld);
+	pScatter->SetPlace(&sWorld);
 
 	pAfter = OLMalloc<CSculptSelection>(Lifetime(), pScatter);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create Scatter");

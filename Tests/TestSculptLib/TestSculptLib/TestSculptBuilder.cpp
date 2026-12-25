@@ -130,28 +130,28 @@ void TestSculptBuilderMatrices(void)
 		int						i;
 
 		pInstance = OPMalloc<CSculptInstance>("Box01", Ptr<CSculptObject>(), Ptr<CSculptInstance>());
-		CSculptBuilder::LocalMatrix(&pInstance, &sMatrix);
+		pInstance->GetLocalMatrix(&sMatrix);
 		sIdentity.Identity();
 		AssertTrue(TestSculptBuilderNear(&sMatrix, &sIdentity, 0.0f));  //Exactly: an object unturned at scale 1 is where it was.
 
 		pInstance->msRotation.Init(0.3f, 0.0f, 0.0f);
-		CSculptBuilder::LocalMatrix(&pInstance, &sMatrix);
+		pInstance->GetLocalMatrix(&sMatrix);
 		Float4x4RotationX(&sX, 0.3f);
 		AssertTrue(TestSculptBuilderNear(&sMatrix, &sX, 1e-6f));
 
 		//A quarter turn about y takes x to -z, as Max's does; z then turns about z, after y.
 		pInstance->msRotation.Init(0.0f, 3.14159265f * 0.5f, 0.0f);
-		CSculptBuilder::LocalMatrix(&pInstance, &sMatrix);
+		pInstance->GetLocalMatrix(&sMatrix);
 		AssertFloat(0.0f, sMatrix.x.x, 5);
 		AssertFloat(-1.0f, sMatrix.x.z, 5);
 		pInstance->msRotation.Init(0.0f, 3.14159265f * 0.5f, 3.14159265f * 0.5f);
-		CSculptBuilder::LocalMatrix(&pInstance, &sMatrix);
+		pInstance->GetLocalMatrix(&sMatrix);
 		AssertFloat(-1.0f, sMatrix.x.z, 5);
 		AssertFloat(-1.0f, sMatrix.y.x, 5);  //And z's quarter turn takes y, which y's left, to -x.
 		pInstance->msRotation.Init(0.0f, 0.0f, 3.14159265f * 0.5f);
 		pInstance->msScale.Init(2.0f, 1.0f, 1.0f);
 		pInstance->msPosition.Init(5.0f, 6.0f, 7.0f);
-		CSculptBuilder::LocalMatrix(&pInstance, &sMatrix);
+		pInstance->GetLocalMatrix(&sMatrix);
 		AssertFloat(0.0f, sMatrix.x.x, 5);  //Scaled along x first, then turned to y.
 		AssertFloat(2.0f, sMatrix.x.y, 5);
 		AssertFloat(5.0f, sMatrix.pos.x, 5);
@@ -166,9 +166,9 @@ void TestSculptBuilderMatrices(void)
 			{
 				pInstance->msRotation.y = 3.14159265f * 0.5f;  //x and z one axis.
 			}
-			CSculptBuilder::LocalMatrix(&pInstance, &sMatrix);
-			CSculptBuilder::SetPlace(&pInstance, &sMatrix);
-			CSculptBuilder::LocalMatrix(&pInstance, &sAgain);
+			pInstance->GetLocalMatrix(&sMatrix);
+			pInstance->SetPlace(&sMatrix);
+			pInstance->GetLocalMatrix(&sAgain);
 			AssertTrue(TestSculptBuilderNear(&sMatrix, &sAgain, 1e-4f));
 		}
 	}
@@ -299,7 +299,7 @@ void TestSculptBuilderObjects(int32 iObjects)
 			AssertTrue(pPlaced->mpDrawn->mapMeshes.Get(0)->mpEditor == pPlaced->mpBuilt->mpEditor);
 			pConnection = pPlaced->GetConnection();
 			AssertTrue((pPlaced->mpInstance->mpParent.IsNull()) == (pConnection->mpParent.IsNull()));
-			CSculptBuilder::WorldMatrix(&pPlaced->mpInstance, &sWorld);
+			pPlaced->mpInstance->GetWorldMatrix(&sWorld);
 			AssertTrue(TestSculptBuilderNear(&sWorld, &pConnection->msWorldMatrix, 1e-5f));
 		}
 		if (iObjects > 3)
@@ -392,7 +392,7 @@ void TestSculptBuilderRemove(void)
 		}
 		AssertSize(4, pBuilder->NumPlaced());
 		AssertSize(2, pBuilder->NumBuilt());
-		CSculptBuilder::WorldMatrix(&apObjects[2], &sBefore);
+		apObjects[2]->GetWorldMatrix(&sBefore);
 		pDrawn = pBuilder->FindPlaced(apObjects[1])->mpDrawn;
 		AssertTrue(pPage->RemoveObject(apObjects[1]));
 		AssertFalse(pPage->RemoveObject(apObjects[1]));  //No longer in the scene.
@@ -402,7 +402,7 @@ void TestSculptBuilderRemove(void)
 		AssertFalse(pBuilder->GetDrawn()->mapInstances.Contains(pDrawn));
 		AssertTrue(apObjects[2]->mpParent.IsNull());
 		AssertTrue(pBuilder->FindPlaced(apObjects[2])->GetConnection()->mpParent.IsNull());
-		CSculptBuilder::WorldMatrix(&apObjects[2], &sAfter);
+		apObjects[2]->GetWorldMatrix(&sAfter);
 		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-4f));
 		AssertSize(2, pBuilder->NumBuilt());
 
@@ -510,14 +510,14 @@ void TestSculptBuilderLink(void)
 		}
 
 		//Linked: where it was, hung from its parent.
-		CSculptBuilder::WorldMatrix(&apObjects[1], &sBefore);
+		apObjects[1]->GetWorldMatrix(&sBefore);
 		uiDone = pPage->GetHistory()->NumDone();
 		AssertTrue(pPage->Link(apObjects[1], apObjects[0]));
 		AssertSize(uiDone + 1, pPage->GetHistory()->NumDone());
 		AssertString("Link", pPage->GetHistory()->GetUndoName());
 		AssertTrue(apObjects[1]->mpParent == apObjects[0]);
 		AssertTrue(pBuilder->FindPlaced(apObjects[1])->GetConnection()->mpParent == pBuilder->FindPlaced(apObjects[0])->GetConnection());
-		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		apObjects[1]->GetWorldMatrix(&sAfter);
 		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-4f));
 		AssertTrue(fabsf(apObjects[1]->msPosition.x - 2.0f) > 0.1f);  //From its parent, not the world.
 
@@ -525,11 +525,11 @@ void TestSculptBuilderLink(void)
 		AssertTrue(pPage->Undo());
 		AssertTrue(apObjects[1]->mpParent.IsNull());
 		AssertFloat(2.0f, apObjects[1]->msPosition.x, 6);
-		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		apObjects[1]->GetWorldMatrix(&sAfter);
 		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-6f));
 		AssertTrue(pPage->Redo());
 		AssertTrue(apObjects[1]->mpParent == apObjects[0]);
-		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		apObjects[1]->GetWorldMatrix(&sAfter);
 		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-4f));
 
 		//A ring, of one, two or three, a link there already, and what isn't the scene's: refused, nothing changed.
@@ -550,7 +550,7 @@ void TestSculptBuilderLink(void)
 		//The parent moved, its children go with it.
 		sPosition.Init(11.0f, 2.0f, 0.0f);
 		pPage->PlaceObject(apObjects[0], &sPosition, NULL, NULL);
-		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		apObjects[1]->GetWorldMatrix(&sAfter);
 		AssertFloat(sBefore.pos.x + 10.0f, sAfter.pos.x, 3);
 		AssertFloat(sBefore.pos.y, sAfter.pos.y, 3);
 
@@ -559,14 +559,14 @@ void TestSculptBuilderLink(void)
 		AssertTrue(pPage->Link(apObjects[1], Ptr<CSculptInstance>()));
 		AssertString("Unlink", pPage->GetHistory()->GetUndoName());
 		AssertTrue(apObjects[1]->mpParent.IsNull());
-		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		apObjects[1]->GetWorldMatrix(&sAfter);
 		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-3f));
 
 		//A parent a hundredth its size.
 		sScale.Init(0.01f, 0.01f, 0.01f);
 		pPage->PlaceObject(apObjects[0], NULL, NULL, &sScale);
 		AssertTrue(pPage->Link(apObjects[1], apObjects[0]));
-		CSculptBuilder::WorldMatrix(&apObjects[1], &sAfter);
+		apObjects[1]->GetWorldMatrix(&sAfter);
 		AssertTrue(TestSculptBuilderNear(&sBefore, &sAfter, 1e-3f));
 		AssertTrue(pPage->Link(apObjects[1], Ptr<CSculptInstance>()));
 
@@ -721,7 +721,7 @@ static bool TestSculptBuilderThreadTick(Ptr<CWindow> pWindow, int32 iTick, void*
 		for (i = 0; i < pBuilder->NumBuilt(); i++)
 		{
 			pBuilt = pBuilder->GetBuilt(i);
-			pBuilt->mpEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OLMalloc<CTestSculptCounted>(pBuilt->mpEditor->Lifetime()));
+			pBuilt->mpEditor->mcModifiers.InsertModifier(CSculptStack::UserModifierIndex(0), OLMalloc<CTestSculptCounted>(pBuilt->mpEditor->Lifetime()));
 			pBuilt->mpObject->mpModifiers = OPMalloc<CSculptModifiers>(&pBuilt->mpEditor);
 			pcPage->GetView()->GetDraw()->GetViewed()->KeepMesh(pBuilt->mpEditor);
 		}

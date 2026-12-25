@@ -125,9 +125,9 @@ void CSculptPage::ResetPlace(Ptr<CSculptInstance> pObject, CMeshXForm* pcXForm)
 		pChild = mpScene->GetObjectAt(i);
 		if (pChild->mpParent == pObject)
 		{
-			CSculptBuilder::LocalMatrix(&pChild, &sChild);
+			pChild->GetLocalMatrix(&sChild);
 			Float4x4Multiply(&sPlace, &sChild, &sMatrix);
-			CSculptBuilder::SetPlace(&pChild, &sPlace);
+			pChild->SetPlace(&sPlace);
 		}
 	}
 }

@@ -164,8 +164,8 @@ static bool TestSculptEvolveWriteNine(const char* szFilename)
 		pGraph->GetOutput()->mfDisplacement = 12.5f;
 		pMaterial = OPMalloc<CSculptMaterial>("Material01", pGraph);
 		pMaterial->mbTwoSided = true;
-		pEditor = CSculptJob::MakeEditor();
-		pEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
+		pEditor = CSculptStack::MakeEditor();
+		pEditor->mcModifiers.InsertModifier(CSculptStack::UserModifierIndex(0), OTMalloc<CMeshEdgeCollapse>(0.01f, 1.0f, 1.0f, 1.0f));
 
 		apObjects[0] = OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Box), OPMalloc<CSculptModifiers>(&pEditor), pMaterial);
 		apObjects[1] = OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());

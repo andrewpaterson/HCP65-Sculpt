@@ -246,6 +246,24 @@
     <ClCompile Include="SculptShapeNormals.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
+    <ClCompile Include="SculptBuilderCopies.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptBuilderReads.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptBuilderSeen.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptMatrix.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptPlaced.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
+    <ClCompile Include="SculptStack.cpp">
+      <Filter>Source\Bake</Filter>
+    </ClCompile>
     <ClCompile Include="SculptQueue.cpp">
       <Filter>Source\Bake</Filter>
     </ClCompile>
@@ -444,6 +462,15 @@
       <Filter>Source\Bake</Filter>
     </ClInclude>
     <ClInclude Include="SculptShapeNormals.h">
+      <Filter>Source\Bake</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptMatrix.h">
+      <Filter>Source\Bake</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptPlaced.h">
+      <Filter>Source\Bake</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptStack.h">
       <Filter>Source\Bake</Filter>
     </ClInclude>
     <ClInclude Include="SculptQueue.h">

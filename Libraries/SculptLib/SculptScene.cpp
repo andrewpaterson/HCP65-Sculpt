@@ -19,6 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/Quaternion.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "ProceduralLib/ShapeRock.h"
@@ -36,6 +37,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptCompound.h"
 #include "SculptMeshBase.h"
 #include "SculptGenerator.h"
+#include "SculptMatrix.h"
 #include "SculptScatter.h"
 #include "SculptShow.h"
 #include "SculptSurrounded.h"
@@ -267,6 +269,86 @@ bool CSculptInstance::IsAtOrUnder(CSculptInstance* pcOther)
 
 	for (pcAt = this; (pcAt != NULL) && (pcAt != pcOther); pcAt = &pcAt->mpParent) {}
 	return pcAt != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its matrix from its parent: its scale, then its rotation, then
+// its position.  At scale 1 and unturned it is exactly the identity moved.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptInstance::GetLocalMatrix(SFloat4x4* psDest)
+{
+	SculptTurnMatrix(&msRotation, psDest);
+	psDest->x *= msScale.x;
+	psDest->y *= msScale.y;
+	psDest->z *= msScale.z;
+	psDest->pos.Init(msPosition.x, msPosition.y, msPosition.z, 1.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its matrix in the world: its own, then its parents', as a
+// connection's (CConnection::UpdateWorldMatrix).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptInstance::GetWorldMatrix(SFloat4x4* psDest)
+{
+	SFloat4x4	sLocal;
+	SFloat4x4	sParent;
+
+	GetLocalMatrix(&sLocal);
+	if (mpParent.IsNull())
+	{
+		*psDest = sLocal;
+		return;
+	}
+	mpParent->GetWorldMatrix(&sParent);
+	Float4x4Multiply(psDest, &sLocal, &sParent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its position, rotation and scale are those psLocal is made of, as
+// GetLocalMatrix makes one (Float4x4Decompose: a shear is lost, and a
+// mirror is a negative z scale).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptInstance::SetPlace(SFloat4x4* psLocal)
+{
+	SQuaternion	sRotation;
+	SFloat4x4	sMatrix;
+
+	Float4x4Decompose(&msScale, &sRotation, &msPosition, psLocal);
+	Float4x4RotationQuaternion(&sMatrix, &sRotation);
+	SculptTurnFromMatrix(&sMatrix, &msRotation);
+}
+
+
+bool CSculptInstance::PlaceUnder(Ptr<CSculptInstance> pParent)
+{
+	SFloat4x4	sWorld;
+	SFloat4x4	sParent;
+	SFloat4x4	sLocal;
+
+	GetWorldMatrix(&sWorld);
+	if (pParent.IsNull())
+	{
+		sLocal = sWorld;
+	}
+	else
+	{
+		pParent->GetWorldMatrix(&sParent);
+		if (!SculptLocalFromWorld(&sWorld, &sParent, &sLocal))
+		{
+			return false;
+		}
+	}
+	SetPlace(&sLocal);
+	return true;
 }
 
 

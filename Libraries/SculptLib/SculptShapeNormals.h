@@ -24,9 +24,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/MeshShapeNormals.h"
 
 
-//The shape's normals, second at the bottom of a CSculptObject's stack (CSculptJob::MakeEditor), which also keeps how the
+//The shape's normals, second at the bottom of a CSculptObject's stack (CSculptStack::MakeEditor), which also keeps how the
 //shape is meshed while a base's own modifier is first: a primitive that its material displaces is meshed from its shape
-//(CSculptJob::SetDisplaced), by these settings rather than its segments.  They're a CMeshShapeEditor's, which makes nothing
+//(CSculptStack::SetDisplaced), by these settings rather than its segments.  They're a CMeshShapeEditor's, which makes nothing
 //itself, and are this modifier's parameters while mbDisplaced, so the Modify tab's base row shows them after the primitive's.
 //Design page: Docs/sculpt/design.md
 class CSculptShapeNormals : public CMeshShapeNormals

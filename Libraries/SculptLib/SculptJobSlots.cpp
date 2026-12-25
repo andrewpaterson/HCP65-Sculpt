@@ -485,7 +485,7 @@ Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJo
 	int32			iNumSlots;
 	int32			i;
 
-	GetXForms(&mapModifiers, &sXForms);
+	CSculptStack::GetXForms(&mapModifiers, &sXForms);
 	iNumSlots = (int32)mapSlots.NumElements();
 	pOutput = OLMalloc<CMesh>(Lifetime());
 	pOutput->CopyFrom(pcMesh);
@@ -534,10 +534,10 @@ void CSculptJob::DescribeMaps(CArray<CSculptMapsPart>* papParts)
 	int32					iDown;
 	int32					i;
 
-	pEditor = MakeEditor(Lifetime(), &mpSource);
-	pcGenerator = GetGenerator(&pEditor);
+	pEditor = CSculptStack::MakeEditor(Lifetime(), &mpSource);
+	pcGenerator = CSculptStack::GetGenerator(&pEditor);
 	GiveSurroundings(pcGenerator);
-	GetXForms(&mapModifiers, &sXForms);
+	CSculptStack::GetXForms(&mapModifiers, &sXForms);
 	iNumSlots = (int32)mapSlots.NumElements();
 	if (iNumSlots == 0)
 	{

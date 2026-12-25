@@ -30,7 +30,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_MODIFIERS_SAME	1e-6	//Parameters closer than this share of the larger are the same (Same).
 
 
-//The Modify tab's stack (CSculptJob::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
+//The Modify tab's stack (CSculptStack::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
 //(the shape's meshing, kept for a primitive too though it's shown only while its material displaces it), and the user's modifiers between them and Sculpt's at the top, each one's
 //class, its flags (on, always shown) and its parameters.  It holds no modifier, so the stack changing
 //doesn't change it: an edit of the history keeps two (CSculptStackEdit), and a Sculpt file holds one (CSculptObject).
@@ -55,11 +55,11 @@ protected:
 	CArrayInt		maiFlags;  //its flags (MESH_MODIFIER_ENABLED and MESH_MODIFIER_ALWAYS_SHOWN),
 	CArrayInt		maiNumParameters;  //how many parameters it has,
 	CArrayFloat64	mafParameters;  //and their values, all the modifiers' one after another.
-	CArrayFloat64	mafBaseParameters;  //How the shape is meshed (CSculptJob::GetMeshing); none in an older file.
+	CArrayFloat64	mafBaseParameters;  //How the shape is meshed (CSculptStack::GetMeshing); none in an older file.
 
 public:
 	void	Init(void);  //None.
-	void	Init(CMeshEditor* pcEditor);  //pcEditor's, a stack CSculptJob::MakeEditor made.
+	void	Init(CMeshEditor* pcEditor);  //pcEditor's, a stack CSculptStack::MakeEditor made.
 	void	Class(void) override;
 	void	Free(void) override;
 	bool	Save(CObjectWriter* pcFile) override;

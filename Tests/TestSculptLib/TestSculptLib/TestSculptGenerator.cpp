@@ -321,7 +321,7 @@ void TestSculptGeneratorChanged(void)
 		//A material that displaces it meshes its shape, and weathering has its inside.
 		s.pPage->SetMaterial(MakeSolidRust(LT_Persistent, 4), 1.0f);
 		s.pPage->GetBaker()->BakeFine();
-		AssertTrue(CSculptJob::IsDisplaced(&s.pPage->GetMeshEditor()));
+		AssertTrue(CSculptStack::IsDisplaced(&s.pPage->GetMeshEditor()));
 
 		pBase = NULL;
 		pObject = NULL;

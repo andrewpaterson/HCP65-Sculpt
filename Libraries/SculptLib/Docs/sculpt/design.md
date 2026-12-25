@@ -852,7 +852,7 @@ Tube, Torus, Capsule, Plane, Disc and Ring.
 - Its pivot is where Max puts it: the middle of a box's base, and a sphere's centre. A box's length is along z, its
   width along x and its height along y, which is up here.
 - The modifier is at the bottom of the object's stack, where the one that meshes a shape is otherwise
-  ([`CSculptJob::GiveBase`]). So the Modify tab's base row shows its settings, as it shows any modifier's.
+  ([`CSculptStack::GiveBase`]). So the Modify tab's base row shows its settings, as it shows any modifier's.
 - Its normals come from its distance shape, as every mesh's here do.
 - With a material it's unwrapped and baked as it is. With one that displaces it, its shape is meshed in its place, as
   its own mesh has no vertices for the bumps. With the displacement back at 0 it's its own mesh again.
@@ -1180,11 +1180,11 @@ of each change its editing functions make. It keeps two lists:
 
 - For each object, a [`CInstance`] with one connection, hung from its parent's ([`CSculptPlaced`]). The connection's
   matrix is made from the object's scale, then its turns about x, then y, then z (Max's Euler XYZ), then its position
-  ([`CSculptBuilder::LocalMatrix`]); the drawn scene makes the world matrices from the connections each frame. A turn
+  ([`CSculptInstance::GetLocalMatrix`]); the drawn scene makes the world matrices from the connections each frame. A turn
   of 0 is left out, so an object unturned at scale 1 is exactly where it was: with floats compiled fast, `cosf(0)` is
   a little under 1. A hidden object's CInstance stays in the scene, hidden, so the renderers keep what they made of it.
 - For each CSculptObject whose base makes a mesh, a mesh editor ([`CSculptBuilt`]), which its objects share, as Max's
-  [instances](#clones-and-instances) share their object. It is made by [`CSculptJob::MakeEditor`], transient, as nothing
+  [instances](#clones-and-instances) share their object. It is made by [`CSculptStack::MakeEditor`], transient, as nothing
   saves it, and given its CSculptObject's modifiers before a job is described from it ([`CSculptBuilder::Sync`]). The
   Modify tab works on the current object's.
 
@@ -1193,7 +1193,7 @@ drawn scene has an editor without a mesh, which the renderer would make on the w
 
 An object removed takes its CInstance out, and its CSculptObject's editor goes with its last object. Its children stay
 where they are, linked to the world, as Max's Unlink leaves them. An object linked has its position, rotation and scale
-taken from its matrix ([`CSculptBuilder::SetPlace`]), which loses a shear a parent scaled unevenly gave it. The
+taken from its matrix ([`CSculptInstance::SetPlace`]), which loses a shear a parent scaled unevenly gave it. The
 turn about y is found with `#!text atan2`, as `#!text asin` near a quarter turn is out by a thousandth of a radian.
 
 A pick finds the object of the CInstance drawn at a point ([`CSculptPage::PickObject`], through
@@ -1447,12 +1447,12 @@ there says so when it's chosen, and leaves the list.
 ## Baking
 
 What the view shows is a mesh editor whose stack meshes the shape, gives it the shape's normals, runs the user's
-modifiers, unwraps it and bakes the material onto it ([`CSculptJob::MakeEditor`]). A [`CSculptJob`] describes one
+modifiers, unwraps it and bakes the material onto it ([`CSculptStack::MakeEditor`]). A [`CSculptJob`] describes one
 bake of a [`CSculptObject`] (the shape, the texture, the density, the samples, the relief, the light, the user's
 modifiers) and gives a stack its settings ([`CSculptJob::Apply`]). Sculpt's own four modifiers are found in a stack by
 where they are, two at the bottom ([`SCULPT_SHAPE_MODIFIERS`]) and two at the top ([`SCULPT_BAKE_MODIFIERS`]), not by
 their classes, as the user may add an unwrap of their own; the user's are between them
-([`CSculptJob::UserModifierIndex`]).
+([`CSculptStack::UserModifierIndex`]).
 
 The material's Output node has a Displacement, as Blender's material has "Displacement and Bump" (Blender's Material
 Output node takes a displacement; 3ds Max's Displace modifier is a mesh's). The Displacement is how many times the

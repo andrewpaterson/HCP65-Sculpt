@@ -141,7 +141,7 @@ static Ptr<CShape> PlaceSculptOperand(CSculptInstance* pcInstance)
 	{
 		return NULL;
 	}
-	CSculptBuilder::LocalMatrix(pcInstance, &sLocal);
+	pcInstance->GetLocalMatrix(&sLocal);
 	Float4x4Identity(&sIdentity);
 	if (Float4x4Equals(&sLocal, &sIdentity))
 	{
@@ -467,7 +467,7 @@ void CSculptCompoundBase::AddOutline(CArrayFloat32Vec3* pasEnds)
 		pcInstance = &mapOperands.Get(i)->mpInstance;
 		asEnds.Init();
 		pcInstance->mpObject->mpBase->AddOutline(&asEnds);
-		CSculptBuilder::LocalMatrix(pcInstance, &sLocal);
+		pcInstance->GetLocalMatrix(&sLocal);
 		for (j = 0; j < asEnds.NumElements(); j++)
 		{
 			Float32Vec3TransformCoord(&sEnd, asEnds.Get(j), &sLocal);
@@ -503,7 +503,7 @@ Ptr<CSculptInstance> CSculptCompoundBase::FindNearest(SFloat32Vec3* psPoint, boo
 		{
 			continue;
 		}
-		CSculptBuilder::WorldMatrix(&pInstance, &sWorld);
+		pInstance->GetWorldMatrix(&sWorld);
 		if (sWorld.Determinant() == 0.0f)
 		{
 			continue;

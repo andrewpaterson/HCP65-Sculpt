@@ -221,7 +221,7 @@ void TestSculptCreateDelete(void)
 			AssertTrue(apObjects[3]->mpParent == apObjects[2]);
 			AssertTrue(apObjects[4]->mpParent == apObjects[0]);
 			AssertFloat3(SFloat32Vec3(0, 0, 3), &apObjects[3]->msPosition, 4);
-			CSculptBuilder::WorldMatrix(&apObjects[3], &sWorld);
+			apObjects[3]->GetWorldMatrix(&sWorld);
 			AssertFloat(10, sWorld.pos.x, 4);
 			AssertFloat(2, sWorld.pos.y, 4);
 			AssertFloat(3, sWorld.pos.z, 4);
@@ -722,7 +722,7 @@ void TestSculptCreateFlat(void)
 		TestSculptCreateMouse(pPage, 'R', 2, 1, 0);
 		TestSculptCreateClick(pPage, 2, 1.5f, 0);
 		TestSculptCreateIs(pPage, "Box01", 1, 3, 0.5, 0.5f, 1.5f, 0);
-		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		pPage->GetCurrent()->GetWorldMatrix(&sWorld);
 		AssertFloat(1, sWorld.x.x, 4);
 		AssertFloat(1, sWorld.y.z, 4);
 		AssertFloat(-1, sWorld.z.y, 4);
@@ -738,7 +738,7 @@ void TestSculptCreateFlat(void)
 		TestSculptCreateMouse(pPage, 'R', 0, 1, -0.5f);
 		TestSculptCreateClick(pPage, 0, 2, -0.5f);
 		TestSculptCreateIs(pPage, "Cylinder01", 0.5, 1, 5, 0, 1, -1);
-		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		pPage->GetCurrent()->GetWorldMatrix(&sWorld);
 		AssertFloat(-1, sWorld.y.x, 4);
 		AssertFloat(1, sWorld.x.z, 4);
 
@@ -832,7 +832,7 @@ void TestSculptCreateAutoGrid(void)
 		TestSculptCreateMouse(pPage, 'R', 0.5f, 1, 1.5f);
 		TestSculptCreateClick(pPage, 0.5f, 1, 2.5f);
 		TestSculptCreateIs(pPage, "Cylinder02", 0.5, 1, 5, 0, 1, 1.5f);
-		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		pPage->GetCurrent()->GetWorldMatrix(&sWorld);
 		AssertFloat(0, sWorld.y.x, 4);
 		AssertFloat(0, sWorld.y.y, 4);
 		AssertFloat(1, sWorld.y.z, 4);
@@ -850,7 +850,7 @@ void TestSculptCreateAutoGrid(void)
 		TestSculptCreateMouse(pPage, 'R', 1.25f, 1, 1.5f);
 		TestSculptCreateClick(pPage, 1.25f, 1, 2);
 		TestSculptCreateIs(pPage, "Cylinder01", 0.25, 0.5, 5, 1, 1, 1.5f);
-		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		pPage->GetCurrent()->GetWorldMatrix(&sWorld);
 		AssertFloat(1, sWorld.y.z, 4);
 
 		//A sphere's side: out from its middle.
@@ -866,7 +866,7 @@ void TestSculptCreateAutoGrid(void)
 		TestSculptCreateMouse(pPage, 'R', sPosition.x + 0.16f, sPosition.y, sPosition.z - 0.12f);
 		TestSculptCreateClick(pPage, sPosition.x + sUp.x, sPosition.y + sUp.y, sPosition.z + sUp.z);
 		AssertString("Capsule01", pPage->GetCurrent()->mszName.Text());
-		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		pPage->GetCurrent()->GetWorldMatrix(&sWorld);
 		AssertTrue(sWorld.y.x * sUp.x + sWorld.y.y * sUp.y + sWorld.y.z * sUp.z > 0.99f);  //The face's, of a sphere of 32.
 		AssertTrue(fabsf(pPage->GetCurrent()->msPosition.x - sPosition.x) < 0.05f);
 		AssertTrue(fabsf(pPage->GetCurrent()->msPosition.y - sPosition.y) < 0.05f);
