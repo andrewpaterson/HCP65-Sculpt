@@ -24,7 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
 #include "SculptExplorer.h"
-#include "SculptPanel.h"
+#include "SculptSettingsPanel.h"
 #include "SculptLayout.h"
 
 

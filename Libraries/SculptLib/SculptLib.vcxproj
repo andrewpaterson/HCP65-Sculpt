@@ -35,7 +35,7 @@
     <ClCompile Include="SculptField.cpp" />
     <ClCompile Include="SculptValue.cpp" />
     <ClCompile Include="SculptRamp.cpp" />
-    <ClCompile Include="SculptPanel.cpp" />
+    <ClCompile Include="SculptSettingsPanel.cpp" />
     <ClCompile Include="SculptToolbar.cpp" />
     <ClCompile Include="SculptAutoBackup.cpp" />
     <ClCompile Include="SculptIcons.cpp" />
@@ -121,7 +121,7 @@
     <ClInclude Include="SculptField.h" />
     <ClInclude Include="SculptValue.h" />
     <ClInclude Include="SculptRamp.h" />
-    <ClInclude Include="SculptPanel.h" />
+    <ClInclude Include="SculptSettingsPanel.h" />
     <ClInclude Include="SculptToolbar.h" />
     <ClInclude Include="SculptAutoBackup.h" />
     <ClInclude Include="SculptIcons.h" />

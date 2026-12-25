@@ -37,7 +37,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptScene.h"
 #include "SculptModifiers.h"
 #include "SculptNodes.h"
-#include "SculptPanel.h"
+#include "SculptSettingsPanel.h"
 #include "SculptShow.h"
 #include "SculptCloneDialog.h"
 #include "SculptClones.h"
@@ -132,7 +132,7 @@ struct SSculptCommand
 //(CSculptNodes), a sash between the two.  Under them all is the status bar (CSculptStatusBar).  To their right are
 //tabs, as 3ds Max's command panel has them: Create (CSculptCreatePanel), shown first; Modify, the current object's name,
 //colour and modifier stack (CSculptModifyPanel); Hierarchy, the buttons for the pivots and Reset XForm (CSculptHierarchyPanel);
-//Material, its material as rollouts (CSculptMaterialForm); and Settings, a panel (CSculptPanel) of what isn't the materials':
+//Material, its material as rollouts (CSculptMaterialForm); and Settings, a panel (CSculptSettingsPanel) of what isn't the materials':
 //what's shown, and the bake's settings.  Which tab is shown isn't kept in a file.
 //
 //The stack's bottom row is the base, named for its kind (Sphere, Compound), standing for the modifiers that make its
@@ -225,7 +225,7 @@ protected:
 	Ptr<CSculptExplorer>		mpExplorer;
 	Ptr<CSculptMaterialList>	mpMaterialList;
 	Ptr<CSculptCreatePanel>		mpCreate;  //The Create tab's,
-	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
+	Ptr<CSculptSettingsPanel>	mpPanel;  //the Settings tab,
 	Ptr<CScrollPane>			mpCreatePane;  //the Create tab, which scrolls over it,
 	Ptr<CSculptModifyPanel>		mpModify;  //the Modify tab,
 	Ptr<CSculptHierarchyPanel>	mpHierarchy;  //the Hierarchy tab,
@@ -276,7 +276,7 @@ public:
 	Ptr<CSceneView>				GetView(void);  //The active one.
 	Ptr<CSceneViews>			GetViews(void) const;
 	Ptr<CSculptNodes>			GetNodes(void) const;
-	Ptr<CSculptPanel>			GetPanel(void) const;
+	Ptr<CSculptSettingsPanel>	GetPanel(void) const;
 	Ptr<CSculptCreatePanel>		GetCreatePanel(void) const;
 	Ptr<CSculptModifyPanel>		GetModifyPanel(void) const;
 	Ptr<CSculptHierarchyPanel>	GetHierarchyPanel(void) const;

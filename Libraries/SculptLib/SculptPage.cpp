@@ -85,7 +85,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	KeysChanged();
 
 	MakeNodeEditor();
-	mpPanel = OTMalloc<CSculptPanel>(pWindow, psLook->pcTheme);
+	mpPanel = OTMalloc<CSculptSettingsPanel>(pWindow, psLook->pcTheme);
 	mpPanel->GetChangeEvent()->Add(this, &CSculptPage::PanelChanged);
 	mpPanel->GetViewChangeEvent()->Add(this, &CSculptPage::ViewChanged);
 	ViewChanged();
@@ -547,7 +547,7 @@ void CSculptPage::ViewChanged(void)
 }
 
 
-Ptr<CSculptPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
+Ptr<CSculptSettingsPanel> CSculptPage::GetPanel(void) const { return mpPanel; }
 Ptr<CSculptCreatePanel> CSculptPage::GetCreatePanel(void) const { return mpCreate; }
 Ptr<CSculptModifyPanel> CSculptPage::GetModifyPanel(void) const { return mpModify; }
 Ptr<CSculptHierarchyPanel> CSculptPage::GetHierarchyPanel(void) const { return mpHierarchy; }

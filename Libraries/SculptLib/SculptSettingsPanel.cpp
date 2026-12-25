@@ -22,7 +22,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshBake.h"
-#include "SculptPanel.h"
+#include "SculptSettingsPanel.h"
 
 
 #define SCULPT_LOOK_SPEED_MINIMUM	0.1		//The look speed's range: of what orbiting turns for a drag.
@@ -41,7 +41,7 @@ static const char*	gaszSculptLight[3] = { "Light X", "Light Y", "Light Z" };
 // The settings a CMeshBake starts with.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
+void CSculptSettingsPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 {
 	SFloat32Vec3	sLight;
 	size			i;
@@ -83,7 +83,7 @@ void CSculptPanel::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::Class(void)
+void CSculptSettingsPanel::Class(void)
 {
 	CGridContainer::Class();
 
@@ -94,8 +94,8 @@ void CSculptPanel::Class(void)
 	M_Pointer(mapLight[2]);
 	M_Pointer(mpLookSpeed);
 	U_Int32(miNumRows);
-	U_Unknown(CComponentEvent<CSculptPanel>, mcChanged);
-	U_Unknown(CComponentEvent<CSculptPanel>, mcViewChanged);
+	U_Unknown(CComponentEvent<CSculptSettingsPanel>, mcChanged);
+	U_Unknown(CComponentEvent<CSculptSettingsPanel>, mcViewChanged);
 }
 
 
@@ -103,7 +103,7 @@ void CSculptPanel::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::Free(void)
+void CSculptSettingsPanel::Free(void)
 {
 	mcViewChanged.Kill();
 	mcChanged.Kill();
@@ -116,7 +116,7 @@ void CSculptPanel::Free(void)
 // A row under the last, as wide as the panel.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::AddRow(Ptr<CComponent> pComponent)
+void CSculptSettingsPanel::AddRow(Ptr<CComponent> pComponent)
 {
 	pComponent->SetAlignment(CSH_Stretch, CSV_Center);
 	AddComponent(pComponent, 0, miNumRows, 1, 1, 1, 0);
@@ -128,7 +128,7 @@ void CSculptPanel::AddRow(Ptr<CComponent> pComponent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::AddHeading(Ptr<CWindowTheme> pTheme, const char* szText)
+void CSculptSettingsPanel::AddHeading(Ptr<CWindowTheme> pTheme, const char* szText)
 {
 	AddRow(OTMalloc<CLabel>(mpWindow, pTheme->GetFont(), szText));
 }
@@ -138,24 +138,24 @@ void CSculptPanel::AddHeading(Ptr<CWindowTheme> pTheme, const char* szText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CNumberField> CSculptPanel::AddNumber(Ptr<CWindowTheme> pTheme, const char* szName, float64 fMinimum, float64 fMaximum)
+Ptr<CNumberField> CSculptSettingsPanel::AddNumber(Ptr<CWindowTheme> pTheme, const char* szName, float64 fMinimum, float64 fMaximum)
 {
 	Ptr<CNumberField>	pNumber;
 
 	pNumber = OTMalloc<CNumberField>(mpWindow, pTheme, szName, fMinimum);
 	pNumber->SetRange(fMinimum, fMaximum);
-	pNumber->GetChangeEvent()->Add(this, &CSculptPanel::NumberChanged);
+	pNumber->GetChangeEvent()->Add(this, &CSculptSettingsPanel::NumberChanged);
 	AddRow(pNumber);
 	return pNumber;
 }
 
 
-int32 CSculptPanel::GetSamples(void) { return (int32)mpSamples->GetValue(); }
-float32 CSculptPanel::GetRelief(void) { return (float32)mpRelief->GetValue(); }
-CComponentEvent<CSculptPanel>* CSculptPanel::GetChangeEvent(void) { return &mcChanged; }
-float32 CSculptPanel::GetLookSpeed(void) { return (float32)mpLookSpeed->GetValue(); }
-void CSculptPanel::SetLookSpeed(float32 fSpeed) { mpLookSpeed->SetValue(fSpeed); }
-CComponentEvent<CSculptPanel>* CSculptPanel::GetViewChangeEvent(void) { return &mcViewChanged; }
+int32 CSculptSettingsPanel::GetSamples(void) { return (int32)mpSamples->GetValue(); }
+float32 CSculptSettingsPanel::GetRelief(void) { return (float32)mpRelief->GetValue(); }
+CComponentEvent<CSculptSettingsPanel>* CSculptSettingsPanel::GetChangeEvent(void) { return &mcChanged; }
+float32 CSculptSettingsPanel::GetLookSpeed(void) { return (float32)mpLookSpeed->GetValue(); }
+void CSculptSettingsPanel::SetLookSpeed(float32 fSpeed) { mpLookSpeed->SetValue(fSpeed); }
+CComponentEvent<CSculptSettingsPanel>* CSculptSettingsPanel::GetViewChangeEvent(void) { return &mcViewChanged; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -164,7 +164,7 @@ CComponentEvent<CSculptPanel>* CSculptPanel::GetViewChangeEvent(void) { return &
 // a unit.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::GetLight(SFloat32Vec3* psLight)
+void CSculptSettingsPanel::GetLight(SFloat32Vec3* psLight)
 {
 	psLight->Init((float32)mapLight[0]->GetValue(), (float32)mapLight[1]->GetValue(), (float32)mapLight[2]->GetValue());
 }
@@ -178,7 +178,7 @@ void CSculptPanel::GetLight(SFloat32Vec3* psLight)
 // sums (/fp:fast, Common.props), and what's baked with it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPanel::GetUnitLight(SFloat32Vec3* psLight)
+bool CSculptSettingsPanel::GetUnitLight(SFloat32Vec3* psLight)
 {
 	float32		fLength;
 
@@ -201,7 +201,7 @@ bool CSculptPanel::GetUnitLight(SFloat32Vec3* psLight)
 // The bake's settings shown, without calling the change event.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::SetBake(int32 iSamples, float32 fRelief, SFloat32Vec3* psLight)
+void CSculptSettingsPanel::SetBake(int32 iSamples, float32 fRelief, SFloat32Vec3* psLight)
 {
 	mpSamples->SetValue(iSamples);
 	mpRelief->SetValue(fRelief);
@@ -215,7 +215,7 @@ void CSculptPanel::SetBake(int32 iSamples, float32 fRelief, SFloat32Vec3* psLigh
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPanel::NumberChanged(CNumberField* pcNumber)
+void CSculptSettingsPanel::NumberChanged(CNumberField* pcNumber)
 {
 	if (pcNumber == &mpLookSpeed)
 	{
