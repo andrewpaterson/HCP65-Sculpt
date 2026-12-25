@@ -76,6 +76,7 @@ public:
 };
 
 
+//noinspection DuplicatedCode: SupportLib's CMaterial as a store written before it changed has it, kept here to be evolved.
 void CMaterial::Init(const char* szName)
 {
 	PreInit();
@@ -94,6 +95,7 @@ void CMaterial::Init(const char* szName)
 }
 
 
+//noinspection DuplicatedCode: SupportLib's CMaterial as a store written before it changed has it, kept here to be evolved.
 void CMaterial::Class(void)
 {
 	U_String(mszName);

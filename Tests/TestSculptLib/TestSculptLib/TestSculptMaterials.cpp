@@ -539,6 +539,7 @@ struct STestSculptMaterials
 // A page of an empty scene, the list of materials shown.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: STestSculptStack's window with the materials page; each test's page is its own class.
 void STestSculptMaterials::Init(void)
 {
 	pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptMaterialsNoTick, NULL);
