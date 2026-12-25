@@ -327,10 +327,11 @@ static Ptr<CSculptInstance> TestSculptCreateMaking(Ptr<CSculptPage> pPage)
 //////////////////////////////////////////////////////////////////////////
 //
 // The current object is of a primitive of these first settings, as near
-// as a pixel is, with its pivot at x, y, z.
+// as a pixel is, with its pivot at x, y, z.  A pixel covers more of a face
+// seen nearly edge on.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSculptCreateIs(Ptr<CSculptPage> pPage, const char* szName, float64 fFirst, float64 fSecond, float64 fThird, float32 x, float32 y, float32 z)
+static void TestSculptCreateIs(Ptr<CSculptPage> pPage, const char* szName, float64 fFirst, float64 fSecond, float64 fThird, float32 x, float32 y, float32 z, float32 fPixel = 0.08f)
 {
 	Ptr<CSculptPrimitiveBase>	pBase;
 	SFloat32Vec3				sPosition;
@@ -346,7 +347,7 @@ static void TestSculptCreateIs(Ptr<CSculptPage> pPage, const char* szName, float
 	sPosition.x -= x;
 	sPosition.y -= y;
 	sPosition.z -= z;
-	AssertTrue((float32)sPosition.Magnitude() < 0.08f);
+	AssertTrue((float32)sPosition.Magnitude() < fPixel);
 }
 
 
@@ -823,7 +824,7 @@ void TestSculptCreateAutoGrid(void)
 		TestSculptCreateMouse(pPage, 'M', 0.5f, 3, 0);
 		TestSculptCreateMouse(pPage, 'R', 0.5f, 3, 0);
 		TestSculptCreateClick(pPage, 0.5f, 4, 0);
-		TestSculptCreateIs(pPage, "Cylinder01", 0.5, 1, 5, 0, 3, 0);
+		TestSculptCreateIs(pPage, "Cylinder01", 0.5, 1, 5, 0, 3, 0, 0.18f);
 		AssertFloat3(SFloat32Vec3(0, 0, 0), &pPage->GetCurrent()->msRotation, 4);
 
 		//On the side towards the viewer, z: its up is z.

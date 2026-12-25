@@ -437,8 +437,8 @@ A new page's Perspective looks at the origin from ten units away, 25 degrees abo
 room ([`CSculptPage::KeepViews`]), so an opened scene's are as it was saved with ([`CSculptPage::ShowViews`]).
 
 Each may be flat or in perspective ([Viewing a scene](../libraries/supportlib/scenes.md#viewing-a-scene)): T, F, L and B
-make the active one Top, Front, Left and Bottom, U flat the way it looks, and P puts it in perspective again. A press on
-a view's caption opens a menu of them. What the active view sees is made first ([`SSculptSeen`]).
+make the active one Top, Front, Left and Bottom, U flat the way it looks, and P puts it in perspective again. A right click
+on a view's name, drawn over its corner, opens a menu of them, and a double click there is Alt+W. What the active view sees is made first ([`SSculptSeen`]).
 
 The home grid is the ground, a line each unit for 20 units each way from the origin, every tenth heavier; a named flat
 view's is on its own plane. G shows the active view's and hides it, as does Views > Show Home Grid, and the scene keeps

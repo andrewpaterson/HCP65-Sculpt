@@ -2076,7 +2076,8 @@ The steps, in the order they are built:
   - One is active, with a frame round it. Any press in a view makes it active, the right button's without losing what is
     selected. Alt+W has the active one fill the window, and puts it back. T, F, L, B, P and U change what the active one
     is. Taken from Max.
-  - Each has a caption: its name and its shading. A press on it opens the view's menu.
+  - Each has a caption: its name and its shading, drawn over the view. A right click on it opens the view's menu, and a
+    double click maximises the view (the user 2026-12-25).
   - Every tool works in whichever view is pressed in. Create draws on that view's own grid. A drag begun in one view
     stays its own when the pointer leaves it.
   - The view being worked in is drawn first and the others follow, so that a heavy scene doesn't hold the mouse up.
@@ -2095,6 +2096,8 @@ The steps, in the order they are built:
     - Ctrl+Shift+Z was both Redo and Zoom Extents All, so the second is Alt+Z.
     - Whether the grid is shown is each view's and the scene's, so the settings file's HomeGrid is gone.
     - What the active view sees is made first. The others' come after, with what is out of view.
+    - Changed the same day, on the user's trying it: a view's name is drawn over the view, not in a row above it; only
+      the right button opens its menu; and a double click on it maximises the view, or puts the others back.
 
 - H7. Wireframe (F3) and edged faces (F4), and unlit, for each view.
   - How the edges are drawn is chosen by measuring, in each renderer, on 1,000 objects and on the trees.

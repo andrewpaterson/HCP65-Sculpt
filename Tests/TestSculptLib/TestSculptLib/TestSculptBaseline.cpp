@@ -43,7 +43,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_BASELINE_SPHERES		3		//The Sculpted shape's.
 #define TEST_SCULPT_BASELINE_BLEND			0.5f	//The radius of the smooth unions that join them.
 #define TEST_SCULPT_BASELINE_WINDOW_WIDTH	334	//Whatever gives the view the size below, with no panels shown: change them when what's about the view does.
-#define TEST_SCULPT_BASELINE_WINDOW_HEIGHT	329
+#define TEST_SCULPT_BASELINE_WINDOW_HEIGHT	310
 #define TEST_SCULPT_BASELINE_VIEW_WIDTH		320
 #define TEST_SCULPT_BASELINE_VIEW_HEIGHT	254
 
