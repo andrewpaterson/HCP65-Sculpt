@@ -329,11 +329,11 @@ void CSculptTransformTool::SetHot(CSculptPage* pcPage, int32 iHandle)
 // where it was, as the middle of a box round things that turn isn't still.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptTransformTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView)
+void CSculptTransformTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive)
 {
 	STransformGizmo		sGizmo;
 
-	CSculptSelectTool::AddLines(pcPage, pcLines, psView);
+	CSculptSelectTool::AddLines(pcPage, pcLines, psView, bActive);
 	if (!pcPage->GetGizmo(meKind, &sGizmo))
 	{
 		return;

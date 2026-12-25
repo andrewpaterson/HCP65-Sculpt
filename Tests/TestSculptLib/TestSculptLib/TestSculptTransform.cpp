@@ -536,6 +536,7 @@ void TestSculptTransformDrags(void)
 		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptTransformNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		SculptTestOneView(pPage);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		TestSculptTransformBoxes(pPage, 3);

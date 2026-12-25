@@ -174,6 +174,20 @@ void SculptTestViewFront(Ptr<CSculptPage> pPage)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The view in perspective alone, as large as four views are together, and
+// without its grid, whose lines a test of pixels would find.
+//
+//////////////////////////////////////////////////////////////////////////
+void SculptTestOneView(Ptr<CSculptPage> pPage)
+{
+	pPage->GetViews()->SetActive(SCENE_VIEWS_PERSPECTIVE);
+	pPage->GetViews()->SetOne(true);
+	pPage->GetView()->GetDraw()->SetGridShown(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A scene just opened has nothing selected.  Its first object is made
 // the current one, for a test of what that's shown and changed by.
 //

@@ -432,6 +432,7 @@ void TestSculptPrimitiveColours(bool bVulkan)
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPrimitiveColoursTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, bVulkan);
+		SculptTestOneView(pPage);
 		pWindow->SetContainer(pPage);
 		SculptTestViewFront(pPage);
 		pPage->SetTexelsPerUnit(4.0f);

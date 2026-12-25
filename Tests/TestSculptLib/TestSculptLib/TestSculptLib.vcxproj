@@ -110,6 +110,7 @@
     <ClCompile Include="TestSculptPresets.cpp" />
     <ClCompile Include="TestSculptSlots.cpp" />
     <ClCompile Include="TestSculptCreate.cpp" />
+    <ClCompile Include="TestSculptViews.cpp" />
     <ClCompile Include="TestSculptExplorer.cpp" />
     <ClCompile Include="TestSculptBuilder.cpp" />
     <ClCompile Include="TestSculptReads.cpp" />

@@ -55,6 +55,7 @@ void TestSculptGrown(void);
 void TestSculptPresets(void);
 void TestSculptSlots(void);
 void TestSculptCreate(void);
+void TestSculptViews(void);
 void TestSculptExplorer(void);
 void TestTransientTools(void);
 
@@ -114,6 +115,7 @@ static STestSculpt	gasTests[] =
 	{ "TestSculptPresets", TestSculptPresets },
 	{ "TestSculptSlots", TestSculptSlots },
 	{ "TestSculptCreate", TestSculptCreate },
+	{ "TestSculptViews", TestSculptViews },
 	{ "TestSculptExplorer", TestSculptExplorer },
 	{ "TestTransientTools", TestTransientTools },
 };

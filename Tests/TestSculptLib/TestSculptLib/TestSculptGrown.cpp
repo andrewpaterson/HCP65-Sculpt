@@ -148,6 +148,7 @@ void STestSculptGrown::Init(bool bVulkan, SculptTestTickFunc fTick)
 	pWindow = SculptTestWindow(pFactory, 1350, 900, fTick, this);
 	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 	pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+	SculptTestOneView(pPage);
 	pPage->SetJobs(&cJobs);
 	pWindow->SetContainer(pPage);
 	pWindow->Layout();

@@ -368,6 +368,7 @@ void TestSculptCreateMade(void)
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		SculptTestOneView(pPage);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
@@ -778,6 +779,7 @@ void TestSculptCreateAutoGrid(void)
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		SculptTestOneView(pPage);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		pBox = TestSculptCreateBox(pPage, NULL, 0, 0, 0);

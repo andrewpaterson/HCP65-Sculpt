@@ -75,6 +75,8 @@ static bool SculptFocus(SFloat32Vec3* psCentre, float32* pfRadius, void* pvPage)
 void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan)
 {
 	Ptr<CForm>			pPivot;
+	Ptr<CSceneView>		pView;
+	size				i;
 
 	PreInit();
 
@@ -99,18 +101,23 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mbPivotOnly = false;
 	mpStatusBar = OTMalloc<CSculptStatusBar>(pWindow, psLook, pFontColours, this);
 
-	mpView = OTMalloc<CSceneView>(pWindow, psLook->pcTheme, &mpStatusBar->GetStatus(), SVB_Max);
-	mpView->GetDraw()->UseVulkan(bVulkan);
-	mpView->GetDraw()->SetTripodShown(true);
-	mpView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
-	mpView->GetRightEvent()->Add(this, &CSculptPage::EndTool);
-	mpView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
-	mpView->GetDraw()->GetViewed()->GetMeshesWantedEvent()->Add(this, &CSculptPage::GiveMeshes);
+	mpViews = OTMalloc<CSceneViews>(pWindow, psLook->pcTheme, &mpStatusBar->GetStatus());
+	mpViews->GetViewed()->UseVulkan(bVulkan);
+	mpViews->GetViewed()->GetMeshesWantedEvent()->Add(this, &CSculptPage::GiveMeshes);
+	mpViews->GetActivatedEvent()->Add(this, &CSculptPage::ViewActivated);
 	mpBrackets = OTMalloc<CRenderLines>(false);
 	mpToolLines = OTMalloc<CRenderLines>(true);
-	mpView->GetDraw()->AddLines(mpBrackets);
-	mpView->GetDraw()->AddLines(mpToolLines);
-	mpView->GetDraw()->SetFocus(SculptFocus, this);
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		pView = mpViews->GetView(i);
+		pView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
+		pView->GetRightEvent()->Add(this, &CSculptPage::EndTool);
+		pView->GetDraw()->SetTripodShown(true);
+		pView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
+		pView->GetDraw()->AddLines(mpBrackets);
+		pView->GetDraw()->AddLines(mpToolLines);
+		pView->GetDraw()->SetFocus(SculptFocus, this);
+	}
 	mapModified.Init();
 	mbApplying = false;
 	mbStacksApplied = false;
@@ -130,12 +137,12 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpEditorRedo = mpEditor->AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
 	mpSplit = OTMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);
 	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpSplit->SetComponents(mpView, mpEditor);
+	mpSplit->SetComponents(mpViews, mpEditor);
 	mpSplit->SetShare(SCULPT_VIEW_SHARE);
 	mpPanel = OTMalloc<CSculptPanel>(pWindow, psLook->pcTheme);
 	mpPanel->GetChangeEvent()->Add(this, &CSculptPage::PanelChanged);
 	mpPanel->GetViewChangeEvent()->Add(this, &CSculptPage::ViewChanged);
-	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
+	ViewChanged();
 	mpModifiers = OTMalloc<CModifierStackPanel>(pWindow, psLook);
 	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
 	mpModifiers->SetInstanced(false);  //Each CSculptObject keeps its own.
@@ -240,7 +247,7 @@ void CSculptPage::Class(void)
 	CGridContainer::Class();
 
 	M_Pointer(mpStatusBar);
-	M_Pointer(mpView);
+	M_Pointer(mpViews);
 	M_Pointer(mpSplit);
 	M_Pointer(mpEditor);
 	M_Pointer(mpNodes);
@@ -308,7 +315,7 @@ void CSculptPage::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The view and the nodes may outlive the page (something else may hold
+// The views and the nodes may outlive the page (something else may hold
 // them), so it's no longer told of clicks and changes; nor is the whole
 // bake still to come.  A started queue finishes what it was given
 // without the page: it holds the jobs itself.
@@ -316,17 +323,25 @@ void CSculptPage::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Free(void)
 {
+	Ptr<CSceneView>	pView;
+	size			i;
+
 	if (mpWindow.IsNotNull())
 	{
 		mpWindow->CancelPosted(this);
 	}
-	if (mpView.IsNotNull())
+	if (mpViews.IsNotNull())
 	{
-		mpView->GetLeftEvent()->Remove(this);
-		mpView->GetRightEvent()->Remove(this);
-		mpView->GetDraw()->GetDrawingEvent()->Remove(this);
-		mpView->GetDraw()->GetViewed()->GetMeshesWantedEvent()->Remove(this);
-		mpView->GetDraw()->SetFocus(NULL, NULL);
+		mpViews->GetViewed()->GetMeshesWantedEvent()->Remove(this);
+		mpViews->GetActivatedEvent()->Remove(this);
+		for (i = 0; i < SCENE_VIEWS_NUM; i++)
+		{
+			pView = mpViews->GetView(i);
+			pView->GetLeftEvent()->Remove(this);
+			pView->GetRightEvent()->Remove(this);
+			pView->GetDraw()->GetDrawingEvent()->Remove(this);
+			pView->GetDraw()->SetFocus(NULL, NULL);
+		}
 	}
 	if (mpNodes.IsNotNull())
 	{
@@ -374,7 +389,7 @@ void CSculptPage::Free(void)
 //
 // File's New: a scene of nothing, held by the root, as Sculpt starts.  The
 // panel's Show, Samples, Relief and light are as Sculpt starts with (the
-// stack's bake's, CMeshBake::Init); the view stays where it is, as Max's
+// stack's bake's, CMeshBake::Init); the views stay where they are, as Max's
 // New leaves the viewports.  The history starts again, and there's no
 // unsaved work.  One page an object system: the name is the scene's, so a
 // new scene takes the place of the one there was, as one read does
@@ -405,8 +420,12 @@ void CSculptPage::NewScene(void)
 	mpScene->mfRelief = 1.0f;
 	mpScene->msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	mpScene->msLight.Normalize();
-	sView = mpView->GetDraw()->GetView();
+	sView = GetView()->GetDraw()->GetView();
 	mpScene->MakeViews(&sView);
+	if (bView)
+	{
+		KeepViews();
+	}
 	ShowScene(bView);
 }
 
@@ -414,8 +433,9 @@ void CSculptPage::NewScene(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The scene, new or read, is shown: nothing is selected, and every object
-// is drawn, once made; the scene's settings are the panel's, and with bView its
-// view the view's (a change Shift+Z undoes, as any other of the view's).
+// is drawn, once made; the scene's settings are the panel's, and its views
+// shown as they are in it, with bView where they are too (a change Shift+Z
+// undoes, as any other of a view's).
 // The history starts again, as Blender's does, and there's no unsaved
 // work.
 //
@@ -434,13 +454,56 @@ void CSculptPage::ShowScene(bool bView)
 	SetCurrent(Ptr<CSculptInstance>());  //First, so that the panel's change events find its Shape the base's.
 	mpPanel->SetShow((ESculptShow)mpScene->miShow);
 	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
-	if (bView)
-	{
-		mpView->GetDraw()->SetView(&mpScene->GetActiveView()->msView);
-	}
+	ShowViews(bView);
 	Rebake(true, SRB_All);
 	mpHistory->Clear();
 	KeepGraph();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page's views are as the scene has them, with bPlace where it has
+// them too.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowViews(bool bPlace)
+{
+	Ptr<CSculptView>	pView;
+	size				i;
+
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		pView = mpScene->mpViews->Get(i);
+		mpViews->GetView(i)->GetDraw()->SetGridShown(pView->mbGrid);
+		if (bPlace)
+		{
+			mpViews->GetView(i)->GetDraw()->SetView(&pView->msView);
+		}
+	}
+	mpViews->SetActive((size)mpScene->miActiveView);
+	mpViews->SetOne(mpScene->mbOneView);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scene's views are as the page has them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::KeepViews(void)
+{
+	Ptr<CSculptView>	pView;
+	size				i;
+
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		pView = mpScene->mpViews->Get(i);
+		pView->msView = mpViews->GetView(i)->GetDraw()->GetView();
+		pView->mbGrid = mpViews->GetView(i)->GetDraw()->IsGridShown();
+	}
+	mpScene->miActiveView = (int32)mpViews->GetActiveIndex();
+	mpScene->mbOneView = mpViews->IsOne();
 }
 
 
@@ -556,7 +619,7 @@ void CSculptPage::SelectInvert(void)
 void CSculptPage::ShowSelection(void)
 {
 	mpBuilder->SetSelected(mpSelection);
-	mpView->GetDraw()->LinesChanged();
+	mpViews->LinesChanged();
 	mpExplorer->Changed(false);
 	mpStatusBar->Changed();
 	if (mpSelection->NumObjects() == 0)
@@ -595,7 +658,7 @@ void CSculptPage::IsolateCommand(void)
 	{
 		return;
 	}
-	mpView->GetDraw()->SceneChanged(NULL);
+	mpViews->GetViewed()->SceneChanged(NULL);
 	Prioritise();
 }
 
@@ -683,7 +746,7 @@ void CSculptPage::SelectInside(SInt32Vec2* psFrom, SInt32Vec2* psTo, bool bAdd, 
 	Ptr<CSculptInstance>		pObject;
 	size						i;
 
-	if (mbLocked || !mpView->GetDraw()->GetLinesView(&sView))
+	if (mbLocked || !GetView()->GetDraw()->GetLinesView(&sView))
 	{
 		return;
 	}
@@ -1045,7 +1108,7 @@ void CSculptPage::MakeDrawnScene(void)
 	Ptr<CCamera>	pCamera;
 	STurntable		sStart;
 
-	mpBuilder = OTMalloc<CSculptBuilder>(mpView->GetDraw()->GetViewed());
+	mpBuilder = OTMalloc<CSculptBuilder>(mpViews->GetViewed());
 
 	pCamera = OTMalloc<CCamera>();
 	pCamera->mfFOV = SCULPT_CAMERA_FOV;
@@ -1058,7 +1121,7 @@ void CSculptPage::MakeDrawnScene(void)
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	mpBuilder->GetDrawn()->mapCameras.Add(pCamera);
 
-	mpView->GetDraw()->SetScene(mpBuilder->GetDrawn(), "Sculpt: no spheres");
+	mpViews->GetViewed()->SetScene(mpBuilder->GetDrawn(), "Sculpt: no spheres");
 }
 
 
@@ -1577,8 +1640,8 @@ void CSculptPage::FindInView(void)
 {
 	SInt32Vec2	sSize;
 
-	msPrioritised = mpView->GetDraw()->GetView();
-	sSize = mpView->GetActualSize();
+	msPrioritised = GetView()->GetDraw()->GetView();
+	sSize = GetView()->GetActualSize();
 	mpBuilder->FindInView(&msPrioritised, sSize.x, sSize.y);
 }
 
@@ -1595,7 +1658,7 @@ void CSculptPage::Prioritise(void)
 	Ptr<CSculptBuilt>	pBuilt;
 	size				i;
 
-	sView = mpView->GetDraw()->GetView();
+	sView = GetView()->GetDraw()->GetView();
 	if (memcmp(&sView, &msPrioritised, sizeof(STurntable)) == 0)
 	{
 		return;
@@ -1651,7 +1714,7 @@ void CSculptPage::ShowStatus(bool bNothing)
 	muiMakingShown = mpBuilder->NumMaking();
 	szName.Init();
 	MakeStatus(&szName, bNothing);
-	mpView->GetDraw()->SceneChanged(szName.Text());
+	mpViews->GetViewed()->SceneChanged(szName.Text());
 	szName.Kill();
 }
 
@@ -1712,12 +1775,16 @@ void CSculptPage::MakeStatus(CChars* pszName, bool bNothing)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The active one, which is where what the user does in a view is done.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSceneView> CSculptPage::GetView(void) const
+Ptr<CSceneView> CSculptPage::GetView(void)
 {
-	return mpView;
+	return mpViews->GetActive();
 }
+
+
+Ptr<CSceneViews> CSculptPage::GetViews(void) const { return mpViews; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1790,7 +1857,7 @@ void CSculptPage::WeatherMaterial(void)
 //
 // The scene written to szFilename (with the object files' extension,
 // given or not): its objects and materials as they are, and the panel's
-// settings and the view, set in it now.  Nothing is copied.
+// settings and the views, set in it now.  Nothing is copied.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Save(const char* szFilename)
@@ -1807,7 +1874,7 @@ bool CSculptPage::Save(const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The panel's settings and the view are set in the scene, as Save
+// The panel's settings and the views are set in the scene, as Save
 // writes them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1817,7 +1884,7 @@ void CSculptPage::KeepSettings(void)
 	mpScene->miSamples = mpPanel->GetSamples();
 	mpScene->mfRelief = mpPanel->GetRelief();
 	mpPanel->GetLight(&mpScene->msLight);
-	mpScene->GetActiveView()->msView = mpView->GetDraw()->GetView();
+	KeepViews();
 }
 
 
@@ -1826,7 +1893,7 @@ void CSculptPage::KeepSettings(void)
 // Whether there's unsaved work: the history is at another step than it
 // was when the scene was saved, opened or made new (so undoing back to
 // that step leaves none), or the panel's Show, Samples, Relief or light
-// isn't the scene's.  The view isn't work: a file keeps it, written
+// isn't the scene's.  The views aren't work: a file keeps them, written
 // whenever it's saved, but one only looked round closes unasked.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2105,7 +2172,7 @@ void CSculptPage::ModifiersChanged(void)
 
 	for (i = 0; i < mapModified.NumElements(); i++)
 	{
-		mpView->GetDraw()->GetViewed()->KeepMesh(mapModified.Get(i)->mpEditor);
+		mpViews->GetViewed()->KeepMesh(mapModified.Get(i)->mpEditor);
 	}
 	Rebake(true, SRB_Modified);
 	mpHistory->SettingHandled();
@@ -2222,7 +2289,12 @@ void CSculptPage::ShowShapeInStack(Ptr<CShape> pShape)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ViewChanged(void)
 {
-	mpView->SetLookSpeed(mpPanel->GetLookSpeed());
+	size	i;
+
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		mpViews->GetView(i)->SetLookSpeed(mpPanel->GetLookSpeed());
+	}
 }
 
 
@@ -3319,7 +3391,7 @@ void CSculptPage::AddedClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pAft
 	mpHistory->Add(pStep);
 	ApplySelection(pAfter);
 	AskForMoved();  //They were drawn as their originals are.
-	mpView->GetDraw()->SceneChanged(NULL);
+	mpViews->GetViewed()->SceneChanged(NULL);
 }
 
 
@@ -3596,7 +3668,7 @@ static bool SculptPassOver(CInstanceMesh* pcInstanceMesh, void* pvPage)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptInstance> CSculptPage::PickObject(int32 x, int32 y, bool bSelectable)
 {
-	return mpBuilder->FindObject(mpView->GetDraw()->PickAt(x, y, NULL, bSelectable ? SculptPassOver : NULL, this));
+	return mpBuilder->FindObject(GetView()->GetDraw()->PickAt(x, y, NULL, bSelectable ? SculptPassOver : NULL, this));
 }
 
 
@@ -3611,7 +3683,7 @@ bool CSculptPage::FindSurface(int32 x, int32 y, SFloat32Vec3* psPoint, SFloat32V
 	SScenePickHit	sHit;
 	SFloat32Ray		sRay;
 
-	if (mpView->GetDraw()->PickAt(x, y, &sHit).IsNull() || !mpView->GetDraw()->ScreenRay(x, y, &sRay) || !mpBuilder->FindFacing(&sHit, &sRay.sDirection, psNormal))
+	if (GetView()->GetDraw()->PickAt(x, y, &sHit).IsNull() || !GetView()->GetDraw()->ScreenRay(x, y, &sRay) || !mpBuilder->FindFacing(&sHit, &sRay.sDirection, psNormal))
 	{
 		return false;
 	}
@@ -3949,7 +4021,7 @@ void CSculptPage::ApplyBase(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBase)
 	if (bCompound)
 	{
 		mpExplorer->Changed(true);
-		mpView->GetDraw()->LinesChanged();
+		mpViews->LinesChanged();
 		ShowOperandForm();
 	}
 	bEditor = mpBuilder->GiveBase(pObject);
@@ -3993,7 +4065,7 @@ void CSculptPage::ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace
 		RebakeBuilt(pCompound);
 	}
 	mpBuilder->Placed(pObject);
-	mpView->GetDraw()->SceneChanged(NULL);
+	mpViews->GetViewed()->SceneChanged(NULL);
 	mpStatusBar->Changed();
 }
 
@@ -4051,7 +4123,7 @@ void CSculptPage::ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptPrope
 		ShowNames();
 	}
 	mpExplorer->Changed(true);
-	mpView->GetDraw()->SceneChanged(NULL);
+	mpViews->GetViewed()->SceneChanged(NULL);
 }
 
 
@@ -4121,7 +4193,7 @@ void CSculptPage::ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSc
 		}
 	}
 	ShowCurrent(mpCurrent);
-	mpView->GetDraw()->SceneChanged(NULL);
+	mpViews->GetViewed()->SceneChanged(NULL);
 }
 
 
@@ -4155,7 +4227,7 @@ Ptr<CSculptInstance> CSculptPage::DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec
 void CSculptPage::DropMaking(Ptr<CSculptInstance> pObject)
 {
 	mpBuilder->Removed(pObject);
-	mpView->GetDraw()->SceneChanged(NULL);
+	mpViews->GetViewed()->SceneChanged(NULL);
 }
 
 
@@ -4313,7 +4385,7 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 
 	mpTool->Cancel(this);
 	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
-	mpView->SetHoverTold(mpTool->WantsHover());
+	TellHover();
 	mpOperandForm->SetAdding(IsAddingOperands());
 	mpSurroundings->SetAdding(IsAddingSurroundings());
 	mpScatterForm->SetAdding(IsScatterPicking(SCP_Copied));
@@ -4322,12 +4394,43 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 	mpStatusBar->Changed();
 	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
 	mpCreate->SetHighlighted((pcCreate != NULL) ? pcCreate->GetKind() : -1);
-	mpView->GetDraw()->LinesChanged();
+	mpViews->LinesChanged();
 	KeysChanged();
 }
 
 
 Ptr<CSculptTool> CSculptPage::GetTool(void) const { return mpTool; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tool is told of the pointer's movements in the active view alone, if
+// it wants to be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::TellHover(void)
+{
+	size	i;
+
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		mpViews->GetView(i)->SetHoverTold((i == mpViews->GetActiveIndex()) && mpTool->WantsHover());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Another view is the active one: what the tool was part way through in
+// the one that was, a cylinder yet to be given its height, is dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ViewActivated(void)
+{
+	mpTool->Cancel(this);
+	TellHover();
+	mpViews->LinesChanged();
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -4385,7 +4488,7 @@ void CSculptPage::SetTransformAxes(ESculptAxes eAxes)
 	mpTool->Cancel(this);
 	meAxes = eAxes;
 	mpStatusBar->Changed();
-	mpView->GetDraw()->LinesChanged();
+	mpViews->LinesChanged();
 }
 
 
@@ -4401,7 +4504,7 @@ void CSculptPage::SetTransformCentre(ESculptCentre eCentre)
 		meCentreOfOne = eCentre;
 	}
 	mpStatusBar->Changed();
-	mpView->GetDraw()->LinesChanged();
+	mpViews->LinesChanged();
 }
 
 
@@ -4425,7 +4528,7 @@ void CSculptPage::SetPivotOnly(bool bPivotOnly)
 	mbPivotOnly = bPivotOnly;
 	mpPivotOnly->SetHighlighted(bPivotOnly);
 	mpStatusBar->Changed();
-	mpView->GetDraw()->LinesChanged();
+	mpViews->LinesChanged();
 }
 
 
@@ -4675,7 +4778,7 @@ void CSculptPage::MakeLines(CSceneCanvasDraw* pcDraw)
 	{
 		mpBuilder->AddBrackets(&mpBrackets, &sView);
 		mpBuilder->AddOutlines(&mpToolLines);
-		mpTool->AddLines(this, &mpToolLines, &sView);
+		mpTool->AddLines(this, &mpToolLines, &sView, pcDraw == &GetView()->GetDraw());
 	}
 }
 
@@ -4891,7 +4994,7 @@ Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The page's commands and its view's (CSceneView::AddCommands) are added
+// The page's commands and its views' (CSceneViews::AddCommands) are added
 // to pCommands: Edit's Delete, Select All, Select None, Select Invert,
 // Selection Lock and Isolate Selection have Max's keys over the view.
 // Bind the set's keys after, in a component input with the view's
@@ -4903,7 +5006,7 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	Ptr<CCommand>		pCommand;
 	Ptr<CMenuContainer>	pMenu;
 
-	mpView->AddCommands(pCommands);
+	mpViews->AddCommands(pCommands);
 	pCommand = AddViewCommand(pCommands, "Edit.Delete", "Delete", "Delete", &CSculptPage::DeleteCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	pCommand = pCommands->AddPosted("Edit.Clone", "Clone...", NULL, Ptr<CImageCel>(), this, &CSculptPage::CloneCommand);
@@ -4996,10 +5099,10 @@ void CSculptPage::KeysChanged(void)
 
 	szHelp.Init(mpTool->GetHelp());
 	szHelp.Append("  ");
-	mpView->AppendHelp(&szHelp);
+	GetView()->AppendHelp(&szHelp);
 	mpStatusBar->GetHelp()->SetText(szHelp.Text());
 	szHelp.Kill();
-	mpView->KeysChanged();
+	GetView()->KeysChanged();
 }
 
 

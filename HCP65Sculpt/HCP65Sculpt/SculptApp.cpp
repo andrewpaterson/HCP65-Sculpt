@@ -119,7 +119,6 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours);
 		ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
 		mpPage->GetHistory()->SetLimit(msSettings.uiUndoLevels);
-		mpPage->GetView()->GetDraw()->SetGridShown(msSettings.bHomeGrid);
 		mpPage->SetExplorerShown(msSettings.bExplorer);
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
@@ -372,20 +371,14 @@ void CSculptApp::MakeMenus(void)
 	pViewsMenu->AddItem(mpCommands->Find("View.Redo"));
 	pViewsMenu->AddSeparator();
 	pKindsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
-	pKindsMenu->AddItem(mpCommands->Find("View.Perspective"));
-	pKindsMenu->AddItem(mpCommands->Find("View.Orthographic"));
-	pKindsMenu->AddSeparator();
-	pKindsMenu->AddItem(mpCommands->Find("View.Top"));
-	pKindsMenu->AddItem(mpCommands->Find("View.Bottom"));
-	pKindsMenu->AddItem(mpCommands->Find("View.Front"));
-	pKindsMenu->AddItem(mpCommands->Find("View.Back"));
-	pKindsMenu->AddItem(mpCommands->Find("View.Left"));
-	pKindsMenu->AddItem(mpCommands->Find("View.Right"));
+	CSceneViews::AddKinds(pKindsMenu, mpCommands);
 	pViewsMenu->AddItem("Set Active Viewport", NULL, pKindsMenu);
+	pViewsMenu->AddItem(mpCommands->Find("View.Maximise"));
 	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
 	pViewsMenu->AddItem(mpCommands->Find("View.SceneExplorer"));
 	pViewsMenu->AddSeparator();
 	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtents"));
+	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtentsAll"));
 	pViewsMenu->AddItem(mpCommands->Find("View.Home"));
 	pViewsMenu->AddItem(mpCommands->Find("View.SwitchRenderer"));
 	mpMenuBar->AddMenu("Add", mpPage->GetNodes()->MakeAddMenu());
@@ -598,8 +591,7 @@ bool CSculptApp::CanRedoStep(void) { return mpPage->GetHistory()->CanRedo(true);
 //
 // Writes the settings as they are now to the user's file, if they aren't
 // as it has them: the undo levels when they're changed, and the rest when
-// the window closes, so the grid's G writes nothing.  False if they
-// couldn't be.
+// the window closes.  False if they couldn't be.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptApp::KeepSettings(void)
@@ -607,9 +599,8 @@ bool CSculptApp::KeepSettings(void)
 	SSculptSettings	sNow;
 
 	sNow.uiUndoLevels = mpPage->GetHistory()->GetLimit();
-	sNow.bHomeGrid = mpPage->GetView()->GetDraw()->IsGridShown();
 	sNow.bExplorer = mpPage->IsExplorerShown();
-	if ((sNow.uiUndoLevels == msSettings.uiUndoLevels) && (sNow.bHomeGrid == msSettings.bHomeGrid) && (sNow.bExplorer == msSettings.bExplorer))
+	if ((sNow.uiUndoLevels == msSettings.uiUndoLevels) && (sNow.bExplorer == msSettings.bExplorer))
 	{
 		return true;
 	}

@@ -191,6 +191,7 @@ void TestSculptSelectInView(void)
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
+		SculptTestOneView(pPage);
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 		TestSculptSelectGrid(pPage, TEST_SCULPT_SELECT_SIDE);
@@ -625,6 +626,7 @@ void TestSculptSelectReport(void)
 			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectFramesTick, &sTest);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 			pPage = SculptTestPage(pWindow, &sLook, pFontColours, uiRenderer == 1);
+			SculptTestOneView(pPage);
 			sTest.pcPage = &pPage;
 			pWindow->SetContainer(pPage);
 			pWindow->Layout();

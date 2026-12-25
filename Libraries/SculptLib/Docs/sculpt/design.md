@@ -12,8 +12,8 @@ the rest (the app's start, about 500 lines) is written again.
 
 ## Page
 
-The page is laid out as Blender's Shading workspace: the view above and the node editor below, a sash between them
-(the view has 550 of 1000 of the height to start), and to their right five tabs, as 3ds Max's command panel has them:
+The page is laid out as Blender's Shading workspace: four views above and the node editor below, a sash between them
+(the views have 550 of 1000 of the height to start), and to their right five tabs, as 3ds Max's command panel has them:
 
 - Create ([`CSculptCreatePanel`], shown first): what can be made with the mouse ([Creating](#creating)).
 - Modify: the current object's name and colour ([`CSculptNameRow`]) and its modifier stack
@@ -65,7 +65,7 @@ The command panel, the modifier stack and the view follow 3ds Max.  The node edi
 Blender: the page's layout, nodes, links, unlinked inputs as fields, Shift+A, X, Shift+D, number fields, the colour
 ramp, the picker, undo keys, node titles and one file.
 
-The view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max):
+Each view is SceneViewLib's [`CSceneView`] with 3D Studio Max's buttons and keys (SVB_Max):
 
 - The middle button's drag pans. With Alt it turns the view about its target, and with Shift as well it turns only
   the way it first moved. With Control+Alt it zooms, up nearer.
@@ -326,7 +326,7 @@ What is the user's rather than a scene's is kept in Sculpt's settings file besid
 ([`ReadSculptSettings`]), and anything it doesn't say, or says wrongly, is what Sculpt starts with:
 
 - the undo levels, 100, written when Preferences' OK changes them;
-- whether the view shows the home grid, which it does, written as the window closes.
+- whether the Scene Explorer is shown, written as the window closes.
 
 ## Keys
 
@@ -375,19 +375,31 @@ while it runs (its own reason is the text's glyphs).
 
 ## View
 
-The view is SceneViewLib's, with 3ds Max's mouse and keys ([Viewing a
-scene](../libraries/supportlib/scenes.md#viewing-a-scene)). A new page's looks at the origin from ten units away, 25
-degrees above and 30 to one side ([`CSculptPage::MakeDrawnScene`]), as Max's Perspective does; an opened scene's is
-the one it was saved with.
+There are four views of the scene, laid out as 3ds Max's: Top and Front over Left and Perspective, with sashes between
+them ([`CSceneViews`]). They share the drawn scene and its meshes ([`CViewedScene`]).
 
-It may be flat ([Viewing a scene](../libraries/supportlib/scenes.md#viewing-a-scene)): T, F, L and B make it Top, Front,
-Left and Bottom, U flat the way it looks, and P puts it in perspective again. What is in view first is made first in a
-flat view too ([`SSculptSeen`]).
+- One is active, with a frame round it, and the view's keys and the Views menu act on that one
+  ([`CSculptPage::GetView`]). A press of any button in a view makes it active first.
+- A right click that made a view active does nothing more, so it neither ends the tool nor loses what is selected.
+- What a tool was part way through, a cylinder yet to be given its height, is dropped when another view becomes the
+  active one ([`CSculptPage::ViewActivated`]).
+- Every tool works in every view: a drag stays the view's it began in. The gizmo and the brackets are drawn in all four,
+  and the selection rectangle in the active one alone.
+- Alt+W has the active view fill the room, and puts the others back. Alt+Z is Zoom Extents in all four, which in Max is
+  Control+Shift+Z, Sculpt's Redo.
+
+A new page's Perspective looks at the origin from ten units away, 25 degrees above and 30 to one side
+([`CSculptPage::MakeDrawnScene`]), as Max's does. The scene keeps the four, which is active and whether it fills the
+room ([`CSculptPage::KeepViews`]), so an opened scene's are as it was saved with ([`CSculptPage::ShowViews`]).
+
+Each may be flat or in perspective ([Viewing a scene](../libraries/supportlib/scenes.md#viewing-a-scene)): T, F, L and B
+make the active one Top, Front, Left and Bottom, U flat the way it looks, and P puts it in perspective again. A press on
+a view's caption opens a menu of them. What the active view sees is made first ([`SSculptSeen`]).
 
 The home grid is the ground, a line each unit for 20 units each way from the origin, every tenth heavier; a named flat
-view's is on its own plane. G shows it and hides it, as does Views > Show Home Grid. The axis tripod is always shown, in
-the view's bottom left corner. Both are the view's own lines, no part of the scene. The Views menu has the view's
-commands that aren't walking's ([`CSculptApp::MakeMenus`]).
+view's is on its own plane. G shows the active view's and hides it, as does Views > Show Home Grid, and the scene keeps
+that too. The axis tripod is always shown, in a view's bottom left corner. Both are the view's own lines, no part of the
+scene. The Views menu has the view's commands that aren't walking's ([`CSculptApp::MakeMenus`]).
 
 ## Scene
 
@@ -410,7 +422,7 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
   light, until they have homes of their own.
 - [`CSculptView`] is one of the scene's four views, as Max's Top, Front, Left and Perspective: where it is, its kind and
-  how it's drawn. The scene says which is active. The page shows that one so far.
+  how it's drawn. The scene says which is active, and whether that one fills the room ([View](#view)).
 
 ### What is selected
 
@@ -1202,7 +1214,7 @@ first of its list, at b04e5f2; those from 5 to 6, which made the four shapes the
 colours and pivots and materials an image's size, at 8303f30; those from 2 to 3, which made the scene of a
 CSculptDocument, at 7af94a0; and those from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)
 
-The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
+Each view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,
 objects are shared between threads and no constructor may be added.
 
@@ -1213,8 +1225,8 @@ reads the input itself. It asks through three functions a test's class answers i
 chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFiles::AskToSave`]) and what went wrong
 ([`CSculptFiles::Report`]).
 
-- New makes an empty scene, with the panel's settings as Sculpt starts with ([`CSculptPage::NewScene`]). The view stays
-  where it is, as Max's New leaves the viewports. The new
+- New makes an empty scene, with the panel's settings as Sculpt starts with ([`CSculptPage::NewScene`]). The views stay
+  as they are, as Max's New leaves the viewports. The new
   scene takes the old one's place by its name, as a scene read does.
 - Open reads Sculpt files alone, as Max's does ([`CSculptPage::Open`], [`ESculptOpen`]). It refuses a material's
   file, saying Import Material reads it; a scene file of SupportLib's, saying Sculpt doesn't read those yet; and an old
@@ -1455,7 +1467,7 @@ The queue keeps one job waiting for each [`CSculptObject`], or a coarse one and 
   the whole ones, and is made from the start once no coarse job waits ([`CSculptJob::Restart`]). Otherwise a setting
   dragged while a scene is still being made would show nothing until a whole job of up to seconds ended.
 
-An object is in the view when its shape's bounds, placed, are inside the four sides the view sees between and not
+An object is in view when its shape's bounds, placed, are inside the four sides the active view sees between and not
 behind the eye ([`CSculptBuilder::IsInView`]); the bounds are kept from the shape the last job was asked with, and a
 CSculptObject with none known is taken to be in view. When the view moves while jobs wait, the page finds their
 priorities again at its next look ([`CSculptPage::Prioritise`], [`CSculptQueue::SetPriority`]).

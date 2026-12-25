@@ -209,6 +209,8 @@ void TestSculptSurroundedMoved(void)
 		AssertFloat(0.0f, pTree->msPosition.z, 3);
 
 		s.Select(pWall);
+		SculptTestOneView(s.pPage);
+		s.pWindow->Layout();
 		SculptTestViewFront(s.pPage);
 		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
 		sFrom.Init(TEST_SCULPT_SURROUNDED_WALL, 0.0f, TEST_SCULPT_SURROUNDED_WIDE * 0.95f);

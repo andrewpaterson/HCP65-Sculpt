@@ -42,7 +42,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_BASELINE_DISPLACEMENT	1.0f	//The Output node's Displacement of a displaced case.
 #define TEST_SCULPT_BASELINE_SPHERES		3		//The Sculpted shape's.
 #define TEST_SCULPT_BASELINE_BLEND			0.5f	//The radius of the smooth unions that join them.
-#define TEST_SCULPT_BASELINE_WINDOW_HEIGHT	524	//Whatever gives the view the size below: change it when the page's layout changes.
+#define TEST_SCULPT_BASELINE_WINDOW_HEIGHT	532	//Whatever gives the view the size below: change it when the page's layout changes.
 #define TEST_SCULPT_BASELINE_VIEW_WIDTH		320
 #define TEST_SCULPT_BASELINE_VIEW_HEIGHT	254
 
@@ -338,9 +338,10 @@ static bool TestSculptBaselineLines(CJobs* pcJobs, bool bOne, int32 iOnly, int32
 		size						uiWhole;
 		float32						fDisplacement;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_BASELINE_VIEW_WIDTH + SCULPT_PANEL_WIDTH, TEST_SCULPT_BASELINE_WINDOW_HEIGHT, TestSculptBaselineTick, &sTest);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_BASELINE_VIEW_WIDTH + 2 * SCENE_VIEWS_FRAME + SCULPT_PANEL_WIDTH, TEST_SCULPT_BASELINE_WINDOW_HEIGHT, TestSculptBaselineTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
+		SculptTestOneView(pPage);
 		pPage->SetJobs(pcJobs);
 		SculptTestViewFront(pPage);  //As when the baseline was made: the spheres are on the plane that faces the view.
 		sTest.pcPage = &pPage;

@@ -54,7 +54,7 @@ public:
 	int32				GetHot(void) const;
 
 	void				Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
-	void				AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView) override;
+	void				AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) override;
 	bool				Cancel(CSculptPage* pcPage) override;
 	bool				WantsHover(void) override;
 	ETransformGizmo		GetNumbers(void) override;

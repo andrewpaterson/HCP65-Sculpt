@@ -33,7 +33,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/SplitContainer.h"
 #include "WindowLib/TabbedContainer.h"
 #include "SceneViewLib/ModifierStackPanel.h"
-#include "SceneViewLib/SceneView.h"
+#include "SceneViewLib/SceneViews.h"
 #include "SculptBuilder.h"
 #include "SculptHistory.h"
 #include "SculptQueue.h"
@@ -122,7 +122,7 @@ enum ESculptAssign
 typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //How many of a scene's objects are of each CSculptObject.
 
 
-//Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in a view above (SceneViewLib's CSceneView,
+//Sculpt's page, as Blender's Shading workspace is laid out: what's looked at in four views above (SceneViewLib's CSceneViews,
 //with 3D Studio Max's buttons and keys, SVB_Max: the middle button's drag pans, with Alt turns the view, with Control+Alt
 //zooms, the wheel zooms about the pointer, Z fits the shape to the view, Shift+Z and Shift+Y undo and redo the view, the
 //up arrow walks (Max's Walkthrough) and Home puts the view back); and its material's graph in a node editor below
@@ -170,7 +170,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //Started (SetQueue), it makes it on its own thread, given a copy of the material too so that the page may go on
 //changing its own, and the window is drawn as it was until the mesh is made (CRenderScene::KeepMesh): the page looks
 //for what was made every SCULPT_BAKED_PAUSE (CSculptBuilder::ShowMade).  A job asked for before the mesh shown is
-//not shown.  The queue makes what is in view first, then the current object's, and hidden objects last
+//not shown.  The queue makes what the active view sees first, then the current object's, and hidden objects last
 //(GetPriority): when the view moves while jobs wait their priorities are found again (Prioritise).  The status says how
 //many CSculptObjects are still to make, of how many.  New and Open drop the jobs that wait and stop those being made.
 //
@@ -181,7 +181,7 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //one step; and the editing functions' changes (AddObject, PlaceObject, SetObjectFlags, RemoveObject).  A step is done
 //(Do) and undone through the Apply functions, which change the scene and what's drawn and record nothing.  "Show end
 //result" isn't a step, as it changes what's looked at rather than what's made, nor are the panel's other settings.
-//The view's changes are undone on their own (Shift+Z), as Max's are.
+//The views' changes are undone on their own (Shift+Z), as Max's are.
 //
 //What's edited is the scene (CSculptScene), the database objects themselves: the page keeps it from Init on, and the
 //root holds it, as it holds every program's database objects; the page's own objects are transient, and never saved.
@@ -205,9 +205,11 @@ typedef CHashMapPrimitiveTemplate<CSculptObject*, int32>	CHashMapSculptUses;  //
 //have no object at all.  A primitive's setting changed gives its CSculptObject another base, a change in the Modify tab puts the
 //stack's new values in it, and the node editor changes its material's graph.  The other objects, which only the editing functions
 //make (AddObject, PlaceObject, SetObjectFlags, Link, RemoveObject), are drawn where they are placed.
+//The scene is seen in four views (CSceneViews), as Max's, which the scene keeps (KeepViews, ShowViews).  GetView is the active one, and
+//the view's commands act on that.  A tool works in whichever is pressed in, which is made active first.
 //PickObject is the object drawn at a point of the view, or with bSelectable the nearest there that may be selected.  What the
 //left button does in the view is a tool's (SetTool): selecting (SelectAt, SelectInside), unless another is chosen.  NewScene makes an empty scene, as
-//Sculpt starts.  Save sets the panel's settings and the view in the scene and writes it, and Open reads a
+//Sculpt starts.  Save sets the panel's settings and the views in the scene and writes it, and Open reads a
 //Sculpt file's in its place: what's read takes the place of the object of its name, the page's and the root's pointers
 //with it.  Open reads scenes alone: ImportMaterial adds a material's file's
 //material to the scene's, as a step undone, and ExportMaterial writes the one shown alone, as another program reads it
@@ -221,8 +223,8 @@ CONSTRUCTABLE(CSculptPage);
 DESTRUCTABLE(CSculptPage);
 protected:
 	Ptr<CSculptStatusBar>		mpStatusBar;  //At the bottom.
-	Ptr<CSceneView>				mpView;
-	Ptr<CSplitContainer>		mpSplit;  //The view over the node editor.
+	Ptr<CSceneViews>			mpViews;
+	Ptr<CSplitContainer>		mpSplit;  //The views over the node editor.
 	Ptr<CNodeEditor>			mpEditor;
 	Ptr<CSculptNodes>			mpNodes;  //The material's graph, in mpEditor.
 	Ptr<CSplitContainer>		mpSceneColumn;  //At the left while it's shown:
@@ -290,7 +292,8 @@ public:
 	void						Class(void) override;
 	void						Free(void) override;
 
-	Ptr<CSceneView>				GetView(void) const;
+	Ptr<CSceneView>				GetView(void);  //The active one.
+	Ptr<CSceneViews>			GetViews(void) const;
 	Ptr<CSculptNodes>			GetNodes(void) const;
 	Ptr<CSculptPanel>			GetPanel(void) const;
 	Ptr<CSculptCreatePanel>		GetCreatePanel(void) const;
@@ -380,6 +383,7 @@ public:
 	Ptr<CSculptBase>			GetMadeBase(void);
 	void						PanelChanged(void);
 	void						ViewChanged(void);
+	void						ViewActivated(void);
 	void						ModifiersChanged(void);
 	void						SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement = 0.0f);
 	void						WeatherMaterial(void);
@@ -587,6 +591,9 @@ protected:
 	void						DescribeTransform(SSculptTransformBy* psBy);
 	bool						IsTransforming(ETransformGizmo eKind);
 	void						ShowScene(bool bView);
+	void						ShowViews(bool bPlace);
+	void						KeepViews(void);
+	void						TellHover(void);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);
 	void						EndUnusableTool(void);
 	void						ShowNames(void);

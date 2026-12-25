@@ -35,7 +35,7 @@ class CSculptInstance;
 //and release, or its cancelling (CSceneView::GetLeftEvent).  A right click ends it, and the page goes back to selecting, but for one
 //that Stays.  A new tool is another class.
 //
-//AddLines is called before each frame, for what it draws over everything.  CanBeUsed is asked whenever what's selected or its
+//AddLines is called before each frame, for what it draws over everything; bActive is whether the view is the one being worked in.  CanBeUsed is asked whenever what's selected or its
 //base changes: a tool that can't be any more is ended.  Cancel is called by a right click, and before it's let go of:
 //true if it was part way through something, which it has dropped.  WantsHover is asked for one told of the pointer's movements with
 //the button up too.  GetNumbers is what the status bar's three numbers are while it's the tool: Move's are positions, and so on.
@@ -50,7 +50,7 @@ public:
 	void					Free(void) override;
 
 	virtual void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) =0;
-	virtual void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView);
+	virtual void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive);
 	virtual bool			CanBeUsed(CSculptPage* pcPage);
 	virtual bool			Cancel(CSculptPage* pcPage);
 	virtual bool			Stays(void);
@@ -78,7 +78,7 @@ public:
 	void			Free(void) override;
 
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
-	void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView) override;
+	void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) override;
 	bool			Stays(void) override;
 	const char*		GetHelp(void) override;
 };

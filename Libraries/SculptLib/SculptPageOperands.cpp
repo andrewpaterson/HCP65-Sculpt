@@ -596,7 +596,7 @@ Ptr<CSculptInstance> CSculptPage::FindOperandAt(Ptr<CSculptInstance> pObject, in
 	SScenePickHit			sHit;
 	int32					iDeep;
 
-	if ((mpSelection->NumObjects() != 1) || (CSculptCompoundBase::TopOf(mpCurrent) != pObject) || mpView->GetDraw()->PickAt(x, y, &sHit).IsNull())
+	if ((mpSelection->NumObjects() != 1) || (CSculptCompoundBase::TopOf(mpCurrent) != pObject) || GetView()->GetDraw()->PickAt(x, y, &sHit).IsNull())
 	{
 		return pObject;
 	}

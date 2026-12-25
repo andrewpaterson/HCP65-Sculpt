@@ -32,7 +32,7 @@ Made in CommonLibraries for Sculpt, and used by others since:
 
 | Library | What |
 |---|---|
-| SceneViewLib | [`CSceneView`] (a canvas with the view's mouse and keys), [`CSceneCanvasDraw`], the scene several views share ([`CViewedScene`]), the turntable [`STurntable`] |
+| SceneViewLib | [`CSceneView`] (a canvas with the view's mouse and keys), [`CSceneCanvasDraw`], the scene several views share ([`CViewedScene`]), the four of them and their sashes ([`CSceneViews`]), the turntable [`STurntable`] |
 | WindowLib | [`CNodeEditor`] and [`CNodeBox`], [`CNumberField`], [`CColourField`] and [`CColourPicker`], [`CColourRampBar`], [`CCelCanvasDraw`] |
 | ProceduralLib | [`CSolidChannel`] and [`CSolidCombine`] (Blender's Separate and Combine), materials as files ([`WriteSolidMaterial`], [`ReadSolidMaterial`]) |
 | SupportLib | [`CSolidTexture::Changed`], [`ReadTrueTypeFont`], [`VectorLevelCubic`] (the link's curve, shared with the diff divider), [`ColourRGBToHSV`] |

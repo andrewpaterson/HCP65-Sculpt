@@ -42,7 +42,7 @@ void CSculptTool::Class(void)
 
 
 void CSculptTool::Free(void) {}
-void CSculptTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView) {}
+void CSculptTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) {}
 bool CSculptTool::CanBeUsed(CSculptPage* pcPage) { return true; }
 bool CSculptTool::Cancel(CSculptPage* pcPage) { return false; }
 bool CSculptTool::Stays(void) { return false; }
@@ -107,9 +107,9 @@ void CSculptSelectTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 }
 
 
-void CSculptSelectTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView)
+void CSculptSelectTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive)
 {
-	if (mbDragging)
+	if (mbDragging && bActive)
 	{
 		MakePictureRectangle(pcLines, psView, &msFrom, &msTo, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 	}

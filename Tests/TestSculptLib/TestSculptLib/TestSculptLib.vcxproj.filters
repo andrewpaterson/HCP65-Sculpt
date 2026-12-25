@@ -114,6 +114,9 @@
     <ClCompile Include="TestSculptCreate.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="TestSculptViews.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="TestSculptExplorer.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>

@@ -122,6 +122,7 @@ void TestSculptPageShapes(void)
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
+		SculptTestOneView(pPage);
 		pView = pPage->GetView();
 
 		//It starts with a sphere, baked with relief by a CMeshBake's own settings.
@@ -202,7 +203,7 @@ void TestSculptPageShapes(void)
 			SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_PAGE_PICTURE"));
 		}
 		sSize = pView->GetActualSize();
-		AssertInt(TEST_SCULPT_PAGE_WIDTH - SCULPT_PANEL_WIDTH, sSize.x);
+		AssertInt(TEST_SCULPT_PAGE_WIDTH - SCULPT_PANEL_WIDTH - 2 * SCENE_VIEWS_FRAME, sSize.x);
 		AssertTrue((sSize.y > TEST_SCULPT_PAGE_HEIGHT / 4) && (sSize.y < TEST_SCULPT_PAGE_HEIGHT * 3 / 4));  //Under the two lines of text, over the node editor.
 		AssertTrue(pPage->GetNodes()->GetEditor()->GetPosition().y > pView->GetPosition().y + sSize.y);
 
@@ -983,6 +984,7 @@ void TestSculptPageNormals(bool bVulkan)
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptPageNormalsTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, bVulkan);
+		SculptTestOneView(pPage);
 		pPage->GetPanel()->SetShow(SSH_Normals);
 		pPage->PanelChanged();
 		AssertTrue(pPage->GetBake()->mbNormalColours);

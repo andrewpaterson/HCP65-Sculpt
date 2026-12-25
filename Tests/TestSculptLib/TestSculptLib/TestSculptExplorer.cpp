@@ -159,13 +159,13 @@ void TestSculptExplorerTree(void)
 		pTree = pExplorer->GetTree();
 		AssertFalse(pPage->IsExplorerShown());
 		pWindow->Layout();
-		iWidth = pPage->GetView()->GetActualSize().x;
+		iWidth = pPage->GetViews()->GetActualSize().x;
 		pPage->SetExplorerShown(true);
 		pWindow->Layout();
 		AssertTrue(pPage->IsExplorerShown());
-		AssertInt(iWidth - SCULPT_EXPLORER_WIDTH, pPage->GetView()->GetActualSize().x);
+		AssertInt(iWidth - SCULPT_EXPLORER_WIDTH, pPage->GetViews()->GetActualSize().x);
 		AssertInt(0, pExplorer->GetPosition().x);
-		AssertInt(pPage->GetView()->GetPosition().y, pExplorer->GetPosition().y);
+		AssertInt(pPage->GetViews()->GetPosition().y, pExplorer->GetPosition().y);
 		AssertTrue(pPage->GetStatusBar()->GetPosition().y >= pExplorer->GetPosition().y + pExplorer->GetActualSize().y);
 		TestSculptExplorerIs(pWindow, pPage, "");
 
@@ -220,7 +220,7 @@ void TestSculptExplorerTree(void)
 		//Not shown, it keeps up once it is.
 		pPage->SetExplorerShown(false);
 		pWindow->Layout();
-		AssertInt(iWidth, pPage->GetView()->GetActualSize().x);
+		AssertInt(iWidth, pPage->GetViews()->GetActualSize().x);
 		pPage->SetCurrent(pLamp);
 		pPage->DeleteCommand();
 		pWindow->RunPosted();

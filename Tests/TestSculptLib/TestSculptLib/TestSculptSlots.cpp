@@ -522,6 +522,7 @@ void TestSculptSlotsDrawn(bool bVulkan)
 		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptSlotsTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, bVulkan);
+		SculptTestOneView(pPage);
 		pObject = TestSculptSlotsAdd(&pPage, 3);
 		pObject->muiColour = Set32BitColour((uint8)0, (uint8)0, (uint8)200);
 		AssertTrue(pPage->AssignMaterial(TestSculptSlotsMaterial(&pPage, "Red", 200, 0), pPage->GetSelection()));

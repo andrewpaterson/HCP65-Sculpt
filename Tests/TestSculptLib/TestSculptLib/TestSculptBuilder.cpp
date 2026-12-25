@@ -1320,6 +1320,7 @@ void TestSculptBuilderReport(void)
 					pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderFramesTick, &sTest);
 					AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 					pPage = SculptTestPage(pWindow, &sLook, pFontColours, uiRenderer == 1);
+					SculptTestOneView(pPage);
 					pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 					pWindow->SetContainer(pPage);
 					pWindow->Layout();
@@ -1487,6 +1488,7 @@ void TestSculptBuilderTrianglesReport(void)
 					pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderFramesTick, &sTest);
 					AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 					pPage = SculptTestPage(pWindow, &sLook, pFontColours, uiRenderer == 1);
+					SculptTestOneView(pPage);
 					pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
 					SculptTestNewScene(pPage, 0);
 					AssertTrue(pPage->RemoveObject(pPage->GetCurrent()));  //Only the leaves are drawn.
