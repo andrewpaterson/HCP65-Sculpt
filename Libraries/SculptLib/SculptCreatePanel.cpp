@@ -59,28 +59,9 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 		maiPresets[i] = -1;
 	}
 
-	pKinds = OTMalloc<CForm>(pWindow, psLook);
-	pKinds->AddDivider("Geometry");
-	mpAutoGrid = pKinds->AddCheckBox("AutoGrid", false);
-	pKinds->AddRow(NULL, AddKinds(psLook, 0, SP_NumPrimitives));
-	pKinds->AddDivider("Generators");
-	pKinds->AddRow(NULL, AddKinds(psLook, SP_NumPrimitives, SG_NumGenerators));
-	pKinds->AddDivider("Compound Objects");
-	mpCompound = CreateSculptButton(pWindow, psLook, "Compound");
-	mpScatter = CreateSculptButton(pWindow, psLook, "Scatter");
-	pKinds->AddRow(NULL, CreateSculptButtonPair(pWindow, psLook, mpCompound, mpScatter));
+	pKinds = MakeKinds(psLook);
 	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
-	mpTyped = OTMalloc<CForm>(pWindow, psLook);
-	mpTypedRows = OTMalloc<CModifierParameterRows>(mpTyped, psLook->pcTheme);
-	mpTyping = CreateSculptButton(pWindow, psLook, "Keyboard Entry");
-	mpTyping->GetClickEvent()->Add(this, &CSculptCreatePanel::TypingClicked);
-	mpCreateTyped = CreateSculptButton(pWindow, psLook, "Create");
-	mpCreateTyped->GetClickEvent()->Add(this, &CSculptCreatePanel::TypedClicked);
-	for (i = 0; i < 3; i++)
-	{
-		mapPlace[i] = OTMalloc<CNumberField>(pWindow, psLook->pcTheme, gaszSculptAxes[i], 0.0);
-		mapPlace[i]->SetAlignment(CSH_Stretch, CSV_Center);
-	}
+	MakeTyped(psLook);
 	mpRollout = OTMalloc<CForm>(pWindow, psLook);
 	mpRows = OTMalloc<CModifierParameterRows>(mpRollout, psLook->pcTheme);
 	mpRows->GetChangeEvent()->Add(this, &CSculptCreatePanel::SettingChanged);
@@ -98,6 +79,52 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	SetInsets(4, 6, 4, 6);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What can be made, a button for each under the heading it's of.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CForm> CSculptCreatePanel::MakeKinds(SDialogLook* psLook)
+{
+	Ptr<CForm>	pKinds;
+
+	pKinds = OTMalloc<CForm>(mpWindow, psLook);
+	pKinds->AddDivider("Geometry");
+	mpAutoGrid = pKinds->AddCheckBox("AutoGrid", false);
+	pKinds->AddRow(NULL, AddKinds(psLook, 0, SP_NumPrimitives));
+	pKinds->AddDivider("Generators");
+	pKinds->AddRow(NULL, AddKinds(psLook, SP_NumPrimitives, SG_NumGenerators));
+	pKinds->AddDivider("Compound Objects");
+	mpCompound = CreateSculptButton(mpWindow, psLook, "Compound");
+	mpScatter = CreateSculptButton(mpWindow, psLook, "Scatter");
+	pKinds->AddRow(NULL, CreateSculptButtonPair(mpWindow, psLook, mpCompound, mpScatter));
+	return pKinds;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keyboard Entry: its button, and what it opens.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptCreatePanel::MakeTyped(SDialogLook* psLook)
+{
+	int32	i;
+
+	mpTyped = OTMalloc<CForm>(mpWindow, psLook);
+	mpTypedRows = OTMalloc<CModifierParameterRows>(mpTyped, psLook->pcTheme);
+	mpTyping = CreateSculptButton(mpWindow, psLook, "Keyboard Entry");
+	mpTyping->GetClickEvent()->Add(this, &CSculptCreatePanel::TypingClicked);
+	mpCreateTyped = CreateSculptButton(mpWindow, psLook, "Create");
+	mpCreateTyped->GetClickEvent()->Add(this, &CSculptCreatePanel::TypedClicked);
+	for (i = 0; i < 3; i++)
+	{
+		mapPlace[i] = OTMalloc<CNumberField>(mpWindow, psLook->pcTheme, gaszSculptAxes[i], 0.0);
+		mapPlace[i]->SetAlignment(CSH_Stretch, CSV_Center);
+	}
 }
 
 

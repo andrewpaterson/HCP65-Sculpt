@@ -36,13 +36,13 @@ void CSculptCreateTool::Init(int32 iKind)
 	miKind = iKind;
 	miStep = 0;
 	mbPressed = false;
-	msStart.Init(0, 0, 0);
-	msFoot.Init(0, 0, 0);
+	msStart.Zero();
+	msFoot.Zero();
 	msFrom.Init(0, 0);
 	mbDown = false;
 	msPlane.Identity();
 	msFromWorld.Identity();
-	msAt.Init(0, 0, 0);
+	msAt.Zero();
 	PostInit();
 }
 
@@ -68,6 +68,7 @@ void CSculptCreateTool::Class(void)
 void CSculptCreateTool::Free(void) { CSculptTool::Free(); }
 int32 CSculptCreateTool::GetKind(void) const { return miKind; }
 Ptr<CSculptInstance> CSculptCreateTool::GetMaking(void) const { return mpMaking; }
+bool CSculptCreateTool::WantsHover(void) { return miStep > 0; }  //The steps after the drag follow the pointer to a click.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -75,7 +76,7 @@ Ptr<CSculptInstance> CSculptCreateTool::GetMaking(void) const { return mpMaking;
 // Before its first drag the kind says how the whole of it is made.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CSculptCreateTool::GetPrompt(void)
+const char* CSculptCreateTool::GetPrompt(CSculptPage* pcPage)
 {
 	SSculptKind	sKind;
 
@@ -169,7 +170,6 @@ bool CSculptCreateTool::Cancel(CSculptPage* pcPage)
 	mpCompound = NULL;
 	miStep = 0;
 	mbPressed = false;
-	pcPage->GetView()->SetHoverTold(false);
 	if (pMaking.IsNull())
 	{
 		return false;
@@ -258,7 +258,6 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 		FindOnPlane(pcPage, psPointer->x, psPointer->y, 0.0f, &msFoot);
 		mbDown = FindRay(pcPage, psPointer->x, psPointer->y, &sRay) &&
 			(fabsf(sRay.sDirection.y) > SCULPT_CREATE_DOWN * (float32)sRay.sDirection.Magnitude());
-		pcPage->GetView()->SetHoverTold(true);
 		return;
 	}
 	pMade = mpMaking;
@@ -355,7 +354,7 @@ void CSculptCreateTool::FindGridPlane(CSculptPage* pcPage)
 	sAcross.Init(sCamera.x.x, sCamera.x.y, sCamera.x.z);
 	sUp.Init(sCamera.z.x, sCamera.z.y, sCamera.z.z);
 	sAlong.Init(-sCamera.y.x, -sCamera.y.y, -sCamera.y.z);
-	sOrigin.Init(0.0f, 0.0f, 0.0f);
+	sOrigin.Zero();
 	msPlane.Init(&sAcross, &sUp, &sAlong, &sOrigin);
 	msPlane.Inverse(&msFromWorld, NULL);
 }

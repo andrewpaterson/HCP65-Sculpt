@@ -35,14 +35,30 @@ static const char*	gaszSculptMapsSizes[] = { "256", "512", "1024", "2048", "4096
 
 
 //The images Export's list has, in its order: the last isn't there for a file that can't have normals.
-static const ESculptShow	gaeSculptExportImages[] = { SSH_Baked, SSH_Colour, SSH_LitBumps };
+static const int32			gaiSculptExportImages[] = { SSH_Baked, SSH_Colour, SSH_LitBumps };
 static const char*			gaszSculptExportImages[] = { "Colour with its Bumps Shaded In", "Colour Alone", "Colour and Normals" };
 
 
 #define SCULPT_SMALLEST_MAPS		256  //The first of gaszSculptMapsSizes; each is twice the one before.
 #define SCULPT_NUM_MAPS_SIZES		((int32)(sizeof(gaszSculptMapsSizes) / sizeof(gaszSculptMapsSizes[0])))
-#define SCULPT_NUM_MIRROR_AXES		(sizeof(gaiSculptMirrorAxes) / sizeof(gaiSculptMirrorAxes[0]))
-#define SCULPT_NUM_EXPORT_IMAGES	(sizeof(gaeSculptExportImages) / sizeof(gaeSculptExportImages[0]))
+#define SCULPT_NUM_MIRROR_AXES		((int32)(sizeof(gaiSculptMirrorAxes) / sizeof(gaiSculptMirrorAxes[0])))
+#define SCULPT_NUM_EXPORT_IMAGES	((int32)(sizeof(gaiSculptExportImages) / sizeof(gaiSculptExportImages[0])))
+
+
+//Which of a list's aiValues iValue is: the first if it's none of them.
+static int32 SculptIndexOf(const int32* aiValues, int32 iNumValues, int32 iValue)
+{
+	int32	i;
+
+	for (i = 0; i < iNumValues; i++)
+	{
+		if (aiValues[i] == iValue)
+		{
+			return i;
+		}
+	}
+	return 0;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -64,9 +80,9 @@ void SSculptArrayOptions::Init(void)
 	sStep.Init();
 	iCount = 10;
 	iRows = 1;
-	sRowOffset.Init(0.0f, 0.0f, 0.0f);
+	sRowOffset.Zero();
 	iLayers = 1;
-	sLayerOffset.Init(0.0f, 0.0f, 0.0f);
+	sLayerOffset.Zero();
 	bInstance = true;
 	bCanInstance = true;
 }
@@ -137,19 +153,16 @@ int32 SSculptArrayOptions::NumClones(void)
 void SSculptArrayOptions::Describe(int32 iClone, SSculptRepeat* psDest)
 {
 	int32	iAlong;
-	int32	i;
+	int32	iRow;
+	int32	iLayer;
 
 	iAlong = iClone % iCount;
+	iRow = (iClone / iCount) % iRows;
+	iLayer = iClone / iCount / iRows;
 	psDest->bReorient = sStep.bReorient;
-	psDest->sMove = sStep.sMove * (float32)iAlong + sRowOffset * (float32)((iClone / iCount) % iRows) + sLayerOffset * (float32)(iClone / iCount / iRows);
+	psDest->sMove = sStep.sMove * (float32)iAlong + sRowOffset * (float32)iRow + sLayerOffset * (float32)iLayer;
 	psDest->sTurn = sStep.sTurn * (float32)iAlong;
-	psDest->sScale.Init(1.0f, 1.0f, 1.0f);
-	for (i = 0; i < iAlong; i++)
-	{
-		psDest->sScale.x *= sStep.sScale.x;
-		psDest->sScale.y *= sStep.sScale.y;
-		psDest->sScale.z *= sStep.sScale.z;
-	}
+	SculptScaleTimes(&sStep.sScale, iAlong, &psDest->sScale);
 }
 
 
@@ -276,20 +289,9 @@ void CSculptToolDialog::GetName(Ptr<CTextField> pName, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 void CSculptMirrorDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptMirrorOptions* psOptions)
 {
-	int32	iSelected;
-	int32	i;
-
 	PreInit();
 	CSculptToolDialog::Init(pOwner, psLook, "Mirror");
-	iSelected = 0;
-	for (i = 0; i < (int32)SCULPT_NUM_MIRROR_AXES; i++)
-	{
-		if (gaiSculptMirrorAxes[i] == psOptions->iAxes)
-		{
-			iSelected = i;
-		}
-	}
-	mpAxes = mpDialog->AddComboBox("Mirror Axis:", gaszSculptMirrorAxes, SCULPT_NUM_MIRROR_AXES, iSelected);
+	mpAxes = mpDialog->AddComboBox("Mirror Axis:", gaszSculptMirrorAxes, SCULPT_NUM_MIRROR_AXES, SculptIndexOf(gaiSculptMirrorAxes, SCULPT_NUM_MIRROR_AXES, psOptions->iAxes));
 	mpOffset = CreateNumber("", psOptions->fOffset);
 	mpDialog->AddEditor("Offset:", mpOffset);
 	mpClone = mpDialog->AddComboBox("Clone Selection:", gaszSculptMirrorClones, psOptions->bCanInstance ? 3 : 2, psOptions->eClone);
@@ -340,7 +342,7 @@ void CSculptArrayDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptA
 	mapScale.Init();
 	mapRowOffset.Init();
 	mapLayerOffset.Init();
-	sDegrees = psOptions->sStep.sTurn * (float32)(180.0 / N_PI);
+	sDegrees = psOptions->sStep.sTurn * (180.0f / N_PI);
 	sPercent = psOptions->sStep.sScale * 100.0f;
 	mpDialog->AddDivider("Each from the last");
 	AddNumbers("Move:", &mapMove, &psOptions->sStep.sMove);
@@ -394,7 +396,7 @@ void CSculptArrayDialog::Get(SSculptArrayOptions* psOptions)
 {
 	GetNumbers(&mapMove, &psOptions->sStep.sMove);
 	GetNumbers(&mapTurn, &psOptions->sStep.sTurn);
-	psOptions->sStep.sTurn *= (float32)(N_PI / 180.0);
+	psOptions->sStep.sTurn *= N_PI / 180.0f;
 	GetNumbers(&mapScale, &psOptions->sStep.sScale);
 	psOptions->sStep.sScale *= 0.01f;
 	psOptions->sStep.bReorient = mpReorient->IsTicked();
@@ -490,12 +492,12 @@ Ptr<CCheckBox> CSculptAlignDialog::GetAsOneBox(void) const { return mpAsOne; }
 //////////////////////////////////////////////////////////////////////////
 void CSculptExportDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle, SSculptExportOptions* psOptions)
 {
-	size	uiSelected;
+	int32	iNumImages;
 
 	PreInit();
 	CSculptToolDialog::Init(pOwner, psLook, szTitle);
-	for (uiSelected = 0; (uiSelected < SCULPT_NUM_EXPORT_IMAGES - 1) && (gaeSculptExportImages[uiSelected] != psOptions->eShow); uiSelected++) {}
-	mpImages = mpDialog->AddComboBox("Images:", gaszSculptExportImages, SCULPT_NUM_EXPORT_IMAGES - (psOptions->bCanHaveNormals ? 0 : 1), (int)uiSelected);
+	iNumImages = SCULPT_NUM_EXPORT_IMAGES - (psOptions->bCanHaveNormals ? 0 : 1);
+	mpImages = mpDialog->AddComboBox("Images:", gaszSculptExportImages, iNumImages, SculptIndexOf(gaiSculptExportImages, iNumImages, psOptions->eShow));
 	PostInit();
 }
 
@@ -508,7 +510,7 @@ void CSculptExportDialog::Class(void)
 
 
 void CSculptExportDialog::Free(void) { CSculptToolDialog::Free(); }
-void CSculptExportDialog::Get(SSculptExportOptions* psOptions) { psOptions->eShow = gaeSculptExportImages[mpImages->GetSelected()]; }
+void CSculptExportDialog::Get(SSculptExportOptions* psOptions) { psOptions->eShow = (ESculptShow)gaiSculptExportImages[mpImages->GetSelected()]; }
 Ptr<CComboBox> CSculptExportDialog::GetImagesBox(void) const { return mpImages; }
 
 

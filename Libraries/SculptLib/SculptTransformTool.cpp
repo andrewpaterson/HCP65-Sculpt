@@ -126,8 +126,6 @@ void CSculptTransformTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 void CSculptTransformTool::Released(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 {
 	Ptr<CSculptTransform>	pTransform;
-	static const char*		aszNames[] = { "Move", "Rotate", "Scale" };
-	static const char*		aszPivotNames[] = { "Move Pivot", "Rotate Pivot", "Scale" };
 
 	if (mpTransform.IsNotNull())
 	{
@@ -140,7 +138,7 @@ void CSculptTransformTool::Released(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 		}
 		else
 		{
-			pcPage->KeepTransform(pTransform, pcPage->IsPivotOnly() ? aszPivotNames[meKind] : aszNames[meKind]);
+			pcPage->KeepTransform(pTransform, SculptTransformName(meKind, pcPage->IsPivotOnly()));
 		}
 		SetHot(pcPage, HandleAt(pcPage, &psLeft->sPointer));
 	}
@@ -351,20 +349,13 @@ void CSculptTransformTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, 
 }
 
 
-const char* CSculptTransformTool::GetPrompt(void)
+const char* CSculptTransformTool::GetPrompt(CSculptPage* pcPage)
 {
-	static const char*	aszPrompts[] =
-	{
-		"Drag moves, with Shift clones; click selects.",
-		"Drag turns, with Shift clones; click selects.",
-		"Drag scales, with Shift clones; click selects.",
-	};
-
 	if (mpTransform.IsNotNull())
 	{
 		return "Let go to leave it so; right click puts it back.";
 	}
-	return mbDragging ? CSculptSelectTool::GetPrompt() : aszPrompts[meKind];
+	return mbDragging ? CSculptSelectTool::GetPrompt(pcPage) : SculptTransformPrompt(meKind, pcPage->IsPivotOnly());
 }
 
 

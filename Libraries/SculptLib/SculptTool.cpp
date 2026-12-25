@@ -121,7 +121,7 @@ bool CSculptSelectTool::IsPartWay(void) { return mbDragging; }
 bool CSculptSelectTool::Stays(void) { return true; }
 
 
-const char* CSculptSelectTool::GetPrompt(void)
+const char* CSculptSelectTool::GetPrompt(CSculptPage* pcPage)
 {
 	return mbDragging ? "Let go to select what the rectangle meets, with Control to add it, with Alt to remove it; right click gives it up." : "Click or drag selects, with Control adds, with Alt removes.";
 }
@@ -179,7 +179,7 @@ bool CSculptPickTool::CanBeUsed(CSculptPage* pcPage)
 }
 
 
-const char* CSculptPickTool::GetPrompt(void)
+const char* CSculptPickTool::GetPrompt(CSculptPage* pcPage)
 {
 	switch (mePick)
 	{
@@ -270,4 +270,4 @@ void CSculptAlignTool::Ask(void)
 }
 
 
-const char* CSculptAlignTool::GetPrompt(void) { return "Click the object to align with; right click ends."; }
+const char* CSculptAlignTool::GetPrompt(CSculptPage* pcPage) { return "Click the object to align with; right click ends."; }

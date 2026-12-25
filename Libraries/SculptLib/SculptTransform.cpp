@@ -31,6 +31,41 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 const char* const gaszSculptAxes[3] = { "X", "Y", "Z" };
 
 
+//By ETransformGizmo.
+static const SSculptTransformKind	gasSculptTransformKinds[] =
+{
+	{ "Move", "Move Pivot", "Drag moves, with Shift clones; click selects.", "Drag moves the pivot, and the object stays; click selects." },
+	{ "Rotate", "Rotate Pivot", "Drag turns, with Shift clones; click selects.", "Drag turns the pivot, and the object stays; click selects." },
+	{ "Scale", "Scale", "Drag scales, with Shift clones; click selects.", "A pivot has no size to scale; click selects." },
+};
+
+
+const char* SculptTransformName(ETransformGizmo eKind, bool bPivot)
+{
+	return bPivot ? gasSculptTransformKinds[eKind].szPivotName : gasSculptTransformKinds[eKind].szName;
+}
+
+
+const char* SculptTransformPrompt(ETransformGizmo eKind, bool bPivot)
+{
+	return bPivot ? gasSculptTransformKinds[eKind].szPivotPrompt : gasSculptTransformKinds[eKind].szPrompt;
+}
+
+
+void SculptScaleTimes(SFloat32Vec3* psScale, int32 iTimes, SFloat32Vec3* psDest)
+{
+	int32	i;
+
+	psDest->Init(1.0f, 1.0f, 1.0f);
+	for (i = 0; i < iTimes; i++)
+	{
+		psDest->x *= psScale->x;
+		psDest->y *= psScale->y;
+		psDest->z *= psScale->z;
+	}
+}
+
+
 //A row of a matrix as a vector.
 static SFloat32Vec3 MatrixRow(SFloat4x4* psMatrix, int32 iRow)
 {
@@ -101,14 +136,14 @@ static bool TurnAlone(SFloat4x4* psDest, SFloat4x4* psMatrix, bool* pbMirrored)
 	sX = MatrixRow(psMatrix, 0);
 	sY = MatrixRow(psMatrix, 1);
 	sZ = MatrixRow(psMatrix, 2);
-	fLength = (float32)sX.Magnitude();
+	fLength = sX.Magnitude();
 	if (fLength == 0.0f)
 	{
 		return false;
 	}
 	sX *= 1.0f / fLength;
 	sY -= sX * Float32Vec3Dot(&sY, &sX);
-	fLength = (float32)sY.Magnitude();
+	fLength = sY.Magnitude();
 	if (fLength == 0.0f)
 	{
 		return false;
@@ -179,7 +214,7 @@ static void NearestTurn(SFloat32Vec3* psDest, SFloat4x4* psTurn, SFloat32Vec3* p
 void SSculptTransformAmount::Init(void)
 {
 	eKind = TG_Move;
-	sAmount.Init(0.0f, 0.0f, 0.0f);
+	sAmount.Zero();
 	iAxis = 0;
 	fRadians = 0.0f;
 }
@@ -192,8 +227,6 @@ void SSculptTransformAmount::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SSculptTransformAmount::Times(int32 iTimes, SSculptTransformAmount* psDest)
 {
-	int32	i;
-
 	*psDest = *this;
 	if (eKind == TG_Move)
 	{
@@ -205,12 +238,124 @@ void SSculptTransformAmount::Times(int32 iTimes, SSculptTransformAmount* psDest)
 	}
 	else
 	{
-		for (i = 1; i < iTimes; i++)
-		{
-			psDest->sAmount.x *= sAmount.x;
-			psDest->sAmount.y *= sAmount.y;
-			psDest->sAmount.z *= sAmount.z;
-		}
+		SculptScaleTimes(&sAmount, iTimes, &psDest->sAmount);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcObject's, as it is now: with bPivot, for moving its pivot in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptMoved::Describe(CSculptInstance* pcObject, bool bPivot)
+{
+	SFloat4x4	sParent;
+	SFloat4x4	sIdentity;
+	SFloat4x4	sOwn;
+
+	sWas.Get(pcObject);
+	sNow = sWas;
+	bMirrored = false;
+	bCan = true;
+	sIdentity.Identity();
+	sFromWorld = sIdentity;
+	sParentTurn = sIdentity;
+	CSculptBuilder::WorldMatrix(pcObject, &sDrawn);
+	if (pcObject->mpParent.IsNotNull())
+	{
+		CSculptBuilder::WorldMatrix(&pcObject->mpParent, &sParent);
+		bCan = CSculptBuilder::LocalFromWorld(&sIdentity, &sParent, &sFromWorld) &&
+			TurnAlone(&sParentTurn, &sParent, &bMirrored);
+	}
+	if (bPivot)
+	{
+		bCan = CSculptBuilder::LocalFromWorld(&sIdentity, &sDrawn, &sFromWorld) && bCan;
+	}
+
+	CSculptBuilder::TurnMatrix(&sWas.sRotation, &sOwn);
+	if (bMirrored)
+	{
+		MirrorTurn(&sOwn);
+	}
+	Float4x4Multiply(&sTurn, &sOwn, &sParentTurn);
+	CSculptBuilder::TurnMatrix(&sWas.sPivotRotation, &sOwn);
+	Float4x4Multiply(&sAxes, &sOwn, &sTurn);
+	Float32Vec3TransformCoord(&sPivot, &sWas.sPivotPosition, &sDrawn);
+}
+
+
+void SSculptMoved::SetBy(SSculptTransformBy* psBy)
+{
+	sWays.Identity();
+	if (psBy->eAxes == SA_Local)
+	{
+		sWays = sAxes;
+	}
+	sFromCentre.Zero();
+	if (psBy->eCentre == SC_Selection)
+	{
+		sFromCentre = sPivot - psBy->sMiddle;
+	}
+}
+
+
+//Whether the turn of its axes in the world is its own rotation, as it was typed: it's under nothing that's turned, and nor is its pivot.
+bool SSculptMoved::IsPlain(void)
+{
+	SFloat32Vec3	sNone;
+	SFloat4x4		sIdentity;
+
+	sNone.Zero();
+	sIdentity.Identity();
+	return (sWas.sPivotRotation == sNone) && !bMirrored && Float4x4Equals(&sParentTurn, &sIdentity);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The three angles in the world of its axes: as they were typed if they can
+// be, or else those a matrix has.  Nearest the object's own they'd change
+// with it, as one of them is typed.
+//
+//////////////////////////////////////////////////////////////////////////
+void SSculptMoved::GetTurn(SFloat32Vec3* psRotation)
+{
+	if (IsPlain())
+	{
+		*psRotation = sWas.sRotation;
+		return;
+	}
+	CSculptBuilder::TurnFromMatrix(&sAxes, psRotation);
+}
+
+
+void SSculptMoved::GetAxes(SFloat32Vec3* asAxes)
+{
+	int32	i;
+
+	for (i = 0; i < 3; i++)
+	{
+		asAxes[i] = MatrixRow(&sAxes, i);
+	}
+}
+
+
+void SSculptMoved::GetNumbers(ETransformGizmo eKind, SFloat32Vec3* psDest)
+{
+	switch (eKind)
+	{
+	case TG_Rotate:
+		GetTurn(psDest);
+		break;
+
+	case TG_Scale:
+		*psDest = sWas.sScale;
+		break;
+
+	default:
+		*psDest = sPivot;
+		break;
 	}
 }
 
@@ -222,6 +367,7 @@ void SSculptTransformAmount::Times(int32 iTimes, SSculptTransformAmount* psDest)
 void CSculptTransform::Init(Ptr<CSculptSelection> pSelection, SSculptTransformBy* psBy)
 {
 	Ptr<CSculptInstance>	pObject;
+	SSculptMoved*			psMoved;
 	size					i;
 
 	PreInit();
@@ -234,7 +380,9 @@ void CSculptTransform::Init(Ptr<CSculptSelection> pSelection, SSculptTransformBy
 		if (msBy.bPivot || !pSelection->HasAbove(pObject))
 		{
 			mapObjects.Add(pObject);
-			Describe(&pObject, masMoved.Add());
+			psMoved = masMoved.Add();
+			psMoved->Describe(&pObject, msBy.bPivot);
+			psMoved->SetBy(&msBy);
 		}
 	}
 	PostInit();
@@ -254,11 +402,20 @@ void CSculptTransform::Free(void) { masMoved.Kill(); }
 size CSculptTransform::NumObjects(void) { return mapObjects.NumElements(); }
 
 
-//The last selected of those that are moved, without looking at the rest.
-Ptr<CSculptInstance> CSculptTransform::FindLastMoved(Ptr<CSculptSelection> pSelection)
+//////////////////////////////////////////////////////////////////////////
+//
+// The last selected of those that are moved: the last of all with bPivot,
+// when only the pivots are, and else the last that isn't under another.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptTransform::FindLastMoved(Ptr<CSculptSelection> pSelection, bool bPivot)
 {
 	size	i;
 
+	if (bPivot)
+	{
+		return pSelection->GetLast();
+	}
 	for (i = pSelection->NumObjects(); i > 0; i--)
 	{
 		if (!pSelection->HasAbove(pSelection->GetObjectAt(i - 1)))
@@ -267,47 +424,6 @@ Ptr<CSculptInstance> CSculptTransform::FindLastMoved(Ptr<CSculptSelection> pSele
 		}
 	}
 	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptTransform::Describe(CSculptInstance* pcObject, SSculptMoved* psMoved)
-{
-	SFloat4x4	sParent;
-	SFloat4x4	sIdentity;
-	SFloat4x4	sTurn;
-
-	psMoved->sWas.Get(pcObject);
-	psMoved->sNow = psMoved->sWas;
-	psMoved->bMirrored = false;
-	psMoved->bCan = true;
-	sIdentity.Identity();
-	psMoved->sFromWorld = sIdentity;
-	psMoved->sParentTurn = sIdentity;
-	CSculptBuilder::WorldMatrix(pcObject, &psMoved->sDrawn);
-	if (pcObject->mpParent.IsNotNull())
-	{
-		CSculptBuilder::WorldMatrix(&pcObject->mpParent, &sParent);
-		psMoved->bCan = CSculptBuilder::LocalFromWorld(&sIdentity, &sParent, &psMoved->sFromWorld) &&
-			TurnAlone(&psMoved->sParentTurn, &sParent, &psMoved->bMirrored);
-	}
-	if (msBy.bPivot)
-	{
-		psMoved->bCan = CSculptBuilder::LocalFromWorld(&sIdentity, &psMoved->sDrawn, &psMoved->sFromWorld) && psMoved->bCan;
-	}
-
-	CSculptBuilder::TurnMatrix(&psMoved->sWas.sRotation, &sTurn);
-	if (psMoved->bMirrored)
-	{
-		MirrorTurn(&sTurn);
-	}
-	Float4x4Multiply(&psMoved->sTurn, &sTurn, &psMoved->sParentTurn);
-	CSculptBuilder::TurnMatrix(&psMoved->sWas.sPivotRotation, &sTurn);
-	Float4x4Multiply(&psMoved->sAxes, &sTurn, &psMoved->sTurn);
-	Float32Vec3TransformCoord(&psMoved->sPivot, &psMoved->sWas.sPivotPosition, &psMoved->sDrawn);
 }
 
 
@@ -329,6 +445,20 @@ void CSculptTransform::SetPivot(SSculptMoved* psMoved, SFloat32Vec3* psOffset)
 }
 
 
+//How far a pivot is from its object, which is scaled and turned as psPlace has it.
+static SFloat32Vec3 PivotOffset(SFloat32Vec3* psPivot, SSculptPlace* psPlace)
+{
+	SFloat4x4		sTurn;
+	SFloat32Vec3	sScaled;
+	SFloat32Vec3	sOffset;
+
+	sScaled.Init(psPivot->x * psPlace->sScale.x, psPivot->y * psPlace->sScale.y, psPivot->z * psPlace->sScale.z);
+	CSculptBuilder::TurnMatrix(&psPlace->sRotation, &sTurn);
+	Float32Vec3TransformNormal(&sOffset, &sScaled, &sTurn);
+	return sOffset;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The object's position is what leaves its pivot where it was: how far the
@@ -338,10 +468,6 @@ void CSculptTransform::SetPivot(SSculptMoved* psMoved, SFloat32Vec3* psOffset)
 //////////////////////////////////////////////////////////////////////////
 void CSculptTransform::KeepPivot(SSculptMoved* psMoved)
 {
-	SFloat4x4		sTurn;
-	SFloat32Vec3	sWas;
-	SFloat32Vec3	sNow;
-	SFloat32Vec3	sScaled;
 	SFloat32Vec3*	psPivot;
 
 	psMoved->sNow.sPosition = psMoved->sWas.sPosition;
@@ -350,13 +476,7 @@ void CSculptTransform::KeepPivot(SSculptMoved* psMoved)
 		return;
 	}
 	psPivot = &psMoved->sWas.sPivotPosition;
-	sScaled.Init(psPivot->x * psMoved->sWas.sScale.x, psPivot->y * psMoved->sWas.sScale.y, psPivot->z * psMoved->sWas.sScale.z);
-	CSculptBuilder::TurnMatrix(&psMoved->sWas.sRotation, &sTurn);
-	Float32Vec3TransformNormal(&sWas, &sScaled, &sTurn);
-	sScaled.Init(psPivot->x * psMoved->sNow.sScale.x, psPivot->y * psMoved->sNow.sScale.y, psPivot->z * psMoved->sNow.sScale.z);
-	CSculptBuilder::TurnMatrix(&psMoved->sNow.sRotation, &sTurn);
-	Float32Vec3TransformNormal(&sNow, &sScaled, &sTurn);
-	psMoved->sNow.sPosition += sWas - sNow;
+	psMoved->sNow.sPosition += PivotOffset(psPivot, &psMoved->sWas) - PivotOffset(psPivot, &psMoved->sNow);
 }
 
 
@@ -440,19 +560,15 @@ SSculptMoved* CSculptTransform::Begin(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 void CSculptTransform::Change(SSculptMoved* psMoved, SFloat32Vec3* psFactors, SFloat4x4* psTurn, bool bReorient, SFloat32Vec3* psMove)
 {
-	SFloat4x4		sWays;
 	SFloat4x4		sAxes;
-	SFloat32Vec3	sFrom;
 	SFloat32Vec3	sStretched;
 	SFloat32Vec3	sTo;
 
-	FromCentre(psMoved, &sFrom);
-	sTo = sFrom;
+	sTo = psMoved->sFromCentre;
 	if (psFactors != NULL)
 	{
-		sWays = GetWays(psMoved);
-		Lengthen(psMoved, &sWays, psFactors);
-		sTo = Stretched(&sFrom, &sWays, psFactors);
+		Lengthen(psMoved, psFactors);
+		sTo = Stretched(&psMoved->sFromCentre, &psMoved->sWays, psFactors);
 	}
 	if (psTurn != NULL)
 	{
@@ -464,7 +580,7 @@ void CSculptTransform::Change(SSculptMoved* psMoved, SFloat32Vec3* psFactors, SF
 		sStretched = sTo;
 		Float32Vec3TransformNormal(&sTo, &sStretched, psTurn);
 	}
-	sTo -= sFrom;
+	sTo -= psMoved->sFromCentre;
 	if (psMove != NULL)
 	{
 		sTo += *psMove;
@@ -477,7 +593,6 @@ void CSculptTransform::Change(SSculptMoved* psMoved, SFloat32Vec3* psFactors, SF
 void CSculptTransform::Move(CSculptPage* pcPage, SFloat32Vec3* psDistances)
 {
 	SSculptMoved*	psMoved;
-	SFloat4x4		sWays;
 	SFloat32Vec3	sOffset;
 	size			i;
 
@@ -486,8 +601,7 @@ void CSculptTransform::Move(CSculptPage* pcPage, SFloat32Vec3* psDistances)
 		psMoved = Begin(i);
 		if (psMoved != NULL)
 		{
-			sWays = GetWays(psMoved);
-			Float32Vec3TransformNormal(&sOffset, psDistances, &sWays);
+			Float32Vec3TransformNormal(&sOffset, psDistances, &psMoved->sWays);
 			Change(psMoved, NULL, NULL, false, &sOffset);
 		}
 	}
@@ -504,7 +618,6 @@ void CSculptTransform::Move(CSculptPage* pcPage, SFloat32Vec3* psDistances)
 void CSculptTransform::Turn(CSculptPage* pcPage, int32 iAxis, SFloat32Vec3* psAxis, float32 fRadians)
 {
 	SSculptMoved*	psMoved;
-	SFloat4x4		sWays;
 	SFloat4x4		sTurn;
 	SFloat32Vec3	sAxis;
 	size			i;
@@ -514,8 +627,7 @@ void CSculptTransform::Turn(CSculptPage* pcPage, int32 iAxis, SFloat32Vec3* psAx
 		psMoved = Begin(i);
 		if ((psMoved != NULL) && (fRadians != 0.0f))
 		{
-			sWays = GetWays(psMoved);
-			sAxis = (iAxis < 0) ? *psAxis : MatrixRow(&sWays, iAxis);
+			sAxis = (iAxis < 0) ? *psAxis : MatrixRow(&psMoved->sWays, iAxis);
 			Float4x4RotationVector(&sTurn, &sAxis, fRadians);
 			Change(psMoved, NULL, &sTurn, true, NULL);
 		}
@@ -524,33 +636,8 @@ void CSculptTransform::Turn(CSculptPage* pcPage, int32 iAxis, SFloat32Vec3* psAx
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The ways the axes go in the world, for one of the objects.
-//
-//////////////////////////////////////////////////////////////////////////
-SFloat4x4 CSculptTransform::GetWays(SSculptMoved* psMoved)
-{
-	SFloat4x4	sWays;
-
-	sWays.Identity();
-	return (msBy.eAxes == SA_Local) ? psMoved->sAxes : sWays;
-}
-
-
-//How far its pivot is from what's turned, scaled or mirrored about: nothing if that's the pivot.
-void CSculptTransform::FromCentre(SSculptMoved* psMoved, SFloat32Vec3* psDest)
-{
-	psDest->Init(0.0f, 0.0f, 0.0f);
-	if (msBy.eCentre == SC_Selection)
-	{
-		*psDest = psMoved->sPivot - msBy.sMiddle;
-	}
-}
-
-
 //Its scale, with each of its own axes as long as psFactors make it: exactly as it was if they're one.
-void CSculptTransform::Lengthen(SSculptMoved* psMoved, SFloat4x4* psWays, SFloat32Vec3* psFactors)
+void CSculptTransform::Lengthen(SSculptMoved* psMoved, SFloat32Vec3* psFactors)
 {
 	SFloat32Vec3	sOwn;
 	int32			iOwn;
@@ -565,7 +652,7 @@ void CSculptTransform::Lengthen(SSculptMoved* psMoved, SFloat4x4* psWays, SFloat
 		if (sOwn.Magnitude() != 0.0f)
 		{
 			Float32Vec3Normalise(&sOwn, &sOwn);
-			*Component(&psMoved->sNow.sScale, iOwn) *= Stretched(&sOwn, psWays, psFactors).Magnitude();
+			*Component(&psMoved->sNow.sScale, iOwn) *= Stretched(&sOwn, &psMoved->sWays, psFactors).Magnitude();
 		}
 	}
 }
@@ -595,8 +682,8 @@ void CSculptTransform::Scale(CSculptPage* pcPage, SFloat32Vec3* psFactors)
 
 void SSculptRepeat::Init(void)
 {
-	sMove.Init(0.0f, 0.0f, 0.0f);
-	sTurn.Init(0.0f, 0.0f, 0.0f);
+	sMove.Zero();
+	sTurn.Zero();
 	sScale.Init(1.0f, 1.0f, 1.0f);
 	bReorient = true;
 }
@@ -612,7 +699,6 @@ void SSculptRepeat::Init(void)
 void CSculptTransform::Repeat(CSculptPage* pcPage, SSculptRepeat* psRepeat)
 {
 	SSculptMoved*	psMoved;
-	SFloat4x4		sWays;
 	SFloat4x4		sTurn;
 	SFloat4x4		sOne;
 	SFloat4x4		sSoFar;
@@ -630,7 +716,6 @@ void CSculptTransform::Repeat(CSculptPage* pcPage, SSculptRepeat* psRepeat)
 		{
 			continue;
 		}
-		sWays = GetWays(psMoved);
 		sTurn.Identity();
 		bTurned = false;
 		for (iAxis = 0; iAxis < 3; iAxis++)
@@ -639,13 +724,13 @@ void CSculptTransform::Repeat(CSculptPage* pcPage, SSculptRepeat* psRepeat)
 			if (fRadians != 0.0f)
 			{
 				bTurned = true;
-				sWay = MatrixRow(&sWays, iAxis);
+				sWay = MatrixRow(&psMoved->sWays, iAxis);
 				Float4x4RotationVector(&sOne, &sWay, fRadians);
 				sSoFar = sTurn;
 				Float4x4Multiply(&sTurn, &sSoFar, &sOne);
 			}
 		}
-		Float32Vec3TransformNormal(&sMove, &psRepeat->sMove, &sWays);
+		Float32Vec3TransformNormal(&sMove, &psRepeat->sMove, &psMoved->sWays);
 		Change(psMoved, &psRepeat->sScale, bTurned ? &sTurn : NULL, psRepeat->bReorient, &sMove);
 	}
 	Show(pcPage);
@@ -664,11 +749,9 @@ void CSculptTransform::Repeat(CSculptPage* pcPage, SSculptRepeat* psRepeat)
 void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 {
 	SSculptMoved*	psMoved;
-	SFloat4x4		sWays;
 	SFloat4x4		sTurn;
 	SFloat4x4		sPivotTurn;
 	SFloat4x4		sAxes;
-	SFloat32Vec3	sFrom;
 	SFloat32Vec3	sTo;
 	SFloat32Vec3	sOwn;
 	SFloat32Vec3	sFactors;
@@ -688,14 +771,13 @@ void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 		{
 			continue;
 		}
-		sWays = GetWays(psMoved);
 		sTurn.Identity();
 		iNearest = 0;
 		fMost = -1.0f;
 		for (iOwn = 0; iOwn < 3; iOwn++)
 		{
 			sOwn = MatrixRow(&psMoved->sTurn, iOwn);
-			sTo = Stretched(&sOwn, &sWays, &sFactors);
+			sTo = Stretched(&sOwn, &psMoved->sWays, &sFactors);
 			SetMatrixRow(&sTurn, iOwn, sTo);
 			fTurned = (sTo - sOwn).Magnitude();
 			if (fTurned > fMost)
@@ -704,15 +786,14 @@ void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 				iNearest = iOwn;
 			}
 		}
-		FromCentre(psMoved, &sFrom);
-		sTo = Stretched(&sFrom, &sWays, &sFactors) - sFrom;
+		sTo = Stretched(&psMoved->sFromCentre, &psMoved->sWays, &sFactors) - psMoved->sFromCentre;
 		iNumAxes = 0;
 		for (iAxis = 0; iAxis < 3; iAxis++)
 		{
 			if (*Component(&sFactors, iAxis) < 0.0f)
 			{
 				iNumAxes++;
-				sTo += MatrixRow(&sWays, iAxis) * fOffset;
+				sTo += MatrixRow(&psMoved->sWays, iAxis) * fOffset;
 			}
 		}
 		if (iNumAxes & 1)
@@ -777,7 +858,7 @@ void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptSelection>
 	}
 	if ((ePoint == SAP_Pivot) || sBounds.IsEmpty())
 	{
-		FindAlignPoint(pcPage, bPivot ? pSelection->GetLast() : FindLastMoved(pSelection), SAP_Pivot, psDest);
+		FindAlignPoint(pcPage, FindLastMoved(pSelection, bPivot), SAP_Pivot, psDest);
 	}
 	else
 	{
@@ -832,7 +913,7 @@ void CSculptTransform::Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoin
 			{
 				FindAlignPoint(pcPage, mapObjects.Get(i), ePoint, &sPoint);
 			}
-			sOffset.Init(0.0f, 0.0f, 0.0f);
+			sOffset.Zero();
 			for (iAxis = 0; iAxis < 3; iAxis++)
 			{
 				if (abAxes[iAxis])
@@ -865,7 +946,7 @@ void CSculptTransform::SetPosition(CSculptPage* pcPage, int32 iAxis, float32 fPo
 		psMoved = Begin(i);
 		if (psMoved != NULL)
 		{
-			sOffset.Init(0.0f, 0.0f, 0.0f);
+			sOffset.Zero();
 			*Component(&sOffset, iAxis) = fPosition - *Component(&psMoved->sPivot, iAxis);
 			SetPivot(psMoved, &sOffset);
 		}
@@ -881,13 +962,13 @@ void CSculptTransform::SetRotation(CSculptPage* pcPage, int32 iAxis, float32 fRa
 	SFloat32Vec3	sNowhere;
 	size			i;
 
-	sNowhere.Init(0.0f, 0.0f, 0.0f);
+	sNowhere.Zero();
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
 		psMoved = Begin(i);
 		if (psMoved != NULL)
 		{
-			GetAxesTurn(psMoved, &sRotation);
+			psMoved->GetTurn(&sRotation);
 			*Component(&sRotation, iAxis) = fRadians;
 			SetTurn(psMoved, &sRotation);
 			SetPivot(psMoved, &sNowhere);
@@ -916,41 +997,11 @@ void CSculptTransform::SetScale(CSculptPage* pcPage, int32 iAxis, float32 fScale
 }
 
 
-//Whether the turn of an object's axes in the world is its own rotation, as it was typed: it's under nothing that's turned, and nor is its pivot.
-static bool IsPlain(SSculptMoved* psMoved)
-{
-	SFloat32Vec3	sNone;
-	SFloat4x4		sIdentity;
-
-	sNone.Init(0.0f, 0.0f, 0.0f);
-	sIdentity.Identity();
-	return (psMoved->sWas.sPivotRotation == sNone) && !psMoved->bMirrored && Float4x4Equals(&psMoved->sParentTurn, &sIdentity);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The three angles in the world of an object's axes: as they were typed if
-// they can be, or else those a matrix has.  Nearest the object's own they'd
-// change with it, as one of them is typed.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptTransform::GetAxesTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation)
-{
-	if (IsPlain(psMoved))
-	{
-		*psRotation = psMoved->sWas.sRotation;
-		return;
-	}
-	CSculptBuilder::TurnFromMatrix(&psMoved->sAxes, psRotation);
-}
-
-
 void CSculptTransform::SetTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation)
 {
 	SFloat4x4	sAxes;
 
-	if (!msBy.bPivot && IsPlain(psMoved))
+	if (!msBy.bPivot && psMoved->IsPlain())
 	{
 		psMoved->sNow.sRotation = *psRotation;
 		return;
@@ -991,81 +1042,26 @@ void CSculptTransform::Restore(CSculptPage* pcPage)
 }
 
 
-//The edit that's from where they were to where they are; NULL if none has moved.
+//The edit that takes those that have moved from where they were to where they are; NULL if none has.
 Ptr<CSculptPlaceEdit> CSculptTransform::MakeEdit(void)
 {
 	Ptr<CSculptPlaceEdit>	pEdit;
 	SSculptMoved*			psMoved;
 	size					i;
-	bool					bMoved;
 
 	pEdit = OLMalloc<CSculptPlaceEdit>(Lifetime());
-	bMoved = false;
 	for (i = 0; i < mapObjects.NumElements(); i++)
 	{
 		psMoved = masMoved.Get(i);
-		pEdit->Add(mapObjects.Get(i), &psMoved->sWas, &psMoved->sNow);
-		bMoved |= !psMoved->sNow.IsSame(&psMoved->sWas);
+		if (!psMoved->sNow.IsSame(&psMoved->sWas))
+		{
+			pEdit->Add(mapObjects.Get(i), &psMoved->sWas, &psMoved->sNow);
+		}
 	}
-	if (!bMoved)
+	if (pEdit->mapObjects.NumElements() == 0)
 	{
 		return NULL;
 	}
 	return pEdit;
-}
-
-
-SSculptMoved* CSculptTransform::GetLast(void) { return masMoved.IsEmpty() ? NULL : masMoved.Tail(); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Of the last object, as it was when this was made; false for none.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptTransform::GetPivot(SFloat32Vec3* psPosition, SFloat32Vec3* asAxes)
-{
-	SSculptMoved*	psMoved;
-	int32			i;
-
-	psMoved = GetLast();
-	if (psMoved == NULL)
-	{
-		return false;
-	}
-	*psPosition = psMoved->sPivot;
-	for (i = 0; i < 3; i++)
-	{
-		asAxes[i] = MatrixRow(&psMoved->sAxes, i);
-	}
-	return true;
-}
-
-
-bool CSculptTransform::GetRotation(SFloat32Vec3* psRotation)
-{
-	SSculptMoved*	psMoved;
-
-	psMoved = GetLast();
-	if (psMoved == NULL)
-	{
-		return false;
-	}
-	GetAxesTurn(psMoved, psRotation);
-	return true;
-}
-
-
-bool CSculptTransform::GetScale(SFloat32Vec3* psScale)
-{
-	SSculptMoved*	psMoved;
-
-	psMoved = GetLast();
-	if (psMoved == NULL)
-	{
-		return false;
-	}
-	*psScale = psMoved->sWas.sScale;
-	return true;
 }
 

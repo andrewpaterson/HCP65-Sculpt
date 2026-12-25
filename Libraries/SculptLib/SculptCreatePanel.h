@@ -109,6 +109,8 @@ public:
 
 protected:
 	void									ShowTyped(void);
+	Ptr<CForm>								MakeKinds(SDialogLook* psLook);
+	void									MakeTyped(SDialogLook* psLook);
 	Ptr<CGridContainer>						AddKinds(SDialogLook* psLook, int32 iFirst, int32 iNumKinds);
 };
 

@@ -169,6 +169,7 @@ void TestSculptTransformPlaces(void)
 		Ptr<CSculptInstance>		pObject;
 		Ptr<CSculptTransform>		pTransform;
 		SSculptTransformBy			sBy;
+		SSculptMoved				sLast;
 		SSculptPlace				sWas;
 		SSculptPlace				sNow;
 		SFloat32Vec3				asWas[4];
@@ -217,7 +218,9 @@ void TestSculptTransformPlaces(void)
 				sCentre = (iBy < 2) ? sPivot : sMiddle;
 				pTransform = OTMalloc<CSculptTransform>(pPage->GetSelection(), &sBy);
 				AssertSize(1, pTransform->NumObjects());
-				AssertTrue(pTransform->GetPivot(&sFrom, asAxes));
+				sLast.Describe(&pObject, false);
+				sFrom = sLast.sPivot;
+				sLast.GetAxes(asAxes);
 				AssertFloat3(sPivot, &sFrom, 4);
 				if (sBy.eAxes == SA_World)
 				{
@@ -298,13 +301,15 @@ void TestSculptTransformPlaces(void)
 			sTo = TestSculptTransformPivot(pObject);
 			AssertFloat3(SFloat32Vec3(sPivot.x, 7.0f, sPivot.z), &sTo, 4);
 			pTransform->Restore(&pPage);
-			AssertTrue(pTransform->GetRotation(&sRotation));
+			sLast.Describe(&pObject, false);
+			sLast.GetNumbers(TG_Rotate, &sRotation);
 			for (j = 0; j < 3; j++)
 			{
 				pTransform->SetRotation(&pPage, j, 0.3f);
 				pTransform = OTMalloc<CSculptTransform>(pPage->GetSelection(), &sBy);
 				(&sRotation.x)[j] = 0.3f;
-				AssertTrue(pTransform->GetRotation(&sTo));
+				sLast.Describe(&pObject, false);
+				sLast.GetNumbers(TG_Rotate, &sTo);
 				AssertFloat3(sRotation, &sTo, 3);
 				sTo = TestSculptTransformPivot(pObject);
 				AssertFloat3(sPivot, &sTo, 4);
@@ -389,6 +394,7 @@ void TestSculptTransformPivotOnly(void)
 		AssertTrue(pPage->IsPivotOnly());
 		AssertTrue(pPage->GetHierarchyPanel()->GetPivotOnlyButton()->IsHighlighted());
 		pPage->MoveCommand();
+		AssertTrue(strncmp(pPage->GetHelp(), "Drag moves the pivot, and the object stays;", 43) == 0);
 		uiSteps = pHistory->NumDone();
 		pPage->SetTransformNumber(0, 5.0f);
 		pPage->SetTransformNumber(1, 6.0f);
@@ -418,6 +424,7 @@ void TestSculptTransformPivotOnly(void)
 		AssertFloat3(SFloat32Vec3(0.0f, 1.0f, 0.0f), &sGizmo.asAxes[1], 4);
 		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 1.0f), &sGizmo.asAxes[2], 4);
 		pPage->ScaleCommand();
+		AssertTrue(strncmp(pPage->GetHelp(), "A pivot has no size to scale;", 29) == 0);
 		uiSteps = pHistory->NumDone();
 		pPage->SetTransformNumber(0, 300.0f);
 		AssertSize(uiSteps, pHistory->NumDone());
@@ -426,6 +433,7 @@ void TestSculptTransformPivotOnly(void)
 		pPage->GetTabs()->Select(pPage->GetTabs()->GetTab(1));
 		AssertFalse(pPage->IsPivotOnly());
 		AssertFalse(pPage->GetHierarchyPanel()->GetPivotOnlyButton()->IsHighlighted());
+		AssertTrue(strncmp(pPage->GetHelp(), "Drag scales, with Shift clones;", 31) == 0);
 		pPage->RotateCommand();
 		pPage->SetTransformNumber(1, 90.0f);
 		AssertString("Rotate", pHistory->GetUndoName());

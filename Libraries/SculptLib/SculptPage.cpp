@@ -3580,6 +3580,7 @@ void CSculptPage::LeftButton(CSceneView* pcView)
 
 	pTool = mpTool;  //Held, as what it does may end it.
 	pTool->Left(this, pcView->GetLeft());
+	TellHover();  //It may be at a step that wants it.
 	ShowPrompt();
 }
 
@@ -3762,6 +3763,7 @@ void CSculptPage::SetPivotOnly(bool bPivotOnly)
 	mbPivotOnly = bPivotOnly;
 	mpHierarchy->GetPivotOnlyButton()->SetHighlighted(bPivotOnly);
 	TransformSettingsChanged();
+	ShowPrompt();
 }
 
 
@@ -3788,8 +3790,8 @@ void CSculptPage::ResetPivot(void)
 	{
 		sBefore.Get(&mpSelection->GetObjectAt(i));
 		sAfter = sBefore;
-		sAfter.sPivotPosition.Init(0.0f, 0.0f, 0.0f);
-		sAfter.sPivotRotation.Init(0.0f, 0.0f, 0.0f);
+		sAfter.sPivotPosition.Zero();
+		sAfter.sPivotRotation.Zero();
 		if (!sAfter.IsSame(&sBefore))
 		{
 			pEdit->Add(mpSelection->GetObjectAt(i), &sBefore, &sAfter);
@@ -3815,7 +3817,7 @@ void CSculptPage::DescribeTransform(SSculptTransformBy* psBy)
 	psBy->eAxes = meAxes;
 	psBy->eCentre = mbPivotOnly ? SC_Pivot : GetTransformCentre();
 	psBy->bPivot = mbPivotOnly;
-	psBy->sMiddle.Init(0.0f, 0.0f, 0.0f);
+	psBy->sMiddle.Zero();
 	if (psBy->eCentre == SC_Selection)
 	{
 		if (mpBuilder->GetSelectedBounds(&sBounds))
@@ -3838,25 +3840,19 @@ void CSculptPage::DescribeTransform(SSculptTransformBy* psBy)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::GetGizmo(ETransformGizmo eKind, STransformGizmo* psGizmo)
 {
-	Ptr<CSculptSelection>	pLast;
-	Ptr<CSculptTransform>	pTransform;
-	SSculptTransformBy		sBy;
-	SFloat32Vec3			sPivot;
-	SFloat32Vec3			asAxes[3];
+	SSculptTransformBy	sBy;
+	SSculptMoved		sLast;
 
 	if (!HasSelection())
 	{
 		return false;
 	}
 	DescribeTransform(&sBy);
-	pLast = OLMalloc<CSculptSelection>(Lifetime());
-	pLast->Add(mbPivotOnly ? mpSelection->GetLast() : CSculptTransform::FindLastMoved(mpSelection));
-	pTransform = OLMalloc<CSculptTransform>(Lifetime(), pLast, &sBy);
-	pTransform->GetPivot(&sPivot, asAxes);
-	psGizmo->Init(eKind, (sBy.eCentre == SC_Selection) ? &sBy.sMiddle : &sPivot);
+	sLast.Describe(&CSculptTransform::FindLastMoved(mpSelection, mbPivotOnly), mbPivotOnly);
+	psGizmo->Init(eKind, (sBy.eCentre == SC_Selection) ? &sBy.sMiddle : &sLast.sPivot);
 	if (meAxes == SA_Local)
 	{
-		memcpy(psGizmo->asAxes, asAxes, sizeof(asAxes));
+		sLast.GetAxes(psGizmo->asAxes);
 	}
 	return true;
 }
@@ -3907,33 +3903,27 @@ bool CSculptPage::KeepTransform(Ptr<CSculptTransform> pTransform, const char* sz
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::GetTransformNumbers(SFloat32Vec3* psNumbers)
 {
-	Ptr<CSculptTransform>	pTransform;
-	SFloat32Vec3			asAxes[3];
-	ETransformGizmo			eKind;
+	SSculptMoved	sLast;
+	ETransformGizmo	eKind;
 
-	psNumbers->Init(0.0f, 0.0f, 0.0f);
+	psNumbers->Zero();
 	if (!HasSelection())
 	{
 		return false;
 	}
-	eKind = mpTool->GetNumbers();
 	if (AreNumbersFurther())
 	{
 		return true;
 	}
-	pTransform = MakeTransform();
-	if (eKind == TG_Move)
+	eKind = mpTool->GetNumbers();
+	sLast.Describe(&CSculptTransform::FindLastMoved(mpSelection, mbPivotOnly), mbPivotOnly);
+	sLast.GetNumbers(eKind, psNumbers);
+	if (eKind == TG_Rotate)
 	{
-		pTransform->GetPivot(psNumbers, asAxes);
-	}
-	else if (eKind == TG_Rotate)
-	{
-		pTransform->GetRotation(psNumbers);
 		*psNumbers *= 180.0f / N_PI;
 	}
-	else
+	else if (eKind == TG_Scale)
 	{
-		pTransform->GetScale(psNumbers);
 		*psNumbers *= 100.0f;
 	}
 	return true;
@@ -3944,7 +3934,7 @@ void CSculptPage::SetTransformNumber(int32 iAxis, float32 fNumber)
 {
 	Ptr<CSculptTransform>	pTransform;
 	SFloat32Vec3			sFurther;
-	const char*				szName;
+	ETransformGizmo			eKind;
 
 	if (!HasSelection())
 	{
@@ -3952,28 +3942,26 @@ void CSculptPage::SetTransformNumber(int32 iAxis, float32 fNumber)
 	}
 	mpTool->Cancel(this);
 	pTransform = MakeTransform();
-	sFurther.Init(0.0f, 0.0f, 0.0f);
-	switch (mpTool->GetNumbers())
+	sFurther.Zero();
+	eKind = mpTool->GetNumbers();
+	switch (eKind)
 	{
 	case TG_Rotate:
-		szName = mbPivotOnly ? "Rotate Pivot" : "Rotate";
 		if (AreNumbersFurther())
 		{
-			pTransform->Turn(this, iAxis, NULL, fNumber * (N_PI / 180.0f));
+			pTransform->Turn(this, iAxis, NULL, Deg2Rad(fNumber));
 		}
 		else
 		{
-			pTransform->SetRotation(this, iAxis, fNumber * (N_PI / 180.0f));
+			pTransform->SetRotation(this, iAxis, Deg2Rad(fNumber));
 		}
 		break;
 
 	case TG_Scale:
-		szName = "Scale";
 		pTransform->SetScale(this, iAxis, (fabsf(fNumber) < SCULPT_LEAST_PERCENT) ? SCULPT_LEAST_PERCENT / 100.0f : fNumber / 100.0f);
 		break;
 
 	default:
-		szName = mbPivotOnly ? "Move Pivot" : "Move";
 		if (AreNumbersFurther())
 		{
 			(&sFurther.x)[iAxis] = fNumber;
@@ -3985,7 +3973,7 @@ void CSculptPage::SetTransformNumber(int32 iAxis, float32 fNumber)
 		}
 		break;
 	}
-	KeepTransform(pTransform, szName, true);
+	KeepTransform(pTransform, SculptTransformName(eKind, mbPivotOnly), true);
 }
 
 
@@ -4113,7 +4101,7 @@ void CSculptPage::CreateTyped(CSculptCreatePanel* pcPanel)
 
 	mpTool->Cancel(this);
 	pTyped = pcPanel->GetTyped(&sPosition);
-	sRotation.Init(0, 0, 0);
+	sRotation.Zero();
 	KeepMaking(DrawMaking(MakeSculptBase(pcPanel->GetKind(), &pTyped), &sPosition, &sRotation));
 	ShowMade();
 }
@@ -4346,7 +4334,7 @@ void CSculptPage::ShowHelp(void)
 {
 	CChars	szHelp;
 
-	mszPrompt = mpTool->GetPrompt();
+	mszPrompt = mpTool->GetPrompt(this);
 	szHelp.Init(mszNotice);
 	szHelp.Append(mszPrompt);
 	szHelp.Append("  ");
@@ -4409,7 +4397,7 @@ bool CSculptPage::IsToolPartWay(void) { return mpTool->IsPartWay(); }
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowPrompt(void)
 {
-	if (mpTool->GetPrompt() != mszPrompt)
+	if (mpTool->GetPrompt(this) != mszPrompt)
 	{
 		ShowHelp();
 	}

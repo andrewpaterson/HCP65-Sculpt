@@ -53,6 +53,16 @@ enum ESculptCentre
 };
 
 
+//What a transform tool's called and says, by its kind.  Each has a second of both for when only the pivots move.
+struct SSculptTransformKind
+{
+	const char*	szName;  //The step's.
+	const char*	szPivotName;
+	const char*	szPrompt;  //Before a drag.
+	const char*	szPivotPrompt;
+};
+
+
 //How a transform finds what it's to do, the page's settings (CSculptPage::MakeTransform).
 struct SSculptTransformBy
 {
@@ -75,6 +85,11 @@ struct SSculptTransformAmount
 	void	Init(void);
 	void	Times(int32 iTimes, SSculptTransformAmount* psDest);
 };
+
+
+const char*	SculptTransformName(ETransformGizmo eKind, bool bPivot);
+const char*	SculptTransformPrompt(ETransformGizmo eKind, bool bPivot);
+void		SculptScaleTimes(SFloat32Vec3* psScale, int32 iTimes, SFloat32Vec3* psDest);  //As many times as large, iTimes over: twice twice is four.
 
 
 //What's done to one of an array's clones, from where its original is: Max's steps, as many times over as it's along.
@@ -113,6 +128,15 @@ struct SSculptMoved
 	SFloat32Vec3	sPivot;  //In the world.
 	bool			bMirrored;  //By its parent.
 	bool			bCan;  //False for one whose parent, or itself, is flat: it's left as it is.
+	SFloat4x4		sWays;  //The ways the axes it's moved along go in the world,
+	SFloat32Vec3	sFromCentre;  //and how far its pivot is from what it's turned, scaled or mirrored about: nothing if that's the pivot.
+
+	void	Describe(CSculptInstance* pcObject, bool bPivot);  //All but the last two,
+	void	SetBy(SSculptTransformBy* psBy);  //which are by the page's settings.
+	bool	IsPlain(void);
+	void	GetAxes(SFloat32Vec3* asAxes);  //Its own three, in the world.
+	void	GetTurn(SFloat32Vec3* psRotation);
+	void	GetNumbers(ETransformGizmo eKind, SFloat32Vec3* psDest);  //Where its pivot is, how it's turned, or its scale.
 };
 
 
@@ -159,30 +183,20 @@ public:
 	void					Restore(CSculptPage* pcPage);
 	Ptr<CSculptPlaceEdit>	MakeEdit(void);
 
-	//Where the last one is, the one the gizmo is at and the numbers are of.
-	bool					GetPivot(SFloat32Vec3* psPosition, SFloat32Vec3* asAxes);
-	bool					GetRotation(SFloat32Vec3* psRotation);
-	bool					GetScale(SFloat32Vec3* psScale);
-
-	static Ptr<CSculptInstance>	FindLastMoved(Ptr<CSculptSelection> pSelection);
+	static Ptr<CSculptInstance>	FindLastMoved(Ptr<CSculptSelection> pSelection, bool bPivot);  //The one the gizmo is at and the numbers are of.
 	static void				FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptInstance> pObject, ESculptAlignPoint ePoint, SFloat32Vec3* psDest);
 	static void				FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptSelection> pSelection, ESculptAlignPoint ePoint, bool bPivot, SFloat32Vec3* psDest);
 
 protected:
 	static void				BoundsPoint(SFloat32Bounds* psBounds, ESculptAlignPoint ePoint, SFloat32Vec3* psDest);
-	void					Describe(CSculptInstance* pcObject, SSculptMoved* psMoved);
 	void					SetPivot(SSculptMoved* psMoved, SFloat32Vec3* psOffset);
 	void					SetAxes(SSculptMoved* psMoved, SFloat4x4* psAxes);
 	void					SetTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation);
 	void					KeepPivot(SSculptMoved* psMoved);
 	SSculptMoved*			Begin(size uiIndex);
 	void					Change(SSculptMoved* psMoved, SFloat32Vec3* psFactors, SFloat4x4* psTurn, bool bReorient, SFloat32Vec3* psMove);
-	SFloat4x4				GetWays(SSculptMoved* psMoved);
-	void					Lengthen(SSculptMoved* psMoved, SFloat4x4* psWays, SFloat32Vec3* psFactors);
-	void					FromCentre(SSculptMoved* psMoved, SFloat32Vec3* psDest);
-	void					GetAxesTurn(SSculptMoved* psMoved, SFloat32Vec3* psRotation);
+	void					Lengthen(SSculptMoved* psMoved, SFloat32Vec3* psFactors);
 	void					Show(CSculptPage* pcPage);
-	SSculptMoved*			GetLast(void);
 };
 
 

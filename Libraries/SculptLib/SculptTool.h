@@ -58,7 +58,7 @@ public:
 	virtual bool			Stays(void);
 	virtual bool			WantsHover(void);
 	virtual ETransformGizmo	GetNumbers(void);
-	virtual const char*		GetPrompt(void) =0;
+	virtual const char*		GetPrompt(CSculptPage* pcPage) =0;
 };
 
 
@@ -83,7 +83,7 @@ public:
 	void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) override;
 	bool			IsPartWay(void) override;
 	bool			Stays(void) override;
-	const char*		GetPrompt(void) override;
+	const char*		GetPrompt(CSculptPage* pcPage) override;
 };
 
 
@@ -114,7 +114,7 @@ public:
 
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool			CanBeUsed(CSculptPage* pcPage) override;
-	const char*		GetPrompt(void) override;
+	const char*		GetPrompt(CSculptPage* pcPage) override;
 	ESculptPick		GetPick(void) const;
 };
 
@@ -138,7 +138,7 @@ public:
 	bool			CanBeUsed(CSculptPage* pcPage) override;
 	bool			Cancel(CSculptPage* pcPage) override;
 	bool			IsPartWay(void) override;
-	const char*		GetPrompt(void) override;
+	const char*		GetPrompt(CSculptPage* pcPage) override;
 	void			Ask(void);
 };
 

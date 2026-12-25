@@ -59,7 +59,7 @@ public:
 	bool				IsPartWay(void) override;
 	bool				WantsHover(void) override;
 	ETransformGizmo		GetNumbers(void) override;
-	const char*			GetPrompt(void) override;
+	const char*			GetPrompt(CSculptPage* pcPage) override;
 
 protected:
 	int32				HandleAt(CSculptPage* pcPage, SInt32Vec2* psPointer);
