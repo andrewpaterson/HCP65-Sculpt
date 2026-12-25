@@ -100,6 +100,7 @@ protected:
 	size					muiBegun;  //How many jobs were begun.
 	CJobs*					mpcJobs;
 	CMutex					mcMutex;  //Over everything above but mpcJobs, the makers' fields, and mbStop.  Taken before the objects' lock, never with it held.
+	//noinspection LockConsistency: a condition variable is any thread's to call; Free ends it once Stop has joined the makers.
 	CConditionVariable		mcWake;
 	bool					mbStop;
 
