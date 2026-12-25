@@ -1144,23 +1144,18 @@ bool CSculptBuilder::IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int3
 {
 	Ptr<CSculptPlaced>	pPlaced;
 	SFloat32Bounds		sLocal;
-	SFloat4x4			sCamera;
-	float32				fTanAcross;
-	float32				fTanUpward;
+	SSculptSeen			sSeen;
 	size				i;
 
-	if ((pBuilt->msMinimum.x > pBuilt->msMaximum.x) || (iWidth <= 0) || (iHeight <= 0) || (psView->fFOV <= 0.0f))
+	if ((pBuilt->msMinimum.x > pBuilt->msMaximum.x) || !sSeen.Init(psView, iWidth, iHeight))
 	{
 		return true;
 	}
-	psView->World(&sCamera);
-	fTanAcross = tanf(psView->fFOV * 0.5f);
-	fTanUpward = fTanAcross * (float32)iHeight / (float32)iWidth;
 	sLocal.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if ((pPlaced->mpBuilt == pBuilt) && pPlaced->IsShown() && IsPlacedInView(pPlaced, &sLocal, &sCamera, fTanAcross, fTanUpward))
+		if ((pPlaced->mpBuilt == pBuilt) && pPlaced->IsShown() && IsPlacedInView(pPlaced, &sLocal, &sSeen))
 		{
 			return true;
 		}
@@ -1180,24 +1175,16 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 	Ptr<CSculptPlaced>	pPlaced;
 	Ptr<CSculptBuilt>	pBuilt;
 	SFloat32Bounds		sLocal;
-	SFloat4x4			sCamera;
-	float32				fTanAcross;
-	float32				fTanUpward;
+	SSculptSeen			sSeen;
 	bool				bAnyView;
 	size				i;
 
-	bAnyView = (iWidth > 0) && (iHeight > 0) && (psView->fFOV > 0.0f);
+	bAnyView = sSeen.Init(psView, iWidth, iHeight);
 	for (i = 0; i < mapBuilt.NumElements(); i++)
 	{
 		pBuilt = mapBuilt.Get(i);
 		pBuilt->mbInView = !bAnyView || (pBuilt->msMinimum.x > pBuilt->msMaximum.x);
 		pBuilt->mbAllHidden = true;
-	}
-	if (bAnyView)
-	{
-		psView->World(&sCamera);
-		fTanAcross = tanf(psView->fFOV * 0.5f);
-		fTanUpward = fTanAcross * (float32)iHeight / (float32)iWidth;
 	}
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
@@ -1209,7 +1196,7 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 			if (!pBuilt->mbInView)
 			{
 				sLocal.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
-				pBuilt->mbInView = IsPlacedInView(pPlaced, &sLocal, &sCamera, fTanAcross, fTanUpward);
+				pBuilt->mbInView = IsPlacedInView(pPlaced, &sLocal, &sSeen);
 			}
 		}
 	}
@@ -1227,6 +1214,50 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+bool SSculptSeen::Init(STurntable* psView, int32 iWidth, int32 iHeight)
+{
+	float32	fShape;
+
+	if ((iWidth <= 0) || (iHeight <= 0) || (psView->fFOV <= 0.0f))
+	{
+		return false;
+	}
+	psView->World(&sCamera);
+	fShape = (float32)iHeight / (float32)iWidth;
+	bFlat = psView->IsFlat();
+	fAcross = bFlat ? psView->GetWidth() * 0.5f : 0.0f;
+	fTanAcross = bFlat ? 0.0f : tanf(psView->fFOV * 0.5f);
+	fUpward = fAcross * fShape;
+	fTanUpward = fTanAcross * fShape;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SSculptSeen::Sees(SFloat32Vec3* psCentre, float32 fRadius)
+{
+	SFloat32Vec3	sOffset;
+	float32			fRight;
+	float32			fUp;
+	float32			fAhead;
+
+	sOffset.Init(psCentre->x - sCamera.pos.x, psCentre->y - sCamera.pos.y, psCentre->z - sCamera.pos.z);
+	fRight = sOffset.x * sCamera.x.x + sOffset.y * sCamera.x.y + sOffset.z * sCamera.x.z;
+	fUp = sOffset.x * sCamera.y.x + sOffset.y * sCamera.y.y + sOffset.z * sCamera.y.z;
+	fAhead = -(sOffset.x * sCamera.z.x + sOffset.y * sCamera.z.y + sOffset.z * sCamera.z.z);
+	return (bFlat || (fAhead > -fRadius)) &&
+		(fabsf(fRight) - fAcross - fAhead * fTanAcross <= fRadius * sqrtf(1.0f + fTanAcross * fTanAcross)) &&
+		(fabsf(fUp) - fUpward - fAhead * fTanUpward <= fRadius * sqrtf(1.0f + fTanUpward * fTanUpward));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether pPlaced, psLocal the bounds of its shape in its own space, is
 // in the view psCamera says where is, which sees fTanAcross each way
 // across for each unit ahead, and fTanUpward up and down: its bounds
@@ -1234,32 +1265,19 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 // four sides.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptBuilder::IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SFloat4x4* psCamera, float32 fTanAcross, float32 fTanUpward)
+bool CSculptBuilder::IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SSculptSeen* psSeen)
 {
 	SFloat32Bounds	sWorld;
 	SFloat4x4		sMatrix;
 	SFloat32Vec3	sCentre;
 	SFloat32Vec3	sSize;
-	SFloat32Vec3	sOffset;
-	float32			fRadius;
-	float32			fAcross;
-	float32			fUpward;
-	float32			fAhead;
 
 	WorldMatrix(&pPlaced->mpInstance, &sMatrix);
 	sWorld.Init();
 	sWorld.AddTransformed(psLocal, &sMatrix);
 	sWorld.GetCenter(&sCentre);
 	sWorld.GetSize(&sSize);
-	fRadius = sqrtf(sSize.x * sSize.x + sSize.y * sSize.y + sSize.z * sSize.z) * 0.5f;
-
-	sOffset.Init(sCentre.x - psCamera->pos.x, sCentre.y - psCamera->pos.y, sCentre.z - psCamera->pos.z);
-	fAcross = sOffset.x * psCamera->x.x + sOffset.y * psCamera->x.y + sOffset.z * psCamera->x.z;
-	fUpward = sOffset.x * psCamera->y.x + sOffset.y * psCamera->y.y + sOffset.z * psCamera->y.z;
-	fAhead = -(sOffset.x * psCamera->z.x + sOffset.y * psCamera->z.y + sOffset.z * psCamera->z.z);
-	return (fAhead > -fRadius) &&
-		(fabsf(fAcross) - fAhead * fTanAcross <= fRadius * sqrtf(1.0f + fTanAcross * fTanAcross)) &&
-		(fabsf(fUpward) - fAhead * fTanUpward <= fRadius * sqrtf(1.0f + fTanUpward * fTanUpward));
+	return psSeen->Sees(&sCentre, (float32)sSize.Magnitude() * 0.5f);
 }
 
 

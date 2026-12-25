@@ -637,7 +637,7 @@ void TestSculptPageFile(void)
 		AssertString("Couldn't open it: another version of Sculpt wrote it.", SCULPT_OLD_FILE);
 
 		//Files whose classes differ from those that wrote them are refused, and nothing changes.  Each refusal is logged.
-		AssertInt(1, TestSculptPageRenameField("Output" _FS_ "TestSculptPageFile" _FS_ "Mine.DRG", szOtherSculpt, "msView", "msVieW"));
+		AssertInt(1, TestSculptPageRenameField("Output" _FS_ "TestSculptPageFile" _FS_ "Mine.DRG", szOtherSculpt, "mbOneView", "mbOneVieW"));
 		eOpen = SOP_Opened;
 		sLogConfig = gcLogger.SetSilent();
 		AssertFalse(pPage->Open(szOtherSculpt, &eOpen));
@@ -660,7 +660,7 @@ void TestSculptPageFile(void)
 		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
 		//nothing changes.  One of another minor version opens.
 		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
-		AssertInt(8, SCULPT_SCHEMA_MAJOR);
+		AssertInt(9, SCULPT_SCHEMA_MAJOR);
 		gcObjects.SetSchemaIdentity("", 0, 0);
 		AssertTrue(pPage->Save(szUnnamedSculpt));
 		AssertTrue(pPage->ExportMaterial(szUnnamedMaterial));
@@ -1083,7 +1083,7 @@ void TestSculptPageKeymap(void)
 		CChars						szName;
 		CChars						szLook;
 		CChars						szPlace;
-		const char*					aszKeys[] = { "F", "Z", "X", "Delete" };
+		const char*					aszKeys[] = { "J", "Z", "X", "Delete" };
 
 		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
@@ -1138,23 +1138,23 @@ void TestSculptPageKeymap(void)
 		}
 		pCommand = NULL;
 
-		//Preferences' Keymap gives Zoom Extents F, as a user does; once kept and bound, F fits and the help says so.
+		//Preferences' Keymap gives Zoom Extents J, as a user does; once kept and bound, J fits and the help says so.
 		pDialog = OTMalloc<CSettingsDialog>(pWindow, &sLook);
 		pKeymap = OTMalloc<CKeymapPage>(pDialog->GetDialog(), pCommands, &cInput, asGroups, uiNumGroups);
 		pDialog->AddPage(pKeymap);
-		pKeymap->ApplyEdits("select:View.ZoomExtents;add:F");
+		pKeymap->ApplyEdits("select:View.ZoomExtents;add:J");
 		pKeymap->Keep();
 		pKeymap = NULL;
 		pDialog = NULL;
 		AssertTrue(pCommands->BindKeys(&cInput));
 		pPage->KeysChanged();
-		AssertString("View.ZoomExtents", pCommands->FindKeys("F", SCENE_VIEW_CONTEXT)->GetName());
-		AssertTrue(TestSculptPageHelpSays(pPage, "Z or F fits"));
+		AssertString("View.ZoomExtents", pCommands->FindKeys("J", SCENE_VIEW_CONTEXT)->GetName());
+		AssertTrue(TestSculptPageHelpSays(pPage, "Z or J fits"));
 		pView->FocusView();
 		uiUndos = pView->GetDraw()->NumViewUndos();
-		pcKeyboard->AddEvent((char*)"F", 1.0f);
+		pcKeyboard->AddEvent((char*)"J", 1.0f);
 		cInput.Update();
-		pcKeyboard->AddEvent((char*)"F", 0.0f);
+		pcKeyboard->AddEvent((char*)"J", 0.0f);
 		cInput.Update();
 		AssertSize(uiUndos + 1, pView->GetDraw()->NumViewUndos());
 
@@ -1180,18 +1180,18 @@ void TestSculptPageKeymap(void)
 		AssertFalse(pCommands->Find("Walk.Forward")->IsDown());
 		AssertTrue(pCommands->Find("Walk.End")->Run());
 
-		//Written to a keymap file; reset, F is nothing; read back, F is Zoom Extents's again.
+		//Written to a keymap file; reset, J is nothing; read back, J is Zoom Extents's again.
 		AssertTrue(pCommands->WriteKeys(szFile));
 		pCommands->ResetKeys();
 		AssertTrue(pCommands->BindKeys(&cInput));
 		pPage->KeysChanged();
-		AssertTrue(pCommands->FindKeys("F", SCENE_VIEW_CONTEXT).IsNull());
+		AssertTrue(pCommands->FindKeys("J", SCENE_VIEW_CONTEXT).IsNull());
 		AssertTrue(TestSculptPageHelpSays(pPage, "  Z fits"));
 		AssertTrue(pCommands->ReadKeys(szFile));
 		AssertTrue(pCommands->BindKeys(&cInput));
 		pPage->KeysChanged();
-		AssertString("View.ZoomExtents", pCommands->FindKeys("F", SCENE_VIEW_CONTEXT)->GetName());
-		AssertTrue(TestSculptPageHelpSays(pPage, "Z or F fits"));
+		AssertString("View.ZoomExtents", pCommands->FindKeys("J", SCENE_VIEW_CONTEXT)->GetName());
+		AssertTrue(TestSculptPageHelpSays(pPage, "Z or J fits"));
 
 		//Sculpt's own file, in the user's settings, unless HCP65_SCULPT_KEYMAP names another.
 		GetSculptKeymapFile(&szPlace);

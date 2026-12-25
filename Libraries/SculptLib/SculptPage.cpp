@@ -384,7 +384,8 @@ void CSculptPage::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::NewScene(void)
 {
-	bool	bView;
+	STurntable	sView;
+	bool		bView;
 
 	bView = mpScene.IsNotNull();
 	if (bView)
@@ -404,7 +405,8 @@ void CSculptPage::NewScene(void)
 	mpScene->mfRelief = 1.0f;
 	mpScene->msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	mpScene->msLight.Normalize();
-	mpScene->msView = mpView->GetDraw()->GetView();
+	sView = mpView->GetDraw()->GetView();
+	mpScene->MakeViews(&sView);
 	ShowScene(bView);
 }
 
@@ -434,7 +436,7 @@ void CSculptPage::ShowScene(bool bView)
 	mpPanel->SetBake(mpScene->miSamples, mpScene->mfRelief, &mpScene->msLight);
 	if (bView)
 	{
-		mpView->GetDraw()->SetView(&mpScene->msView);
+		mpView->GetDraw()->SetView(&mpScene->GetActiveView()->msView);
 	}
 	Rebake(true, SRB_All);
 	mpHistory->Clear();
@@ -1815,7 +1817,7 @@ void CSculptPage::KeepSettings(void)
 	mpScene->miSamples = mpPanel->GetSamples();
 	mpScene->mfRelief = mpPanel->GetRelief();
 	mpPanel->GetLight(&mpScene->msLight);
-	mpScene->msView = mpView->GetDraw()->GetView();
+	mpScene->GetActiveView()->msView = mpView->GetDraw()->GetView();
 }
 
 

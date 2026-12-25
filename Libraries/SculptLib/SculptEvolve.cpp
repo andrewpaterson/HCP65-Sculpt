@@ -22,75 +22,44 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/MemoryFile.h"
 #include "StandardLib/EvolverFile.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/Material.h"
-#include "ProceduralLib/MeshClimber.h"
-#include "ProceduralLib/MeshPlant.h"
-#include "ProceduralLib/MeshSheet.h"
-#include "ProceduralLib/MeshTree.h"
-#include "SculptGenerator.h"
 #include "SculptScene.h"
 #include "SculptEvolve.h"
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// 7 to 8: no material was two sided, nor a sheet's faces, whose mesh has a
-// leaf's faces both ways.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveMaterial(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+//A turntable as version 8 kept it, in a scene as its bytes.
+struct SSculptEvolveView
 {
-	((CMaterial*)pcObject)->msProperties.mbTwoSided = false;
-	return CEvolver::EvolveLoadBlock(pcOld, pcObject, pcEvolver);  //Its images'.
-}
-
-
-static bool SculptEvolveSculptMaterial(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
-{
-	((CSculptMaterial*)pcObject)->mbTwoSided = false;
-	return true;
-}
-
-
-static bool SculptEvolveSheet(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
-{
-	((CMeshSheet*)pcObject)->mbTwoSided = false;
-	return true;
-}
+	SFloat32Vec3	sTarget;
+	float32			fYaw;
+	float32			fPitch;
+	float32			fRoll;
+	float32			fDistance;
+	float32			fFOV;
+};
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 7 to 8: Leaf faces and Flower faces counted both sides of each, and count
-// one, so half as many are as many leaves.
+// 8 to 9: the scene's view is its Perspective, and the others are made.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveGenerator(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+static bool SculptEvolveScene(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
 {
-	CSculptGeneratorBase*	pcBase;
-	int32					iLeafFaces;
-	int32					iFlowerFaces;
+	SSculptEvolveView	sOld;
+	STurntable			sView;
 
-	pcBase = (CSculptGeneratorBase*)pcObject;
-	switch (pcBase->GetGenerator())
+	if (!pcOld->GetData("msView", &sOld, sizeof(SSculptEvolveView)))
 	{
-	case SG_Tree:
-		iLeafFaces = MTS_LeafFaces;
-		iFlowerFaces = MTS_FlowerFaces;
-		break;
-	case SG_Plant:
-		iLeafFaces = MPS_LeafFaces;
-		iFlowerFaces = MPS_FlowerFaces;
-		break;
-	case SG_Climber:
-		iLeafFaces = MCS_LeafFaces;
-		iFlowerFaces = MCS_FlowerFaces;
-		break;
-	default:
-		return true;
+		return false;
 	}
-	pcBase->HalveValue(iLeafFaces);
-	pcBase->HalveValue(iFlowerFaces);
+	sView.Init();
+	sView.sTarget = sOld.sTarget;
+	sView.fYaw = sOld.fYaw;
+	sView.fPitch = sOld.fPitch;
+	sView.fRoll = sOld.fRoll;
+	sView.fDistance = sOld.fDistance;
+	sView.fFOV = sOld.fFOV;
+	((CSculptScene*)pcObject)->MakeViews(&sView);
 	return true;
 }
 
@@ -101,10 +70,7 @@ static bool SculptEvolveGenerator(CEvolverFields* pcOld, CBaseObject* pcObject, 
 //////////////////////////////////////////////////////////////////////////
 void AddSculptEvolverRows(CEvolver* pcEvolver)
 {
-	pcEvolver->AddFieldChange("CMaterial", SculptEvolveMaterial);
-	pcEvolver->AddFieldChange("CSculptMaterial", SculptEvolveSculptMaterial);
-	pcEvolver->AddFieldChange("CMeshSheet", SculptEvolveSheet);
-	pcEvolver->AddFieldChange("CSculptGeneratorBase", SculptEvolveGenerator);
+	pcEvolver->AddFieldChange("CSculptScene", SculptEvolveScene);
 }
 
 

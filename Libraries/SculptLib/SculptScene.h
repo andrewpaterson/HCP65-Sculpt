@@ -38,6 +38,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_IMAGE_LEAST		128			//and its Largest Image from this: a page of an unwrap's layout, and a little.
 #define SCULPT_IMAGE_MOST		8192		//At most 716 MB, with its bump image and smaller sizes.
 #define SCULPT_OBJECT_COLOURS	12			//How many colours new objects are given in turn (SculptObjectColour).
+#define SCULPT_VIEWS			4			//A scene's views: Max's Top, Front, Left and Perspective, from the top left, across.
+#define SCULPT_VIEW_FIRST		3			//The one that's active to begin with, the Perspective.
 
 //The schema Sculpt's files, and the materials' files it exports, are of (StandardLib's objects.md, "Files hold their
 //schema"; SetSculptSchemaIdentity).  The major version is the classes': raise it with any change to a class a file may
@@ -45,7 +47,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
 //it when Sculpt does something else with the same classes; a file of another minor version still opens.
 #define SCULPT_SCHEMA_NAME		"Sculpt"
-#define SCULPT_SCHEMA_MAJOR		8	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.  7: an object has a material for each of its slots.  8: a material may be two sided, and a leaf has its faces once.
+#define SCULPT_SCHEMA_MAJOR		9	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.  7: an object has a material for each of its slots.  8: a material may be two sided, and a leaf has its faces once.  9: a scene has four views.
 #define SCULPT_SCHEMA_MINOR		0
 
 
@@ -148,9 +150,27 @@ public:
 };
 
 
+//One of the scene's views, as Max's viewports are: where it is and its kind, how what's in it is drawn, and whether it shows
+//its grid.
+class CSculptView : public CObject
+{
+CONSTRUCTABLE(CSculptView);
+DESTRUCTABLE(CSculptView);
+public:
+	STurntable	msView;
+	int32		miShading;  //0 is lit, as an object with its material is.
+	bool		mbEdges;  //Its meshes' edges are drawn over them.
+	bool		mbGrid;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
 //What a Sculpt file holds and the editor saves: the objects, in the order they were made, and the
 //materials; and what is the scene's until a later step gives it a home, the Settings tab's Show, Samples, Relief and
-//light, and the view.  It's the named object of the file (WriteNamedObjectFile), held by the root: the page keeps one
+//light, and its SCULPT_VIEWS views.  It's the named object of the file (WriteNamedObjectFile), held by the root: the page keeps one
 //from the start, and a file read takes its place.  A file of another major version doesn't open until SculptEvolver
 //brings it over.  A file that holds a material alone (ProceduralLib's WriteSolidMaterial) is opened too, as a graph
 //to arrange.  The lists are pointed to, not embedded, so a scene the evolver makes from an older file has them made
@@ -166,7 +186,9 @@ public:
 	int32							miSamples;
 	float32							mfRelief;
 	SFloat32Vec3					msLight;
-	STurntable						msView;
+	Ptr<CArray<CSculptView>>		mpViews;  //None until MakeViews.
+	int32							miActiveView;
+	bool							mbOneView;  //The active one fills the window, as Alt+W has it.
 
 	void					Init(void);
 	void					Class(void) override;
@@ -179,6 +201,8 @@ public:
 	size					NumMaterials(void);
 	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);
 	Ptr<CSculptMaterial>	GetMaterialNamed(const char* szName);  //The first, NULL for none.
+	void					MakeViews(STurntable* psView);
+	Ptr<CSculptView>		GetActiveView(void);
 	void					NewName(const char* szKind, bool bMaterial, CChars* pszDest);
 	void					NewNameLike(const char* szName, bool bMaterial, CChars* pszDest);
 };

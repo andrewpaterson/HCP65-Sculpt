@@ -118,7 +118,7 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 	psz->Append(" Samples "); psz->Append(pScene->miSamples);
 	psz->Append(" Relief "); TestSculptSceneAppend(psz, pScene->mfRelief);
 	psz->Append(" Light "); TestSculptSceneAppend(psz, pScene->msLight.x); psz->Append(','); TestSculptSceneAppend(psz, pScene->msLight.y); psz->Append(','); TestSculptSceneAppend(psz, pScene->msLight.z);
-	psz->Append(" Yaw "); TestSculptSceneAppend(psz, pScene->msView.fYaw);
+	psz->Append(" Yaw "); TestSculptSceneAppend(psz, pScene->GetActiveView()->msView.fYaw);
 	psz->AppendNewLine();
 
 	for (i = 0; i < pScene->NumMaterials(); i++)

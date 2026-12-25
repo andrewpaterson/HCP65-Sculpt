@@ -304,6 +304,7 @@ void CSculptApp::MakeMenus(void)
 	Ptr<CMenuContainer>	pToolsMenu;
 	Ptr<CMenuContainer>	pMaterialsMenu;
 	Ptr<CMenuContainer>	pViewsMenu;
+	Ptr<CMenuContainer>	pKindsMenu;
 
 	mpMenuBar = OTMalloc<CMenuBar>(mpWindow, mpTheme);
 	mpMenuBar->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -370,6 +371,17 @@ void CSculptApp::MakeMenus(void)
 	pViewsMenu->AddItem(mpCommands->Find("View.Undo"));
 	pViewsMenu->AddItem(mpCommands->Find("View.Redo"));
 	pViewsMenu->AddSeparator();
+	pKindsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
+	pKindsMenu->AddItem(mpCommands->Find("View.Perspective"));
+	pKindsMenu->AddItem(mpCommands->Find("View.Orthographic"));
+	pKindsMenu->AddSeparator();
+	pKindsMenu->AddItem(mpCommands->Find("View.Top"));
+	pKindsMenu->AddItem(mpCommands->Find("View.Bottom"));
+	pKindsMenu->AddItem(mpCommands->Find("View.Front"));
+	pKindsMenu->AddItem(mpCommands->Find("View.Back"));
+	pKindsMenu->AddItem(mpCommands->Find("View.Left"));
+	pKindsMenu->AddItem(mpCommands->Find("View.Right"));
+	pViewsMenu->AddItem("Set Active Viewport", NULL, pKindsMenu);
 	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
 	pViewsMenu->AddItem(mpCommands->Find("View.SceneExplorer"));
 	pViewsMenu->AddSeparator();

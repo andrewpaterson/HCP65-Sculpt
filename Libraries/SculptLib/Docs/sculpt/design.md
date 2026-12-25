@@ -380,10 +380,14 @@ scene](../libraries/supportlib/scenes.md#viewing-a-scene)). A new page's looks a
 degrees above and 30 to one side ([`CSculptPage::MakeDrawnScene`]), as Max's Perspective does; an opened scene's is
 the one it was saved with.
 
-The home grid is the ground, a line each unit for 20 units each way from the origin, every tenth heavier. G shows it
-and hides it, as does Views > Show Home Grid. The axis tripod is always shown, in the view's bottom left corner. Both
-are the view's own lines, no part of the scene. The Views menu has the view's commands that aren't walking's
-([`CSculptApp::MakeMenus`]).
+It may be flat ([Viewing a scene](../libraries/supportlib/scenes.md#viewing-a-scene)): T, F, L and B make it Top, Front,
+Left and Bottom, U flat the way it looks, and P puts it in perspective again. What is in view first is made first in a
+flat view too ([`SSculptSeen`]).
+
+The home grid is the ground, a line each unit for 20 units each way from the origin, every tenth heavier; a named flat
+view's is on its own plane. G shows it and hides it, as does Views > Show Home Grid. The axis tripod is always shown, in
+the view's bottom left corner. Both are the view's own lines, no part of the scene. The Views menu has the view's
+commands that aren't walking's ([`CSculptApp::MakeMenus`]).
 
 ## Scene
 
@@ -404,7 +408,9 @@ start ([`CSculptPage::NewScene`]). Its classes are 3ds Max's:
   - [`CSculptCompoundBase`] is made of other objects' shapes ([Compounds](#compounds)).
 - [`CSculptMaterial`] is a name, a graph, and how large the image baked of it is: a density and a largest size.
 - The scene holds the objects, in the order they were made, the materials, and the panel's Show, Samples, Relief and
-  light and the view, until they have homes of their own.
+  light, until they have homes of their own.
+- [`CSculptView`] is one of the scene's four views, as Max's Top, Front, Left and Perspective: where it is, its kind and
+  how it's drawn. The scene says which is active. The page shows that one so far.
 
 ### What is selected
 
@@ -950,9 +956,11 @@ another tab.
 
 - Its kind's row of the table has the steps ([`SSculptCreateStep`]), each saying which settings it sets and along what.
   The one tool plays them all, so a new kind is a row and not a routine.
-- The first step is a drag on the ground, the home grid's plane: a box's base from corner to corner (with Control a
-  square), or a sphere from its middle. A tree has no setting for how far its branches reach, so its drag sets how long
-  its joints are, a share of the drag ([`SCA_Share`]), and so does a climber's. A plant's drag is its size.
+- The first step is a drag on the view's grid's plane, which is the ground but in a named flat view
+  ([`CSculptCreateTool::FindGridPlane`]): one made in Front stands out of the picture. It's a box's base from corner to
+  corner (with Control a square), or a sphere from its middle. A tree has no setting for how far its branches reach, so
+  its drag sets how long its joints are, a share of the drag ([`SCA_Share`]), and so does a climber's. A plant's drag is
+  its size.
 - Each step after it follows the pointer with the button up, and a click ends it: a box's height. The height is where
   the upright line through the pointer's place on the ground passes nearest the line of sight. Looked at from above,
   that line is a point, and the height is how far the pointer has gone up the picture.
@@ -1140,12 +1148,12 @@ lists are objects it points to, not embedded in it, so a scene the evolver makes
 any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
 read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 8.0
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 9.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
 2.0 until the scene's classes, 3.0 until objects had colours and pivots, 4.0 until a cavity had no shape of its own, 5.0
-until every base was a primitive or a compound, 6.0 until an object had a material for each slot, and 7.0 until a
-material could be two sided. The page's Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save and
-Export Material write them and Open asks for them.
+until every base was a primitive or a compound, 6.0 until an object had a material for each slot, 7.0 until a material
+could be two sided, and 8.0 until a scene had four views. The page's Init gives them to the object system
+([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([Evolver](../libraries/standardlib/evolver.md)).
@@ -1174,7 +1182,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v7`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v8`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -1184,18 +1192,15 @@ exported materials alike, and evolves each from the major version before Sculpt'
   for a raise before is built from the commit that made it.
 - An exported material holds none of Sculpt's own classes, but the rules are for the classes it does hold too.
 
-The rows from 7 to 8:
+The row from 8 to 9: a scene had one view, which is its Perspective now. The other three are made as a new scene's are,
+looking at the same place and as wide there ([`CSculptScene::MakeViews`]).
 
-- No material there was is two sided, and nor is the sheet of a collapsed tree's leaves, whose mesh has each leaf's
-  faces both ways.
-- A tree, a plant and a climber have half the Leaf faces and Flower faces they had. A leaf has its faces once now, so
-  that's as many leaves.
-
-(The rows before them are in HCP65-Sculpt's history: that from 6 to 7, which made an object's one material the first of
-its list, at b04e5f2; those from 5 to 6, which made the four shapes there were primitives
-and compounds, at 49759ba; that from 4 to 5, which took the shape out of every cavity, at 4a43520; those from 3 to 4,
-which gave objects colours and pivots and materials an image's size, at 8303f30; those from 2 to 3, which made the scene
-of a CSculptDocument, at 7af94a0; and those from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)
+(The rows before it are in HCP65-Sculpt's history: those from 7 to 8, which made no material two sided and halved the
+leaf and flower faces of a tree, plant or climber, at a69bfa0; that from 6 to 7, which made an object's one material the
+first of its list, at b04e5f2; those from 5 to 6, which made the four shapes there were primitives and compounds, at
+49759ba; that from 4 to 5, which took the shape out of every cavity, at 4a43520; those from 3 to 4, which gave objects
+colours and pivots and materials an image's size, at 8303f30; those from 2 to 3, which made the scene of a
+CSculptDocument, at 7af94a0; and those from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)
 
 The view opened is a change Shift+Z undoes ([`CSceneCanvasDraw::SetView`]). The history for undo isn't kept. The
 classes a file may hold are added as the page is made ([`AddSculptConstructors`]): with the queue's thread running,

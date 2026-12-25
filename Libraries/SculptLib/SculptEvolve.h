@@ -31,17 +31,17 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //Sculpt exports are both of Sculpt's schema, so both are evolved by them; a material's file holds none of the classes a
 //row is of, and is brought over with its version raised.
 //
-//7 to 8: no material there was is two sided, and a tree, plant or climber may have half as many leaf and flower faces, which are as many
-//leaves as before now that a leaf has its faces once.  A mesh collapsed from one had its leaves' faces both ways, and keeps them.  (6 to 7
-//made an object's one material the first of a list, one for each of its base's slots: SculptEvolve.cpp at HCP65-Sculpt b04e5f2.  5 to 6 made the panel's four
-//shapes primitives and compounds: at 49759ba.  4 to 5 took the shape out of each cavity: at 69b57cf.
+//8 to 9: a scene's one view is its Perspective, and it has Max's other three beside it, looking at the same place.
+//(7 to 8 made no material two sided, and halved the leaf and flower faces a tree, plant or climber may have: SculptEvolve.cpp
+//at HCP65-Sculpt a69bfa0.  6 to 7 made an object's one material the first of a list, one for each of its base's slots: at b04e5f2.
+//5 to 6 made the panel's four shapes primitives and compounds: at 49759ba.  4 to 5 took the shape out of each cavity: at 69b57cf.
 //3 to 4 gave objects colours and pivots, and materials their images' sizes: at a4f70e3.  2 to 3 made the scene of a CSculptDocument:
 //at 7af94a0.  1 to 2 moved the material's Displacement onto its graph's Output node: at 2265cd7.)
 void	AddSculptEvolverRows(CEvolver* pcEvolver);
 
 //Evolves the file szFilename, a Sculpt file or a material Sculpt exported, from the major version before
 //SCULPT_SCHEMA_MAJOR to it, in place.  Before anything is written the file is copied beside it as it was, its name and
-//".v" and the major version it was (Mine.DRG.v7), so a rule found wrong later loses nothing; a copy of that name there
+//".v" and the major version it was (Mine.DRG.v8), so a rule found wrong later loses nothing; a copy of that name there
 //already is left alone and the file isn't evolved.  pszMessage, initialised, says what was done or why nothing was.
 //It makes an object system of its own over the file, so it's called with none made (SculptEvolver's main does, and the
 //tests between theirs).  True if the file was evolved.

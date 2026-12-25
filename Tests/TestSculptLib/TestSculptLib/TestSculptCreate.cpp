@@ -662,6 +662,96 @@ void TestSculptCreateKinds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In a named flat view an object is made on the view's own plane through the
+// origin, standing out of it towards the eye, wherever the view is; its
+// height is the pointer's way up the picture.  In a flat view turned it's on
+// the ground, however far off, and a height is where the pointer is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptCreateFlat(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CWinRefWindowFactory>	pFactory;
+		Ptr<CWindow>				pWindow;
+		Ptr<CFontColours>			pFontColours;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSculptPage>			pPage;
+		SDialogLook					sLook;
+		Ptr<CSculptCreatePanel>		pPanel;
+		STurntable					sView;
+		SFloat4x4					sWorld;
+
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
+		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
+		pWindow->SetContainer(pPage);
+		pWindow->Layout();
+		pPanel = pPage->GetCreatePanel();
+		sView = pPage->GetView()->GetDraw()->GetView();
+		sView.sTarget.Init(0.0f, 0.0f, -7.0f);
+		sView.fDistance = 10.0f;
+
+		//Front, whose plane is behind its target: across is x and its length down the picture, and up is z.
+		sView.SetKind(TTK_Front);
+		pPage->GetView()->GetDraw()->SetView(&sView);
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel->GetKindButton(SP_Box)->Click();
+		TestSculptCreateMouse(pPage, 'P', -1, 2, 0);
+		TestSculptCreateMouse(pPage, 'M', 0, 1, 0);
+		TestSculptCreateMouse(pPage, 'M', 2, 1, 0);
+		TestSculptCreateMouse(pPage, 'R', 2, 1, 0);
+		TestSculptCreateClick(pPage, 2, 1.5f, 0);
+		TestSculptCreateIs(pPage, "Box01", 1, 3, 0.5, 0.5f, 1.5f, 0);
+		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		AssertFloat(1, sWorld.x.x, 4);
+		AssertFloat(1, sWorld.y.z, 4);
+		AssertFloat(-1, sWorld.z.y, 4);
+
+		//Left: across is z, and up is towards the eye, at -x.
+		sView.sTarget.Init(300.0f, 0.0f, 0.0f);
+		sView.SetKind(TTK_Left);
+		pPage->GetView()->GetDraw()->SetView(&sView);
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel->GetKindButton(SP_Cylinder)->Click();
+		TestSculptCreateMouse(pPage, 'P', 0, 1, -1);
+		TestSculptCreateMouse(pPage, 'M', 0, 1, -0.5f);
+		TestSculptCreateMouse(pPage, 'R', 0, 1, -0.5f);
+		TestSculptCreateClick(pPage, 0, 2, -0.5f);
+		TestSculptCreateIs(pPage, "Cylinder01", 0.5, 1, 5, 0, 1, -1);
+		CSculptBuilder::WorldMatrix(&pPage->GetCurrent(), &sWorld);
+		AssertFloat(-1, sWorld.y.x, 4);
+		AssertFloat(1, sWorld.x.z, 4);
+
+		//Turned, on the ground, 2,000 from the eye.
+		pPage->NewScene();
+		sView.sTarget.Init(0.0f, 0.0f, 0.0f);
+		sView.SetKind(TTK_Flat);
+		sView.fYaw = 0.5f;
+		sView.fPitch = 0.4f;
+		sView.sTarget.Init(1600.0f, 0.0f, -1200.0f);
+		pPage->GetView()->GetDraw()->SetView(&sView);
+		pPage->GetView()->GetDraw()->Draw(pPage->GetView());
+		pPanel->GetKindButton(SP_Box)->Click();
+		TestSculptCreateDrag(pPage, 1599, -1201, 1601, -1200);
+		TestSculptCreateClick(pPage, 1601, 1.5f, -1200);
+		TestSculptCreateIs(pPage, "Box01", 1, 2, 1.5, 1600, 0, -1200.5f);
+
+		pPanel = NULL;
+		pPage = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pFontColours = NULL;
+		SculptTestWindowDone(pWindow, pFactory);
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // With AutoGrid a drag begun on an object makes one standing on the face
 // there, its up out of the face: a box's top, its side, a sphere's side
 // and an object that's turned.  A height is along the face's up.  One
@@ -1323,6 +1413,7 @@ void TestSculptCreate(void)
 	TestSculptCreateDelete();
 	TestSculptCreateMade();
 	TestSculptCreateKinds();
+	TestSculptCreateFlat();
 	TestSculptCreateAutoGrid();
 	TestSculptCreateTyped();
 	TestSculptCreateCancelled();

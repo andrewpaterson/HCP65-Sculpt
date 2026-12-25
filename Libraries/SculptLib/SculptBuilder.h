@@ -47,6 +47,22 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 typedef CArrayTemplate<SFloat4x4>	CArraySculptPlacings;
 
 
+//What a view of so many pixels sees, for whether something's in it: its camera, and half its width and height at the eye and how
+//much more they are a unit further on, which in a flat view is nothing, and it sees what's behind its eye too.
+struct SSculptSeen
+{
+	SFloat4x4	sCamera;
+	float32		fAcross;
+	float32		fUpward;
+	float32		fTanAcross;
+	float32		fTanUpward;
+	bool		bFlat;
+
+	bool	Init(STurntable* psView, int32 iWidth, int32 iHeight);  //False if it has no size yet.
+	bool	Sees(SFloat32Vec3* psCentre, float32 fRadius);  //Some of the sphere.
+};
+
+
 //One of the objects a scatter copies, as it was when the copies were last made (CSculptBuilder::FindCopies).
 struct SSculptCopied
 {
@@ -201,7 +217,7 @@ class CSculptBuilder : public CObject
 CONSTRUCTABLE(CSculptBuilder);
 DESTRUCTABLE(CSculptBuilder);
 protected:
-	static bool				IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SFloat4x4* psCamera, float32 fTanAcross, float32 fTanUpward);
+	static bool				IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SSculptSeen* psSeen);
 	Ptr<CScene>				mpDrawn;
 	Ptr<CSceneCanvasDraw>	mpDraw;  //What draws mpDrawn: given the meshes cooked, and told which to keep.
 	CArray<CSculptBuilt>	mapBuilt;

@@ -998,6 +998,23 @@ void TestSculptBuilderInView(void)
 		pBuilt->msMinimum = sMinimum;
 		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
 
+		//A flat view sees as wide everywhere, behind its eye too.
+		sView.SetKind(TTK_Front);
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sPosition.Init(4.4f, 0.0f, 500.0f);
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sPosition.Init(8.0f, 0.0f, -500.0f);
+		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
+		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sView.SetKind(TTK_Left);
+		sView.sTarget.z = -500.0f;
+		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		sView.SetKind(TTK_Perspective);
+		sView.fYaw = 0.0f;
+		sView.fPitch = 0.0f;
+		sView.sTarget.z = 0.0f;
+
 		sPosition.Init(0.0f, 0.0f, 0.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
 		AssertFalse(pBuilder->IsHidden(pBuilt));

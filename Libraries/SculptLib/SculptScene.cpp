@@ -261,6 +261,39 @@ void CSculptInstance::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptView::Init(void)
+{
+	PreInit();
+	msView.Init();
+	miShading = 0;
+	mbEdges = false;
+	mbGrid = true;
+	PostInit();
+}
+
+
+void CSculptView::Class(void)
+{
+	U_3Float32(msView.sTarget);
+	U_Float32(msView.fYaw);
+	U_Float32(msView.fPitch);
+	U_Float32(msView.fRoll);
+	U_Float32(msView.fDistance);
+	U_Float32(msView.fFOV);
+	U_Enum(msView.eKind);
+	U_Int32(miShading);
+	U_Bool(mbEdges);
+	U_Bool(mbGrid);
+}
+
+
+void CSculptView::Free(void) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // No objects and no materials: the page makes the first of each.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -274,7 +307,9 @@ void CSculptScene::Init(void)
 	miSamples = 1;
 	mfRelief = 0.0f;
 	msLight.Init(0, 0, 1);
-	msView.Init();
+	mpViews = OPMalloc<CArray<CSculptView>>();
+	miActiveView = SCULPT_VIEW_FIRST;
+	mbOneView = false;
 
 	PostInit();
 }
@@ -292,11 +327,44 @@ void CSculptScene::Class(void)
 	U_Int32(miSamples);
 	U_Float32(mfRelief);
 	U_3Float32(msLight);
-	U_Data(STurntable, msView);
+	M_Pointer(mpViews);
+	U_Int32(miActiveView);
+	U_Bool(mbOneView);
 }
 
 
 void CSculptScene::Free(void) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Max's four views: the last is psView, and the others look at what it looks
+// at, and are as wide there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptScene::MakeViews(STurntable* psView)
+{
+	static const ETurntableKind	aeKinds[SCULPT_VIEWS] = { TTK_Top, TTK_Front, TTK_Left, TTK_Perspective };
+	Ptr<CSculptView>			pView;
+	int32						i;
+
+	mpViews = OPMalloc<CArray<CSculptView>>();  //New, as the evolver's scene has none.
+	miActiveView = SCULPT_VIEW_FIRST;
+	mbOneView = false;
+	for (i = 0; i < SCULPT_VIEWS; i++)
+	{
+		pView = OPMalloc<CSculptView>();
+		pView->msView = *psView;
+		if (i != SCULPT_VIEW_FIRST)
+		{
+			pView->msView.SetKind(aeKinds[i]);
+		}
+		mpViews->Add(pView);
+	}
+}
+
+
+Ptr<CSculptView> CSculptScene::GetActiveView(void) { return mpViews->Get((size)miActiveView); }
 size CSculptScene::NumObjects(void) { return mpObjects.IsNull() ? 0 : mpObjects->NumElements(); }
 size CSculptScene::NumMaterials(void) { return mpMaterials.IsNull() ? 0 : mpMaterials->NumElements(); }
 
@@ -537,6 +605,7 @@ void AddSculptConstructors(void)
 {
 	AddSolidTextureConstructors();
 	gcObjects.AddConstructor<CSculptScene>();
+	gcObjects.AddConstructor<CSculptView>();
 	gcObjects.AddConstructor<CSculptInstance>();
 	gcObjects.AddConstructor<CSculptObject>();
 	gcObjects.AddConstructor<CSculptBase>();
@@ -557,6 +626,7 @@ void AddSculptConstructors(void)
 	gcObjects.AddConstructor<CSculptModifiers>();
 	gcObjects.AddConstructor<CArray<CSculptInstance>>();
 	gcObjects.AddConstructor<CArray<CSculptMaterial>>();
+	gcObjects.AddConstructor<CArray<CSculptView>>();
 	gcObjects.AddConstructor<CMesh>();  //A CSculptMeshBase's, with its slots, and the shapes it was made from, besides the materials'.
 	gcObjects.AddConstructor<CMaterial>();
 	gcObjects.AddConstructor<CCapsule>();

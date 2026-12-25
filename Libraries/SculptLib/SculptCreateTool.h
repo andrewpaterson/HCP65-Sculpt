@@ -28,14 +28,16 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptTool.h"
 
 
-#define SCULPT_CREATE_FURTHEST	1000.0f		//Units from the eye: a point of the ground further than this, by the horizon, isn't taken.
+#define SCULPT_CREATE_FURTHEST	1000.0f		//Units from the eye: a point of the ground further than this, by the horizon, isn't taken.  A flat view has none.
+#define SCULPT_CREATE_EDGE_ON	0.0001f		//The sine of the angle a flat view looks along the plane at, under which it's seen edge on.
 #define SCULPT_CREATE_SMALLEST	0.0002		//Units: what's dragged smaller makes nothing.  Over MESH_SHAPE_SMALLEST_LENGTH, the least a setting is.
 #define SCULPT_CREATE_DOWN		0.9f		//Looking down more steeply than this, the sine of the angle, a height is the pointer's way up the picture.
 
 
 //Makes a primitive or a generator with the mouse, as 3ds Max's Create does: the kind's steps (SSculptKind), a table, each setting one or two of its
-//settings from where the pointer is.  The first is a drag on a plane: the ground, the home grid's, or with the Create tab's AutoGrid the
-//plane of the face the drag begins on, which the object then stands on.  Each after it follows the pointer
+//settings from where the pointer is.  The first is a drag on a plane, the view's grid's: the ground, or in Front, Left or another
+//of the named flat views its own through the origin, which the object then stands out of towards the eye.  With the Create tab's
+//AutoGrid it's the plane of the face the drag begins on, which the object then stands on.  Each after it follows the pointer
 //with the button up and ends with a click.  The tool's places are all of the plane's space, where it's y = 0 and up is y.  The rest of the settings are the Create tab's, which shows them all as they change.
 //
 //The object is drawn while it's made and is the scene's only at the end, as one step (CSculptPage::KeepMaking), selected.
@@ -48,7 +50,7 @@ DESTRUCTABLE(CSculptCreateTool);
 protected:
 	int32					miKind;  //Which of GetSculptKind's.
 	int32					miStep;  //The step of the kind's being done, 0 before the first drag too.
-	bool					mbPressed;  //The first step's drag has begun, on the ground.
+	bool					mbPressed;  //The first step's drag has begun, on the plane.
 	SFloat4x4				msPlane;  //The plane's space in the world,
 	SFloat4x4				msFromWorld;  //and back.
 	SFloat32Vec3			msStart;  //Where on the plane it did.
@@ -76,6 +78,7 @@ protected:
 	void					Next(CSculptPage* pcPage, SInt32Vec2* psPointer);
 	void					Show(CSculptPage* pcPage, SFloat32Vec3* psPosition);
 	bool					HasSize(CSculptPage* pcPage);
+	void					FindGridPlane(CSculptPage* pcPage);
 	void					FindPlane(CSculptPage* pcPage, int32 x, int32 y);
 	bool					FindRay(CSculptPage* pcPage, int32 x, int32 y, SFloat32Ray* psDest);
 	bool					FindOnPlane(CSculptPage* pcPage, int32 x, int32 y, float32 fHeight, SFloat32Vec3* psDest);

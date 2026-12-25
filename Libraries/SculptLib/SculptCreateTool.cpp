@@ -296,7 +296,40 @@ bool CSculptCreateTool::HasSize(CSculptPage* pcPage)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a drag begun at the view's x, y is made on: the ground, or with
+// The view's grid's plane through the origin: the ground, or a named flat
+// view's, x across the picture, up towards the eye and z down the picture,
+// which for Top is the ground.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptCreateTool::FindGridPlane(CSculptPage* pcPage)
+{
+	STurntable		sView;
+	SFloat4x4		sCamera;
+	SFloat32Vec3	sAcross;
+	SFloat32Vec3	sUp;
+	SFloat32Vec3	sAlong;
+	SFloat32Vec3	sOrigin;
+
+	msPlane.Identity();
+	msFromWorld.Identity();
+	sView = pcPage->GetView()->GetDraw()->GetView();
+	if (!sView.IsNamed())
+	{
+		return;
+	}
+	sView.World(&sCamera);
+	sAcross.Init(sCamera.x.x, sCamera.x.y, sCamera.x.z);
+	sUp.Init(sCamera.z.x, sCamera.z.y, sCamera.z.z);
+	sAlong.Init(-sCamera.y.x, -sCamera.y.y, -sCamera.y.z);
+	sOrigin.Init(0.0f, 0.0f, 0.0f);
+	msPlane.Init(&sAcross, &sUp, &sAlong, &sOrigin);
+	msPlane.Inverse(&msFromWorld, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a drag begun at the view's x, y is made on: the view's grid, or with
 // AutoGrid the face there, if there's one.  Its up is out of the face, and
 // the ground's axes are turned the least that takes them to it.  If the
 // face is the selected compound's, or that of the one an operand selected
@@ -312,9 +345,8 @@ void CSculptCreateTool::FindPlane(CSculptPage* pcPage, int32 x, int32 y)
 	SFloat32Vec3			sAlong;
 	float32					fShare;
 
-	msPlane.Identity();
-	msFromWorld.Identity();
 	mpCompound = NULL;
+	FindGridPlane(pcPage);
 	if (!pcPage->GetCreatePanel()->IsAutoGrid() || !pcPage->FindSurface(x, y, &sPoint, &sUp))
 	{
 		return;
@@ -364,20 +396,22 @@ bool CSculptCreateTool::FindRay(CSculptPage* pcPage, int32 x, int32 y, SFloat32R
 //
 // The point at the view's x, y that's fHeight over the plane, false if
 // there's none: it looks along the plane or away from it, or it's by the
-// horizon.
+// horizon.  A flat view sees both sides of its eye.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptCreateTool::FindOnPlane(CSculptPage* pcPage, int32 x, int32 y, float32 fHeight, SFloat32Vec3* psDest)
 {
 	SFloat32Ray	sRay;
 	float32		fAlong;
+	bool		bFlat;
 
-	if (!FindRay(pcPage, x, y, &sRay) || (sRay.sDirection.y == 0.0f))
+	bFlat = pcPage->GetView()->GetDraw()->GetView().IsFlat();
+	if (!FindRay(pcPage, x, y, &sRay) || (fabsf(sRay.sDirection.y) <= (bFlat ? SCULPT_CREATE_EDGE_ON : 0.0f)))
 	{
 		return false;
 	}
 	fAlong = (fHeight - sRay.sOrigin.y) / sRay.sDirection.y;
-	if ((fAlong <= 0.0f) || (fAlong * (float32)sRay.sDirection.Magnitude() > SCULPT_CREATE_FURTHEST))
+	if (!bFlat && ((fAlong <= 0.0f) || (fAlong * (float32)sRay.sDirection.Magnitude() > SCULPT_CREATE_FURTHEST)))
 	{
 		return false;
 	}
