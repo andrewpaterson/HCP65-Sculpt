@@ -16,13 +16,27 @@ The four views are in the middle, with panels docked about them ([Panels](#panel
 bar](#status-bar). The command panel has five tabs, as 3ds Max's does:
 
 - Create ([`CSculptCreatePanel`], shown first): what can be made with the mouse ([Creating](#creating)).
-- Modify: the current object's name and colour ([`CSculptNameRow`]) and its modifier stack
+- Modify ([`CSculptModifyPanel`]): the current object's name and colour ([`CSculptNameRow`]) and its modifier stack
   ([`CModifierStackPanel`]).
-- Hierarchy: moving the pivots ([Pivots](#pivots)).
+- Hierarchy ([`CSculptHierarchyPanel`]): moving the pivots ([Pivots](#pivots)).
 - Material: the current object's material as rollouts ([Material tab](#material-tab)).
-- Settings: the panel [`CSculptSettingsPanel`].
+- Settings ([`CSculptSettingsPanel`]): how materials are baked, and how fast walking looks about.
 
 The tab shown isn't kept in the file.
+
+The page holds what is shown and the scene, and what a step of the history changes goes through its Apply functions. The
+rest of the work is other classes':
+
+| Class | Has |
+|---|---|
+| [`CSculptBaker`] | the queue, and what is asked of it and when ([Baking](#baking)) |
+| [`CSculptBuilder`] | the drawn scene ([Drawn scene](#drawn-scene)) |
+| [`CSculptHistory`] | the steps, undone and redone ([Undo](#undo)) |
+| [`CSculptClones`] | the clones being made, until they are kept ([Clones and instances](#clones-and-instances)) |
+| [`CSculptTransform`] | the objects being moved, turned or scaled ([Moving, rotating and scaling](#moving-rotating-and-scaling)) |
+| [`CSculptExport`] | the export that waits for everything to be made ([Export](#export)) |
+
+The page and the builder are each one class in several source files, one for each subject.
 
 ### Panels
 
@@ -216,7 +230,7 @@ doesn't fit.  Shift and the left button reach a component as [`CIC_StartDragSele
 takes that too ([`CNodeEditor::StartDragSelect`]).
 
 A node's rows come from its texture's Class(), so a new operator needs nothing written in Sculpt. Each field a node
-can show is a [`CSculptField`], whose component is a number field for a number, three for a vector (or one colour
+can show is a [`CSculptField`] (a [`CSculptRow`], as an input's value and a ramp are), whose component is a number field for a number, three for a vector (or one colour
 field for a vector the table says is a colour), a tick for a bool and a combo box for an enum
 ([`CSculptField::Kind`]). A setting changed is put in the texture, the texture is
 told ([`CSolidTexture::Changed`], which remakes a placement's axes, a slope's direction and a ramp's key order) and
@@ -756,7 +770,7 @@ made, as Max's is by hierarchy.
   onto another of the same compound takes its place in the order. No drag makes an operand or ends one.
 
 Each of these is a step of the history. The page says when the scene or the selection has changed
-([`CSculptExplorer::Changed`]), and the tree is made again once before the next frame, however many objects changed. A
+([`CSculptPaneList::Changed`]), and the tree is made again once before the next frame, however many objects changed. A
 node that was closed stays closed. The tree of 1,000 objects is made in about a millisecond (Release x64, 2026-12-23),
 and only the rows in view have components.
 
@@ -848,7 +862,7 @@ its name, that modifier with its defaults, and its distance shape. They are Box,
 Tube, Torus, Capsule, Plane, Disc and Ring.
 
 - The base holds the kind and the modifier's parameters as numbers. A setting changed is another base, as any base's
-  change is, and the changes of one drag are one step ([`CSculptBaseEdit::Merge`]).
+  change is, and the changes of one drag are one step ([`CSculptValueEdit::Merge`]).
 - Its pivot is where Max puts it: the middle of a box's base, and a sphere's centre. A box's length is along z, its
   width along x and its height along y, which is up here.
 - The modifier is at the bottom of the object's stack, where the one that meshes a shape is otherwise
@@ -1302,9 +1316,14 @@ objects are shared between threads and no constructor may be added.
 ### File's commands
 
 File's commands are [`CSculptFiles`]: the app makes one and posts each command to it, as each may show a dialog, which
-reads the input itself. It asks through three functions a test's class answers in place of the dialogs: a file
-chooser ([`CSculptFiles::ChooseFile`]), Save, Don't Save or Cancel ([`CSculptFiles::AskToSave`]) and what went wrong
-([`CSculptFiles::Report`]).
+reads the input itself ([`CSculptFiles::AddCommands`]). It asks through functions a test's class answers in place of the
+dialogs:
+
+- a file chooser ([`CSculptFiles::ChooseFile`]);
+- Save, Don't Save or Cancel ([`CSculptFiles::AskToSave`]);
+- whether to replace files that are there ([`CSculptFiles::AskReplace`]), and what to export
+  ([`CSculptFiles::AskExport`], [`CSculptFiles::AskMaps`]);
+- and what went wrong ([`CSculptFiles::Report`]).
 
 - New makes an empty scene, with the panel's settings as Sculpt starts with ([`CSculptPage::NewScene`]). The views stay
   as they are, as Max's New leaves the viewports. The new
@@ -1328,8 +1347,8 @@ file itself; the chooser asks before replacing any file.
 
 ### Export
 
-File's Export writes the scene, and Export Selected what is selected, for a game to load ([`CSculptFiles::Export`],
-[`CSculptPage::Export`]). What is written is what the objects are made into, not what they are made from, so it can't be
+File's Export writes the scene, and Export Selected what is selected, for a game to load ([`CSculptFiles::ExportScene`],
+[`CSculptFiles::ExportSelected`], [`CSculptPage::Export`]). What is written is what the objects are made into, not what they are made from, so it can't be
 edited again. The file is a scene file of SupportLib's, or an OBJ if its name ends in .OBJ. The Sculpt file itself is
 refused.
 
@@ -1458,7 +1477,7 @@ The material's Output node has a Displacement, as Blender's material has "Displa
 Output node takes a displacement; 3ds Max's Displace modifier is a mesh's). The Displacement is how many times the
 material's height moves the shape out along its normal before the shape is meshed.
 
-The bake is given ProceduralLib's [`CShapeDisplaced`] over the panel's shape ([`CSculptPage::DisplaceShape`]). It
+The bake is given ProceduralLib's [`CShapeDisplaced`] over the object's shape ([`CSculptJob::Displace`]). It
 samples the height over the smallest cell, so the octree makes the relief and the shape's normals follow it. The
 bake's relief and Lit Bumps still shade what's finer.
 
@@ -1571,7 +1590,7 @@ The queue keeps one job waiting for each [`CSculptObject`], or a coarse one and 
   dragged while a scene is still being made would show nothing until a whole job of up to seconds ended.
 
 An object is in view when its shape's bounds, placed, are inside the four sides the active view sees between and not
-behind the eye ([`CSculptBuilder::IsInView`]); the bounds are kept from the shape the last job was asked with, and a
+behind the eye ([`CSculptPlaced::IsInView`]); the bounds are kept from the shape the last job was asked with, and a
 CSculptObject with none known is taken to be in view. When the view moves while jobs wait, the page finds their
 priorities again at its next look ([`CSculptBaker::Prioritise`], [`CSculptQueue::SetPriority`]).
 
