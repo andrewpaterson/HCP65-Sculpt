@@ -36,7 +36,6 @@ void CSculptMaker::Init(CSculptQueue* pcQueue)
 	mpcQueue = pcQueue;
 	mpMaking = NULL;
 	mbMakeAgain = false;
-	muiBegun = 0;
 	mcThread.Init();
 	PostInit();
 }
@@ -48,7 +47,6 @@ void CSculptMaker::Class(void)
 	U_Pointer(mpcQueue);
 	M_Pointer(mpMaking);
 	U_Bool(mbMakeAgain);
-	U_Size(muiBegun);
 	U_Unknown(CNativeThread, mcThread);
 }
 
@@ -272,10 +270,7 @@ bool CSculptQueue::IsStarted(void)
 
 
 CJobs* CSculptQueue::GetJobs(void) { return mpcJobs; }
-size CSculptQueue::NumMakers(void)
-{
-	return mapMakers.NumElements();
-}
+size CSculptQueue::NumMakers(void) { return mapMakers.NumElements(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -341,7 +336,7 @@ void CSculptQueue::Ask(Ptr<CSculptJob> pJob, Ptr<CSculptJob> pBefore)
 		{
 			bFree = true;
 		}
-		else if (pLatest.IsNull() || (pMaker->muiBegun > pLatest->muiBegun))
+		else if (pLatest.IsNull() || (pMaker->mpMaking->muiBegun > pLatest->mpMaking->muiBegun))
 		{
 			pLatest = pMaker;
 		}
@@ -539,7 +534,6 @@ Ptr<CSculptJob> CSculptQueue::Take(CSculptMaker* pcMaker)
 		pcMaker->mpMaking = pJob;
 		pcMaker->mbMakeAgain = false;
 		muiBegun++;
-		pcMaker->muiBegun = muiBegun;
 		pJob->muiBegun = muiBegun;
 		pJob->SetState(SJS_Baking);
 	}
@@ -552,9 +546,10 @@ Ptr<CSculptJob> CSculptQueue::Take(CSculptMaker* pcMaker)
 //
 // pcMaker's job is made, or was stopped.  Stopped for another object's
 // coarse job, it waits again, before every whole job of no higher
-// priority (each was asked for after it); otherwise stopped, it's dropped.  Either way it's its
-// asker's alone once it's made or dropped.  Every maker looks again, as
-// a job waiting for this one may be ready now, or never.
+// priority (each was asked for after it); otherwise stopped, it's
+// dropped.  Either way it's its asker's alone once it's made or dropped.
+// Every maker looks again, as a job waiting for this one may be ready
+// now, or never.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptQueue::Made(CSculptMaker* pcMaker, bool bMade)

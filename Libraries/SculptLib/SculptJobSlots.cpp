@@ -25,7 +25,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ProceduralLib/MeshTile.h"
 #include "SculptJob.h"
 #include "SculptMaps.h"
-#include "SculptPlacedTexture.h"
 #include "SculptJobSlots.h"
 
 
@@ -33,12 +32,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptJobSlot::Init(void)
-{
-	Init(NULL, NULL, SCULPT_TEXELS_PER_UNIT, 0, false);
-}
-
-
 void CSculptJobSlot::Init(Ptr<CSolidTexture> pTexture, Ptr<CSolidTexture> pDisplacing, float32 fTexelsPerUnit, int32 iLargestImage, bool bTwoSided)
 {
 	PreInit();
@@ -68,15 +61,6 @@ void CSculptJobSlot::Free(void) {}
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptRead::Init(void)
-{
-	SFloat4x4	sPlace;
-
-	sPlace.Identity();
-	Init(NULL, 0, &sPlace);
-}
-
-
 void CSculptRead::Init(Ptr<CSculptJob> pJob, size uiRead, SFloat4x4* psPlace)
 {
 	PreInit();
@@ -278,6 +262,14 @@ void CSculptSlotPart::TakeUVs(CMesh* pcMesh)
 }
 
 
+void CSculptSlotPart::UseFirstSlot(CMesh* pcMesh)
+{
+	pcMesh->mcMaterials.mbInUse = true;
+	pcMesh->mcMaterials.mcFaces.Resize((lsize)pcMesh->NumFaces());
+	pcMesh->mcMaterials.mcFaces.SetArrayValues(0);
+}
+
+
 //Whether each of a face's corners has a UV.
 static bool HasUVs(CMeshUVLayer* pcLayer, int iFace)
 {
@@ -305,9 +297,7 @@ void CSculptSlotPart::MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* 
 
 	if (!pcMesh->mcMaterials.InUse())
 	{
-		pcMesh->mcMaterials.mbInUse = true;
-		pcMesh->mcMaterials.mcFaces.Resize((lsize)pcMesh->NumFaces());
-		pcMesh->mcMaterials.mcFaces.SetArrayValues(0);
+		UseFirstSlot(pcMesh);
 	}
 	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
 	pcLayer = (pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0)) ? pcMesh->mcUVs.mcLayers.Get(0) : NULL;
@@ -379,16 +369,49 @@ static bool HasFaces(CMesh* pcMesh, int32 iSlot)
 }
 
 
-Ptr<CMeshBake> CSculptJob::MakeBake(Ptr<CSolidTexture> pTexture, CJobs* pcJobs)
+//How many materials the mesh of a job of several slots has: one for each, then one for each of the generator's sheets.
+int32 CSculptJob::NumMaterials(CMeshGenerator* pcGenerator) { return (int32)mapSlots.NumElements() + ((pcGenerator != NULL) ? pcGenerator->NumSheets() : 0); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slot the mesh's iMaterial'th material is of.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CSculptJob::GetMaterialSlot(int32 iMaterial, CMeshGenerator* pcGenerator)
+{
+	int32	iNumSlots;
+
+	iNumSlots = (int32)mapSlots.NumElements();
+	return (iMaterial < iNumSlots) ? iMaterial : pcGenerator->GetSheetSlot(iMaterial - iNumSlots);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMesh, laid out, with an image of pTexture baked as the job says, or
+// pMesh itself if there was nothing to bake.  Without bBumps it has no
+// bump image, whatever the job says.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMesh> CSculptJob::BakeTexture(Ptr<CMesh> pMesh, Ptr<CSolidTexture> pTexture, bool bBumps, CJobs* pcJobs)
 {
 	Ptr<CMeshBake>	pBake;
+	Ptr<CMesh>		pBaked;
 
 	pBake = OLMalloc<CMeshBake>(Lifetime(), pTexture);
 	ApplyBake(&pBake);
+	pBake->mbNormals = pBake->mbNormals && bBumps;
 	pBake->SetJobs(pcJobs);
 	pBake->SetStop(&miStop);
-	return pBake;
+	pBaked = pBake->Modify(Lifetime(), pMesh);
+	pBake->SetStop(NULL);
+	return pBaked;
 }
+
+
+//The material BakeTexture gave pMesh, NULL if it gave it none.
+static Ptr<CMaterial> GetBakedMaterial(Ptr<CMesh> pBaked, Ptr<CMesh> pMesh) { return (pBaked == pMesh) ? Ptr<CMaterial>() : pBaked->mcMaterials.mapMaterials.Get(0); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -402,7 +425,6 @@ Ptr<CMaterial> CSculptJob::BakeSlot(CMesh* pcMesh, int32 iSlot, CMeshGenerator* 
 	Ptr<CMesh>				pUnwrapped;
 	Ptr<CMesh>				pBaked;
 	Ptr<CMeshUnwrap>		pUnwrap;
-	Ptr<CMeshBake>			pBake;
 	Ptr<CSculptJobSlot>		pSlot;
 	Ptr<CSculptSlotPart>	pPart;
 
@@ -415,11 +437,9 @@ Ptr<CMaterial> CSculptJob::BakeSlot(CMesh* pcMesh, int32 iSlot, CMeshGenerator* 
 	pUnwrap = OLMalloc<CMeshUnwrap>(Lifetime(), pSlot->mfTexelsPerUnit);
 	pUnwrap->SetLargestLayout(pSlot->miLargestImage, mfDensityShare);
 	pUnwrapped = pUnwrap->Modify(Lifetime(), pPart->GetMesh());
-	pBake = MakeBake(PlaceTexture(pcGenerator, iSlot, pSlot->mpTexture, psXForms), pcJobs);
-	pBaked = pBake->Modify(Lifetime(), pUnwrapped);
-	pBake->SetStop(NULL);
+	pBaked = BakeTexture(pUnwrapped, PlaceTexture(pcGenerator, iSlot, pSlot->mpTexture, psXForms), true, pcJobs);
 	pPart->GiveUVs(pcMesh, &pBaked);
-	return (pBaked == pUnwrapped) ? Ptr<CMaterial>() : pBaked->mcMaterials.mapMaterials.Get(0);
+	return GetBakedMaterial(pBaked, pUnwrapped);
 }
 
 
@@ -433,8 +453,6 @@ Ptr<CMaterial> CSculptJob::BakeSheet(CMeshGenerator* pcGenerator, int32 iSheet, 
 {
 	Ptr<CSculptJobSlot>	pSlot;
 	Ptr<CMeshSheet>		pSheet;
-	Ptr<CMeshBake>		pBake;
-	Ptr<CMesh>			pBaked;
 	CMeshUVLayer*		pcLayer;
 
 	pSlot = mapSlots.Get(pcGenerator->GetSheetSlot(iSheet));
@@ -445,11 +463,7 @@ Ptr<CMaterial> CSculptJob::BakeSheet(CMeshGenerator* pcGenerator, int32 iSheet, 
 	pSheet = pcGenerator->MakeSheet(Lifetime(), iSheet);
 	pcLayer = pSheet->mpMesh->mcUVs.mcLayers.Get(0);
 	pSheet->GetImageSize(&pcLayer->miLayoutWidth, &pcLayer->miLayoutHeight, pSlot->mfTexelsPerUnit, (int32)(pSlot->miLargestImage * mfDensityShare));
-	pBake = MakeBake(pSlot->mpTexture, pcJobs);
-	pBake->mbNormals = false;
-	pBaked = pBake->Modify(Lifetime(), pSheet->mpMesh);
-	pBake->SetStop(NULL);
-	return (pBaked == pSheet->mpMesh) ? Ptr<CMaterial>() : pBaked->mcMaterials.mapMaterials.Get(0);
+	return GetBakedMaterial(BakeTexture(pSheet->mpMesh, pSlot->mpTexture, false, pcJobs), pSheet->mpMesh);
 }
 
 
@@ -469,12 +483,10 @@ Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJo
 	Ptr<CMaterial>	pMaterial;
 	SFloat4x4		sXForms;
 	int32			iNumSlots;
-	int32			iNumSheets;
 	int32			i;
 
 	GetXForms(&mapModifiers, &sXForms);
 	iNumSlots = (int32)mapSlots.NumElements();
-	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
 	pOutput = OLMalloc<CMesh>(Lifetime());
 	pOutput->CopyFrom(pcMesh);
 	CSculptSlotPart::MakeSlots(&pOutput, iNumSlots, pcGenerator);
@@ -482,7 +494,7 @@ Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJo
 	pOutput->mcUVs.mbInUse = true;
 	pOutput->mcUVs.EnsureLayerExists(0, pOutput->GetConnectivity());
 	ForgetUVs(&pOutput, iNumSlots);
-	for (i = 0; (i < iNumSlots + iNumSheets) && !IsStopped(); i++)
+	for (i = 0; (i < NumMaterials(pcGenerator)) && !IsStopped(); i++)
 	{
 		if (i < iNumSlots)
 		{
@@ -492,7 +504,7 @@ Ptr<CMesh> CSculptJob::BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJo
 		{
 			pMaterial = HasFaces(&pOutput, i) ? BakeSheet(pcGenerator, i - iNumSlots, pcJobs) : Ptr<CMaterial>();
 		}
-		pOutput->mcMaterials.mapMaterials.Add(pMaterial.IsNull() ? MakePlainMaterial(LT_Transient, SculptObjectColour(0)) : pMaterial);
+		pOutput->mcMaterials.mapMaterials.Add(pMaterial.IsNull() ? MakeDefaultMaterial() : pMaterial);
 	}
 	return pOutput;
 }
@@ -518,13 +530,12 @@ void CSculptJob::DescribeMaps(CArray<CSculptMapsPart>* papParts)
 	CMeshUVLayer*			pcLayer;
 	SFloat4x4				sXForms;
 	int32					iNumSlots;
-	int32					iNumSheets;
 	int32					iAcross;
 	int32					iDown;
 	int32					i;
 
 	pEditor = MakeEditor(Lifetime(), &mpSource);
-	pcGenerator = dynamic_cast<CMeshGenerator*>(&pEditor->mcModifiers.GetModifier(0));
+	pcGenerator = GetGenerator(&pEditor);
 	GiveSurroundings(pcGenerator);
 	GetXForms(&mapModifiers, &sXForms);
 	iNumSlots = (int32)mapSlots.NumElements();
@@ -545,10 +556,9 @@ void CSculptJob::DescribeMaps(CArray<CSculptMapsPart>* papParts)
 		return;
 	}
 
-	iNumSheets = (pcGenerator != NULL) ? pcGenerator->NumSheets() : 0;
-	for (i = 0; i < iNumSlots + iNumSheets; i++)
+	for (i = 0; i < NumMaterials(pcGenerator); i++)
 	{
-		pSlot = mapSlots.Get((i < iNumSlots) ? i : pcGenerator->GetSheetSlot(i - iNumSlots));
+		pSlot = mapSlots.Get(GetMaterialSlot(i, pcGenerator));
 		if (pSlot->mpDisplacing.IsNull() || !HasFaces(&mpMesh, i))
 		{
 			continue;

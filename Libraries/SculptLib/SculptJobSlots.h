@@ -42,7 +42,6 @@ public:
 	int32				miLargestImage;
 	bool				mbTwoSided;
 
-	void	Init(void);
 	void	Init(Ptr<CSolidTexture> pTexture, Ptr<CSolidTexture> pDisplacing, float32 fTexelsPerUnit, int32 iLargestImage, bool bTwoSided);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -59,7 +58,6 @@ public:
 	size			muiRead;  //Which of its base's reads (CSculptBase::GetRead).
 	SFloat4x4		msPlace;  //From its mesh's space to the reader's, for an SR_Placed one; nothing's moved for another.
 
-	void	Init(void);
 	void	Init(Ptr<CSculptJob> pJob, size uiRead, SFloat4x4* psPlace);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -90,6 +88,7 @@ public:
 	//Every face is of a slot: the first, if it's of none or of one there isn't.  One of a sheet of pcGenerator's (NULL for none) stays
 	//of it, or its UVs in it lost, is of the sheet's slot.
 	static void		MakeSlots(CMesh* pcMesh, int32 iNumSlots, CMeshGenerator* pcGenerator);
+	static void		UseFirstSlot(CMesh* pcMesh);  //Every face is of it.
 
 protected:
 	void			CopyNormals(CMesh* pcMesh);

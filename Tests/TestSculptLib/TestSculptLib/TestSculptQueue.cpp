@@ -233,7 +233,7 @@ static void TestSculptQueueMade(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMa
 	pAlone2->Make(NULL);
 	iFaces = pAlone2->mpMesh->NumFaces();
 	pJob->CopyMeshing(&pEditor);
-	AssertFloat(0.025f, pJob->mfSmallest, 6);
+	AssertFloat(0.025f, pJob->msMeshing.fSmallest, 6);
 	pQueue->Ask(pJob);
 	AssertTrue(TestSculptJobWait(pJob));
 	AssertTrue(pJob->IsBaked());

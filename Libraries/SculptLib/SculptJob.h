@@ -47,6 +47,21 @@ class CSculptMapsPart;
 #define SCULPT_BAKE_MODIFIERS	2		//At its top: CMeshUnwrap and CMeshBake.  The user's modifiers are between them.
 
 
+//How a shape is meshed: CMeshShapeEditor's settings.
+struct SSculptMeshing
+{
+	float32	fSmallest;
+	float32	fLargest;
+	float32	fSplitAngle;  //Radians.
+	float32	fCentreTolerance;
+
+	void	Init(void);  //As MakeEditor meshes one.
+	void	Read(CMeshShapeEditor* pcFrom);
+	void	Give(CMeshShapeEditor* pcTo);
+	bool	Same(SSculptMeshing* psOther);
+};
+
+
 //Where a job is, between the thread that described it and the queue's.
 enum ESculptJobState
 {
@@ -156,10 +171,7 @@ public:
 	size					muiBegun;  //The queue's count of jobs begun when a maker began it; 0 until then.
 	ESculptBakeNormals		meNormals;
 	CArray<CMeshModifier>	mapModifiers;  //The user's, copied, those on and shown, in the stack's order.
-	float32					mfSmallest;  //The shape's meshing: CMeshShapeEditor's.
-	float32					mfLargest;
-	float32					mfSplitAngle;  //Radians.
-	float32					mfCentreTolerance;
+	SSculptMeshing			msMeshing;  //The shape's.
 	Ptr<CSculptBase>		mpBase;  //Set for a base that reads what is made: the shape is made from mapRead's meshes.
 	CArray<CSculptRead>		mapRead;  //The jobs whose meshes mpBase reads, in its reads' order.
 	Ptr<CSolidTexture>		mpDisplacing;  //The material's surface, whose height a Displace modifier moves the mesh by,
@@ -181,7 +193,9 @@ public:
 protected:
 	void	Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape);
 	void	ApplyBake(CMeshBake* pcBake);
-	Ptr<CMeshBake>		MakeBake(Ptr<CSolidTexture> pTexture, CJobs* pcJobs);
+	Ptr<CMesh>			BakeTexture(Ptr<CMesh> pMesh, Ptr<CSolidTexture> pTexture, bool bBumps, CJobs* pcJobs);
+	int32				NumMaterials(CMeshGenerator* pcGenerator);
+	int32				GetMaterialSlot(int32 iMaterial, CMeshGenerator* pcGenerator);
 	Ptr<CMesh>			BakeSlots(CMesh* pcMesh, CMeshGenerator* pcGenerator, CJobs* pcJobs);
 	Ptr<CMaterial>		BakeSlot(CMesh* pcMesh, int32 iSlot, CMeshGenerator* pcGenerator, SFloat4x4* psXForms, CJobs* pcJobs);
 	Ptr<CMaterial>		BakeSheet(CMeshGenerator* pcGenerator, int32 iSheet, CJobs* pcJobs);
@@ -191,12 +205,16 @@ protected:
 	bool				ScatterCopies(void);
 	void				GiveTwoSided(CMesh* pcMesh);
 	Ptr<CMeshEditor>	MakeStack(CArray<CMeshModifier>* papModifiers, bool bBake);
+	void				TakeMade(Ptr<CMesh> pMesh);
+	static void			SetStops(CMeshEditor* pcEditor, int32* piStop);
 	static void			CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32 iBelow, CArray<CMeshModifier>* papDest);
 
 public:
 	static Ptr<CMeshEditor>	MakeEditor(ELifetime eLifetime = LT_Persistent, CSculptBase* pcBase = NULL);
 	static bool				GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase);
 	static Ptr<CMaterial>	MakePlainMaterial(ELifetime eLifetime, ARGB32 uiColour);
+	static Ptr<CMaterial>	MakeDefaultMaterial(void);  //A mesh's own where nothing is baked, which an object's colour takes the place of.
+	static CMeshGenerator*	GetGenerator(CMeshEditor* pcEditor);  //What makes the stack's mesh, NULL if none does.
 	static int32			NumUserModifiers(CMeshEditor* pcEditor);
 	static int32			UserModifierIndex(int32 iModifier);  //The stack's index of the user's iModifier'th.
 	static Ptr<CMeshBake>	GetBake(CMeshEditor* pcEditor);

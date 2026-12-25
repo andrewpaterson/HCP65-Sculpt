@@ -278,7 +278,7 @@ Ptr<CSculptJob> TestSculptJobDisplaced(Ptr<CSolidTexture> pTexture, float32 fAmo
 	Ptr<CShape>			pSphere;
 
 	pBake = TestSculptJobDescribed(pTexture, 16.0f);
-	pBake->mfSmallest = fSmallest;
+	pBake->msMeshing.fSmallest = fSmallest;
 	pSphere = pBake->mpShape;
 	pBake->mpShape = OPMalloc<CShapeDisplaced>(pSphere, pTexture, fAmount, fSmallest);
 	return pBake;

@@ -61,10 +61,7 @@ void CSculptJob::Init(Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 f
 	mbHidden = false;
 	meNormals = eNormals;
 	mapModifiers.Init();
-	mfSmallest = SCULPT_SMALLEST_CELL;
-	mfLargest = SCULPT_LARGEST_CELL;
-	mfSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
-	mfCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
+	msMeshing.Init();
 	mpBase = NULL;
 	mapRead.Init();
 	mpDisplacing = NULL;
@@ -100,14 +97,11 @@ void CSculptJob::Class(void)
 	M_Pointer(mpObject);
 	U_Size(muiRevision);
 	U_Int32(miPriority);
-	U_Size(muiBegun);
 	U_Bool(mbHidden);
+	U_Size(muiBegun);
 	U_Enum(meNormals);
 	M_Embedded(mapModifiers);
-	U_Float32(mfSmallest);
-	U_Float32(mfLargest);
-	U_Float32(mfSplitAngle);
-	U_Float32(mfCentreTolerance);
+	U_Unknown(SSculptMeshing, msMeshing);
 	M_Pointer(mpBase);
 	M_Embedded(mapRead);
 	M_Pointer(mpDisplacing);
@@ -133,15 +127,38 @@ static Ptr<CMeshShapeEditor> MakeMeshing(ELifetime eLifetime) { return OLMalloc<
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The shape is meshed by pTo as it is by pFrom.
 //
 //////////////////////////////////////////////////////////////////////////
-static void CopyMeshingSettings(CMeshShapeEditor* pcTo, CMeshShapeEditor* pcFrom)
+void SSculptMeshing::Init(void)
 {
-	pcTo->mfSmallest = pcFrom->mfSmallest;
-	pcTo->mfLargest = pcFrom->mfLargest;
-	pcTo->mfSplitAngle = pcFrom->mfSplitAngle;
-	pcTo->mfCentreTolerance = pcFrom->mfCentreTolerance;
+	fSmallest = SCULPT_SMALLEST_CELL;
+	fLargest = SCULPT_LARGEST_CELL;
+	fSplitAngle = MESH_SHAPE_SPLIT_ANGLE;
+	fCentreTolerance = SCULPT_SMALLEST_CELL * 0.1f;
+}
+
+
+void SSculptMeshing::Read(CMeshShapeEditor* pcFrom)
+{
+	fSmallest = pcFrom->mfSmallest;
+	fLargest = pcFrom->mfLargest;
+	fSplitAngle = pcFrom->mfSplitAngle;
+	fCentreTolerance = pcFrom->mfCentreTolerance;
+}
+
+
+void SSculptMeshing::Give(CMeshShapeEditor* pcTo)
+{
+	pcTo->mfSmallest = fSmallest;
+	pcTo->mfLargest = fLargest;
+	pcTo->mfSplitAngle = fSplitAngle;
+	pcTo->mfCentreTolerance = fCentreTolerance;
+}
+
+
+bool SSculptMeshing::Same(SSculptMeshing* psOther)
+{
+	return (fSmallest == psOther->fSmallest) && (fLargest == psOther->fLargest) && (fSplitAngle == psOther->fSplitAngle) && (fCentreTolerance == psOther->fCentreTolerance);
 }
 
 
@@ -189,11 +206,11 @@ Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime, CSculptBase* pcBase
 //////////////////////////////////////////////////////////////////////////
 bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
 {
-	Ptr<CMeshModifier>		pSource;
-	Ptr<CMeshModifier>		pOld;
-	Ptr<CMeshShapeEditor>	pMeshing;
-	bool					bChanged;
-	int32					i;
+	Ptr<CMeshModifier>	pSource;
+	Ptr<CMeshModifier>	pOld;
+	SSculptMeshing		sMeshing;
+	bool				bChanged;
+	int32				i;
 
 	pSource = (pcBase == NULL) ? Ptr<CMeshModifier>() : pcBase->MakeSource(pcEditor->Lifetime());
 	pOld = pcEditor->mcModifiers.GetModifier(0);
@@ -222,10 +239,10 @@ bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
 		}
 		return bChanged;
 	}
-	pMeshing = GetMeshing(pcEditor);
+	sMeshing.Read(&GetMeshing(pcEditor));
 	pcEditor->mcModifiers.RemoveModifier(0);
 	pcEditor->mcModifiers.InsertModifier(0, pSource);
-	CopyMeshingSettings(&GetMeshing(pcEditor), &pMeshing);
+	sMeshing.Give(&GetMeshing(pcEditor));
 	return true;
 }
 
@@ -243,6 +260,9 @@ Ptr<CMaterial> CSculptJob::MakePlainMaterial(ELifetime eLifetime, ARGB32 uiColou
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, (uiColour & 0xff) / 255.0f, ((uiColour >> 8) & 0xff) / 255.0f, ((uiColour >> 16) & 0xff) / 255.0f);
 	return pMaterial;
 }
+
+
+Ptr<CMaterial> CSculptJob::MakeDefaultMaterial(void) { return MakePlainMaterial(LT_Transient, SculptObjectColour(0)); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -353,7 +373,10 @@ bool CSculptJob::IsDisplaced(CMeshEditor* pcEditor) { return GetShapeNormals(pcE
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::DefaultMeshing(CMeshEditor* pcEditor)
 {
-	CopyMeshingSettings(&GetMeshing(pcEditor), &MakeMeshing(LT_Transient));
+	SSculptMeshing	sMeshing;
+
+	sMeshing.Init();
+	sMeshing.Give(&GetMeshing(pcEditor));
 }
 
 
@@ -364,11 +387,12 @@ void CSculptJob::DefaultMeshing(CMeshEditor* pcEditor)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
 {
-	Ptr<CMeshShapeEditor>	pMeshing;
+	SSculptMeshing	sMeshing;
+	SSculptMeshing	sDefault;
 
-	pMeshing = GetMeshing(pcEditor);
-	return (pMeshing->mfSmallest == SCULPT_SMALLEST_CELL) && (pMeshing->mfLargest == SCULPT_LARGEST_CELL) &&
-		   (pMeshing->mfSplitAngle == MESH_SHAPE_SPLIT_ANGLE) && (pMeshing->mfCentreTolerance == SCULPT_SMALLEST_CELL * 0.1f);
+	sMeshing.Read(&GetMeshing(pcEditor));
+	sDefault.Init();
+	return sMeshing.Same(&sDefault);
 }
 
 
@@ -377,31 +401,37 @@ bool CSculptJob::IsDefaultMeshing(CMeshEditor* pcEditor)
 // The shape's meshing in pcEditor's stack (one MakeEditor made).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptJob::CopyMeshing(CMeshEditor* pcEditor)
-{
-	Ptr<CMeshShapeEditor>	pMeshing;
-
-	pMeshing = GetMeshing(pcEditor);
-	mfSmallest = pMeshing->mfSmallest;
-	mfLargest = pMeshing->mfLargest;
-	mfSplitAngle = pMeshing->mfSplitAngle;
-	mfCentreTolerance = pMeshing->mfCentreTolerance;
-}
+void CSculptJob::CopyMeshing(CMeshEditor* pcEditor) { msMeshing.Read(&GetMeshing(pcEditor)); }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The user's modifiers in pcEditor's stack that are on, and shown ("Show
-// end result" off passes over those above the selected one), copied.
+// The stack's index past the last modifier shown: "Show end result" off
+// passes over those above the selected one.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 GetShownTop(CMeshEditor* pcEditor)
+{
+	int32	iShown;
+
+	iShown = pcEditor->mcModifiers.GetShown();
+	return (iShown == MESH_MODIFIER_STACK_ALL) ? pcEditor->mcModifiers.NumModifiers() : iShown;
+}
+
+
+//The stack's iIndex'th does something to what's made of those under iBelow.
+static bool IsModifierUsed(CMeshEditor* pcEditor, int32 iIndex, int32 iBelow) { return (iIndex < iBelow) && pcEditor->mcModifiers.IsEnabled(iIndex); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The user's modifiers in pcEditor's stack that are on, and shown, copied.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::CopyModifiers(CMeshEditor* pcEditor)
 {
-	int32	iShown;
-
 	mapModifiers.RemoveAll();
-	iShown = pcEditor->mcModifiers.GetShown();
-	CopyModifiers(Lifetime(), pcEditor, (iShown == MESH_MODIFIER_STACK_ALL) ? pcEditor->mcModifiers.NumModifiers() : iShown, &mapModifiers);
+	CopyModifiers(Lifetime(), pcEditor, GetShownTop(pcEditor), &mapModifiers);
 }
 
 
@@ -423,7 +453,7 @@ void CSculptJob::CopyModifiers(ELifetime eLifetime, CMeshEditor* pcEditor, int32
 	for (i = 0; i < iNumModifiers; i++)
 	{
 		iIndex = UserModifierIndex(i);
-		if (pcEditor->mcModifiers.IsEnabled(iIndex) && (iIndex < iBelow))
+		if (IsModifierUsed(pcEditor, iIndex, iBelow))
 		{
 			pCopy = CopyListedMeshModifier(eLifetime, &pcEditor->mcModifiers.GetModifier(iIndex));
 			if (pCopy.IsNotNull())
@@ -462,10 +492,7 @@ void CSculptJob::Apply(CMeshEditor* pcEditor, Ptr<CShape> pShape)
 	if (pShapeEditor.IsNotNull())
 	{
 		pShapeEditor->mpShape = pShape;
-		pShapeEditor->mfSmallest = mfSmallest;
-		pShapeEditor->mfLargest = mfLargest;
-		pShapeEditor->mfSplitAngle = mfSplitAngle;
-		pShapeEditor->mfCentreTolerance = mfCentreTolerance;
+		msMeshing.Give(&pShapeEditor);
 	}
 	GetShapeNormals(pcEditor)->mpShape = pShape;
 	GetUnwrap(pcEditor)->mfTexelsPerUnit = mfTexelsPerUnit;
@@ -499,11 +526,9 @@ void CSculptJob::ApplyBake(CMeshBake* pcBake)
 //////////////////////////////////////////////////////////////////////////
 static void GivePlainMaterial(CMesh* pcMesh)
 {
-	pcMesh->mcMaterials.mbInUse = true;
+	CSculptSlotPart::UseFirstSlot(pcMesh);
 	pcMesh->mcMaterials.mapMaterials.RemoveAll();
-	pcMesh->mcMaterials.mapMaterials.Add(CSculptJob::MakePlainMaterial(LT_Transient, SculptObjectColour(0)));
-	pcMesh->mcMaterials.mcFaces.Resize((lsize)pcMesh->NumFaces());
-	pcMesh->mcMaterials.mcFaces.SetArrayValues(0);
+	pcMesh->mcMaterials.mapMaterials.Add(CSculptJob::MakeDefaultMaterial());
 }
 
 
@@ -553,16 +578,16 @@ void CSculptJob::GetXForms(CArray<CMeshModifier>* papModifiers, SFloat4x4* psDes
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::GetXForms(CMeshEditor* pcEditor, SFloat4x4* psDest)
 {
-	int32	iShown;
+	int32	iTop;
 	int32	iIndex;
 	int32	i;
 
 	psDest->Identity();
-	iShown = pcEditor->mcModifiers.GetShown();
+	iTop = GetShownTop(pcEditor);
 	for (i = 0; i < NumUserModifiers(pcEditor); i++)
 	{
 		iIndex = UserModifierIndex(i);
-		if (pcEditor->mcModifiers.IsEnabled(iIndex) && ((iShown == MESH_MODIFIER_STACK_ALL) || (iIndex < iShown)))
+		if (IsModifierUsed(pcEditor, iIndex, iTop))
 		{
 			AddXForm(&pcEditor->mcModifiers.GetModifier(iIndex), psDest);
 		}
@@ -570,8 +595,7 @@ void CSculptJob::GetXForms(CMeshEditor* pcEditor, SFloat4x4* psDest)
 }
 
 
-//The generator that makes the stack's mesh, NULL if none does.
-static CMeshGenerator* GetGenerator(CMeshEditor* pcEditor) { return dynamic_cast<CMeshGenerator*>(&pcEditor->mcModifiers.GetModifier(0)); }
+CMeshGenerator* CSculptJob::GetGenerator(CMeshEditor* pcEditor) { return dynamic_cast<CMeshGenerator*>(&pcEditor->mcModifiers.GetModifier(0)); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -598,23 +622,17 @@ Ptr<CSolidTexture> CSculptJob::PlaceTexture(CMeshGenerator* pcGenerator, int32 i
 //////////////////////////////////////////////////////////////////////////
 void CSculptJob::GiveHeights(CMeshDisplace* pcDisplace, CMeshGenerator* pcGenerator, SFloat4x4* psXForm)
 {
-	int32	iNumSlots;
 	int32	iSlot;
 	int32	i;
 
-	iNumSlots = (int32)mapSlots.NumElements();
-	if (iNumSlots == 0)
+	if (mapSlots.NumElements() == 0)
 	{
 		pcDisplace->SetTexture(PlaceTexture(pcGenerator, 0, mpDisplacing, psXForm));
 		return;
 	}
-	for (i = 0; i < iNumSlots; i++)
+	for (i = 0; i < NumMaterials(pcGenerator); i++)
 	{
-		pcDisplace->AddSlotTexture(PlaceTexture(pcGenerator, i, mapSlots.Get(i)->mpDisplacing, psXForm));
-	}
-	for (i = 0; (pcGenerator != NULL) && (i < pcGenerator->NumSheets()); i++)
-	{
-		iSlot = pcGenerator->GetSheetSlot(i);
+		iSlot = GetMaterialSlot(i, pcGenerator);
 		pcDisplace->AddSlotTexture(PlaceTexture(pcGenerator, iSlot, mapSlots.Get(iSlot)->mpDisplacing, psXForm));
 	}
 }
@@ -674,7 +692,7 @@ Ptr<CMeshEditor> CSculptJob::MakeStack(CArray<CMeshModifier>* papModifiers, bool
 		{
 			return NULL;
 		}
-		pShape = Displace(mpBase->MakeShapeFrom(this), mpDisplacing, mfDisplacement, mfSmallest);
+		pShape = Displace(mpBase->MakeShapeFrom(this), mpDisplacing, mfDisplacement, msMeshing.fSmallest);
 	}
 
 	pEditor = MakeEditor(Lifetime(), &mpSource);
@@ -772,24 +790,42 @@ void CSculptJob::GiveTwoSided(CMesh* pcMesh)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What stops pcEditor's stack early is piStop, NULL for nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::SetStops(CMeshEditor* pcEditor, int32* piStop)
+{
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+	CMeshGenerator*			pcGenerator;
+
+	GetBake(pcEditor)->SetStop(piStop);
+	pShapeEditor = GetShapeEditor(pcEditor);
+	if (pShapeEditor.IsNotNull())
+	{
+		pShapeEditor->SetStop(piStop);
+	}
+	pcGenerator = GetGenerator(pcEditor);
+	if (pcGenerator != NULL)
+	{
+		pcGenerator->SetStop(piStop);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The mesh is made by a stack of the calling thread's own, which it lets
-// go of, with copies of its own of the user's modifiers.  On a worker the stack and what it makes on the way are the
-// worker's objects, freed there; the mesh, with its material and images,
-// is adopted by the main object system before this, a main object, is
-// pointed at it, and so are the mesh cooked and the one to pick.  Stopped, what the stack made
-// isn't whole and goes with the stack: false, and the state is the
-// caller's to set.
+// go of, with copies of its own of the user's modifiers.  On a worker the
+// stack and what it makes on the way are the worker's objects, freed
+// there.  Stopped, what the stack made isn't whole and goes with the
+// stack: false, and the state is the caller's to set.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptJob::Make(CJobs* pcJobs)
 {
-	Ptr<CMeshEditor>		pEditor;
-	Ptr<CMeshShapeEditor>	pShapeEditor;
-	CMeshGenerator*			pcGenerator;
-	Ptr<CMeshBake>			pBake;
-	Ptr<CMesh>				pMesh;
-	Ptr<CCookedMesh>		pCooked;
-	Ptr<CScenePickMade>		pPick;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMesh>			pMesh;
+	CMeshGenerator*		pcGenerator;
 
 	if (mpBase.IsNotNull() && mpBase->MakesCopies())
 	{
@@ -800,20 +836,13 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	{
 		return false;  //What it reads was dropped, or isn't made: the queue without threads was asked out of order.
 	}
-	pBake = GetBake(&pEditor);
-	pBake->SetJobs(pcJobs);
-	pBake->SetStop(&miStop);
-	pShapeEditor = GetShapeEditor(&pEditor);
-	if (pShapeEditor.IsNotNull())
-	{
-		pShapeEditor->SetStop(&miStop);
-	}
+	GetBake(&pEditor)->SetJobs(pcJobs);
 	pcGenerator = GetGenerator(&pEditor);
 	if (pcGenerator != NULL)
 	{
-		pcGenerator->SetStop(&miStop);
 		pcGenerator->SetCoarse(mbCoarse);
 	}
+	SetStops(&pEditor, &miStop);
 	pMesh = pEditor->GetOutput();
 	if (mapSlots.NumElements() > 0)
 	{
@@ -823,21 +852,30 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	{
 		GivePlainMaterial(&pMesh);
 	}
-	if (pShapeEditor.IsNotNull())
-	{
-		pShapeEditor->SetStop(NULL);  //The stack is let go of here, but miStop isn't its.
-	}
-	if (pcGenerator != NULL)
-	{
-		pcGenerator->SetStop(NULL);
-	}
-	pBake->SetStop(NULL);
+	SetStops(&pEditor, NULL);  //The stack is let go of here, but miStop isn't its.
 	if (IsStopped())
 	{
 		return false;
 	}
-
 	GiveTwoSided(&pMesh);
+	TakeMade(pMesh);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMesh, whole, is what the job made, with it cooked and ready to pick.
+// Made on a worker, each is adopted by the main object system, the mesh
+// with its material and images, before this, a main object, is pointed at
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptJob::TakeMade(Ptr<CMesh> pMesh)
+{
+	Ptr<CCookedMesh>	pCooked;
+	Ptr<CScenePickMade>	pPick;
+
 	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
 	pCooked->FindEdges();  //Here, not when a view first draws them: that would be all the meshes at once on the page's thread.
@@ -852,7 +890,6 @@ bool CSculptJob::Make(CJobs* pcJobs)
 	mpCooked = pCooked;
 	mpPick = pPick;
 	SetState(SJS_Baked);
-	return true;
 }
 
 

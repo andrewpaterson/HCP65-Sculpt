@@ -47,7 +47,6 @@ public:
 	CSculptQueue*		mpcQueue;  //Not held: the queue holds this.
 	Ptr<CSculptJob>		mpMaking;  //While it's made.
 	bool				mbMakeAgain;  //mpMaking was stopped for another object's coarse job: it waits again.
-	size				muiBegun;  //When mpMaking was begun: the queue's count of jobs begun.
 	THREAD_ROLE(SculptMaker);
 	CNativeThread		mcThread;
 
