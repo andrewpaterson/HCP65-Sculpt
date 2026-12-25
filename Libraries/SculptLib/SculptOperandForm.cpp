@@ -177,15 +177,7 @@ void CSculptOperandForm::OperationChosen(void)
 }
 
 
-void CSculptOperandForm::BlendChanged(void)
-{
-	if (!mbShowing && mpShown.IsNotNull())
-	{
-		mpcPage->SetOperation(mpShown, (ESculptOperation)mpOperation->GetSelected(), (float32)mpBlend->GetValue());
-	}
-}
-
-
+void CSculptOperandForm::BlendChanged(void) { OperationChosen(); }
 void CSculptOperandForm::ExtractClicked(void) { mpcPage->ExtractCommand(); }
 void CSculptOperandForm::AddClicked(void) { mpcPage->AddOperandClicked(); }
 void CSculptOperandForm::HalfSpaceClicked(void) { mpcPage->AddHalfSpace(mpShown); }
