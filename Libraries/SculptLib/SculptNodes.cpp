@@ -176,9 +176,7 @@ void CSculptNodes::SetDisplacement(float32 fDisplacement)
 	}
 	mpGraph->GetOutput()->mfDisplacement = fDisplacement;
 	mpOutput->ShowValues();
-	mcValuesShown.Call(this);
-	Edited("Displacement", true);
-	mcChanged.Call(this);
+	SettingEdited("Displacement");
 }
 
 
@@ -335,7 +333,7 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 	if (pNode->IsOutput())
 	{
 		eKind = SNK_Output;
-		szText.Append("Material Output");
+		szText.Append(SCULPT_OUTPUT_TITLE);
 	}
 	else
 	{
@@ -391,8 +389,22 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 void CSculptNodes::FieldChanged(void)
 {
 	mpRows->ShowValues();
+	SettingEdited("Setting");
+}
+
+
+void CSculptNodes::SettingEdited(const char* szName)
+{
 	mcValuesShown.Call(this);
-	Edited("Setting", true);
+	Edited(szName, true);
+	mcChanged.Call(this);
+}
+
+
+void CSculptNodes::LinkEdited(const char* szName)
+{
+	mcGraphShown.Call(this);
+	Edited(szName, false);
 	mcChanged.Call(this);
 }
 
@@ -405,8 +417,7 @@ void CSculptNodes::FieldChanged(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::Edited(const char* szName, bool bSetting)
 {
-	mszEdit.ReInit();
-	mszEdit.Append(szName);
+	mszEdit.Set(szName);
 	mbSettingEdit = bSetting;
 	mcEdited.Call(this);
 }
@@ -414,7 +425,8 @@ void CSculptNodes::Edited(const char* szName, bool bSetting)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A link for each input that a node feeds.
+// A link for each input that a node feeds.  The boxes have just been made,
+// and are in the graph's nodes' order.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::MakeLinks(void)
@@ -432,7 +444,7 @@ void CSculptNodes::MakeLinks(void)
 			pFrom = mpGraph->GetLinked(&pNode, j);
 			if (pFrom.IsNotNull())
 			{
-				mpEditor->Link(&FindBox(&pFrom), 0, &FindBox(&pNode), j);
+				mpEditor->Link(&mpEditor->GetNode(mpGraph->IndexOf(&pFrom)), 0, &mpEditor->GetNode(i), j);
 			}
 		}
 	}
@@ -463,7 +475,7 @@ Ptr<CNodeBox> CSculptNodes::FindBox(CSculptNode* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The nodes that haven't been placed are put where a layered layout of
+// The nodes that haven't been placed, if any, are put where a layered layout of
 // the whole graph puts them (CGraphLayout, ranked from the output): in
 // columns a box and a gap apart, each node's column its longest path to
 // the output, the output's at x = 0 and the others to its left; in each
@@ -476,22 +488,28 @@ void CSculptNodes::Arrange(void)
 	CGraphLayout		cLayout;
 	Ptr<CSculptNode>	pNode;
 	Ptr<CSculptNode>	pLinked;
-	Ptr<CNodeBox>		pBox;
-	SInt32Vec2			sSize;
 	SInt32Vec2			sPosition;
 	size				i;
 	size				j;
-	size				k;
 	int32				iOffset;
+	bool				bPlaced;
+
+	bPlaced = true;
+	for (i = 0; i < mpGraph->NumNodes(); i++)
+	{
+		bPlaced = bPlaced && mpGraph->GetNode(i)->mbPlaced;
+	}
+	if (bPlaced)
+	{
+		return;
+	}
 
 	cLayout.Init();
 	cLayout.SetRanking(GR_FromSinks);
 	cLayout.SetGaps(SCULPT_NODES_COLUMN_GAP, SCULPT_NODES_ROW_GAP);
 	for (i = 0; i < mpGraph->NumNodes(); i++)
 	{
-		pBox = FindBox(&mpGraph->GetNode(i));
-		sSize = CContainer::GetMeasuredSize(pBox);
-		cLayout.AddNode(NODE_BOX_WIDTH, sSize.y);
+		cLayout.AddNode(NODE_BOX_WIDTH, CContainer::GetMeasuredSize(mpEditor->GetNode(i)).y);
 	}
 	for (i = 0; i < mpGraph->NumNodes(); i++)
 	{
@@ -499,29 +517,16 @@ void CSculptNodes::Arrange(void)
 		for (j = 0; j < mpGraph->NumInputs(&pNode); j++)
 		{
 			pLinked = mpGraph->GetLinked(&pNode, j);
-			for (k = 0; pLinked.IsNotNull() && (k < mpGraph->NumNodes()); k++)
+			if (pLinked.IsNotNull())
 			{
-				if (&mpGraph->GetNode(k) == &pLinked)
-				{
-					cLayout.AddEdge(k, i);
-					break;
-				}
+				cLayout.AddEdge(mpGraph->IndexOf(&pLinked), i);
 			}
 		}
 	}
 	cLayout.Layout();
 
 	//The output's column at x = 0.
-	iOffset = NODE_BOX_WIDTH - cLayout.GetLayoutSize().x;
-	for (i = 0; i < mpGraph->NumNodes(); i++)
-	{
-		if (mpGraph->GetNode(i)->IsOutput())
-		{
-			iOffset = -cLayout.GetPosition(i).x;
-			break;
-		}
-	}
-
+	iOffset = -cLayout.GetPosition(mpGraph->IndexOf(&mpGraph->GetOutput())).x;
 	for (i = 0; i < mpGraph->NumNodes(); i++)
 	{
 		pNode = mpGraph->GetNode(i);
@@ -529,7 +534,7 @@ void CSculptNodes::Arrange(void)
 		{
 			sPosition = cLayout.GetPosition(i);
 			pNode->Place(sPosition.x + iOffset, sPosition.y);
-			FindBox(&pNode)->SetNodePosition(pNode->msPosition.x, pNode->msPosition.y);
+			mpEditor->GetNode(i)->SetNodePosition(pNode->msPosition.x, pNode->msPosition.y);
 		}
 	}
 	cLayout.Kill();
@@ -553,9 +558,7 @@ bool CSculptNodes::CanLink(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, size
 void CSculptNodes::Linked(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, size uiInput)
 {
 	mpGraph->Link(GetNode(pcFrom), GetNode(pcTo), uiInput);
-	mcGraphShown.Call(this);
-	Edited("Link", false);
-	mcChanged.Call(this);
+	LinkEdited("Link");
 }
 
 
@@ -573,9 +576,7 @@ void CSculptNodes::Unlinked(CNodeBox* pcFrom, size uiOutput, CNodeBox* pcTo, siz
 	{
 		pValue->Show();  //The input has a new value of its own.
 	}
-	mcGraphShown.Call(this);
-	Edited("Unlink", false);
-	mcChanged.Call(this);
+	LinkEdited("Unlink");
 }
 
 
@@ -620,7 +621,7 @@ Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 	pMenu = OTMalloc<CMenuContainer>(mpEditor->GetWindow(), mpEditor->GetTheme());
 	for (uiKind = 0; uiKind < SNK_Output; uiKind++)
 	{
-		pKindMenu = OTMalloc<CMenuContainer>(mpEditor->GetWindow(), mpEditor->GetTheme());
+		pKindMenu = pMenu->AddSubMenu(SolidNodeKindName((ESolidNodeKind)uiKind));
 		for (i = 0; i < NumSolidNodeShows(); i++)
 		{
 			psShow = GetSolidNodeShow(i);
@@ -631,7 +632,6 @@ Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 				pItem->SetTag((int32)i);
 			}
 		}
-		pMenu->AddItem(SolidNodeKindName((ESolidNodeKind)uiKind), NULL, pKindMenu);
 	}
 	return pMenu;
 }

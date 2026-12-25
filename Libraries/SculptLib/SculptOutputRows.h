@@ -30,6 +30,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 class CSculptNodes;
 
 
+#define SCULPT_OUTPUT_TITLE	"Material Output"	//What the Output node is called, as Blender calls it.
+
+
 //The components that show a material's Output node's own settings and change them, wherever they're put, as CSculptNodeRows' are:
 //its Displacement, how large the material's image is, and whether the material is two sided.  There are none until Make.
 //

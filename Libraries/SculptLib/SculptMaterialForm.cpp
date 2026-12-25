@@ -28,6 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptMaterialForm.h"
 
 
+#define SCULPT_MATERIAL_INDENT	10	//Right from a section's title to what's in it.
 #define SCULPT_MATERIAL_SURFACE	"0."		//The path of the output's one input,
 #define SCULPT_MATERIAL_OUTPUT	"Output"	//and what stands for a path for the output's own settings.
 
@@ -162,7 +163,6 @@ Ptr<CLabel> CSculptMaterialForm::GetNameLabel(void) const { return mpName; }
 Ptr<CSculptSlotList> CSculptMaterialForm::GetSlots(void) const { return mpSlots; }
 Ptr<CSculptNodeRows> CSculptMaterialForm::GetRows(void) const { return mpRows; }
 size CSculptMaterialForm::NumSections(void) { return mapSections.NumElements(); }
-Ptr<CSculptMaterialSection> CSculptMaterialForm::GetSection(size uiIndex) { return mapSections.Get(uiIndex); }
 Ptr<CNumberField> CSculptMaterialForm::GetDisplacementField(void) { return mpOutput->GetDisplacement(); }
 Ptr<CNumberField> CSculptMaterialForm::GetTexelsPerUnitField(void) { return mpOutput->GetTexelsPerUnit(); }
 Ptr<CNumberField> CSculptMaterialForm::GetLargestImageField(void) { return mpOutput->GetLargestImage(); }
@@ -301,7 +301,7 @@ void CSculptMaterialForm::GraphShown(void)
 	if (pGraph.IsNotNull())
 	{
 		AddInput(mpForm, pGraph->GetOutput(), 0, "");
-		AddSection(mpForm, "Material Output", pGraph->GetOutput(), SCULPT_MATERIAL_OUTPUT);
+		AddSection(mpForm, SCULPT_OUTPUT_TITLE, pGraph->GetOutput(), SCULPT_MATERIAL_OUTPUT);
 	}
 	LayoutChanged();
 }

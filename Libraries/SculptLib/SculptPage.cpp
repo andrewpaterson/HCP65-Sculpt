@@ -2564,7 +2564,7 @@ bool CSculptPage::DeleteMaterial(Ptr<CSculptMaterial> pMaterial)
 	size				i;
 	size				j;
 
-	uiIndex = FindMaterial(pMaterial);
+	uiIndex = mpScene->FindMaterial(pMaterial);
 	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return false;
@@ -2733,27 +2733,6 @@ ESculptAssign CSculptPage::AskInstances(const char* szTitle, const char* szMessa
 		return SAS_Copy;
 	}
 	return (StringCompare(pMessage->GetClicked(), "All Instances") == 0) ? SAS_All : SAS_Cancel;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Where pMaterial is in the scene's list, ARRAY_ELEMENT_NOT_FOUND if it
-// isn't in it.
-//
-//////////////////////////////////////////////////////////////////////////
-size CSculptPage::FindMaterial(Ptr<CSculptMaterial> pMaterial)
-{
-	size	i;
-
-	for (i = 0; i < mpScene->NumMaterials(); i++)
-	{
-		if (mpScene->GetMaterialAt(i) == pMaterial)
-		{
-			return i;
-		}
-	}
-	return ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
@@ -3901,7 +3880,7 @@ void CSculptPage::ApplyMaterialAdd(Ptr<CSculptMaterial> pMaterial, size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ApplyMaterialRemove(Ptr<CSculptMaterial> pMaterial)
 {
-	mpScene->mpMaterials->RemoveAt(FindMaterial(pMaterial));
+	mpScene->mpMaterials->RemoveAt(mpScene->FindMaterial(pMaterial));
 	mpMaterialList->Changed(true);
 	if (pMaterial == mpMaterial)
 	{
@@ -4987,10 +4966,7 @@ void CSculptPage::AddCommand(Ptr<CCommandSet> pCommands, const SSculptCommand* p
 	Ptr<CCommand>	pCommand;
 	Ptr<CImageCel>	pIcon;
 
-	if (psCommand->eIcon != SIC_Count)
-	{
-		pIcon = MakeIcon(psCommand->eIcon);
-	}
+	pIcon = MakeIcon(psCommand->szName);
 	if ((psCommand->eKind == SCC_Posted) || (psCommand->eKind == SCC_PostedInView))
 	{
 		pCommand = pCommands->AddPosted(psCommand->szName, psCommand->szText, NULL, pIcon, this, psCommand->fRun);
@@ -5015,12 +4991,9 @@ void CSculptPage::AddCommand(Ptr<CCommandSet> pCommands, const SSculptCommand* p
 }
 
 
-Ptr<CImageCel> CSculptPage::MakeIcon(ESculptIcon eIcon)
+Ptr<CImageCel> CSculptPage::MakeIcon(const char* szCommand)
 {
-	CColourFormatHelper	cFormat;
-
-	mpWindow->GetColourFormat(&cFormat);
-	return CreateSculptIcon(eIcon, mpsLook->pcTheme->GetColour(TC_Icon), &cFormat);
+	return CreateSculptCommandIcon(mpWindow, szCommand, mpsLook->pcTheme->GetColour(TC_Icon));
 }
 
 
@@ -5037,48 +5010,48 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	static const SSculptCommand	asCommands[] =
 	{
-		{ SCC_View,         "Edit.Delete",           "Delete",               "Delete",    &CSculptPage::DeleteCommand,          &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_PostedInView, "Edit.Clone",            "Clone...",             "Control+V", &CSculptPage::CloneCommand,           &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.MakeUnique",       "Make Unique",          NULL,        &CSculptPage::MakeUniqueCommand,      &CSculptPage::HasInstances,       NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.Unlink",           "Unlink Selection",     NULL,        &CSculptPage::UnlinkCommand,          &CSculptPage::HasLinked,          NULL,                            SIC_Count },
-		{ SCC_Posted,       "Edit.MakeCompound",     "Make Compound",        NULL,        &CSculptPage::CompoundCommand,        &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_Posted,       "Edit.Scatter",          "Scatter",              NULL,        &CSculptPage::ScatterCommand,         &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.ExtractOperand",   "Extract Operand",      NULL,        &CSculptPage::ExtractCommand,         &CSculptPage::HasOperand,         NULL,                            SIC_Count },
-		{ SCC_Posted,       "Edit.CollapseTo",       "Collapse To",          NULL,        &CSculptPage::CollapseToCommand,      &CSculptPage::CanCollapseTo,      NULL,                            SIC_Count },
-		{ SCC_Posted,       "Edit.CollapseAll",      "Collapse All",         NULL,        &CSculptPage::CollapseAllCommand,     &CSculptPage::CanCollapseAll,     NULL,                            SIC_Count },
-		{ SCC_Posted,       "Edit.Mirror",           "Mirror...",            NULL,        &CSculptPage::MirrorCommand,          &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_Posted,       "Edit.Array",            "Array...",             NULL,        &CSculptPage::ArrayCommand,           &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.Align",            "Align",                "Alt+A",     &CSculptPage::AlignCommand,           &CSculptPage::HasSelection,       &CSculptPage::IsAligning,        SIC_Count },
-		{ SCC_Posted,       "Edit.ResetXForm",       "Reset XForm",          NULL,        &CSculptPage::ResetXFormCommand,      &CSculptPage::CanResetXForm,      NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.SelectAll",        "Select All",           "Control+A", &CSculptPage::SelectAll,              &CSculptPage::HasObjects,         NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.SelectNone",       "Select None",          "Control+D", &CSculptPage::SelectNone,             &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.SelectInvert",     "Select Invert",        "Control+I", &CSculptPage::SelectInvert,           &CSculptPage::HasObjects,         NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.SelectObject",     "Select Object",        "Q",         &CSculptPage::SelectCommand,          NULL,                             &CSculptPage::IsSelecting,       SIC_Select },
-		{ SCC_View,         "Edit.Move",             "Move",                 "W",         &CSculptPage::MoveCommand,            NULL,                             &CSculptPage::IsMoving,          SIC_Move },
-		{ SCC_View,         "Edit.Rotate",           "Rotate",               "E",         &CSculptPage::RotateCommand,          NULL,                             &CSculptPage::IsRotating,        SIC_Rotate },
-		{ SCC_View,         "Edit.Scale",            "Scale",                "R",         &CSculptPage::ScaleCommand,           NULL,                             &CSculptPage::IsScaling,         SIC_Scale },
-		{ SCC_View,         "Edit.SelectionLock",    "Selection Lock",       "Space",     &CSculptPage::LockCommand,            &CSculptPage::HasSelection,       &CSculptPage::IsSelectionLocked, SIC_Count },
-		{ SCC_View,         "Edit.Isolate",          "Isolate Selection",    "Alt+Q",     &CSculptPage::IsolateCommand,         &CSculptPage::CanIsolate,         &CSculptPage::IsIsolated,        SIC_Count },
-		{ SCC_View,         "Edit.Hide",             "Hide Selection",       NULL,        &CSculptPage::HideCommand,            &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.UnhideAll",        "Unhide All",           NULL,        &CSculptPage::UnhideAllCommand,       &CSculptPage::HasHidden,          NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.Freeze",           "Freeze Selection",     NULL,        &CSculptPage::FreezeCommand,          &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_View,         "Edit.UnfreezeAll",      "Unfreeze All",         NULL,        &CSculptPage::UnfreezeAllCommand,     &CSculptPage::HasFrozen,          NULL,                            SIC_Count },
-		{ SCC_Posted,       "Edit.ObjectProperties", "Object Properties...", NULL,        &CSculptPage::PropertiesCommand,      &CSculptPage::HasSelection,       NULL,                            SIC_Count },
-		{ SCC_Posted,       "Material.Assign",       "Assign to Selection",  NULL,        &CSculptPage::AssignMaterialCommand,  &CSculptPage::CanAssignMaterial,  NULL,                            SIC_Count },
-		{ SCC_Posted,       "Material.TakeOff",      "Take Off Selection",   NULL,        &CSculptPage::TakeMaterialOffCommand, &CSculptPage::CanTakeMaterialOff, NULL,                            SIC_Count },
-		{ SCC_Plain,        "Material.Copy",         "Copy Material",        NULL,        &CSculptPage::CopyMaterialCommand,    &CSculptPage::HasMaterial,        NULL,                            SIC_Count },
-		{ SCC_Plain,        "Material.Delete",       "Delete Material",      NULL,        &CSculptPage::DeleteMaterialCommand,  &CSculptPage::HasMaterial,        NULL,                            SIC_Count },
+		{ SCC_View,         "Edit.Delete",           "Delete",               "Delete",    &CSculptPage::DeleteCommand,          &CSculptPage::HasSelection,       NULL },
+		{ SCC_PostedInView, "Edit.Clone",            "Clone...",             "Control+V", &CSculptPage::CloneCommand,           &CSculptPage::HasSelection,       NULL },
+		{ SCC_View,         "Edit.MakeUnique",       "Make Unique",          NULL,        &CSculptPage::MakeUniqueCommand,      &CSculptPage::HasInstances,       NULL },
+		{ SCC_View,         "Edit.Unlink",           "Unlink Selection",     NULL,        &CSculptPage::UnlinkCommand,          &CSculptPage::HasLinked,          NULL },
+		{ SCC_Posted,       "Edit.MakeCompound",     "Make Compound",        NULL,        &CSculptPage::CompoundCommand,        &CSculptPage::HasSelection,       NULL },
+		{ SCC_Posted,       "Edit.Scatter",          "Scatter",              NULL,        &CSculptPage::ScatterCommand,         &CSculptPage::HasSelection,       NULL },
+		{ SCC_View,         "Edit.ExtractOperand",   "Extract Operand",      NULL,        &CSculptPage::ExtractCommand,         &CSculptPage::HasOperand,         NULL },
+		{ SCC_Posted,       "Edit.CollapseTo",       "Collapse To",          NULL,        &CSculptPage::CollapseToCommand,      &CSculptPage::CanCollapseTo,      NULL },
+		{ SCC_Posted,       "Edit.CollapseAll",      "Collapse All",         NULL,        &CSculptPage::CollapseAllCommand,     &CSculptPage::CanCollapseAll,     NULL },
+		{ SCC_Posted,       "Edit.Mirror",           "Mirror...",            NULL,        &CSculptPage::MirrorCommand,          &CSculptPage::HasSelection,       NULL },
+		{ SCC_Posted,       "Edit.Array",            "Array...",             NULL,        &CSculptPage::ArrayCommand,           &CSculptPage::HasSelection,       NULL },
+		{ SCC_View,         "Edit.Align",            "Align",                "Alt+A",     &CSculptPage::AlignCommand,           &CSculptPage::HasSelection,       &CSculptPage::IsAligning },
+		{ SCC_Posted,       "Edit.ResetXForm",       "Reset XForm",          NULL,        &CSculptPage::ResetXFormCommand,      &CSculptPage::CanResetXForm,      NULL },
+		{ SCC_View,         "Edit.SelectAll",        "Select All",           "Control+A", &CSculptPage::SelectAll,              &CSculptPage::HasObjects,         NULL },
+		{ SCC_View,         "Edit.SelectNone",       "Select None",          "Control+D", &CSculptPage::SelectNone,             &CSculptPage::HasSelection,       NULL },
+		{ SCC_View,         "Edit.SelectInvert",     "Select Invert",        "Control+I", &CSculptPage::SelectInvert,           &CSculptPage::HasObjects,         NULL },
+		{ SCC_View,         "Edit.SelectObject",     "Select Object",        "Q",         &CSculptPage::SelectCommand,          NULL,                             &CSculptPage::IsSelecting },
+		{ SCC_View,         "Edit.Move",             "Move",                 "W",         &CSculptPage::MoveCommand,            NULL,                             &CSculptPage::IsMoving },
+		{ SCC_View,         "Edit.Rotate",           "Rotate",               "E",         &CSculptPage::RotateCommand,          NULL,                             &CSculptPage::IsRotating },
+		{ SCC_View,         "Edit.Scale",            "Scale",                "R",         &CSculptPage::ScaleCommand,           NULL,                             &CSculptPage::IsScaling },
+		{ SCC_View,         "Edit.SelectionLock",    "Selection Lock",       "Space",     &CSculptPage::LockCommand,            &CSculptPage::HasSelection,       &CSculptPage::IsSelectionLocked },
+		{ SCC_View,         "Edit.Isolate",          "Isolate Selection",    "Alt+Q",     &CSculptPage::IsolateCommand,         &CSculptPage::CanIsolate,         &CSculptPage::IsIsolated },
+		{ SCC_View,         "Edit.Hide",             "Hide Selection",       NULL,        &CSculptPage::HideCommand,            &CSculptPage::HasSelection,       NULL },
+		{ SCC_View,         "Edit.UnhideAll",        "Unhide All",           NULL,        &CSculptPage::UnhideAllCommand,       &CSculptPage::HasHidden,          NULL },
+		{ SCC_View,         "Edit.Freeze",           "Freeze Selection",     NULL,        &CSculptPage::FreezeCommand,          &CSculptPage::HasSelection,       NULL },
+		{ SCC_View,         "Edit.UnfreezeAll",      "Unfreeze All",         NULL,        &CSculptPage::UnfreezeAllCommand,     &CSculptPage::HasFrozen,          NULL },
+		{ SCC_Posted,       "Edit.ObjectProperties", "Object Properties...", NULL,        &CSculptPage::PropertiesCommand,      &CSculptPage::HasSelection,       NULL },
+		{ SCC_Posted,       "Material.Assign",       "Assign to Selection",  NULL,        &CSculptPage::AssignMaterialCommand,  &CSculptPage::CanAssignMaterial,  NULL },
+		{ SCC_Posted,       "Material.TakeOff",      "Take Off Selection",   NULL,        &CSculptPage::TakeMaterialOffCommand, &CSculptPage::CanTakeMaterialOff, NULL },
+		{ SCC_Plain,        "Material.Copy",         "Copy Material",        NULL,        &CSculptPage::CopyMaterialCommand,    &CSculptPage::HasMaterial,        NULL },
+		{ SCC_Plain,        "Material.Delete",       "Delete Material",      NULL,        &CSculptPage::DeleteMaterialCommand,  &CSculptPage::HasMaterial,        NULL },
 	};
 	Ptr<CCommand>		pCommand;
 	Ptr<CMenuContainer>	pMenu;
 	size				i;
 
 	//Undo and Redo's keys give the standard commands, which whatever has the keys takes: the page, or a field its own.
-	pCommand = pCommands->Add("Edit.Undo", "Undo", "Control+Z", MakeIcon(SIC_Undo), this, &CSculptPage::UndoCommand);
+	pCommand = pCommands->Add("Edit.Undo", "Undo", "Control+Z", MakeIcon("Edit.Undo"), this, &CSculptPage::UndoCommand);
 	pCommand->SetStandardCommand(CIC_Undo);
 	pCommand->SetGivesStandard(true);
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanUndo);
-	pCommand = pCommands->Add("Edit.Redo", "Redo", "Control+Shift+Z", MakeIcon(SIC_Redo), this, &CSculptPage::RedoCommand);
+	pCommand = pCommands->Add("Edit.Redo", "Redo", "Control+Shift+Z", MakeIcon("Edit.Redo"), this, &CSculptPage::RedoCommand);
 	pCommand->SetStandardCommand(CIC_Redo);
 	pCommand->SetGivesStandard(true);
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanRedo);

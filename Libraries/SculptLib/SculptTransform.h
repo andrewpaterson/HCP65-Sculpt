@@ -30,6 +30,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptSelection.h"
 
 
+extern const char* const	gaszSculptAxes[3];  //X, Y and Z.
+
+
 class CSculptPage;
 class CSculptPlaceEdit;
 

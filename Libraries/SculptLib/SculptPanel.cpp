@@ -25,11 +25,15 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptPanel.h"
 
 
+#define SCULPT_LOOK_SPEED_MINIMUM	0.1		//The look speed's range: of what orbiting turns for a drag.
+#define SCULPT_LOOK_SPEED_MAXIMUM	4.0
+
+
 //How far from 1 a light's length can be and it's a unit: a few of a float's last bits.
 #define SCULPT_UNIT_LIGHT	0.000001f
 
 
-const char* gaszSculptLight[3] = { "Light X", "Light Y", "Light Z" };
+static const char*	gaszSculptLight[3] = { "Light X", "Light Y", "Light Z" };
 
 
 //////////////////////////////////////////////////////////////////////////

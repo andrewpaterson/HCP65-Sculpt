@@ -25,7 +25,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/DockManager.h"
 
 
-class CCommand;
 class CCommandSet;
 class CMenuContainer;
 
@@ -83,9 +82,10 @@ public:
 
 	void							AddCommands(Ptr<CCommandSet> pCommands);
 	static void						AddItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
-	void							PaneCommand(CCommand* pcCommand);
 	template<ESculptPane PANE>
 	bool							IsPaneShown(void) { return IsShown(PANE); }
+	template<ESculptPane PANE>
+	void							TogglePane(void) { Show(PANE, !IsShown(PANE)); }
 
 	bool							PaneClosing(CDockPane* pcPane) override;
 	void							LayoutChanged(void) override;

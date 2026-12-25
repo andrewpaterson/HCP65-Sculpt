@@ -32,11 +32,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 void CSculptValue::Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size uiInput, CSculptNodeRows* pcRows)
 {
 	PreInit();
+	CSculptRow::Init(pcRows);
 
 	mpGraph = pGraph;
 	mpNode = pNode;
 	muiInput = uiInput;
-	mpcRows = pcRows;
 
 	PostInit();
 }
@@ -48,13 +48,12 @@ void CSculptValue::Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size u
 //////////////////////////////////////////////////////////////////////////
 void CSculptValue::Class(void)
 {
-	Transient();  //The UI is built by code: never saved.
+	CSculptRow::Class();
 	M_Pointer(mpGraph);
 	M_Pointer(mpNode);
 	U_Size(muiInput);
 	M_Pointer(mpNumber);
 	M_Pointer(mpColour);
-	U_Pointer(mpcRows);
 }
 
 
@@ -102,23 +101,27 @@ Ptr<CSolidFlat> CSculptValue::GetFlat(void)
 // otherwise.  The output's surface is a colour.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CComponent> CSculptValue::Make(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel)
+Ptr<CComponent> CSculptValue::Make(const char* szLabel)
 {
 	SSolidFieldShow*	psShow;
+	Ptr<CComponent>		pMade;
 
 	psShow = mpNode->IsOutput() ? NULL : FindSolidFieldShow(&mpNode->mpTexture, SolidInputField(&mpNode->mpTexture, muiInput));
 	if ((psShow != NULL) && (psShow->eShow == SFS_Range))
 	{
-		mpNumber = OTMalloc<CNumberField>(pWindow, pTheme, szLabel, 0.0);
+		mpNumber = OTMalloc<CNumberField>(mpcRows->GetWindow(), mpcRows->GetTheme(), szLabel, 0.0);
 		mpNumber->SetRange(psShow->fMinimum, psShow->fMaximum);
 		mpNumber->GetChangeEvent()->Add(this, &CSculptValue::NumberChanged);
-		Show();
-		return mpNumber;
+		pMade = mpNumber;
 	}
-	mpColour = OTMalloc<CColourField>(pWindow, pTheme, szLabel, 0.0f, 0.0f, 0.0f);
-	mpColour->GetChangeEvent()->Add(this, &CSculptValue::ColourChanged);
+	else
+	{
+		mpColour = OTMalloc<CColourField>(mpcRows->GetWindow(), mpcRows->GetTheme(), szLabel, 0.0f, 0.0f, 0.0f);
+		mpColour->GetChangeEvent()->Add(this, &CSculptValue::ColourChanged);
+		pMade = mpColour;
+	}
 	Show();
-	return mpColour;
+	return pMade;
 }
 
 
@@ -164,7 +167,7 @@ void CSculptValue::SetColour(float32 fRed, float32 fGreen, float32 fBlue)
 		pFlat->msSample.sColour.x = fRed;
 		pFlat->msSample.sColour.y = fGreen;
 		pFlat->msSample.sColour.z = fBlue;
-		mpcRows->RowChanged(this);
+		RowChanged();
 	}
 }
 

@@ -258,7 +258,6 @@ struct SSculptCommand
 	void			(CSculptPage::*fRun)(void);
 	bool			(CSculptPage::*fIsEnabled)(void);
 	bool			(CSculptPage::*fIsChecked)(void);
-	ESculptIcon		eIcon;  //SIC_Count for none.
 };
 
 
@@ -632,7 +631,6 @@ protected:
 	bool						CanCollapseTo(void);
 	bool						CanCollapseAll(void);
 	void						CountUses(CHashMapSculptUses* pcUses);
-	size						FindMaterial(Ptr<CSculptMaterial> pMaterial);
 	void						ShowMaterial(Ptr<CSculptMaterial> pMaterial);
 	void						SelectAllBut(Ptr<CSculptSelection> pBut);
 	void						MakeClones(void);
@@ -657,7 +655,7 @@ protected:
 	void						AddPresetMaterials(Ptr<CSculptStep> pStep, CArray<CSculptObject>* papObjects, CMeshGenerator* pcGenerator, int32 iPreset);
 	void						GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pObject);
 	void						AddCommand(Ptr<CCommandSet> pCommands, const SSculptCommand* psCommand);
-	Ptr<CImageCel>				MakeIcon(ESculptIcon eIcon);
+	Ptr<CImageCel>				MakeIcon(const char* szCommand);
 	void						MakeDrawnScene(void);
 	void						DescribeTransform(SSculptTransformBy* psBy);
 	bool						IsTransforming(ETransformGizmo eKind);

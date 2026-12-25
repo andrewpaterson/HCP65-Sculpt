@@ -42,6 +42,22 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 typedef CHashMapPrimitiveTemplate<CSculptInstance*, int32>	CHashMapSculptNodes;
 
 
+//How the objects are linked while the tree is made, each by its index.  The world is one more, after them all.  -1 is none.
+struct SSculptExplorerLink
+{
+	int32	iParent;
+	int32	iFirst;  //Its first child and its last,
+	int32	iLast;
+	int32	iNext;  //and the next of its parent's children.
+	int32	iNode;  //Its node of the tree, once it has one.
+
+	void Init(void);
+};
+
+
+typedef CArrayTemplate<SSculptExplorerLink>	CArraySculptExplorerLink;
+
+
 //3ds Max's Scene Explorer: a tree of the scene's objects by their parents, in the order they were made, with ticks for the hidden and
 //the frozen.  What it does it asks its page to, which makes a step of it:
 //
@@ -82,6 +98,9 @@ protected:
 	void						ShowChosen(void) override;
 	void						Rename(int32 iNode, const char* szName) override;
 	void						GetOrdered(CArray<CSculptInstance>* papAll);
+	void						GetClosed(CArray<CSculptInstance>* papClosed);
+	void						LinkChildren(CArray<CSculptInstance>* papAll, CArraySculptExplorerLink* pasLinks);
+	int32						AddRow(Ptr<CSculptInstance> pObject, int32 iParentNode);
 	void						ShowOperation(int32 iNode, Ptr<CSculptInstance> pObject);
 	bool						IsSelectionShown(void);
 };

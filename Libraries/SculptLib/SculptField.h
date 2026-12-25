@@ -27,9 +27,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ColourField.h"
 #include "WindowLib/ComboBox.h"
 #include "WindowLib/NumberField.h"
-
-
-class CSculptNodeRows;
+#include "SculptRow.h"
+#include "SolidShow.h"
 
 
 //What kind of thing a field of a solid texture is, from the type its Class() gave it.
@@ -48,9 +47,7 @@ enum ESculptFieldKind
 //the component it's shown and changed with: a number field, a tick, or for an enum a combo box of its names; or a
 //vector said to be a colour (SFS_Colour, an RGB node's), all three floats, with a colour field.  The component's change is the field's: the number is put in the texture,
 //the texture is told its fields changed (CSolidTexture::Changed) and the rows that this one has.
-//
-//The rows (CSculptNodeRows) hold these while what they're in holds the components.
-class CSculptField : public CObject
+class CSculptField : public CSculptRow
 {
 CONSTRUCTABLE(CSculptField);
 DESTRUCTABLE(CSculptField);
@@ -58,14 +55,14 @@ protected:
 	Ptr<CSolidTexture>	mpTexture;
 	CUnmanagedField*	mpcField;  //The texture's class's: there while the class is.
 	size				muiElement;  //Which float of a vector.
+	SSolidFieldShow*	mpsShow;  //How it is to be shown, NULL with nothing said of it.
 	Ptr<CNumberField>	mpNumber;  //One of these four is what it's shown with.
 	Ptr<CCheckBox>		mpTick;
 	Ptr<CComboBox>		mpChoice;
 	Ptr<CColourField>	mpColour;
-	CSculptNodeRows*		mpcRows;  //Not held: they hold this.
 
 public:
-	void					Init(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement, CSculptNodeRows* pcRows);
+	void					Init(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement, SSolidFieldShow* psShow, CSculptNodeRows* pcRows);
 	void					Class(void) override;
 	void					Free(void) override;
 
@@ -73,19 +70,26 @@ public:
 	void					Set(float64 fValue);
 	char*					GetFieldName(void) const;
 	Ptr<CSolidTexture>		GetTexture(void) const;
-	Ptr<CNumberField>		GetNumber(void) const;
-	void					Show(void);
+	Ptr<CNumberField>		GetNumber(void) const;  //NULL if it's shown with another, as the next three.
+	Ptr<CCheckBox>			GetTick(void) const;
+	Ptr<CComboBox>			GetChoice(void) const;
+	Ptr<CColourField>		GetColour(void) const;
+	void					Show(void) override;
 
-	Ptr<CNumberField>		MakeNumber(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel);
-	Ptr<CCheckBox>			MakeTick(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel);
-	Ptr<CComboBox>			MakeChoice(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
-	Ptr<CColourField>		MakeColour(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel);
+	Ptr<CComponent>			Make(const char* szLabel);
 	void					NumberChanged(CNumberField* pcNumber);
 	void					Ticked(CCheckBox* pcTick);
 	void					Chosen(CComboBox* pcChoice);
 	void					ColourChanged(CColourField* pcColour);
 
 	static ESculptFieldKind	Kind(CUnmanagedField* pcField);
+	static bool				CanShow(CUnmanagedField* pcField, SSolidFieldShow* psShow);
+
+protected:
+	Ptr<CComponent>			MakeNumber(const char* szLabel);
+	Ptr<CComponent>			MakeTick(const char* szLabel);
+	Ptr<CComponent>			MakeChoice(void);
+	Ptr<CComponent>			MakeColour(const char* szLabel);
 };
 
 

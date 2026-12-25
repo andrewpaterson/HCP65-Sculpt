@@ -24,7 +24,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptTableList.h"
 
 
-#define SCULPT_SLOT_LIST_ROWS	6	//The most it shows without scrolling.
 
 
 //The Modify tab's rows for the current object's material slots, while its base has several (CSculptBase::NumSlots): each slot's name

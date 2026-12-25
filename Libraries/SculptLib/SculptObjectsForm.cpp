@@ -133,7 +133,6 @@ void CSculptObjectsForm::SetAdding(bool bAdding) { mpAdd->SetHighlighted(bAdding
 Ptr<CTreeTable> CSculptObjectsForm::GetTable(void) const { return mpTable; }
 Ptr<CTreeContainer> CSculptObjectsForm::GetTree(void) const { return mpTree; }
 Ptr<CButton> CSculptObjectsForm::GetAddButton(void) const { return mpAdd; }
-Ptr<CButton> CSculptObjectsForm::GetRemoveButton(void) const { return mpRemove; }
 void CSculptObjectsForm::AddClicked(void) {}
 bool CSculptObjectsForm::HasList(CSculptBase* pcBase) { return false; }
 size CSculptObjectsForm::NumListed(CSculptBase* pcBase) { return 0; }

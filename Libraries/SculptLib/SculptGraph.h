@@ -83,6 +83,7 @@ public:
 	size				NumNodes(void);
 	Ptr<CSculptNode>	GetNode(size uiIndex);
 	Ptr<CSculptNode>	GetOutput(void);
+	size				IndexOf(CSculptNode* pcNode);  //NumNodes for one that isn't the graph's.
 	Ptr<CSculptNode>	FindNode(CSolidTexture* pcTexture);
 
 	size				NumInputs(CSculptNode* pcNode);
@@ -108,7 +109,6 @@ protected:
 	void				AddNodesOf(Ptr<CSolidTexture> pTexture);
 	void				GiveInputsValues(CSculptNode* pcNode);
 	bool				DependsOn(CSolidTexture* pcTexture, CSolidTexture* pcOn);
-	size				IndexOf(CSculptNode* pcNode);
 };
 
 

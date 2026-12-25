@@ -20,6 +20,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "SculptPage.h"
 #include "SculptStartingMaterials.h"
+#include "SculptKeys.h"
 #include "SculptMaterialList.h"
 
 
@@ -81,20 +82,10 @@ void CSculptMaterialList::MakeRows(void)
 
 void CSculptMaterialList::ShowChosen(void)
 {
-	Ptr<CSculptScene>	pScene;
-	int32				iNode;
-	size				i;
+	size	uiIndex;
 
-	pScene = mpcPage->GetScene();
-	iNode = TREE_NO_NODE;
-	for (i = 0; i < pScene->NumMaterials(); i++)
-	{
-		if (pScene->GetMaterialAt(i) == mpcPage->GetMaterial())
-		{
-			iNode = (int32)i;
-		}
-	}
-	mpTree->SelectNode(iNode);
+	uiIndex = mpcPage->GetScene()->FindMaterial(mpcPage->GetMaterial());
+	mpTree->SelectNode((uiIndex == ARRAY_ELEMENT_NOT_FOUND) ? TREE_NO_NODE : (int32)uiIndex);
 	mpTree->ShowRow(mpTree->GetSelected());
 }
 
@@ -122,11 +113,16 @@ void CSculptMaterialList::AddMenu(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CSculptMaterialList::AddItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands)
 {
-	Ptr<CMenuContainer>	pNew;
-	Ptr<CMenuItem>		pItem;
-	size				i;
+	static const char* const	aszItems[] =
+	{
+		"Material.Copy", "Material.Delete", NULL,
+		"Material.Assign", "Material.TakeOff",
+	};
+	Ptr<CMenuContainer>			pNew;
+	Ptr<CMenuItem>				pItem;
+	size						i;
 
-	pNew = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
+	pNew = pMenu->AddSubMenu("New Material");
 	for (i = 0; i < NumStartingMaterials(); i++)
 	{
 		pItem = pNew->AddItem(GetStartingMaterialName(i));
@@ -134,12 +130,7 @@ void CSculptMaterialList::AddItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> p
 		pItem->GetClickEvent()->Add(this, &CSculptMaterialList::NewClicked);
 		mapNewItems.Add(pItem);
 	}
-	pMenu->AddItem("New Material", NULL, pNew);
-	pMenu->AddItem(pCommands->Find("Material.Copy"));
-	pMenu->AddItem(pCommands->Find("Material.Delete"));
-	pMenu->AddSeparator();
-	pMenu->AddItem(pCommands->Find("Material.Assign"));
-	pMenu->AddItem(pCommands->Find("Material.TakeOff"));
+	AddSculptMenuItems(pMenu, pCommands, aszItems, sizeof(aszItems) / sizeof(const char*));
 }
 
 

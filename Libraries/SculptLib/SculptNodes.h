@@ -20,7 +20,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_NODES_H__
 #define __SCULPT_NODES_H__
-#include "BaseLib/ArrayFloat32.h"
 #include "StandardLib/Object.h"
 #include "WindowLib/ComponentEvent.h"
 #include "WindowLib/MenuContainer.h"
@@ -131,7 +130,6 @@ public:
 
 	Ptr<CNodeBox>					FindBox(CSculptNode* pcNode);
 	static CSculptNode*				GetNode(CNodeBox* pcBox);
-	void							Arrange(void);
 	void							Rebuild(void);
 
 	Ptr<CMenuContainer>				MakeAddMenu(void);
@@ -154,7 +152,10 @@ public:
 protected:
 	Ptr<CNodeBox>					MakeBox(Ptr<CSculptNode> pNode);
 	void							Edited(const char* szName, bool bSetting);
+	void							SettingEdited(const char* szName);
+	void							LinkEdited(const char* szName);
 	void							MakeLinks(void);
+	void							Arrange(void);
 };
 
 

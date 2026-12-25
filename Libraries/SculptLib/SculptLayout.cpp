@@ -39,16 +39,17 @@ struct SSculptPane
 	const char*	szTitle;
 	const char*	szCommand;
 	bool		(CSculptLayout::*fIsShown)(void);
+	void		(CSculptLayout::*fToggle)(void);
 };
 
 
 //By ESculptPane.
-static SSculptPane	gasSculptPanes[SPN_Count] =
+static const SSculptPane	gasSculptPanes[SPN_Count] =
 {
-	{ "SceneExplorer",	"Scene Explorer",	"View.SceneExplorer",	&CSculptLayout::IsPaneShown<SPN_Explorer> },
-	{ "Materials",		"Materials",		"View.Materials",		&CSculptLayout::IsPaneShown<SPN_Materials> },
-	{ "CommandPanel",	"Command Panel",	"View.CommandPanel",	&CSculptLayout::IsPaneShown<SPN_Command> },
-	{ "NodeEditor",		"Node Editor",		"View.NodeEditor",		&CSculptLayout::IsPaneShown<SPN_Nodes> },
+	{ "SceneExplorer",	"Scene Explorer",	"View.SceneExplorer",	&CSculptLayout::IsPaneShown<SPN_Explorer>,	&CSculptLayout::TogglePane<SPN_Explorer> },
+	{ "Materials",		"Materials",		"View.Materials",		&CSculptLayout::IsPaneShown<SPN_Materials>,	&CSculptLayout::TogglePane<SPN_Materials> },
+	{ "CommandPanel",	"Command Panel",	"View.CommandPanel",	&CSculptLayout::IsPaneShown<SPN_Command>,	&CSculptLayout::TogglePane<SPN_Command> },
+	{ "NodeEditor",		"Node Editor",		"View.NodeEditor",		&CSculptLayout::IsPaneShown<SPN_Nodes>,	&CSculptLayout::TogglePane<SPN_Nodes> },
 };
 
 
@@ -190,7 +191,7 @@ void CSculptLayout::AddCommands(Ptr<CCommandSet> pCommands)
 
 	for (i = 0; i < SPN_Count; i++)
 	{
-		pCommand = pCommands->Add(gasSculptPanes[i].szCommand, gasSculptPanes[i].szTitle, NULL, Ptr<CImageCel>(), this, &CSculptLayout::PaneCommand);
+		pCommand = pCommands->Add(gasSculptPanes[i].szCommand, gasSculptPanes[i].szTitle, NULL, Ptr<CImageCel>(), this, gasSculptPanes[i].fToggle);
 		pCommand->SetCheckedCheck(this, gasSculptPanes[i].fIsShown);
 	}
 	pCommands->Add(SCULPT_RESET_LAYOUT, "Reset Layout", NULL, Ptr<CImageCel>(), this, &CSculptLayout::Reset);
@@ -206,20 +207,6 @@ void CSculptLayout::AddItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pComman
 		pMenu->AddItem(pCommands->Find(gasSculptPanes[i].szCommand));
 	}
 	pMenu->AddItem(pCommands->Find(SCULPT_RESET_LAYOUT));
-}
-
-
-void CSculptLayout::PaneCommand(CCommand* pcCommand)
-{
-	size	i;
-
-	for (i = 0; i < SPN_Count; i++)
-	{
-		if (StringCompare(pcCommand->GetName(), gasSculptPanes[i].szCommand) == 0)
-		{
-			Show((ESculptPane)i, !IsShown((ESculptPane)i));
-		}
-	}
 }
 
 

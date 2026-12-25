@@ -18,7 +18,6 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
@@ -60,15 +59,6 @@ Ptr<CLabel> CSculptTileForm::GetHowLabel(void) const { return mpHow; }
 Ptr<CLabel> CSculptTileForm::GetUnfitLabel(void) const { return mpUnfit; }
 
 
-static void SetLabel(Ptr<CLabel> pLabel, const char* szText)
-{
-	if (StringCompare(pLabel->GetText(), szText) != 0)
-	{
-		pLabel->SetText(szText);
-	}
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -95,8 +85,8 @@ bool CSculptTileForm::Show(CSculptBase* pcBase, Ptr<CSolidTexture> pSurface)
 		szNames.Set("Not repeating: ");
 		pRepeater->GetUnfitNames(&szNames);
 	}
-	SetLabel(mpHow, szHow);
-	SetLabel(mpUnfit, szNames.Text());
+	mpHow->SetText(szHow);
+	mpUnfit->SetText(szNames.Text());
 	szNames.Kill();
 	return true;
 }

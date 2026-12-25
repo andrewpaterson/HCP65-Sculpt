@@ -45,7 +45,6 @@ void CSculptOperandForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculpt
 	SetAlignment(CSH_Stretch, CSV_Center);
 	SetInsets(4, 0, 4, 0);
 	mpcPage = pcPage;
-	mbShowing = false;
 	mszRefused = NULL;
 	mszRefusedTitle = NULL;
 	mpOperation = AddComboBox("Operation", gaszSculptOperations, SOO_NumOperations, SOO_Union);
@@ -94,7 +93,6 @@ void CSculptOperandForm::Class(void)
 	M_Pointer(mpHalfSpace);
 	U_Pointer(mszRefused);
 	U_Pointer(mszRefusedTitle);
-	U_Bool(mbShowing);
 }
 
 
@@ -135,14 +133,12 @@ bool CSculptOperandForm::Show(Ptr<CSculptInstance> pObject)
 	pOperand = pOf->GetOperand(uiIndex);
 	SetRowShown(SCULPT_OPERAND_BLEND_ROW, (uiIndex > 0) && (pOperand->GetOperation() == SOO_SmoothUnion));
 	SetRowShown(SCULPT_OPERAND_EXTRACT_ROW, pObject->mpObject->mpBase->MakesMesh());
-	mbShowing = true;
 	mpOperation->SetEnabled(uiIndex > 0);
 	mpOperation->Select(pOperand->GetOperation());
 	if (!mpBlend->IsPressed() && !mpBlend->IsEditing())
 	{
 		mpBlend->SetValue(pOperand->mfBlend);
 	}
-	mbShowing = false;
 	return true;
 }
 
@@ -170,7 +166,7 @@ Ptr<CButton> CSculptOperandForm::GetHalfSpaceButton(void) const { return mpHalfS
 
 void CSculptOperandForm::OperationChosen(void)
 {
-	if (!mbShowing && mpShown.IsNotNull())
+	if (mpShown.IsNotNull())
 	{
 		mpcPage->SetOperation(mpShown, (ESculptOperation)mpOperation->GetSelected(), (float32)mpBlend->GetValue());
 	}

@@ -143,7 +143,7 @@ void TestSculptHistoryGraph(void)
 			}
 		}
 		AssertTrue(pField.IsNotNull());
-		pNumber = pField->MakeNumber(pWindow, pTheme, "Amount");
+		pNumber = pField->GetNumber();
 		pNumber->SetValue(0.5);
 		pField->NumberChanged(&pNumber);
 		pNumber->SetValue(0.25);
@@ -189,7 +189,7 @@ void TestSculptHistoryGraph(void)
 				break;
 			}
 		}
-		pNumber = pField->MakeNumber(pWindow, pTheme, "Amount");
+		pNumber = pField->GetNumber();
 		pNumber->SetValue(0.75);
 		pField->NumberChanged(&pNumber);
 		AssertSize(2, pHistory->NumDone());

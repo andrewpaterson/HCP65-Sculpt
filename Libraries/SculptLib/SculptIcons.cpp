@@ -152,3 +152,21 @@ Ptr<CImageCel> CreateSculptIcon(ESculptIcon eIcon, ARGB32 sColour, CColourFormat
 	return OTMalloc<CImageCel>(CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder));
 }
 
+
+Ptr<CImageCel> CreateSculptCommandIcon(Ptr<CWindow> pWindow, const char* szCommand, ARGB32 sColour)
+{
+	static const char* const	aszCommands[SIC_Count] = { "Edit.Undo", "Edit.Redo", "Edit.SelectObject", "Edit.Move", "Edit.Rotate", "Edit.Scale" };
+	CColourFormatHelper			cFormat;
+	size						i;
+
+	for (i = 0; i < SIC_Count; i++)
+	{
+		if (StringCompare(aszCommands[i], szCommand) == 0)
+		{
+			pWindow->GetColourFormat(&cFormat);
+			return CreateSculptIcon((ESculptIcon)i, sColour, &cFormat);
+		}
+	}
+	return NULL;
+}
+

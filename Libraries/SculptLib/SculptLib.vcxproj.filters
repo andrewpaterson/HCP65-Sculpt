@@ -162,6 +162,9 @@
     <ClCompile Include="SculptOperandForm.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
+    <ClCompile Include="SculptRow.cpp">
+      <Filter>Source\Page</Filter>
+    </ClCompile>
     <ClCompile Include="SculptTableList.cpp">
       <Filter>Source\Page</Filter>
     </ClCompile>
@@ -345,6 +348,9 @@
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptOperandForm.h">
+      <Filter>Source\Page</Filter>
+    </ClInclude>
+    <ClInclude Include="SculptRow.h">
       <Filter>Source\Page</Filter>
     </ClInclude>
     <ClInclude Include="SculptTableList.h">

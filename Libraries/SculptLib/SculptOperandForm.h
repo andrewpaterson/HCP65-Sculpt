@@ -48,7 +48,6 @@ protected:
 	Ptr<CButton>			mpHalfSpace;
 	const char*				mszRefused;  //What Refuse was last given, NULL before.
 	const char*				mszRefusedTitle;
-	bool					mbShowing;  //It's being given an object's, which isn't the user's change.
 
 public:
 	void					Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage);

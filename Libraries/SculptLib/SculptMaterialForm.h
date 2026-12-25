@@ -32,7 +32,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptSlotList.h"
 
 
-#define SCULPT_MATERIAL_INDENT	10	//Right from a section's title to what's in it.
 
 
 class CSculptNodes;
@@ -98,7 +97,6 @@ public:
 	Ptr<CSculptSlotList>			GetSlots(void) const;
 	Ptr<CSculptNodeRows>			GetRows(void) const;
 	size							NumSections(void);
-	Ptr<CSculptMaterialSection>		GetSection(size uiIndex);
 	Ptr<CSculptMaterialSection>		FindSection(const char* szPath);
 	const char*						GetSectionTitle(const char* szPath);  //NULL for none.
 	bool							IsSectionOpen(const char* szPath);

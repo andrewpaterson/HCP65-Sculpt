@@ -19,7 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "WindowLib/Label.h"
-#include "SculptPanel.h"
+#include "SculptTransform.h"
 #include "SculptCreatePanel.h"
 
 
@@ -36,7 +36,6 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	Ptr<CGridContainer>	pCompounds;
 	int32				iGap;
 	int32				i;
-	static const char*	aszAxes[3] = { "X", "Y", "Z" };
 
 	PreInit();
 	CGridContainer::Init(pWindow);
@@ -90,7 +89,7 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpCreateTyped->GetClickEvent()->Add(this, &CSculptCreatePanel::TypedClicked);
 	for (i = 0; i < 3; i++)
 	{
-		mapPlace[i] = OTMalloc<CNumberField>(pWindow, psLook->pcTheme, aszAxes[i], 0.0);
+		mapPlace[i] = OTMalloc<CNumberField>(pWindow, psLook->pcTheme, gaszSculptAxes[i], 0.0);
 		mapPlace[i]->SetAlignment(CSH_Stretch, CSV_Center);
 	}
 	mpRollout = OTMalloc<CForm>(pWindow, psLook);

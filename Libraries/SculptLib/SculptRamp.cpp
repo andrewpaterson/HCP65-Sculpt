@@ -24,7 +24,22 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptRamp.h"
 
 
-const char* gaszSculptRampExtras[SCULPT_RAMP_EXTRAS] = { "Height", "Shine", "Gloss", "Glow" };
+//A key's numbers besides its colour, in the order they're shown.
+struct SSculptRampExtra
+{
+	const char*				szLabel;
+	float32 SSolidSample::*	pfNumber;
+	bool					bFraction;  //Kept from 0 to 1.
+};
+
+
+static const SSculptRampExtra	gasSculptRampExtras[SCULPT_RAMP_EXTRAS] =
+{
+	{ "Height",	&SSolidSample::fHeight,	false },
+	{ "Shine",	&SSolidSample::fShine,	true },
+	{ "Gloss",	&SSolidSample::fGloss,	true },
+	{ "Glow",	&SSolidSample::fGlow,	true },
+};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -34,9 +49,9 @@ const char* gaszSculptRampExtras[SCULPT_RAMP_EXTRAS] = { "Height", "Shine", "Glo
 void CSculptRamp::Init(Ptr<CSolidRamp> pRamp, CSculptNodeRows* pcRows)
 {
 	PreInit();
+	CSculptRow::Init(pcRows);
 
 	mpRamp = pRamp;
-	mpcRows = pcRows;
 
 	PostInit();
 }
@@ -48,14 +63,13 @@ void CSculptRamp::Init(Ptr<CSolidRamp> pRamp, CSculptNodeRows* pcRows)
 //////////////////////////////////////////////////////////////////////////
 void CSculptRamp::Class(void)
 {
-	Transient();  //The UI is built by code: never saved.
+	CSculptRow::Class();
 	M_Pointer(mpRamp);
 	M_Pointer(mpBar);
 	M_Pointer(mapExtras[0]);
 	M_Pointer(mapExtras[1]);
 	M_Pointer(mapExtras[2]);
 	M_Pointer(mapExtras[3]);
-	U_Pointer(mpcRows);
 }
 
 
@@ -89,20 +103,9 @@ Ptr<CColourRampBar> CSculptRamp::GetBar(void) const { return mpBar; }
 Ptr<CNumberField> CSculptRamp::GetExtra(size uiExtra) { return mapExtras[uiExtra]; }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// A sample's height, shine, gloss or glow.
-//
-//////////////////////////////////////////////////////////////////////////
-float32* CSculptRamp::Extra(SSolidSample* psSample, size uiExtra)
+SSolidRampKey* CSculptRamp::ChosenKey(void)
 {
-	switch (uiExtra)
-	{
-	case 0:		return &psSample->fHeight;
-	case 1:		return &psSample->fShine;
-	case 2:		return &psSample->fGloss;
-	default:	return &psSample->fGlow;
-	}
+	return (mpBar->GetChosen() < 0) ? NULL : mpRamp->masKeys.SafeGet((size)mpBar->GetChosen());
 }
 
 
@@ -112,11 +115,11 @@ float32* CSculptRamp::Extra(SSolidSample* psSample, size uiExtra)
 // to papRows.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptRamp::MakeRows(CArray<CComponent>* papRows, Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
+void CSculptRamp::MakeRows(CArray<CComponent>* papRows)
 {
 	size	i;
 
-	mpBar = OTMalloc<CColourRampBar>(pWindow, pTheme);
+	mpBar = OTMalloc<CColourRampBar>(mpcRows->GetWindow(), mpcRows->GetTheme());
 	ShowStops(0);
 	mpBar->GetChangeEvent()->Add(this, &CSculptRamp::BarChanged);
 	mpBar->GetChoiceEvent()->Add(this, &CSculptRamp::BarChosen);
@@ -124,8 +127,8 @@ void CSculptRamp::MakeRows(CArray<CComponent>* papRows, Ptr<CWindow> pWindow, Pt
 
 	for (i = 0; i < SCULPT_RAMP_EXTRAS; i++)
 	{
-		mapExtras[i] = OTMalloc<CNumberField>(pWindow, pTheme, gaszSculptRampExtras[i], 0.0);
-		if (i > 0)
+		mapExtras[i] = OTMalloc<CNumberField>(mpcRows->GetWindow(), mpcRows->GetTheme(), gasSculptRampExtras[i].szLabel, 0.0);
+		if (gasSculptRampExtras[i].bFraction)
 		{
 			mapExtras[i]->SetRange(0.0, 1.0);
 		}
@@ -180,12 +183,12 @@ void CSculptRamp::ShowExtras(void)
 	SSolidRampKey*	psKey;
 	size			i;
 
-	psKey = mpRamp->masKeys.SafeGet((size)mpBar->GetChosen());
-	if ((mpBar->GetChosen() >= 0) && (psKey != NULL))
+	psKey = ChosenKey();
+	if (psKey != NULL)
 	{
 		for (i = 0; i < SCULPT_RAMP_EXTRAS; i++)
 		{
-			mapExtras[i]->SetValue(*Extra(&psKey->sSample, i));
+			mapExtras[i]->SetValue(psKey->sSample.*gasSculptRampExtras[i].pfNumber);
 		}
 	}
 }
@@ -236,7 +239,7 @@ void CSculptRamp::BarChanged(CColourRampBar* pcBar)
 
 	mpRamp->Changed();
 	ShowExtras();
-	mpcRows->RowChanged(this);
+	RowChanged();
 }
 
 
@@ -260,8 +263,8 @@ void CSculptRamp::ExtraChanged(CNumberField* pcNumber)
 	SSolidRampKey*	psKey;
 	size			i;
 
-	psKey = mpRamp->masKeys.SafeGet((size)mpBar->GetChosen());
-	if ((mpBar->GetChosen() < 0) || (psKey == NULL))
+	psKey = ChosenKey();
+	if (psKey == NULL)
 	{
 		return;
 	}
@@ -269,9 +272,9 @@ void CSculptRamp::ExtraChanged(CNumberField* pcNumber)
 	{
 		if (&mapExtras[i] == pcNumber)
 		{
-			*Extra(&psKey->sSample, i) = (float32)pcNumber->GetValue();
+			psKey->sSample.*gasSculptRampExtras[i].pfNumber = (float32)pcNumber->GetValue();
 		}
 	}
-	mpcRows->RowChanged(this);
+	RowChanged();
 }
 

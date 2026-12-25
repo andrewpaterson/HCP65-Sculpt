@@ -29,37 +29,34 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_TOOLBAR_LIST_GAP		6
 
 
-//A button's command and the icon it was added with (CSculptPage::AddCommands), a separator before it if it starts a group.
+//A button's command, a separator before it if it starts a group.
 struct SSculptToolbarButton
 {
 	const char*	szCommand;
-	ESculptIcon	eIcon;
 	bool		bGroup;
 };
 
 
 static const SSculptToolbarButton	gasSculptToolbar[] =
 {
-	{ "Edit.Undo",			SIC_Undo,	false },
-	{ "Edit.Redo",			SIC_Redo,	false },
-	{ "Edit.SelectObject",	SIC_Select,	true },
-	{ "Edit.Move",			SIC_Move,	false },
-	{ "Edit.Rotate",		SIC_Rotate,	false },
-	{ "Edit.Scale",			SIC_Scale,	false },
+	{ "Edit.Undo",			false },
+	{ "Edit.Redo",			false },
+	{ "Edit.SelectObject",	true },
+	{ "Edit.Move",			false },
+	{ "Edit.Rotate",		false },
+	{ "Edit.Scale",			false },
 };
 
 
 void CSculptToolbar::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CCommandSet> pCommands, CSculptPage* pcPage)
 {
 	const SSculptToolbarButton*	psButton;
-	CColourFormatHelper			cFormat;
 	Ptr<CCommand>				pCommand;
 	size						i;
 
 	PreInit();
 	CToolbar::Init(pWindow, psLook->pcTheme, false);
 	mpcPage = pcPage;
-	pWindow->GetColourFormat(&cFormat);
 	for (i = 0; i < sizeof(gasSculptToolbar) / sizeof(SSculptToolbarButton); i++)
 	{
 		psButton = &gasSculptToolbar[i];
@@ -68,7 +65,7 @@ void CSculptToolbar::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CComman
 			AddSeparator();
 		}
 		pCommand = pCommands->Find(psButton->szCommand);
-		AddCommand(pCommand, CreateSculptIcon(psButton->eIcon, psLook->pcTheme->GetColour(TC_DimText), &cFormat));
+		AddCommand(pCommand, CreateSculptCommandIcon(pWindow, psButton->szCommand, psLook->pcTheme->GetColour(TC_DimText)));
 	}
 	AddSeparator();
 	mpAxes = AddList(psLook, "World", "Local", "The axes the tools and the numbers are of");

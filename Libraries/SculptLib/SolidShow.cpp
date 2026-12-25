@@ -86,7 +86,7 @@ static Ptr<CSolidTexture> SolidMakeRamp(ELifetime eLifetime)
 }
 
 
-SSolidNodeShow gasSolidNodeShow[] =
+static SSolidNodeShow	gasSolidNodeShow[] =
 {
 	{ "CSolidValue",	"Value",				SNK_Input,		SolidMakeValue },
 	{ "CSolidColour",	"RGB",					SNK_Input,		SolidMakeColour },
@@ -108,7 +108,7 @@ SSolidNodeShow gasSolidNodeShow[] =
 
 
 //Blender's header colours, near enough.
-ARGB32 gauiSolidNodeKindColours[SNK_NumKinds] =
+static const ARGB32	gauiSolidNodeKindColours[SNK_NumKinds] =
 {
 	Set32BitColour((uint8)131, (uint8)49, (uint8)74),
 	Set32BitColour((uint8)121, (uint8)70, (uint8)29),
@@ -119,11 +119,11 @@ ARGB32 gauiSolidNodeKindColours[SNK_NumKinds] =
 };
 
 
-const char* gaszSolidNodeKindNames[SNK_NumKinds] = { "Input", "Texture", "Color", "Converter", "Vector", "Output" };
+static const char* const	gaszSolidNodeKindNames[SNK_NumKinds] = { "Input", "Texture", "Color", "Converter", "Vector", "Output" };
 
 
 //A field is found by its class and its name: several classes have a meKind, each its own.
-SSolidFieldShow gasSolidFieldShow[] =
+static SSolidFieldShow	gasSolidFieldShow[] =
 {
 	{ "CSolidTexture",	"msOrigin",		NULL,			SFS_Hidden,	0, 0, NULL },
 	{ "CSolidTexture",	"masAxes",		NULL,			SFS_Hidden,	0, 0, NULL },
@@ -194,7 +194,7 @@ void SolidNodeTitle(CChars* pszDest, CSolidTexture* pcTexture)
 		return;
 	}
 	szClass = pcTexture->GetClass()->GetName();
-	pszDest->Append((strncmp(szClass, "CSolid", 6) == 0) ? szClass + 6 : szClass);
+	pszDest->Append(StringStartsWith(szClass, "CSolid") ? szClass + strlen("CSolid") : szClass);
 }
 
 

@@ -31,7 +31,6 @@ static const char*	gaszSculptMirrorAxes[] = { "X", "Y", "Z", "XY", "YZ", "ZX" };
 static const char*	gaszSculptMirrorClones[] = { "No Clone", "Copy", "Instance" };
 static const char*	gaszSculptCloneKinds[] = { "Copy", "Instance" };
 static const char*	gaszSculptAlignPoints[] = { "Minimum", "Centre", "Pivot Point", "Maximum" };
-static const char*	gaszSculptAxisNames[] = { "X", "Y", "Z" };
 static const char*	gaszSculptMapsSizes[] = { "256", "512", "1024", "2048", "4096" };
 
 
@@ -230,7 +229,7 @@ void CSculptToolDialog::AddNumbers(const char* szLabel, CArray<CNumberField>* pa
 		{
 			pRow->AddGap(i * 2 - 1, 0, mpDialog->GetLook()->pcTheme->GetMetric(TM_DialogRowGap), 1);
 		}
-		pNumber = CreateNumber(gaszSculptAxisNames[i], (&psValue->x)[i]);
+		pNumber = CreateNumber(gaszSculptAxes[i], (&psValue->x)[i]);
 		papNumbers->Add(pNumber);
 		pRow->AddComponent(pNumber, i * 2, 0, 1, 1, 1, 0);
 	}

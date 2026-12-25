@@ -58,7 +58,6 @@ public:
 	Ptr<CTreeTable>			GetTable(void) const;
 	Ptr<CTreeContainer>		GetTree(void) const;
 	Ptr<CButton>			GetAddButton(void) const;
-	Ptr<CButton>			GetRemoveButton(void) const;
 
 	virtual void			AddClicked(void);
 	void					RemoveClicked(void);

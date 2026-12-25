@@ -26,12 +26,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Label.h"
 #include "WindowLib/NumberField.h"
 #include "WindowLib/WindowTheme.h"
-#include "SceneViewLib/ModifierStackPanel.h"
 
 
 #define SCULPT_PANEL_WIDTH			350	//Of the command panel this is a tab of: the titles of its five tabs fit.
-#define SCULPT_LOOK_SPEED_MINIMUM	0.1		//The look speed's range: of what orbiting turns for a drag.
-#define SCULPT_LOOK_SPEED_MAXIMUM	4.0
 
 
 //The settings beside Sculpt's views that aren't the materials' or the objects': how a material is baked (the most samples each way in a texel, how strongly its height shades it, and where the light that

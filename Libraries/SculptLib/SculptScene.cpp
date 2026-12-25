@@ -454,6 +454,21 @@ Ptr<CSculptMaterial> CSculptScene::GetMaterialAt(size uiIndex)
 }
 
 
+size CSculptScene::FindMaterial(Ptr<CSculptMaterial> pMaterial)
+{
+	size	i;
+
+	for (i = 0; i < NumMaterials(); i++)
+	{
+		if (GetMaterialAt(i) == pMaterial)
+		{
+			return i;
+		}
+	}
+	return ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //

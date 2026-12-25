@@ -26,6 +26,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptField.h"
 #include "SculptGraph.h"
 #include "SculptRamp.h"
+#include "SculptRow.h"
 #include "SculptValue.h"
 
 
@@ -45,12 +46,13 @@ class CSculptNodeRows : public CObject
 CONSTRUCTABLE(CSculptNodeRows);
 DESTRUCTABLE(CSculptNodeRows);
 protected:
-	CComponent*							mpcIn;  //The rows are made in its window, which is another once its panel is floated.  It holds this.
+	CComponent*							mpcIn;  //The rows are made in its window, which is another once its panel is floated.  Not held.
 	Ptr<CWindowTheme>					mpTheme;
-	CArray<CSculptField>				mapFields;  //The settings,
+	CArray<CSculptRow>					mapRows;  //Every one:
+	CArray<CSculptField>				mapFields;  //the settings,
 	CArray<CSculptValue>				mapValues;  //the inputs' own values
 	CArray<CSculptRamp>					mapRamps;  //and the ramps' keys.
-	CObject*							mpcChanging;  //One of them, while it says it's changed; not held.
+	CSculptRow*							mpcChanging;  //One of them, while it says it's changed; not held.
 	CComponentEvent<CSculptNodeRows>	mcChanged;
 
 public:
@@ -69,10 +71,12 @@ public:
 	Ptr<CSculptValue>					FindValue(CSculptNode* pcNode, size uiInput);
 	Ptr<CSculptRamp>					FindRamp(CSolidTexture* pcTexture);
 
-	void								RowChanged(CObject* pcRow);
+	Ptr<CWindow>						GetWindow(void);  //What the rows are made with.
+	Ptr<CWindowTheme>					GetTheme(void) const;
+	void								RowChanged(CSculptRow* pcRow);
 
 protected:
-	Ptr<CSculptField>					AddField(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement);
+	void								AddField(CArray<CComponent>* papRows, Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement, SSolidFieldShow* psShow, const char* szLabel);
 };
 
 

@@ -23,6 +23,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ColourARGB32.h"
 #include "SupportLib/ColourFormat.h"
 #include "SupportLib/ImageCel.h"
+#include "WindowLib/Window.h"
 
 
 //The toolbar's icons.
@@ -40,6 +41,7 @@ enum ESculptIcon
 
 
 Ptr<CImageCel>	CreateSculptIcon(ESculptIcon eIcon, ARGB32 sColour, CColourFormatHelper* pcFormat);  //16 x 16.
+Ptr<CImageCel>	CreateSculptCommandIcon(Ptr<CWindow> pWindow, const char* szCommand, ARGB32 sColour);  //A command's (its name): NULL for one that has none.
 
 
 #endif // __SCULPT_ICONS_H__

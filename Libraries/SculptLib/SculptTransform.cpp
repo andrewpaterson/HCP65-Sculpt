@@ -28,6 +28,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptTransform.h"
 
 
+const char* const gaszSculptAxes[3] = { "X", "Y", "Z" };
+
+
 //A row of a matrix as a vector.
 static SFloat32Vec3 MatrixRow(SFloat4x4* psMatrix, int32 iRow)
 {

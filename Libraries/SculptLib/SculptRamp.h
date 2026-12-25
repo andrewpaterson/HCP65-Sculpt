@@ -23,12 +23,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "WindowLib/ColourRampBar.h"
 #include "ProceduralLib/SolidRamp.h"
+#include "SculptRow.h"
 
 
 #define SCULPT_RAMP_EXTRAS	4	//A key's numbers besides its colour: height, shine, gloss and glow.
-
-
-class CSculptNodeRows;
 
 
 //A ramp's keys, as its node shows them: a colour ramp bar (WindowLib's CColourRampBar), a stop for each key at the
@@ -36,9 +34,7 @@ class CSculptNodeRows;
 //say.  The bar's changes are the ramp's: its keys are made again from the bar's stops, each keeping the rest of its
 //sample (a stop's data is its key's index, so a key is known wherever its stop's been dragged); a stop the bar added
 //is a key of the ramp's sample at its value.
-//
-//The rows (CSculptNodeRows) hold this while what they're in holds the components.
-class CSculptRamp : public CObject
+class CSculptRamp : public CSculptRow
 {
 CONSTRUCTABLE(CSculptRamp);
 DESTRUCTABLE(CSculptRamp);
@@ -46,15 +42,14 @@ protected:
 	Ptr<CSolidRamp>			mpRamp;
 	Ptr<CColourRampBar>		mpBar;
 	Ptr<CNumberField>		mapExtras[SCULPT_RAMP_EXTRAS];
-	CSculptNodeRows*			mpcRows;  //Not held: they hold this.
 
 public:
 	void					Init(Ptr<CSolidRamp> pRamp, CSculptNodeRows* pcRows);
 	void					Class(void) override;
 	void					Free(void) override;
 
-	void					MakeRows(CArray<CComponent>* papRows, Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
-	void					Show(void);
+	void					MakeRows(CArray<CComponent>* papRows);
+	void					Show(void) override;
 	Ptr<CSolidRamp>			GetRamp(void) const;
 	Ptr<CColourRampBar>		GetBar(void) const;
 	Ptr<CNumberField>		GetExtra(size uiExtra);
@@ -66,7 +61,7 @@ public:
 protected:
 	void					ShowStops(int32 iChosen);
 	void					ShowExtras(void);
-	static float32*			Extra(SSolidSample* psSample, size uiExtra);
+	SSolidRampKey*			ChosenKey(void);  //NULL for none.
 };
 
 

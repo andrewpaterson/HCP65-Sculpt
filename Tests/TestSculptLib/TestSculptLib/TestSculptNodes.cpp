@@ -334,11 +334,11 @@ void TestSculptNodesSettings(void)
 
 		//An enum is chosen from its names: each class's kind has its own.
 		pField = TestSculptNodesField(pNodes, "meKind", 0);
-		pChoice = pField->MakeChoice(pWindow, pTheme);
+		pChoice = pField->GetChoice();
 		AssertSize(2, pChoice->NumItems());
 		AssertString("Brick", pChoice->GetSelectedText());
 		pField = TestSculptNodesField(pNodes, "meKind", 1);
-		pChoice = pField->MakeChoice(pWindow, pTheme);
+		pChoice = pField->GetChoice();
 		AssertSize(3, pChoice->NumItems());
 		AssertString("Turbulence", pChoice->GetSelectedText());
 		pChoice->Select(2);
@@ -394,7 +394,7 @@ void TestSculptNodesSettings(void)
 		//Changed by its component, the texture has the number and the change event is called.  The component is
 		//whole for an integer and kept to the range said of the field.
 		pField = TestSculptNodesField(pNodes, "mfAmount", 0);
-		pNumber = pField->MakeNumber(pWindow, pTheme, "Amount");
+		pNumber = pField->GetNumber();
 		AssertDouble(0.25, pNumber->GetValue(), 6);
 		pNumber->SetValue(0.75);
 		pField->NumberChanged(&pNumber);
@@ -402,7 +402,7 @@ void TestSculptNodesSettings(void)
 		AssertInt(1, sChanges.iChanges);
 
 		pField = TestSculptNodesField(pNodes, "muiOctaves", 0);
-		pNumber = pField->MakeNumber(pWindow, pTheme, "Detail");
+		pNumber = pField->GetNumber();
 		pNumber->SetValue(40.4);
 		AssertDouble(12.0, pNumber->GetValue(), 6);
 		pField->NumberChanged(&pNumber);
@@ -410,7 +410,7 @@ void TestSculptNodesSettings(void)
 		AssertInt(2, sChanges.iChanges);
 
 		pField = TestSculptNodesField(pNodes, "mbInvert", 0);
-		pTick = pField->MakeTick(pWindow, pTheme, "Invert");
+		pTick = pField->GetTick();
 		AssertTrue(pTick->IsTicked());
 		pTick->SetTicked(false);
 		pField->Ticked(&pTick);
@@ -853,7 +853,7 @@ void TestSculptNodesEdits(void)
 
 		//A setting: a setting's edit, and the material changed.
 		pField = TestSculptNodesField(pNodes, "mfAmount", 0);
-		pNumber = pField->MakeNumber(pWindow, pTheme, "Amount");
+		pNumber = pField->GetNumber();
 		pNumber->SetValue(0.5);
 		pField->NumberChanged(&pNumber);
 		AssertInt(1, sChanges.iEdits);

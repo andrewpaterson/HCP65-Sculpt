@@ -36,6 +36,7 @@ void CSculptNodeRows::Init(CComponent* pcIn, Ptr<CWindowTheme> pTheme)
 
 	mpcIn = pcIn;
 	mpTheme = pTheme;
+	mapRows.Init();
 	mapFields.Init();
 	mapValues.Init();
 	mapRamps.Init();
@@ -55,6 +56,7 @@ void CSculptNodeRows::Class(void)
 	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcIn);
 	M_Pointer(mpTheme);
+	M_Embedded(mapRows);
 	M_Embedded(mapFields);
 	M_Embedded(mapValues);
 	M_Embedded(mapRamps);
@@ -67,6 +69,8 @@ void CSculptNodeRows::Free(void) { mcChanged.Kill(); }
 CComponentEvent<CSculptNodeRows>* CSculptNodeRows::GetChangeEvent(void) { return &mcChanged; }
 size CSculptNodeRows::NumFields(void) { return mapFields.NumElements(); }
 Ptr<CSculptField> CSculptNodeRows::GetField(size uiIndex) { return mapFields.Get(uiIndex); }
+Ptr<CWindow> CSculptNodeRows::GetWindow(void) { return mpcIn->GetWindow(); }
+Ptr<CWindowTheme> CSculptNodeRows::GetTheme(void) const { return mpTheme; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -77,6 +81,7 @@ Ptr<CSculptField> CSculptNodeRows::GetField(size uiIndex) { return mapFields.Get
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodeRows::Forget(void)
 {
+	mapRows.RemoveAll();
 	mapFields.RemoveAll();
 	mapValues.RemoveAll();
 	mapRamps.RemoveAll();
@@ -95,14 +100,11 @@ void CSculptNodeRows::Forget(void)
 void CSculptNodeRows::MakeSettings(Ptr<CSolidTexture> pTexture, CArray<CComponent>* papRows)
 {
 	static const char*	aszAxes[3] = { "X", "Y", "Z" };
-	Ptr<CSculptField>	pField;
-	Ptr<CComboBox>		pChoice;
 	Ptr<CSolidRamp>		pRampTexture;
 	Ptr<CSculptRamp>	pRamp;
 	CArrayVoidPtr*		papcFields;
 	CUnmanagedField*	pcField;
 	SSolidFieldShow*	psShow;
-	ESculptFieldKind	eKind;
 	CChars				szLabel;
 	size				i;
 	size				j;
@@ -113,46 +115,23 @@ void CSculptNodeRows::MakeSettings(Ptr<CSolidTexture> pTexture, CArray<CComponen
 	{
 		pcField = (CUnmanagedField*)papcFields->GetPtr(i);
 		psShow = FindSolidFieldShow(&pTexture, pcField->GetName());
-		eKind = CSculptField::Kind(pcField);
-		if ((psShow != NULL) && (psShow->eShow == SFS_Hidden))
+		if (!CSculptField::CanShow(pcField, psShow))
 		{
 			continue;
 		}
 
 		szLabel.Clear();
 		SolidFieldLabel(&szLabel, &pTexture, pcField->GetName());
-		if ((eKind == SFK_Number) || (eKind == SFK_Whole))
+		if ((CSculptField::Kind(pcField) != SFK_Vector) || ((psShow != NULL) && (psShow->eShow == SFS_Colour)))
 		{
-			papRows->Add(AddField(pTexture, pcField, 0)->MakeNumber(mpcIn->GetWindow(), mpTheme, szLabel.Text()));
+			AddField(papRows, pTexture, pcField, 0, psShow, szLabel.Text());
 		}
-		else if (eKind == SFK_Tick)
+		else
 		{
-			papRows->Add(AddField(pTexture, pcField, 0)->MakeTick(mpcIn->GetWindow(), mpTheme, szLabel.Text()));
-		}
-		else if (eKind == SFK_Enum)
-		{
-			pField = AddField(pTexture, pcField, 0);
-			pChoice = pField->MakeChoice(mpcIn->GetWindow(), mpTheme);
-			if (pChoice.IsNotNull())
-			{
-				pChoice->SetAlignment(CSH_Stretch, CSV_Center);
-				papRows->Add(pChoice);
-			}
-			else
-			{
-				mapFields.Remove(pField);
-			}
-		}
-		else if ((eKind == SFK_Vector) && (psShow != NULL) && (psShow->eShow == SFS_Colour))
-		{
-			papRows->Add(AddField(pTexture, pcField, 0)->MakeColour(mpcIn->GetWindow(), mpTheme, szLabel.Text()));
-		}
-		else if (eKind == SFK_Vector)
-		{
-			papRows->Add(OTMalloc<CLabel>(mpcIn->GetWindow(), mpTheme->GetFont(), szLabel.Text()));
+			papRows->Add(OTMalloc<CLabel>(GetWindow(), mpTheme->GetFont(), szLabel.Text()));
 			for (j = 0; j < 3; j++)
 			{
-				papRows->Add(AddField(pTexture, pcField, j)->MakeNumber(mpcIn->GetWindow(), mpTheme, aszAxes[j]));
+				AddField(papRows, pTexture, pcField, j, psShow, aszAxes[j]);
 			}
 		}
 	}
@@ -163,24 +142,26 @@ void CSculptNodeRows::MakeSettings(Ptr<CSolidTexture> pTexture, CArray<CComponen
 	if (pRampTexture.IsNotNull())
 	{
 		pRamp = OTMalloc<CSculptRamp>(pRampTexture, this);
+		mapRows.Add(pRamp);
 		mapRamps.Add(pRamp);
-		pRamp->MakeRows(papRows, mpcIn->GetWindow(), mpTheme);
+		pRamp->MakeRows(papRows);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A setting of pTexture's, held here.
+// A setting of pTexture's, held here, and its component's row.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptField> CSculptNodeRows::AddField(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement)
+void CSculptNodeRows::AddField(CArray<CComponent>* papRows, Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement, SSolidFieldShow* psShow, const char* szLabel)
 {
 	Ptr<CSculptField>	pField;
 
-	pField = OTMalloc<CSculptField>(pTexture, pcField, uiElement, this);
+	pField = OTMalloc<CSculptField>(pTexture, pcField, uiElement, psShow, this);
+	mapRows.Add(pField);
 	mapFields.Add(pField);
-	return pField;
+	papRows->Add(pField->Make(szLabel));
 }
 
 
@@ -195,8 +176,9 @@ Ptr<CComponent> CSculptNodeRows::MakeValue(Ptr<CSculptGraph> pGraph, Ptr<CSculpt
 	Ptr<CSculptValue>	pValue;
 
 	pValue = OTMalloc<CSculptValue>(pGraph, pNode, uiInput, this);
+	mapRows.Add(pValue);
 	mapValues.Add(pValue);
-	return pValue->Make(mpcIn->GetWindow(), mpTheme, szLabel);
+	return pValue->Make(szLabel);
 }
 
 
@@ -254,25 +236,11 @@ void CSculptNodeRows::ShowValues(void)
 {
 	size	i;
 
-	for (i = 0; i < mapFields.NumElements(); i++)
+	for (i = 0; i < mapRows.NumElements(); i++)
 	{
-		if (&mapFields.Get(i) != mpcChanging)
+		if (&mapRows.Get(i) != mpcChanging)
 		{
-			mapFields.Get(i)->Show();
-		}
-	}
-	for (i = 0; i < mapValues.NumElements(); i++)
-	{
-		if (&mapValues.Get(i) != mpcChanging)
-		{
-			mapValues.Get(i)->Show();
-		}
-	}
-	for (i = 0; i < mapRamps.NumElements(); i++)
-	{
-		if (&mapRamps.Get(i) != mpcChanging)
-		{
-			mapRamps.Get(i)->Show();
+			mapRows.Get(i)->Show();
 		}
 	}
 }
@@ -283,7 +251,7 @@ void CSculptNodeRows::ShowValues(void)
 // pcRow, one of the rows held, has changed its texture.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptNodeRows::RowChanged(CObject* pcRow)
+void CSculptNodeRows::RowChanged(CSculptRow* pcRow)
 {
 	mpcChanging = pcRow;
 	mcChanged.Call(this);

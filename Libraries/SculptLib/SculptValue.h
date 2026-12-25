@@ -25,9 +25,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NumberField.h"
 #include "ProceduralLib/SolidFlat.h"
 #include "SculptGraph.h"
-
-
-class CSculptNodeRows;
+#include "SculptRow.h"
 
 
 //An input's own value, as a node shows it while nothing is linked to the input: the flat texture the input points at
@@ -35,7 +33,7 @@ class CSculptNodeRows;
 //(SolidShow.h: a ramp's or a mask's factor), as a number (a number field), which is a grey of that brightness.
 //
 //It's found afresh from its node and input each time, as taking a link off gives the input another flat texture.
-class CSculptValue : public CObject
+class CSculptValue : public CSculptRow
 {
 CONSTRUCTABLE(CSculptValue);
 DESTRUCTABLE(CSculptValue);
@@ -45,20 +43,19 @@ protected:
 	size				muiInput;
 	Ptr<CNumberField>	mpNumber;  //One of these two is what it's shown with.
 	Ptr<CColourField>	mpColour;
-	CSculptNodeRows*		mpcRows;  //Not held: they hold this.
 
 public:
 	void				Init(Ptr<CSculptGraph> pGraph, Ptr<CSculptNode> pNode, size uiInput, CSculptNodeRows* pcRows);
 	void				Class(void) override;
 	void				Free(void) override;
 
-	Ptr<CComponent>		Make(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel);
+	Ptr<CComponent>		Make(const char* szLabel);
 	Ptr<CSolidFlat>		GetFlat(void);
 	Ptr<CSculptNode>	GetNode(void) const;
 	size				GetInput(void) const;
 	Ptr<CNumberField>	GetNumber(void) const;
 	Ptr<CColourField>	GetColour(void) const;
-	void				Show(void);
+	void					Show(void) override;
 
 	void				NumberChanged(CNumberField* pcNumber);
 	void				ColourChanged(CColourField* pcColour);

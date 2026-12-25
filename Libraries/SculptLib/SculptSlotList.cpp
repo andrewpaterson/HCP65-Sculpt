@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptSlotList.h"
 
 
+#define SCULPT_SLOT_LIST_ROWS	6	//The most it shows without scrolling.
 #define SCULPT_SLOT_LIST_NAME_WIDTH	90	//The slots' column.  The materials' takes the rest.
 #define SCULPT_SLOT_LIST_NAME		0	//Of the table's columns.
 #define SCULPT_SLOT_LIST_MATERIAL	1

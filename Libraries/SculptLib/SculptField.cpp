@@ -19,6 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/ArrayChars.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SolidShow.h"
@@ -30,14 +31,15 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptField::Init(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement, CSculptNodeRows* pcRows)
+void CSculptField::Init(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, size uiElement, SSolidFieldShow* psShow, CSculptNodeRows* pcRows)
 {
 	PreInit();
+	CSculptRow::Init(pcRows);
 
 	mpTexture = pTexture;
 	mpcField = pcField;
 	muiElement = uiElement;
-	mpcRows = pcRows;
+	mpsShow = psShow;
 
 	PostInit();
 }
@@ -49,15 +51,15 @@ void CSculptField::Init(Ptr<CSolidTexture> pTexture, CUnmanagedField* pcField, s
 //////////////////////////////////////////////////////////////////////////
 void CSculptField::Class(void)
 {
-	Transient();  //The UI is built by code: never saved.
+	CSculptRow::Class();
 	M_Pointer(mpTexture);
 	U_Pointer(mpcField);
 	U_Size(muiElement);
+	U_Pointer(mpsShow);
 	M_Pointer(mpNumber);
 	M_Pointer(mpTick);
 	M_Pointer(mpChoice);
 	M_Pointer(mpColour);
-	U_Pointer(mpcRows);
 }
 
 
@@ -91,6 +93,9 @@ void CSculptField::Free(void)
 char* CSculptField::GetFieldName(void) const { return mpcField->GetName(); }
 Ptr<CSolidTexture> CSculptField::GetTexture(void) const { return mpTexture; }
 Ptr<CNumberField> CSculptField::GetNumber(void) const { return mpNumber; }
+Ptr<CCheckBox> CSculptField::GetTick(void) const { return mpTick; }
+Ptr<CComboBox> CSculptField::GetChoice(void) const { return mpChoice; }
+Ptr<CColourField> CSculptField::GetColour(void) const { return mpColour; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -128,6 +133,24 @@ ESculptFieldKind CSculptField::Kind(CUnmanagedField* pcField)
 	default:
 		return SFK_None;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a node shows it: an enum is only with names to choose from.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptField::CanShow(CUnmanagedField* pcField, SSolidFieldShow* psShow)
+{
+	ESculptFieldKind	eKind;
+
+	eKind = Kind(pcField);
+	if ((eKind == SFK_None) || ((psShow != NULL) && (psShow->eShow == SFS_Hidden)))
+	{
+		return false;
+	}
+	return (eKind != SFK_Enum) || ((psShow != NULL) && (psShow->eShow == SFS_Enum));
 }
 
 
@@ -218,33 +241,47 @@ void CSculptField::Set(float64 fValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A number field of the field's number: whole for an integer, and kept
-// to the range said of it (SolidShow.h), if one is.
+// The component it's shown and changed with, of its kind.  A vector is a
+// colour or, for each of its floats, a number.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CNumberField> CSculptField::MakeNumber(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel)
+Ptr<CComponent> CSculptField::Make(const char* szLabel)
 {
-	SSolidFieldShow*	psShow;
-
-	mpNumber = OTMalloc<CNumberField>(pWindow, pTheme, szLabel, Get());
-	mpNumber->SetWhole(Kind(mpcField) == SFK_Whole);
-	psShow = FindSolidFieldShow(&mpTexture, mpcField->GetName());
-	if ((psShow != NULL) && (psShow->eShow == SFS_Range))
+	switch (Kind(mpcField))
 	{
-		mpNumber->SetRange(psShow->fMinimum, psShow->fMaximum);
+	case SFK_Tick:
+		return MakeTick(szLabel);
+	case SFK_Enum:
+		return MakeChoice();
+	case SFK_Vector:
+		return ((mpsShow != NULL) && (mpsShow->eShow == SFS_Colour)) ? MakeColour(szLabel) : MakeNumber(szLabel);
+	default:
+		return MakeNumber(szLabel);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whole for an integer, and kept to the range said of the field, if one is.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CComponent> CSculptField::MakeNumber(const char* szLabel)
+{
+	mpNumber = OTMalloc<CNumberField>(mpcRows->GetWindow(), mpcRows->GetTheme(), szLabel, Get());
+	mpNumber->SetWhole(Kind(mpcField) == SFK_Whole);
+	if ((mpsShow != NULL) && (mpsShow->eShow == SFS_Range))
+	{
+		mpNumber->SetRange(mpsShow->fMinimum, mpsShow->fMaximum);
 	}
 	mpNumber->GetChangeEvent()->Add(this, &CSculptField::NumberChanged);
 	return mpNumber;
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CCheckBox> CSculptField::MakeTick(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel)
+Ptr<CComponent> CSculptField::MakeTick(const char* szLabel)
 {
-	mpTick = OTMalloc<CCheckBox>(pWindow, pTheme, szLabel, Get() != 0.0);
+	mpTick = OTMalloc<CCheckBox>(mpcRows->GetWindow(), mpcRows->GetTheme(), szLabel, Get() != 0.0);
 	mpTick->GetChangeEvent()->Add(this, &CSculptField::Ticked);
 	return mpTick;
 }
@@ -252,58 +289,36 @@ Ptr<CCheckBox> CSculptField::MakeTick(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pT
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A combo box of the enum's names (SolidShow.h), in the enum's order,
-// the field's chosen: NULL if nothing says what they are.
+// The enum's names (SolidShow.h), in the enum's order, the field's chosen.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CComboBox> CSculptField::MakeChoice(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
+Ptr<CComponent> CSculptField::MakeChoice(void)
 {
-	SSolidFieldShow*	psShow;
-	CChars				szName;
-	const char*			szNames;
+	CArrayChars	aszNames;
+	size		i;
 
-	psShow = FindSolidFieldShow(&mpTexture, mpcField->GetName());
-	if ((psShow == NULL) || (psShow->eShow != SFS_Enum))
+	mpChoice = OTMalloc<CComboBox>(mpcRows->GetWindow(), mpcRows->GetTheme());
+	mpChoice->SetAlignment(CSH_Stretch, CSV_Center);
+	aszNames.Init();
+	aszNames.Split(mpsShow->szNames, '|');
+	for (i = 0; i < aszNames.NumElements(); i++)
 	{
-		return NULL;
+		mpChoice->AddItem(aszNames.GetText(i));
 	}
-
-	mpChoice = OTMalloc<CComboBox>(pWindow, pTheme);
-	szName.Init();
-	for (szNames = psShow->szNames; ; szNames++)
-	{
-		if ((*szNames == '|') || (*szNames == '\0'))
-		{
-			mpChoice->AddItem(szName.Text());
-			szName.Clear();
-			if (*szNames == '\0')
-			{
-				break;
-			}
-		}
-		else
-		{
-			szName.Append(*szNames);
-		}
-	}
-	szName.Kill();
+	aszNames.Kill();
 	mpChoice->Select((int32)Get());
 	mpChoice->GetSelectionEvent()->Add(this, &CSculptField::Chosen);
 	return mpChoice;
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// A colour field of the vector's three floats, red, green and blue.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CColourField> CSculptField::MakeColour(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szLabel)
+//The vector's three floats, red, green and blue.
+Ptr<CComponent> CSculptField::MakeColour(const char* szLabel)
 {
 	float32	afColour[3];
 
 	memcpy(afColour, mpcField->GetData(&mpTexture), sizeof(afColour));
-	mpColour = OTMalloc<CColourField>(pWindow, pTheme, szLabel, afColour[0], afColour[1], afColour[2]);
+	mpColour = OTMalloc<CColourField>(mpcRows->GetWindow(), mpcRows->GetTheme(), szLabel, afColour[0], afColour[1], afColour[2]);
 	mpColour->GetChangeEvent()->Add(this, &CSculptField::ColourChanged);
 	return mpColour;
 }
@@ -349,7 +364,7 @@ void CSculptField::Show(void)
 void CSculptField::NumberChanged(CNumberField* pcNumber)
 {
 	Set(pcNumber->GetValue());
-	mpcRows->RowChanged(this);
+	RowChanged();
 }
 
 
@@ -362,7 +377,7 @@ void CSculptField::ColourChanged(CColourField* pcColour)
 {
 	memcpy(mpcField->GetData(&mpTexture), pcColour->GetColour(), sizeof(float32) * 3);
 	mpTexture->Changed();
-	mpcRows->RowChanged(this);
+	RowChanged();
 }
 
 
@@ -373,7 +388,7 @@ void CSculptField::ColourChanged(CColourField* pcColour)
 void CSculptField::Ticked(CCheckBox* pcTick)
 {
 	Set(pcTick->IsTicked() ? 1.0 : 0.0);
-	mpcRows->RowChanged(this);
+	RowChanged();
 }
 
 
@@ -384,6 +399,6 @@ void CSculptField::Ticked(CCheckBox* pcTick)
 void CSculptField::Chosen(CComboBox* pcChoice)
 {
 	Set((float64)pcChoice->GetSelected());
-	mpcRows->RowChanged(this);
+	RowChanged();
 }
 

@@ -233,7 +233,7 @@ void TestSculptInputsPage(void)
 		//The RGB's field: one colour field of its three.
 		pField = TestSculptInputsField(pNodes, "msColour");
 		AssertTrue(pField.IsNotNull());
-		pColourField = pField->MakeColour(pWindow, pTheme, "Color");
+		pColourField = pField->GetColour();
 		AssertFloat(0.8f, pColourField->GetColour()[0], 6);
 		AssertFloat(0.2f, pColourField->GetColour()[2], 6);
 		pColourField->SetColour(0.1f, 0.6f, 0.9f);

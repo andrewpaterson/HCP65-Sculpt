@@ -35,7 +35,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CSculptStatusBar::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, CSculptPage* pcPage)
 {
-	static const char*	aszAxes[] = { "X", "Y", "Z" };
 	Ptr<CNumberField>	pNumber;
 	int32				iGap;
 	int32				i;
@@ -60,7 +59,7 @@ void CSculptStatusBar::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFont
 	AddComponent(mpGrid, 1, 0, 1, 1, 0, 0);
 	for (i = 0; i < 3; i++)
 	{
-		pNumber = OTMalloc<CNumberField>(pWindow, psLook->pcTheme, aszAxes[i], 0.0);
+		pNumber = OTMalloc<CNumberField>(pWindow, psLook->pcTheme, gaszSculptAxes[i], 0.0);
 		pNumber->SetDesiredSize(SCULPT_STATUS_NUMBER_WIDTH, -1);
 		pNumber->SetAlignment(CSH_Right, CSV_Center);
 		pNumber->GetChangeEvent()->Add(this, &CSculptStatusBar::NumberChanged);
@@ -132,16 +131,14 @@ void CSculptStatusBar::SetExporting(bool bExporting)
 	{
 		return;
 	}
-	RemoveComponent(mpHelp);
+	MoveComponent(mpHelp, 0, 1, bExporting ? SCULPT_STATUS_COLUMNS - 1 : SCULPT_STATUS_COLUMNS, 1, 1, 0);
 	if (bExporting)
 	{
-		AddComponent(mpHelp, 0, 1, SCULPT_STATUS_COLUMNS - 1, 1, 1, 0);
 		AddComponent(mpCancel, SCULPT_STATUS_COLUMNS - 1, 1, 1, 1, 0, 0);
 	}
 	else
 	{
 		RemoveComponent(mpCancel);
-		AddComponent(mpHelp, 0, 1, SCULPT_STATUS_COLUMNS, 1, 1, 0);
 	}
 	LayoutChanged();
 }

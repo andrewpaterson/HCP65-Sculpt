@@ -120,6 +120,16 @@ void CSculptExplorer::ShowOperation(int32 iNode, Ptr<CSculptInstance> pObject)
 }
 
 
+void SSculptExplorerLink::Init(void)
+{
+	iParent = -1;
+	iFirst = -1;
+	iLast = -1;
+	iNext = -1;
+	iNode = TREE_NO_NODE;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A node for each of the scene's objects and operands, under its
@@ -129,107 +139,120 @@ void CSculptExplorer::ShowOperation(int32 iNode, Ptr<CSculptInstance> pObject)
 //////////////////////////////////////////////////////////////////////////
 void CSculptExplorer::MakeRows(void)
 {
-	CArray<CSculptInstance>	apAll;
-	Ptr<CSculptInstance>	pObject;
-	CHashMapSculptNodes		cIndices;
-	CHashMapSculptNodes		cClosed;
-	CArrayInt				aiFirst;  //Each object's first child and last, those of the world after them all,
-	CArrayInt				aiLast;
-	CArrayInt				aiNext;  //and the next of its parent's children.
-	CArrayInt				aiNode;
-	int32					iNum;
-	int32					iParent;
-	int32					iAt;
-	int32					iNode;
-	int32					i;
+	CArray<CSculptInstance>		apAll;
+	CArray<CSculptInstance>		apClosed;
+	CArraySculptExplorerLink	asLinks;
+	SSculptExplorerLink*		psLink;
+	int32						iWorld;
+	int32						iAt;
+	int32						iNode;
+	size						i;
 
-	cClosed.Init();
-	for (i = 0; i < mpTree->NumNodes(); i++)
-	{
-		if (mpTree->HasChildren(i) && !mpTree->IsExpanded(i))
-		{
-			*cClosed.Put(&mapObjects.Get(i)) = i;
-		}
-	}
-
+	apClosed.Init();
+	GetClosed(&apClosed);
 	apAll.Init();
 	GetOrdered(&apAll);
-	iNum = (int32)apAll.NumElements();
-	cIndices.Init();
-	aiFirst.Init();
-	aiLast.Init();
-	aiNext.Init();
-	aiNode.Init();
-	for (i = 0; i <= iNum; i++)
-	{
-		aiFirst.Add(-1);
-		aiLast.Add(-1);
-		aiNext.Add(-1);
-		aiNode.Add(TREE_NO_NODE);
-		if (i < iNum)
-		{
-			*cIndices.Put(&apAll.Get(i)) = i;
-		}
-	}
-	for (i = 0; i < iNum; i++)
-	{
-		pObject = apAll.Get(i);
-		iParent = pObject->mpParent.IsNull() ? iNum : *cIndices.Get(&pObject->mpParent);
-		if (aiLast.GetValue(iParent) == -1)
-		{
-			aiFirst.SetValue(iParent, i);
-		}
-		else
-		{
-			aiNext.SetValue(aiLast.GetValue(iParent), i);
-		}
-		aiLast.SetValue(iParent, i);
-	}
+	asLinks.Init();
+	LinkChildren(&apAll, &asLinks);
 
 	//Down to the first child, else on to the next, of the nearest above that has one.
 	mapObjects.RemoveAll();
 	mcNodes.ReInit();
 	mpTree->RemoveAllNodes();
-	iAt = aiFirst.GetValue(iNum);
+	iWorld = (int32)apAll.NumElements();
+	iAt = asLinks.Get(iWorld)->iFirst;
 	while (iAt != -1)
 	{
-		pObject = apAll.Get(iAt);
-		iParent = pObject->mpParent.IsNull() ? iNum : *cIndices.Get(&pObject->mpParent);
-		iNode = mpTree->AddNode(aiNode.GetValue(iParent), pObject->mszName.Text());
-		mpTree->SetCellChecked(iNode, SCULPT_EXPLORER_HIDE_COLUMN, pObject->mbHidden);
-		mpTree->SetCellChecked(iNode, SCULPT_EXPLORER_FREEZE_COLUMN, pObject->mbFrozen);
-		ShowOperation(iNode, pObject);
-		aiNode.SetValue(iAt, iNode);
-		mapObjects.Add(pObject);
-		*mcNodes.Put(&pObject) = iNode;
-		if (aiFirst.GetValue(iAt) != -1)
+		psLink = asLinks.Get(iAt);
+		psLink->iNode = AddRow(apAll.Get(iAt), asLinks.Get(psLink->iParent)->iNode);
+		if (psLink->iFirst != -1)
 		{
-			iAt = aiFirst.GetValue(iAt);
+			iAt = psLink->iFirst;
 			continue;
 		}
-		while ((iAt != iNum) && (aiNext.GetValue(iAt) == -1))
+		while ((iAt != iWorld) && (asLinks.Get(iAt)->iNext == -1))
 		{
-			pObject = apAll.Get(iAt);
-			iAt = pObject->mpParent.IsNull() ? iNum : *cIndices.Get(&pObject->mpParent);
+			iAt = asLinks.Get(iAt)->iParent;
 		}
-		iAt = aiNext.GetValue(iAt);
+		iAt = asLinks.Get(iAt)->iNext;
 	}
 
 	mpTree->ExpandAll();
-	for (i = 0; i < (int32)cClosed.NumElements(); i++)
+	for (i = 0; i < apClosed.NumElements(); i++)
 	{
-		if (mcNodes.HasKey(*cClosed.GetKey(i)))
+		iNode = FindNode(apClosed.Get(i));
+		if (iNode != TREE_NO_NODE)
 		{
-			mpTree->SetExpanded(*mcNodes.Get(*cClosed.GetKey(i)), false);
+			mpTree->SetExpanded(iNode, false);
 		}
 	}
+	asLinks.Kill();
 	apAll.Kill();
-	aiNode.Kill();
-	aiNext.Kill();
-	aiLast.Kill();
-	aiFirst.Kill();
+	apClosed.Kill();
+}
+
+
+//The objects whose nodes the user has closed.
+void CSculptExplorer::GetClosed(CArray<CSculptInstance>* papClosed)
+{
+	int32	i;
+
+	for (i = 0; i < mpTree->NumNodes(); i++)
+	{
+		if (mpTree->HasChildren(i) && !mpTree->IsExpanded(i))
+		{
+			papClosed->Add(mapObjects.Get(i));
+		}
+	}
+}
+
+
+void CSculptExplorer::LinkChildren(CArray<CSculptInstance>* papAll, CArraySculptExplorerLink* pasLinks)
+{
+	CHashMapSculptNodes		cIndices;
+	Ptr<CSculptInstance>	pObject;
+	SSculptExplorerLink*	psParent;
+	int32					iWorld;
+	int32					i;
+
+	iWorld = (int32)papAll->NumElements();
+	cIndices.Init();
+	for (i = 0; i < iWorld; i++)
+	{
+		pasLinks->Add()->Init();
+		*cIndices.Put(&papAll->Get(i)) = i;
+	}
+	pasLinks->Add()->Init();
+	for (i = 0; i < iWorld; i++)
+	{
+		pObject = papAll->Get(i);
+		pasLinks->Get(i)->iParent = pObject->mpParent.IsNull() ? iWorld : *cIndices.Get(&pObject->mpParent);
+		psParent = pasLinks->Get(pasLinks->Get(i)->iParent);
+		if (psParent->iLast == -1)
+		{
+			psParent->iFirst = i;
+		}
+		else
+		{
+			pasLinks->Get(psParent->iLast)->iNext = i;
+		}
+		psParent->iLast = i;
+	}
 	cIndices.Kill();
-	cClosed.Kill();
+}
+
+
+int32 CSculptExplorer::AddRow(Ptr<CSculptInstance> pObject, int32 iParentNode)
+{
+	int32	iNode;
+
+	iNode = mpTree->AddNode(iParentNode, pObject->mszName.Text());
+	mpTree->SetCellChecked(iNode, SCULPT_EXPLORER_HIDE_COLUMN, pObject->mbHidden);
+	mpTree->SetCellChecked(iNode, SCULPT_EXPLORER_FREEZE_COLUMN, pObject->mbFrozen);
+	ShowOperation(iNode, pObject);
+	mapObjects.Add(pObject);
+	*mcNodes.Put(&pObject) = iNode;
+	return iNode;
 }
 
 

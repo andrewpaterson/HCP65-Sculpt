@@ -215,6 +215,7 @@ public:
 	void					GetAll(CArray<CSculptInstance>* papAll);  //The objects, and their compounds' operands, each after its compound.
 	size					NumMaterials(void);
 	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);
+	size					FindMaterial(Ptr<CSculptMaterial> pMaterial);  //ARRAY_ELEMENT_NOT_FOUND for one that isn't.
 	Ptr<CSculptMaterial>	GetMaterialNamed(const char* szName);  //The first, NULL for none.
 	void					GetShown(SSculptShown* psDest);
 	void					SetShown(SSculptShown* psShown);
