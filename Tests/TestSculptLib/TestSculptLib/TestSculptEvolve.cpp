@@ -25,13 +25,21 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "BaseLib/TransientSequence.h"
 #include "SupportLib/MeshEdgeCollapse.h"
+#include "SupportLib/Material.h"
+#include "SupportLib/Mesh.h"
+#include "SupportLib/ShapeUnion.h"
 #include "SupportLib/SolidChecker.h"
+#include "SupportLib/Sphere.h"
 #include "ProceduralLib/SolidCavity.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
+#include "SculptLib/SculptCompound.h"
 #include "SculptLib/SculptGenerator.h"
 #include "SculptLib/SculptJob.h"
+#include "SculptLib/SculptMeshBase.h"
+#include "SculptLib/SculptScatter.h"
 #include "SculptLib/SculptScene.h"
+#include "SculptLib/SculptSurrounded.h"
 #include "SculptLib/SculptEvolve.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptTestWindow.h"
@@ -39,115 +47,116 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define TEST_SCULPT_EVOLVE_DIRECTORY	"Output" _FS_ "TestSculptEvolve"
-#define TEST_SCULPT_EVOLVE_OBJECTS		4
+#define TEST_SCULPT_EVOLVE_OBJECTS		8
 
 
-//Classes as they were until major version 9, of the names of ones Sculpt has now, which no program has both of.
-namespace SculptEight
+int TestSculptPageRenameField(const char* szFrom, const char* szTo, const char* szField, const char* szRenamed);
+
+
+//A collection as it was until major version 10, with the flag it saved.  Describe gives CArray, the class every collection
+//of a file is, the description it had, by which all of them are then written.  The flag is a byte of the object that is
+//always 0: the high one of a count that never reaches 256.
+class CTestSculptNineArray : public CArrayObject
 {
-
-struct STurntable
-{
-	SFloat32Vec3	sTarget;
-	float32			fYaw;
-	float32			fPitch;
-	float32			fRoll;
-	float32			fDistance;
-	float32			fFOV;
-};
-
-}
-
-
-DATA_OF_FIXED_WIDTH(SculptEight::STurntable, 32);
-
-
-namespace SculptEight
-{
-
-class CSculptScene : public CObject
-{
-CONSTRUCTABLE(CSculptScene);
-DESTRUCTABLE(CSculptScene);
 public:
-	Ptr<CArray<CSculptInstance>>	mpObjects;
-	Ptr<CArray<CSculptMaterial>>	mpMaterials;
-	int32							miShow;
-	int32							miSamples;
-	float32							mfRelief;
-	SFloat32Vec3					msLight;
-	STurntable						msView;
-
-	void	Init(void);
-	void	Class(void) override;
-	void	Free(void) override {}
+	const char*	ClassName(void) override { return "CArray"; }
+	void		Class(void) override;
+	void		Describe(void);
 };
 
 
-void CSculptScene::Init(void)
+void CTestSculptNineArray::Class(void)
 {
-	PreInit();
-	mpObjects = OPMalloc<CArray<CSculptInstance>>();
-	mpMaterials = OPMalloc<CArray<CSculptMaterial>>();
-	miShow = SSH_Height;
-	miSamples = 2;
-	mfRelief = 0.25f;
-	msLight.Init(1, 0, 0);
-	msView.sTarget.Init(1, 2, 3);
-	msView.fYaw = 0.7f;
-	msView.fPitch = 0.3f;
-	msView.fRoll = 0.1f;
-	msView.fDistance = 6.0f;
-	msView.fFOV = 0.9f;
-	PostInit();
+	DeclaredBy("CCollection");
+	UnmanagedBool(&((bool*)&muiPreInits)[1], "mbSubRoot");
+	CArrayObject::Class();
 }
 
 
-void CSculptScene::Class(void)
+void CTestSculptNineArray::Describe(void)
 {
-	M_Pointer(mpObjects);
-	M_Pointer(mpMaterials);
-	U_Int32(miShow);
-	U_Int32(miSamples);
-	U_Float32(mfRelief);
-	U_3Float32(msLight);
-	U_Data(STurntable, msView);
-}
+	CClasses*		pcClasses;
+	CClass*			pcClass;
+	EPrimitiveType	eType;
 
+	pcClasses = gcObjects.GetClasses();
+	pcClass = pcClasses->Get("CArray");
+	eType = pcClass->GetType();
+	pcClass->Kill();
+	pcClass->Init("CArray", sizeof(CArrayObject), eType, pcClasses);
+	CompleteClass(pcClasses)->System();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file as major version 8 wrote it, with its own object system
-// and constructors, as its scene is another class of that name: Box01, a
-// box of a checker's graph, its output and node placed and its
-// Displacement 12.5, with an edge collapse, hidden and casting nothing;
-// Sphere01, linked to it, with no material; Box02, of Box01's object; and
-// a tree.  The panel's settings, and a view turned.
+// An object system that writes files as major version iMajor of Sculpt
+// did, 9 or before, and its end.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestSculptEvolveWriteEight(const char* szFilename)
+static void TestSculptEvolveOldInit(CConstructors* pcConstructors, CUnknowns* pcUnknowns, int32 iMajor)
+{
+	CTestSculptNineArray*	pcArray;
+	CStackMemory<>			cStack;
+
+	pcConstructors->Init();
+	pcUnknowns->Init("Nine", pcConstructors);
+	ObjectsInit(pcUnknowns, NULL, &gcTransientSequence);
+	pcArray = StackConstruct<CTestSculptNineArray>(&cStack);
+	pcArray->Describe();
+	cStack.Kill();
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, iMajor, 0);
+	AddSculptConstructors();
+}
+
+
+static void TestSculptEvolveOldKill(CConstructors* pcConstructors, CUnknowns* pcUnknowns)
+{
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+	pcUnknowns->Kill();
+	pcConstructors->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Sculpt file as major version 9 wrote it, with something of every class
+// that holds a collection: Box01, a box of a checker's graph, its output
+// and node placed and its Displacement 12.5, with an edge collapse, hidden
+// and casting nothing; Sphere01, linked to it, with no material; Box02, of
+// Box01's object; a tree; Union01, a compound of a sphere and a box cut
+// from it; Climber01, which grows on Box01; Scatter01, Sphere01 and Box02
+// over Box01; and Mesh01, a triangle of two slots with a union's shape.
+// The panel's settings, and a view turned.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSculptEvolveWriteNine(const char* szFilename)
 {
 	CConstructors	cConstructors;
 	CUnknowns		cUnknowns;
 	bool			bWritten;
 
-	cConstructors.Init();
-	cUnknowns.Init("Eight", &cConstructors);
-	ObjectsInit(&cUnknowns, NULL, &gcTransientSequence);
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 8, 0);
-	gcObjects.AddConstructor<SculptEight::CSculptScene>();  //First, as one there already isn't replaced.
-	AddSculptConstructors();
+	TestSculptEvolveOldInit(&cConstructors, &cUnknowns, 9);
 	{
-		Ptr<SculptEight::CSculptScene>	pScene;
-		Ptr<CSculptMaterial>			pMaterial;
-		Ptr<CSculptGraph>				pGraph;
-		Ptr<CSculptInstance>			pInstance;
-		Ptr<CSculptObject>				apObjects[TEST_SCULPT_EVOLVE_OBJECTS];
-		Ptr<CMeshEditor>				pEditor;
-		const char*						aszNames[TEST_SCULPT_EVOLVE_OBJECTS] = { "Box01", "Sphere01", "Box02", "Tree01" };
-		int32							i;
+		Ptr<CSculptScene>			pScene;
+		Ptr<CSculptMaterial>		pMaterial;
+		Ptr<CSculptGraph>			pGraph;
+		Ptr<CSculptInstance>		pInstance;
+		Ptr<CSculptObject>			apObjects[TEST_SCULPT_EVOLVE_OBJECTS];
+		Ptr<CMeshEditor>			pEditor;
+		Ptr<CSculptCompoundBase>	pCompound;
+		Ptr<CSculptGeneratorBase>	pClimber;
+		Ptr<CSculptSurroundedBase>	pSurrounded;
+		Ptr<CSculptScatterBase>		pScatter;
+		Ptr<CMesh>					pMesh;
+		Ptr<CShapeUnion>			pUnion;
+		Ptr<CMaterial>				pSlot;
+		const char*					aszNames[TEST_SCULPT_EVOLVE_OBJECTS] = { "Box01", "Sphere01", "Box02", "Tree01", "Union01", "Climber01", "Scatter01", "Mesh01" };
+		SFloat32Vec3				asCorners[3];
+		STurntable					sView;
+		int32						i;
 
 		pGraph = OPMalloc<CSculptGraph>(OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint32)255, (uint32)0, (uint32)0, (uint32)255), Set32BitColour((uint32)0, (uint32)0, (uint32)255, (uint32)255)));
 		pGraph->GetOutput()->Place(300, 40);
@@ -163,7 +172,51 @@ static bool TestSculptEvolveWriteEight(const char* szFilename)
 		apObjects[2] = apObjects[0];
 		apObjects[3] = OPMalloc<CSculptObject>(MakeSculptBase(SculptGeneratorKind(SG_Tree)), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
 
-		pScene = OPNMalloc<SculptEight::CSculptScene>(SCULPT_SCENE_NAME);
+		pCompound = OPMalloc<CSculptCompoundBase>();
+		pCompound->Add(OPMalloc<CSculptInstance>("Operand01", apObjects[1], Ptr<CSculptInstance>()));
+		pCompound->Add(OPMalloc<CSculptInstance>("Operand02", apObjects[0], Ptr<CSculptInstance>()), SOO_Subtraction, 0.25f);
+		apObjects[4] = OPMalloc<CSculptObject>(pCompound, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		pClimber = OPMalloc<CSculptGeneratorBase>(SG_Climber);
+		pSurrounded = OPMalloc<CSculptSurroundedBase>(&pClimber);
+		apObjects[5] = OPMalloc<CSculptObject>(pSurrounded, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+		pScatter = OPMalloc<CSculptScatterBase>();
+		apObjects[6] = OPMalloc<CSculptObject>(pScatter, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+
+		pMesh = OPMalloc<CMesh>();
+		pMesh->mcMaterials.mbInUse = true;
+		asCorners[0].Init(0, 0, 0);
+		asCorners[1].Init(1, 0, 0);
+		asCorners[2].Init(0, 1, 0);
+		for (i = 0; i < 3; i++)
+		{
+			pMesh->AddCorner(&asCorners[i]);
+		}
+		pMesh->AddFace(0, 1, 2);
+		pMesh->mcMaterials.mcFaces.SetValue(0, 1);
+		for (i = 0; i < 2; i++)
+		{
+			pSlot = OPMalloc<CMaterial>();
+			pSlot->mszName.Set((i == 0) ? "Bark" : "Leaves");
+			pMesh->mcMaterials.mapMaterials.Add(pSlot);
+		}
+		pUnion = OPMalloc<CShapeUnion>();
+		pUnion->Add(OPMalloc<CSphere>(&asCorners[0], 1.0f));
+		pUnion->Add(OPMalloc<CSphere>(&asCorners[1], 0.5f));
+		apObjects[7] = OPMalloc<CSculptObject>(OPMalloc<CSculptMeshBase>(pMesh, pUnion), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
+
+		pScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
+		pScene->miShow = SSH_Height;
+		pScene->miSamples = 2;
+		pScene->mfRelief = 0.25f;
+		pScene->msLight.Init(1, 0, 0);
+		sView.Init();
+		sView.sTarget.Init(1, 2, 3);
+		sView.fYaw = 0.7f;
+		sView.fPitch = 0.3f;
+		sView.fRoll = 0.1f;
+		sView.fDistance = 6.0f;
+		sView.fFOV = 0.9f;
+		pScene->MakeViews(&sView);
 		pScene->mpMaterials->Add(pMaterial);
 		for (i = 0; i < TEST_SCULPT_EVOLVE_OBJECTS; i++)
 		{
@@ -173,24 +226,77 @@ static bool TestSculptEvolveWriteEight(const char* szFilename)
 			pInstance->mbCastShadows = (i != 0);
 			pScene->mpObjects->Add(pInstance);
 		}
+		pSurrounded->Add(pScene->mpObjects->Get(0));
+		pScatter->SetSurface(pScene->mpObjects->Get(0));
+		pScatter->AddCopied(pScene->mpObjects->Get(1));
+		pScatter->AddCopied(pScene->mpObjects->Get(2));
 		ORoot()->Add(pScene);
 
 		bWritten = WriteNamedObjectFile(&pScene, szFilename);
 		pEditor = NULL;
 	}
-	AssertTrue(ORoot()->RemoveAll());
-	ObjectsFlush();
-	ObjectsKill();
-	cUnknowns.Kill();
-	cConstructors.Kill();
+	TestSculptEvolveOldKill(&cConstructors, &cUnknowns);
 	return bWritten;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The scene has Max's four views: the Perspective is as the file's one was,
-// and the others look at the same place, as wide.
+// What each object of a class that holds a collection has in it is as it
+// was written.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptEvolveHeld(Ptr<CSculptScene> pScene)
+{
+	CSculptCompoundBase*	pcCompound;
+	CSculptBase*			pcBase;
+	CSculptScatterBase*		pcScatter;
+	CShapeUnion*			pcUnion;
+	Ptr<CMesh>				pMesh;
+	Ptr<CShape>				pShape;
+
+	pcCompound = dynamic_cast<CSculptCompoundBase*>(&pScene->GetObjectAt(4)->mpObject->mpBase);
+	AssertNotNull(pcCompound);
+	AssertSize(2, pcCompound->NumOperands());
+	AssertString("Operand01", pcCompound->GetOperand(0)->mpInstance->mszName.Text());
+	AssertTrue(pcCompound->GetOperand(0)->mpInstance->mpObject == pScene->GetObjectAt(1)->mpObject);
+	AssertInt(SOO_Union, pcCompound->GetOperand(0)->miOperation);
+	AssertString("Operand02", pcCompound->GetOperand(1)->mpInstance->mszName.Text());
+	AssertInt(SOO_Subtraction, pcCompound->GetOperand(1)->miOperation);
+	AssertFloat(0.25f, pcCompound->GetOperand(1)->mfBlend, 6);
+
+	pcBase = dynamic_cast<CSculptSurroundedBase*>(&pScene->GetObjectAt(5)->mpObject->mpBase);
+	AssertNotNull(pcBase);
+	AssertSize(1, pcBase->NumReads());
+	AssertTrue(pcBase->GetReadInstance(0) == pScene->GetObjectAt(0));
+
+	pcScatter = dynamic_cast<CSculptScatterBase*>(&pScene->GetObjectAt(6)->mpObject->mpBase);
+	AssertNotNull(pcScatter);
+	AssertTrue(pcScatter->GetSurface() == pScene->GetObjectAt(0));
+	AssertSize(2, pcScatter->NumCopied());
+	AssertTrue(pcScatter->GetCopied(0) == pScene->GetObjectAt(1));
+	AssertTrue(pcScatter->GetCopied(1) == pScene->GetObjectAt(2));
+
+	pcBase = dynamic_cast<CSculptMeshBase*>(&pScene->GetObjectAt(7)->mpObject->mpBase);
+	AssertNotNull(pcBase);
+	pMesh = pcBase->GetMesh();
+	AssertInt(3, pMesh->NumCorners());
+	AssertInt(1, pMesh->NumFaces());
+	AssertSize(2, pMesh->mcMaterials.mapMaterials.NumElements());
+	AssertInt(1, pMesh->mcMaterials.mcFaces.GetValue(0));
+	AssertInt(2, pcBase->NumSlots());
+	AssertString("Bark", pcBase->GetSlotName(0));
+	AssertString("Leaves", pcBase->GetSlotName(1));
+	pShape = pcBase->MakeShape();
+	pcUnion = dynamic_cast<CShapeUnion*>(&pShape);
+	AssertNotNull(pcUnion);
+	AssertSize(2, pcUnion->NumShapes());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scene's four views are as MakeViews made them of the one it was given.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestSculptEvolveViews(Ptr<CSculptScene> pScene)
@@ -273,9 +379,8 @@ static bool TestSculptEvolveNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvDa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Sculpt file of major version 8 doesn't open.  Evolved, it does: its
-// scene has four views, and everything else is as it was.  The file as it
-// was is kept beside it, and refused as it was.  The evolved file, given
+// A Sculpt file of major version 9 doesn't open.  Evolved, it does, with
+// everything as it was.  The file as it was is kept beside it, and refused as it was.  The evolved file, given
 // again with the copy moved away, is refused and left as it is.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -290,12 +395,13 @@ void TestSculptEvolveFile(void)
 
 	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-	AssertTrue(TestSculptEvolveWriteEight(szFile));
+	AssertTrue(TestSculptEvolveWriteNine(szFile));
+	AssertInt(1, TestSculptPageRenameField(szFile, szRestored, "mbSubRoot", "mbSubRoot"));  //In its schema's CArray.
 	SculptEvolvedCopyName(szFile, &szCopy);
-	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v8", szCopy.Text());
+	AssertString(TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v9", szCopy.Text());
 
 	AssertTrue(EvolveSculptFile(szFile, &szMessage));
-	AssertString("Evolved to version 9; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v8.", szMessage.Text());
+	AssertString("Evolved to version 10; the file as it was is " TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Old.DRG.v9.", szMessage.Text());
 	szMessage.Kill();
 	AssertTrue(cFileUtil.Exists(szCopy.Text()));
 
@@ -323,7 +429,7 @@ void TestSculptEvolveFile(void)
 		pWindow->SetContainer(pPage);
 		pWindow->Layout();
 
-		//The copy is the file as major version 8 wrote it: put back as a DRG file, it doesn't open.
+		//The copy is the file as major version 9 wrote it: put back as a DRG file, it doesn't open.
 		AssertTrue(cFileUtil.Copy(szCopy.Text(), szRestored));
 		eOpen = SOP_Opened;
 		sLogConfig = gcLogger.SetSilent();
@@ -364,6 +470,7 @@ void TestSculptEvolveFile(void)
 		AssertString(SCULPT_SCENE_NAME, pScene->GetName());
 		AssertString("CSculptScene", pScene->ClassName());
 		TestSculptEvolveViews(pScene);
+		TestSculptEvolveHeld(pScene);
 		AssertSize(1, pScene->NumMaterials());
 		AssertSize(TEST_SCULPT_EVOLVE_OBJECTS, pScene->NumObjects());
 		pInstance = pScene->GetObjectAt(0);
@@ -420,7 +527,7 @@ void TestSculptEvolveFile(void)
 	ObjectsFlush();
 	ObjectsKill();
 
-	//The file, of version 9 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
+	//The file, of version 10 now, isn't evolved again, while its copy is there or once it's moved away; it's left as it
 	//was and no copy is made.
 	AssertTrue(cFileUtil.Copy(szFile, szSaved));
 	AssertFalse(EvolveSculptFile(szFile, &szMessage));
@@ -441,9 +548,9 @@ void TestSculptEvolveFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A material's file Sculpt exported at major version 8 is refused.
+// A material's file Sculpt exported at major version 9 is refused.
 // Evolved, it reads with its Displacement, as it was.  One of major
-// version 7 is two behind, and isn't evolved.
+// version 8 is two behind, and isn't evolved.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptEvolveMaterial(void)
@@ -451,6 +558,8 @@ void TestSculptEvolveMaterial(void)
 	char			szFile[] = TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "Rust.DRG";
 	char			szFirst[] = TEST_SCULPT_EVOLVE_DIRECTORY _FS_ "First Rust.DRG";
 	CFileUtil		cFileUtil;
+	CConstructors	cConstructors;
+	CUnknowns		cUnknowns;
 	CChars			szMessage;
 	float32			fDisplacement;
 	bool			bOld;
@@ -459,15 +568,11 @@ void TestSculptEvolveMaterial(void)
 	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
 
-	ObjectsInit();
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 8, 0);
-	AddSculptConstructors();
+	TestSculptEvolveOldInit(&cConstructors, &cUnknowns, 9);
 	AssertTrue(WriteSolidMaterial(MakeSolidWeathered(LT_Persistent, MakeSolidRust(LT_Persistent, 4), Ptr<CShape>(), 1), szFile, 3.0f));
-	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 7, 0);
+	gcObjects.SetSchemaIdentity(SCULPT_SCHEMA_NAME, 8, 0);
 	AssertTrue(WriteSolidMaterial(MakeSolidRust(LT_Persistent, 4), szFirst, 3.0f));
-	AssertTrue(ORoot()->RemoveAll());
-	ObjectsFlush();
-	ObjectsKill();
+	TestSculptEvolveOldKill(&cConstructors, &cUnknowns);
 
 	sLogConfig = gcLogger.SetSilent();
 	AssertFalse(EvolveSculptFile(szFirst, &szMessage));

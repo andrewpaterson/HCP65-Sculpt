@@ -26,51 +26,23 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptEvolve.h"
 
 
-//A turntable as version 8 kept it, in a scene as its bytes.
-struct SSculptEvolveView
-{
-	SFloat32Vec3	sTarget;
-	float32			fYaw;
-	float32			fPitch;
-	float32			fRoll;
-	float32			fDistance;
-	float32			fFOV;
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
-// 8 to 9: the scene's view is its Perspective, and the others are made.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool SculptEvolveScene(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
-{
-	SSculptEvolveView	sOld;
-	STurntable			sView;
-
-	if (!pcOld->GetData("msView", &sOld, sizeof(SSculptEvolveView)))
-	{
-		return false;
-	}
-	sView.Init();
-	sView.sTarget = sOld.sTarget;
-	sView.fYaw = sOld.fYaw;
-	sView.fPitch = sOld.fPitch;
-	sView.fRoll = sOld.fRoll;
-	sView.fDistance = sOld.fDistance;
-	sView.fFOV = sOld.fFOV;
-	((CSculptScene*)pcObject)->MakeViews(&sView);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
+// 9 to 10: a collection has no subroot flag.  The collections, and each
+// class that holds one as a field of its own, are read as they were
+// without it.
 //
 //////////////////////////////////////////////////////////////////////////
 void AddSculptEvolverRows(CEvolver* pcEvolver)
 {
-	pcEvolver->AddFieldChange("CSculptScene", SculptEvolveScene);
+	pcEvolver->AddFieldChange("CArrayCommonObject", CEvolver::EvolveLoadBlock);
+	pcEvolver->AddFieldChange("CShapeGroup", CEvolver::EvolveLoadBlock);  //A union's and an intersection's.
+	pcEvolver->AddFieldChange("CMaterial", CEvolver::EvolveLoadBlock);  //Its images' levels.
+	pcEvolver->AddFieldChange("CMesh", CEvolver::EvolveLoadBlock);  //Its materials.
+	pcEvolver->AddFieldChange("CSculptGraph", CEvolver::EvolveLoadBlock);
+	pcEvolver->AddFieldChange("CSculptCompoundBase", CEvolver::EvolveLoadBlock);
+	pcEvolver->AddFieldChange("CSculptSurroundedBase", CEvolver::EvolveLoadBlock);
+	pcEvolver->AddFieldChange("CSculptScatterBase", CEvolver::EvolveLoadBlock);
 }
 
 

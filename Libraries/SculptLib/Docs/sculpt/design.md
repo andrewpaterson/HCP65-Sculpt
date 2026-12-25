@@ -1232,12 +1232,13 @@ lists are objects it points to, not embedded in it, so a scene the evolver makes
 any scene's are. A scene saved again after it's opened makes a file as long, but not the same bytes, as the objects
 read have other indexes, which the file holds.
 
-The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 9.0
+The schema a file is written with is Sculpt's: its name is "Sculpt" ([`SCULPT_SCHEMA_NAME`]) and its version 10.0
 ([`SCULPT_SCHEMA_MAJOR`], [`SCULPT_SCHEMA_MINOR`]). It was 1.0 until the Displacement moved onto the Output node, and
 2.0 until the scene's classes, 3.0 until objects had colours and pivots, 4.0 until a cavity had no shape of its own, 5.0
 until every base was a primitive or a compound, 6.0 until an object had a material for each slot, 7.0 until a material
-could be two sided, and 8.0 until a scene had four views. The page's Init gives them to the object system
-([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open asks for them.
+could be two sided, 8.0 until a scene had four views, and 9.0 until StandardLib's collections lost a flag. The page's
+Init gives them to the object system ([`SetSculptSchemaIdentity`]), so Save and Export Material write them and Open
+asks for them.
 
 - The major version is the classes'. It is raised by hand with any change to a class a file may hold, and the
   database evolver's rule for the change is written with it ([Evolver](../libraries/standardlib/evolver.md)).
@@ -1266,7 +1267,7 @@ SculptEvolver ([`HCP65Sculpt/SculptEvolver/SculptEvolver.cpp`]) is Sculpt's evol
 exported materials alike, and evolves each from the major version before Sculpt's to Sculpt's, in place
 ([`EvolveSculptFile`]).
 
-- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v8`), so a rule
+- It copies the file first, beside it, as its name and `.v` and the major version it was (`Mine.DRG.v9`), so a rule
   found wrong later loses nothing.  Where that copy is already there, the file isn't evolved: the message says so.
 - It makes an object system of Sculpt's schema and classes over the file ([`CEvolverFile`]), and runs the evolver's
   check first.  A file it can't evolve (another version, not a file of objects) is left as it was, and the message
@@ -1274,14 +1275,18 @@ exported materials alike, and evolves each from the major version before Sculpt'
 - Its rows are SculptLib's ([`AddSculptEvolverRows`]), so the tests run the same ones.  An evolver program knows the
   classes only as they are now, so it takes a file one major version on.  Each raise replaces the rows; the program
   for a raise before is built from the commit that made it.
-- An exported material holds none of Sculpt's own classes, but the rules are for the classes it does hold too.
+- An exported material holds none of Sculpt's own classes, but the rows are for the classes it does hold too.
 
-The row from 8 to 9: a scene had one view, which is its Perspective now. The other three are made as a new scene's are,
-looking at the same place and as wide there ([`CSculptScene::MakeViews`]).
+The rows from 9 to 10: StandardLib's collections saved a flag that nothing read, and don't now
+([Codabase](../libraries/baselib/codabase.md#writing-an-object)). So every collection in a file changed, and with it
+each class that has one as a field of its own: a graph, a compound, what a climber grows on, a scatter, a union, a mesh
+and a mesh's material. Each of them is read as it was, without the flag ([`CEvolver::EvolveLoadBlock`]). No class of
+Sculpt's own changed, but a collection is one of the classes a file holds.
 
-(The rows before it are in HCP65-Sculpt's history: those from 7 to 8, which made no material two sided and halved the
-leaf and flower faces of a tree, plant or climber, at a69bfa0; that from 6 to 7, which made an object's one material the
-first of its list, at b04e5f2; those from 5 to 6, which made the four shapes there were primitives and compounds, at
+(The rows before them are in HCP65-Sculpt's history: that from 8 to 9, which made a scene's one view its Perspective
+and gave it Max's other three, at 9c2b8da; those from 7 to 8, which made no material two sided and halved the leaf and
+flower faces of a tree, plant or climber, at a69bfa0; that from 6 to 7, which made an object's one material the first
+of its list, at b04e5f2; those from 5 to 6, which made the four shapes there were primitives and compounds, at
 49759ba; that from 4 to 5, which took the shape out of every cavity, at 4a43520; those from 3 to 4, which gave objects
 colours and pivots and materials an image's size, at 8303f30; those from 2 to 3, which made the scene of a
 CSculptDocument, at 7af94a0; and those from 1 to 2, which moved the Displacement onto the Output node, at 2265cd7.)

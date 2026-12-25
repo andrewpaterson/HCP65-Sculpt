@@ -47,7 +47,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //evolver's rule with it, as a file of another major version fails to open.  The minor version is Sculpt's own: raise
 //it when Sculpt does something else with the same classes; a file of another minor version still opens.
 #define SCULPT_SCHEMA_NAME		"Sculpt"
-#define SCULPT_SCHEMA_MAJOR		9	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.  7: an object has a material for each of its slots.  8: a material may be two sided, and a leaf has its faces once.  9: a scene has four views.
+#define SCULPT_SCHEMA_MAJOR		10	//2: the Displacement moved onto the Output node.  3: the scene's classes.  4: colours, pivots and images' sizes.  5: a cavity has no shape of its own.  6: compounds take the place of the panel's four shapes.  7: an object has a material for each of its slots.  8: a material may be two sided, and a leaf has its faces once.  9: a scene has four views.  10: a collection has no subroot flag.
 #define SCULPT_SCHEMA_MINOR		0
 
 
