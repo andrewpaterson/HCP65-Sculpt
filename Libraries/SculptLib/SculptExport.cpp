@@ -215,9 +215,9 @@ void CSculptSceneExport::AddCopies(CSculptBuilder* pcBuilder, Ptr<CSculptPlaced>
 	{
 		apFirst.Add(Ptr<CInstanceMesh>());
 	}
-	for (i = 0; i < pcBuilder->NumCopies(pPlaced); i++)
+	for (i = 0; i < pPlaced->NumCopies(); i++)
 	{
-		if (!pcBuilder->GetCopy(pPlaced, i, &uiCopied, &sLocal))
+		if (!pPlaced->GetCopy(i, &uiCopied, &sLocal))
 		{
 			continue;
 		}

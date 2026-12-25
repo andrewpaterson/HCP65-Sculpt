@@ -480,7 +480,7 @@ static void TestSculptMapsFinish(STestSculptStack* psStack, Ptr<CSculptInstance>
 {
 	Ptr<CSculptJob>	pJob;
 
-	pJob = psStack->pPage->GetBuilder()->FindAsked(psStack->pPage->GetBuilder()->FindBuilt(pInstance->mpObject));
+	pJob = psStack->pPage->GetBuilder()->FindBuilt(pInstance->mpObject)->mpAsked;
 	AssertTrue(pJob.IsNotNull());
 	AssertTrue(TestSculptJobWait(pJob));
 	AssertTrue(psStack->pPage->GetBuilder()->ShowMade(true));

@@ -934,12 +934,24 @@ static Ptr<CSculptPage> TestSculptBuilderGridPage(Ptr<CWindow> pWindow, SDialogL
 
 //////////////////////////////////////////////////////////////////////////
 //
-// IsInView, for a view looking along -z at the origin from 10 away, 0.9
+// Whether the builder finds pBuilt in a view (FindInView).
+//
+//////////////////////////////////////////////////////////////////////////
+bool TestSculptBuilderSees(Ptr<CSculptBuilder> pBuilder, Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight)
+{
+	pBuilder->FindInView(psView, iWidth, iHeight);
+	return pBuilt->mbInView;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindInView, for a view looking along -z at the origin from 10 away, 0.9
 // radians across 800 by 600 pixels: an object at the origin is in it, one
 // behind the eye isn't, one off either side isn't, and up and down the
 // view sees less far than across.  A base with no bounds known, and any
 // view with no size, is taken to be in view.  An object hidden isn't in
-// view, and IsHidden says so.
+// view, and is said to be all hidden.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBuilderInView(void)
@@ -973,43 +985,43 @@ void TestSculptBuilderInView(void)
 
 		sPosition.Init(0.0f, 0.0f, 0.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sPosition.Init(0.0f, 0.0f, 20.0f);  //Behind the eye, at 10.
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sPosition.Init(30.0f, 0.0f, 0.0f);  //tan(0.45) * 10 is 4.8 across, each way.
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sPosition.Init(-30.0f, 0.0f, 0.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sPosition.Init(4.4f, 0.0f, 0.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sPosition.Init(0.0f, 4.4f, 0.0f);  //Up, it sees 3.6 each way.
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
-		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 600, 800));  //Taller than wide.
-		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 0, 0));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 600, 800));  //Taller than wide.
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 0, 0));
 
 		sMinimum = pBuilt->msBounds.sMinimum;
 		pBuilt->msBounds.sMinimum.x = pBuilt->msBounds.sMaximum.x + 1.0f;
-		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		pBuilt->msBounds.sMinimum = sMinimum;
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 
 		//A flat view sees as wide everywhere, behind its eye too.
 		sView.SetKind(TTK_Front);
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sPosition.Init(4.4f, 0.0f, 500.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sPosition.Init(8.0f, 0.0f, -500.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sView.SetKind(TTK_Left);
 		sView.sTarget.z = -500.0f;
-		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
 		sView.SetKind(TTK_Perspective);
 		sView.fYaw = 0.0f;
 		sView.fPitch = 0.0f;
@@ -1017,10 +1029,11 @@ void TestSculptBuilderInView(void)
 
 		sPosition.Init(0.0f, 0.0f, 0.0f);
 		pPage->PlaceObject(pInstance, &sPosition, NULL, NULL);
-		AssertFalse(pBuilder->IsHidden(pBuilt));
+		AssertTrue(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
+		AssertFalse(pBuilt->mbAllHidden);
 		pPage->SetObjectFlags(pInstance, true, false, true, true);
-		AssertTrue(pBuilder->IsHidden(pBuilt));
-		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
+		AssertFalse(TestSculptBuilderSees(pBuilder, pBuilt, &sView, 800, 600));
+		AssertTrue(pBuilt->mbAllHidden);
 
 		pInstance = NULL;
 		pBuilt = NULL;
@@ -1114,9 +1127,9 @@ void TestSculptBuilderInViewFirst(void)
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
 			pBuilt = pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject);
-			abInView[i] = pBuilder->IsInView(pBuilt, &sView, pPage->GetView()->GetActualSize().x, pPage->GetView()->GetActualSize().y);
+			abInView[i] = TestSculptBuilderSees(pBuilder, pBuilt, &sView, pPage->GetView()->GetActualSize().x, pPage->GetView()->GetActualSize().y);
 			AssertTrue(abInView[i] == ((i % 2) == 0));
-			apJobs[i] = pBuilder->FindAsked(pBuilt);
+			apJobs[i] = pBuilt->mpAsked;
 			AssertTrue(apJobs[i].IsNotNull());
 			AssertInt(abInView[i] ? SCULPT_JOB_IN_VIEW + ((i == 0) ? SCULPT_JOB_CURRENT : 0) : 0, apJobs[i]->miPriority);
 		}
@@ -1158,13 +1171,13 @@ void TestSculptBuilderInViewFirst(void)
 		pPage->PanelChanged();
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
-			apCoarse[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			apCoarse[i] = pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject)->mpAsked;
 		}
 		pPage->GetBaker()->BakeFine();
 		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW * 2, pQueue->NumWaiting());
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
-			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			apJobs[i] = pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject)->mpAsked;
 			AssertTrue(apCoarse[i]->mbCoarse);
 			AssertInt(SJS_Waiting, apCoarse[i]->GetState());
 			AssertFalse(apJobs[i]->mbCoarse);
@@ -1178,7 +1191,7 @@ void TestSculptBuilderInViewFirst(void)
 		{
 			AssertTrue(apCoarse[i]->IsDropped());
 			AssertTrue(apJobs[i]->IsDropped());
-			apCoarse[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			apCoarse[i] = pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject)->mpAsked;
 		}
 		pPage->GetBaker()->BakeFine();
 
@@ -1189,7 +1202,7 @@ void TestSculptBuilderInViewFirst(void)
 		pPage->GetBaker()->ShowBaked();
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
-			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			apJobs[i] = pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject)->mpAsked;
 			AssertInt((i == 0) ? SCULPT_JOB_CURRENT : 0, apCoarse[i]->miPriority);
 			AssertInt((i == 0) ? SCULPT_JOB_CURRENT : 0, apJobs[i]->miPriority);
 		}
@@ -1233,7 +1246,7 @@ void TestSculptBuilderInViewFirst(void)
 		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW, pQueue->NumWaiting());
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
-			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			apJobs[i] = pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject)->mpAsked;
 			AssertTrue(apJobs[i].IsNotNull());
 		}
 		SculptTestNewScene(pPage, 0);

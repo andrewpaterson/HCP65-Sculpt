@@ -545,13 +545,13 @@ void TestSculptExportWaits(void)
 			szStatus.Kill();
 			if (iTry == 0)
 			{
-				pJob = s.pPage->GetBuilder()->FindAsked(s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject));
+				pJob = s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject)->mpAsked;
 				pBar->CancelClicked();
-				AssertFalse(s.pPage->GetBuilder()->FindAsked(s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject)) == pJob);  //With the panel's images again.
+				AssertFalse(s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject)->mpAsked == pJob);  //With the panel's images again.
 				AssertFalse(s.pPage->IsExporting());
 				AssertFalse(pBar->IsCancelShown());
 			}
-			pJob = s.pPage->GetBuilder()->FindAsked(s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject));
+			pJob = s.pPage->GetBuilder()->FindBuilt(pSphere->mpObject)->mpAsked;
 			AssertTrue(TestSculptJobWait(pJob));
 			AssertTrue(s.pPage->GetBuilder()->ShowMade(true));
 			s.pPage->FinishExport();
@@ -576,7 +576,7 @@ void TestSculptExportWaits(void)
 		pJob = NULL;
 		pSphere = NULL;
 		s.Add(SP_Box);
-		pJob = s.pPage->GetBuilder()->FindAsked(s.pPage->GetBuilder()->FindBuilt(s.pPage->GetCurrentObject()));
+		pJob = s.pPage->GetBuilder()->FindBuilt(s.pPage->GetCurrentObject())->mpAsked;
 		AssertTrue(TestSculptJobWait(pJob));
 		AssertTrue(s.pPage->GetBuilder()->ShowMade(true));
 		AssertTrue(s.pPage->Export(szNowhere.Text(), false, SSH_Baked));

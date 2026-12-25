@@ -35,14 +35,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptSelection.h"
 
 
-#define SCULPT_SHOW_PAUSE	4	//The fewest milliseconds of a tick ShowMade may spend giving the view meshes, once it has given one;
-#define SCULPT_SHOW_SHARE	4	//a quarter of the time since it last looked, if more, as a long frame draws many objects;
-#define SCULPT_SHOW_MOST	50	//and at most this.
-
-
-#define SCULPT_PLACING_SAME		1e-4f	//Placings nearer than this are the same (CSculptBuilder::MarkMoved): two objects moved together differ by rounding.
-#define SCULPT_BRACKET_SHARE	0.2f	//Of a box's side, each of the lines at its corners that says an object is selected.
-#define SCULPT_BRACKET_GAP		0.01f	//Of a box's longest side, how far they're outside it, so that they aren't in a box's own faces.
+class CSculptPlaced;
 
 
 typedef CArrayTemplate<SFloat4x4>	CArraySculptPlacings;
@@ -75,6 +68,7 @@ struct SSculptCopied
 
 
 typedef CArrayTemplate<SSculptCopied>	CArraySculptCopied;
+typedef CArrayTemplate<CSculptPlaced*>	CArraySculptPlaced;
 
 
 //What a CSculptBuilder keeps for one CSculptObject whose base makes a mesh: its editor, whose stack is the object's
@@ -89,6 +83,7 @@ DESTRUCTABLE(CSculptBuilt);
 public:
 	Ptr<CSculptObject>	mpObject;
 	Ptr<CMeshEditor>	mpEditor;
+	CArraySculptPlaced	mapcPlaced;  //The objects of it, which the builder holds.
 	size				muiAsked;  //The revision of the last job asked for it; 0 for none.
 	size				muiShown;  //The revision of the job whose mesh is its editor's output; 0 for none.
 	bool				mbCoarseAsked;  //The last job asked for is coarse: the whole one is still to ask for.
@@ -113,6 +108,11 @@ public:
 	void	Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor);
 	void	Class(void) override;
 	void	Free(void) override;
+
+	size				NumPlaced(void);
+	Ptr<CSculptPlaced>	GetPlaced(size uiIndex);
+	void				RemovePlaced(CSculptPlaced* pcPlaced);
+	void				Forget(CSculptJob* pcJob);  //It's shown, let go of or dropped.
 };
 
 
@@ -141,9 +141,16 @@ public:
 	void				Free(void) override;
 
 	Ptr<CConnection>	GetConnection(void);
+	Ptr<CInstanceMesh>	GetMesh(void);  //Its own, which one that shows copies hasn't.
 	void				SetBuilt(Ptr<CSculptBuilt> pBuilt);
 	bool				IsShown(void);
+	void				ShowOrHide(void);  //In the drawn scene, as IsShown says.
+	bool				IsInView(SSculptSeen* psSeen);  //Its shape's bounds are, as it's placed.
+	bool				GetCorners(SFloat32Vec3* asCorners);
 	bool				MakesCopies(void);
+	size				NumCopies(void);  //How many places it has copies at.
+	bool				GetCopy(size uiPlace, size* puiCopied, SFloat4x4* psLocal);
+	void				PlaceCopies(void);
 	void				Dress(void);  //Its colour's plain material is its own, if its object has no material.
 	static void			DressMesh(CInstanceMesh* pcMesh, CSculptInstance* pcInstance, const char* szName);
 };
@@ -194,10 +201,8 @@ typedef CHashMapPrimitiveTemplate<CConnection*, CSculptPlaced*>		CHashMapSculptD
 //the editor, for the transform tools and for the reads: an operand is never drawn, and nothing is made of its CSculptBuilt, which
 //only has its shape's bounds (KeepOperand).
 //
-//IsInView says whether any object of a CSculptBuilt is in a view, its shape's bounds placed, for the order the queue
-//makes jobs in; IsHidden whether every object of it is hidden.  FindInView says both of every
-//CSculptBuilt at once, in one pass over the objects (mbInView, mbAllHidden), as a change to a thousand would take a
-//million looks one by one.
+//FindInView finds, for the order the queue makes jobs in, whether any object of each CSculptBuilt is in a view, its shape's bounds
+//placed, and whether every object of it is hidden (mbInView, mbAllHidden).
 //
 //SetSelected is told of each new selection.  AddBrackets makes the lines at the corners of each selected object's box, its shape's
 //bounds as it's placed, for those in the view; FindInside finds the objects whose box a rectangle of the picture meets, by the
@@ -217,7 +222,6 @@ class CSculptBuilder : public CObject
 CONSTRUCTABLE(CSculptBuilder);
 DESTRUCTABLE(CSculptBuilder);
 protected:
-	static bool				IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SSculptSeen* psSeen);
 	Ptr<CScene>				mpDrawn;
 	Ptr<CViewedScene>		mpViewed;  //mpDrawn as the views look at it: given the meshes cooked, and told which to keep.
 	CArray<CSculptBuilt>	mapBuilt;
@@ -258,8 +262,6 @@ public:
 	size					NumPlaced(void);
 	Ptr<CSculptPlaced>		GetPlaced(size uiIndex);
 	Ptr<CSculptPlaced>		FindPlaced(Ptr<CSculptInstance> pInstance);
-	size					NumCopies(Ptr<CSculptPlaced> pPlaced);  //How many places it has copies at.
-	bool					GetCopy(Ptr<CSculptPlaced> pPlaced, size uiPlace, size* puiCopied, SFloat4x4* psLocal);
 	Ptr<CSculptInstance>	FindObject(Ptr<CInstanceMesh> pMesh);  //The object a picked mesh is of; NULL for none.
 	bool					FindFacing(SScenePickHit* psHit, SFloat32Vec3* psWay, SFloat32Vec3* psNormal);
 
@@ -267,12 +269,10 @@ public:
 	void					Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob, Ptr<CSculptJob> pBefore);
 	void					NothingToMake(Ptr<CSculptBuilt> pBuilt);
 	bool					ShowMade(bool bAll);
-	bool					IsMaking(void);
+	bool					IsMaking(void);  //Some job asked for isn't shown, let go of or dropped yet, a newer one's elder too.
 	size					NumMaking(void);
-	bool					IsCoarse(void);  //Some mesh is, or was last asked for, at less than the whole density.
+	bool					IsCoarse(void);  //Some mesh was last asked for at less than the whole density.
 	void					FindInView(STurntable* psView, int32 iWidth, int32 iHeight);
-	bool					IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight);
-	bool					IsHidden(Ptr<CSculptBuilt> pBuilt);
 	void					SetSelected(Ptr<CSculptSelection> pSelection);
 	bool					GetSelectedBounds(SFloat32Bounds* psWorld);
 	bool					GetWorldBounds(Ptr<CSculptInstance> pInstance, SFloat32Bounds* psWorld);
@@ -282,7 +282,6 @@ public:
 	void					AddBrackets(CRenderLines* pcLines, SRenderLinesView* psView);
 	void					AddOutlines(CRenderLines* pcLines);
 	void					FindInside(CArray<CSculptInstance>* papInside, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo);
-	Ptr<CSculptJob>			FindAsked(Ptr<CSculptBuilt> pBuilt);
 	void					TakeOutOfScene(void);
 
 	void					FindReads(void);
@@ -304,7 +303,6 @@ public:
 	static void				TurnFromMatrix(SFloat4x4* psMatrix, SFloat32Vec3* psRotation);
 
 protected:
-	static bool				GetCorners(Ptr<CSculptPlaced> pPlaced, SFloat32Vec3* asCorners);
 	static bool				GetPictureBounds(SFloat32Vec3* asCorners, SRenderLinesView* psView, SFloat32Vec3* psMinimum, SFloat32Vec3* psMaximum);
 	Ptr<CSculptPlaced>		AddPlaced(Ptr<CSculptInstance> pInstance);
 	bool					AddOperands(Ptr<CSculptInstance> pInstance);
@@ -312,28 +310,24 @@ protected:
 	Ptr<CSculptBuilt>		BuiltFor(Ptr<CSculptObject> pObject);
 	void					DropUnused(Ptr<CSculptBuilt> pBuilt);
 	void					Hang(Ptr<CSculptPlaced> pPlaced);
-	static void				ShowOrHide(Ptr<CSculptPlaced> pPlaced);
 	void					Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
 	void					PutInScene(Ptr<CSculptPlaced> pPlaced);
+	void					PutInSceneIfMade(Ptr<CSculptPlaced> pPlaced);
 	void					Dress(Ptr<CSculptPlaced> pPlaced);
 	void					GiveCooked(Ptr<CSculptBuilt> pBuilt);
 	void					TakeOutOfScene(Ptr<CSculptPlaced> pPlaced);
-	bool					IsUsed(Ptr<CSculptBuilt> pBuilt);
 	bool					Unlink(Ptr<CSculptBuilt> pBuilt);
 	bool					LinkReads(Ptr<CSculptBuilt> pBuilt);
 	void					FindReadsAgain(Ptr<CSculptObject> pObject);
 	int32					FindDepth(Ptr<CSculptBuilt> pBuilt);
 	void					MarkReadersOf(Ptr<CSculptBuilt> pBuilt);
 	Ptr<CSculptJob>			GetReadJob(Ptr<CSculptObject> pObject);
-	Ptr<CSculptInstance>	FindInstanceOf(Ptr<CSculptBuilt> pBuilt);
 	void					FindPlacings(Ptr<CSculptBuilt> pBuilt, CArraySculptPlacings* pasPlacings);
-	void					LetGo(Ptr<CSculptJob> pJob);
 	Ptr<CSculptBuilt>		FindDrawn(CInstanceMesh* pcMesh);
 	void					FindCopied(Ptr<CSculptInstance> pInstance, SSculptCopied* psCopied);
 	void					FindCopies(void);
 	void					FindCopies(Ptr<CSculptPlaced> pPlaced);
 	void					MakeCopies(Ptr<CSculptPlaced> pPlaced);
-	void					PlaceCopies(Ptr<CSculptPlaced> pPlaced);
 	void					ShowCopiedInView(void);
 };
 

@@ -472,7 +472,7 @@ void CSculptPage::MakeStatus(CChars* pszName)
 	}
 	if (pBuilt.IsNotNull() && pBuilt->mpObject->mpBase->MakesCopies())
 	{
-		uiCopies = mpBuilder->NumCopies(mpBuilder->FindPlaced(mpCurrent));
+		uiCopies = mpBuilder->FindPlaced(mpCurrent)->NumCopies();
 		pszName->Append(", ");
 		pszName->Append(uiCopies);
 		pszName->Append((uiCopies == 1) ? " copy" : " copies");
