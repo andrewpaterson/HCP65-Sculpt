@@ -121,7 +121,8 @@ Otherwise the left button is for what is being worked on, not for the view. What
 ([`CSculptTool`]), and the page has one at a time ([`CSculptPage::SetTool`]). The view tells it of the button's press,
 movement and release ([`CSceneView::GetLeftEvent`]), and it can draw lines over the scene. The line of help says what
 it does. A right click drops what it's part way through ([`CSculptTool::Cancel`]). With nothing part way it ends the
-tool, and the page goes back to selecting, but for the tools that stay ([`CSculptTool::Stays`]).
+tool, and the page goes back to selecting, but for the tools that stay ([`CSculptTool::Stays`]). With one of those it
+opens the view's menu.
 
 - Selecting ([`CSculptSelectTool`]) is the tool when no other is chosen ([What is selected](#what-is-selected)).
 - Moving, rotating and scaling ([`CSculptTransformTool`]) are W, E and R, and Q goes back to selecting ([Moving,
@@ -416,6 +417,10 @@ them ([`CSceneViews`]). They share the drawn scene and its meshes ([`CViewedScen
 - One is active, with a frame round it, and the view's keys and the Views menu act on that one
   ([`CSculptPage::GetView`]). A press of any button in a view makes it active first.
 - A right click that made a view active does nothing more, so it neither ends the tool nor loses what is selected.
+- Any other right click opens the view's menu, unless it ended a tool or put back what one was part way through
+  ([`CSculptPage::RightClicked`]). The menu is 3ds Max's quad menu as one plain menu: Select Object and the transform
+  tools; what isolates, hides and freezes; Clone and Object Properties; and how the view is drawn
+  ([`CSculptPage::AddViewMenus`]). It acts on what is selected, which a right click doesn't change.
 - What a tool was part way through, a cylinder yet to be given its height, is dropped when another view becomes the
   active one ([`CSculptPage::ViewActivated`]).
 - Every tool works in every view: a drag stays the view's it began in. The gizmo and the brackets are drawn in all four,

@@ -111,7 +111,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	{
 		pView = mpViews->GetView(i);
 		pView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
-		pView->GetRightEvent()->Add(this, &CSculptPage::EndTool);
+		pView->GetRightEvent()->Add(this, &CSculptPage::RightClicked);
 		pView->GetDraw()->SetTripodShown(true);
 		pView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
 		pView->GetDraw()->AddLines(mpBrackets);
@@ -4381,16 +4381,37 @@ void CSculptPage::ViewActivated(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A right click in the view: what the tool is part way through is
-// dropped, or with nothing part way it's back to selecting.
+// A right click in the view is for the tool, or with nothing for it to do
+// opens the view's menu (AddViewMenus).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::EndTool(void)
+void CSculptPage::RightClicked(CSceneView* pcView)
 {
-	if (!mpTool->Cancel(this) && !mpTool->Stays())
+	if (!EndTool())
 	{
-		SetTool(NULL);
+		pcView->OpenMenu();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the tool is part way through is dropped, or with nothing part way it's
+// back to selecting.  False if it's a tool that stays, with nothing to drop.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::EndTool(void)
+{
+	if (mpTool->Cancel(this))
+	{
+		return true;
+	}
+	if (mpTool->Stays())
+	{
+		return false;
+	}
+	SetTool(NULL);
+	return true;
 }
 
 
@@ -5049,6 +5070,7 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pMenu = mpModifiers->CreateListMenu();
 	pMenu->AddItem(pCommands->Find("Edit.CollapseTo"));
 	pMenu->AddItem(pCommands->Find("Edit.CollapseAll"));
+	AddViewMenus(pCommands);
 	mwCommands = pCommands;
 }
 

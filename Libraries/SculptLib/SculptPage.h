@@ -529,7 +529,8 @@ public:
 	void						KeepMaking(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> pCompound = Ptr<CSculptInstance>());
 
 	void						LeftButton(CSceneView* pcView);
-	void						EndTool(void);
+	void						RightClicked(CSceneView* pcView);
+	bool						EndTool(void);
 	void						MakeLines(CSceneCanvasDraw* pcDraw);
 	void						GiveMeshes(void);
 	void						HideCommand(void);
@@ -609,6 +610,7 @@ protected:
 	void						ShowViews(bool bPlace);
 	void						KeepViews(void);
 	void						AddShowCommands(Ptr<CCommandSet> pCommands);
+	void						AddViewMenus(Ptr<CCommandSet> pCommands);
 	static uint32				EdgeColour(CInstanceMesh* pcInstanceMesh, void* pvPage);
 	void						TellHover(void);
 	void						ShowCurrent(Ptr<CSculptInstance> pObject);

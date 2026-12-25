@@ -32,7 +32,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TestLib/Assert.h"
 
 
-#define TEST_SCULPT_VIEWS_ERROR	0.1f	//Two pixels of a view a quarter of the window's size.
+#define TEST_SCULPT_VIEWS_ERROR		0.1f	//Two pixels of a view a quarter of the window's size.
+#define TEST_SCULPT_VIEWS_BORDER	10		//Pixels: more than a popup has about its menu.
 
 
 static const char*	gaszTestSculptViewsKinds[TTK_Count] = { "Perspective", "Flat", "Top", "Bottom", "Front", "Back", "Left", "Right" };
@@ -415,6 +416,141 @@ static void TestSculptViewsActivated(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The items of a view's menu that can be used are those from the names, and no
+// others.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptViewsMenuHas(Ptr<CMenuContainer> pMenu, const char** pszEnabled, size uiEnabled)
+{
+	Ptr<CCommand>	pCommand;
+	size			uiFound;
+	size			i;
+
+	uiFound = 0;
+	for (i = 0; i < pMenu->NumItems(); i++)
+	{
+		pCommand = pMenu->GetItem(i)->GetCommand();
+		if (pCommand->IsEnabled() && (uiFound < uiEnabled))
+		{
+			AssertString(pszEnabled[uiFound], pCommand->GetName());
+		}
+		uiFound += pCommand->IsEnabled() ? 1 : 0;
+	}
+	AssertSize(uiEnabled, uiFound);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a view's menu can do with nothing, one and several selected.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptViewsMenu(void)
+{
+	STestSculptStack	s;
+	Ptr<CMenuContainer>	pMenu;
+	SFloat32Vec3		asPlaces[2];
+	const char*			aszNothing[] = { "Edit.SelectObject", "Edit.Move", "Edit.Rotate", "Edit.Scale", "View.Wireframe", "View.Unlit", "View.EdgedFaces" };
+	const char*			aszSelected[] = { "Edit.SelectObject", "Edit.Move", "Edit.Rotate", "Edit.Scale", "Edit.Isolate", "Edit.Hide", "Edit.Freeze", "Edit.Clone", "Edit.ObjectProperties", "View.Wireframe", "View.Unlit", "View.EdgedFaces" };
+	const char*			aszHidden[] = { "Edit.SelectObject", "Edit.Move", "Edit.Rotate", "Edit.Scale", "Edit.UnhideAll", "View.Wireframe", "View.Unlit", "View.EdgedFaces" };
+
+	ObjectsInit();
+	s.Init();
+	TestSculptViewsBoxes(&s, asPlaces);
+	pMenu = s.pPage->GetView()->GetContextMenu();
+	AssertSize(14, pMenu->NumItems());
+	s.pPage->SelectNone();
+	TestSculptViewsMenuHas(pMenu, aszNothing, 7);
+	s.Select(s.pPage->GetScene()->GetObjectAt(0));
+	TestSculptViewsMenuHas(pMenu, aszSelected, 12);
+	s.pPage->SelectAll();
+	AssertSize(2, s.pPage->GetSelection()->NumObjects());
+	TestSculptViewsMenuHas(pMenu, aszSelected, 12);
+	s.pPage->HideCommand();
+	TestSculptViewsMenuHas(pMenu, aszHidden, 8);
+
+	pMenu = NULL;
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A right click opens the view's menu when it has nothing else to do: with
+// Select or a transform tool in hand, but not when it makes the view active,
+// ends a tool that doesn't stay, or puts back what's part way.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptViewsRightClick(void)
+{
+	STestSculptStack	s;
+	Ptr<CSceneViews>	pViews;
+	Ptr<CMenuContainer>	pMenu;
+	SFloat32Vec3		asPlaces[2];
+	const char*			aszTools[] = { "Edit.SelectObject", "Edit.Move", "Edit.Rotate", "Edit.Scale" };
+	SInt32Vec2			sWhere;
+	size				i;
+
+	ObjectsInit();
+	s.Init();
+	pViews = s.pPage->GetViews();
+	TestSculptViewsBoxes(&s, asPlaces);
+	sWhere = TestSculptViewsPixel(20, 30);
+
+	TestSculptViewsButton(&s, 1, 'r', sWhere);
+	AssertSize(1, pViews->GetActiveIndex());
+	pMenu = pViews->GetView(1)->GetContextMenu();
+	AssertFalse(pMenu->IsOpen());
+
+	for (i = 0; i < sizeof(aszTools) / sizeof(aszTools[0]); i++)
+	{
+		AssertTrue(s.pCommands->Run(aszTools[i]));
+		TestSculptViewsButton(&s, 1, 'r', sWhere);
+		AssertTrue(pMenu->IsOpen());
+		AssertTrue(abs(pMenu->GetPosition().x - pViews->GetView(1)->GetPosition().x - sWhere.x) < TEST_SCULPT_VIEWS_BORDER);
+		AssertTrue(abs(pMenu->GetPosition().y - pViews->GetView(1)->GetPosition().y - sWhere.y) < TEST_SCULPT_VIEWS_BORDER);
+		AssertTrue(s.pCommands->Find(aszTools[i])->IsChecked());
+		pMenu->Close();
+	}
+
+	//A rectangle being dragged is given up, and so is a box part way, whose tool the next click ends.
+	s.pPage->SelectCommand();
+	TestSculptViewsButton(&s, 1, 'P', TestSculptViewsPixel(10, 10));
+	TestSculptViewsButton(&s, 1, 'M', TestSculptViewsPixel(90, 60));
+	TestSculptViewsButton(&s, 1, 'r', TestSculptViewsPixel(90, 60));
+	AssertFalse(pMenu->IsOpen());
+	TestSculptViewsButton(&s, 1, 'R', TestSculptViewsPixel(90, 60));
+
+	TestSculptViewsMake(&s, SP_Cylinder);
+	TestSculptViewsDrag(&s, 1, TestSculptViewsPoint(0.0f, 0.0f, 0.0f), TestSculptViewsPoint(0.5f, 0.0f, 0.0f));
+	TestSculptViewsButton(&s, 1, 'r', sWhere);
+	AssertFalse(pMenu->IsOpen());
+	AssertTrue(dynamic_cast<CSculptCreateTool*>(&s.pPage->GetTool()) != NULL);
+	TestSculptViewsButton(&s, 1, 'r', sWhere);
+	AssertFalse(pMenu->IsOpen());
+	AssertTrue(dynamic_cast<CSculptCreateTool*>(&s.pPage->GetTool()) == NULL);
+
+	//An item clicked is done to what's selected, and the menu closes.
+	s.Select(s.pPage->GetScene()->GetObjectAt(0));
+	TestSculptViewsButton(&s, 1, 'r', sWhere);
+	AssertTrue(pMenu->IsOpen());
+	AssertString("Edit.Hide", pMenu->GetItem(5)->GetCommand()->GetName());
+	pMenu->Click(pMenu->GetItem(5));
+	AssertFalse(pMenu->IsOpen());
+	AssertTrue(s.pPage->HasHidden());
+
+	pMenu = NULL;
+	pViews = NULL;
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How many of the view's pixels are the colour, a CSculptInstance's.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -653,6 +789,8 @@ void TestSculptViews(void)
 	TestSculptViewsStart();
 	TestSculptViewsTools();
 	TestSculptViewsActivated();
+	TestSculptViewsMenu();
+	TestSculptViewsRightClick();
 	TestSculptViewsEdges();
 	TestSculptViewsShow();
 	TestSculptViewsKept();

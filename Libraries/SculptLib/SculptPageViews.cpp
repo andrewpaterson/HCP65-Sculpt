@@ -152,6 +152,39 @@ void CSculptPage::AddShows(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a right click in a view opens: 3ds Max's quad menu, as one plain menu.
+// Every view has one, as a menu belongs to the component it opens over.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddViewMenus(Ptr<CCommandSet> pCommands)
+{
+	Ptr<CMenuContainer>	pMenu;
+	size				i;
+
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		pMenu = mpViews->GetView(i)->CreateContextMenu(mpsLook->pcTheme);
+		pMenu->AddItem(pCommands->Find("Edit.SelectObject"));
+		pMenu->AddItem(pCommands->Find("Edit.Move"));
+		pMenu->AddItem(pCommands->Find("Edit.Rotate"));
+		pMenu->AddItem(pCommands->Find("Edit.Scale"));
+		pMenu->AddSeparator();
+		pMenu->AddItem(pCommands->Find("Edit.Isolate"));
+		pMenu->AddItem(pCommands->Find("Edit.Hide"));
+		pMenu->AddItem(pCommands->Find("Edit.UnhideAll"));
+		pMenu->AddItem(pCommands->Find("Edit.Freeze"));
+		pMenu->AddItem(pCommands->Find("Edit.UnfreezeAll"));
+		pMenu->AddSeparator();
+		pMenu->AddItem(pCommands->Find("Edit.Clone"));
+		pMenu->AddItem(pCommands->Find("Edit.ObjectProperties"));
+		pMenu->AddSeparator();
+		CSceneViews::AddShadings(pMenu, pCommands);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowCommand(CCommand* pcCommand)
