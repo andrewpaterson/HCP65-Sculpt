@@ -127,6 +127,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	meShow = SSH_Baked;
 	mpTool = OTMalloc<CSculptSelectTool>();
 	mszPrompt = NULL;
+	mszNotice.Init();
 	KeysChanged();
 
 	mpEditor = OTMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
@@ -286,6 +287,7 @@ void CSculptPage::Class(void)
 	U_Enum(meShow);
 	M_Pointer(mpTool);
 	U_Pointer(mszPrompt);
+	U_String(mszNotice);
 	U_Enum(meAxes);
 	U_Enum(meCentreOfOne);
 	U_Enum(meCentreOfSeveral);
@@ -381,6 +383,7 @@ void CSculptPage::Free(void)
 	{
 		mpLayout->GetShownEvent()->Remove(this);
 	}
+	mszNotice.Kill();
 	mcExported.Kill();
 	CGridContainer::Free();
 }
@@ -1836,11 +1839,40 @@ bool CSculptPage::Save(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepSettings(void)
 {
-	mpScene->miShow = meShow;
-	mpScene->miSamples = mpPanel->GetSamples();
-	mpScene->mfRelief = mpPanel->GetRelief();
-	mpPanel->GetLight(&mpScene->msLight);
+	SSculptShown	sShown;
+
+	GetShown(&sShown);
+	mpScene->SetShown(&sShown);
 	KeepViews();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scene written to szFilename as Save would, but it's no less unsaved
+// than it was: a backup.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::WriteCopy(const char* szFilename)
+{
+	SSculptShown	sWas;
+	bool			bWritten;
+
+	mpScene->GetShown(&sWas);
+	KeepSettings();
+	bWritten = WriteNamedObjectFile(&mpScene, szFilename);
+	mpScene->SetShown(&sWas);
+	return bWritten;
+}
+
+
+//Show and the panel's settings now, which are the scene's once it's saved.
+void CSculptPage::GetShown(SSculptShown* psDest)
+{
+	psDest->iShow = meShow;
+	psDest->iSamples = mpPanel->GetSamples();
+	psDest->fRelief = mpPanel->GetRelief();
+	mpPanel->GetLight(&psDest->sLight);
 }
 
 
@@ -1855,15 +1887,16 @@ void CSculptPage::KeepSettings(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::IsChanged(void)
 {
-	SFloat32Vec3	sLight;
+	SSculptShown	sShown;
+	SSculptShown	sSaved;
 
 	if (mpHistory->IsChanged())
 	{
 		return true;
 	}
-	mpPanel->GetLight(&sLight);
-	return (meShow != mpScene->miShow) || (mpPanel->GetSamples() != mpScene->miSamples) || (mpPanel->GetRelief() != mpScene->mfRelief) ||
-		   (sLight.x != mpScene->msLight.x) || (sLight.y != mpScene->msLight.y) || (sLight.z != mpScene->msLight.z);
+	GetShown(&sShown);
+	mpScene->GetShown(&sSaved);
+	return !sShown.IsSame(&sSaved);
 }
 
 
@@ -5096,7 +5129,8 @@ void CSculptPage::KeysChanged(void)
 	CChars	szHelp;
 
 	mszPrompt = mpTool->GetPrompt();
-	szHelp.Init(mszPrompt);
+	szHelp.Init(mszNotice);
+	szHelp.Append(mszPrompt);
 	szHelp.Append("  ");
 	GetView()->AppendHelp(&szHelp);
 	mpStatusBar->GetHelp()->SetText(szHelp.Text());
@@ -5106,6 +5140,49 @@ void CSculptPage::KeysChanged(void)
 
 
 const char* CSculptPage::GetHelp(void) { return mpStatusBar->GetHelp()->GetText(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of help says szNotice first, until it's told another or "": what
+// went wrong with something the user didn't ask for, which no dialog says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowNotice(const char* szNotice)
+{
+	CChars	szBefore;
+
+	szBefore.Init(szNotice);
+	if (!szBefore.Empty())
+	{
+		szBefore.Append("  ");
+	}
+	if (!szBefore.Equals(mszNotice))
+	{
+		mszNotice.Set(szBefore.Text());
+		KeysChanged();
+	}
+	szBefore.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The home grid's, in every view: Preferences'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetGridSpacing(float32 fSpacing)
+{
+	size	i;
+
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		mpViews->GetView(i)->GetDraw()->SetGridSpacing(fSpacing);
+	}
+}
+
+
+bool CSculptPage::IsToolPartWay(void) { return mpTool->IsPartWay(); }
 
 
 //////////////////////////////////////////////////////////////////////////

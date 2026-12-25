@@ -68,6 +68,7 @@ public:
 
 	void					Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool					Cancel(CSculptPage* pcPage) override;
+	bool					IsPartWay(void) override;
 	const char*				GetPrompt(void) override;
 
 	int32					GetKind(void) const;

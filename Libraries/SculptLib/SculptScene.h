@@ -168,6 +168,18 @@ public:
 };
 
 
+//What the Settings tab shows of a scene.  The page's own are set in the scene as it's saved.
+struct SSculptShown
+{
+	int32			iShow;  //An ESculptShow.
+	int32			iSamples;
+	float32			fRelief;
+	SFloat32Vec3	sLight;
+
+	bool	IsSame(SSculptShown* psOther);
+};
+
+
 //What a Sculpt file holds and the editor saves: the objects, in the order they were made, and the
 //materials; and what is the scene's until a later step gives it a home, the Settings tab's Show, Samples, Relief and
 //light, and its SCULPT_VIEWS views.  It's the named object of the file (WriteNamedObjectFile), held by the root: the page keeps one
@@ -201,6 +213,8 @@ public:
 	size					NumMaterials(void);
 	Ptr<CSculptMaterial>	GetMaterialAt(size uiIndex);
 	Ptr<CSculptMaterial>	GetMaterialNamed(const char* szName);  //The first, NULL for none.
+	void					GetShown(SSculptShown* psDest);
+	void					SetShown(SSculptShown* psShown);
 	void					MakeViews(STurntable* psView);
 	Ptr<CSculptView>		GetActiveView(void);
 	void					NewName(const char* szKind, bool bMaterial, CChars* pszDest);

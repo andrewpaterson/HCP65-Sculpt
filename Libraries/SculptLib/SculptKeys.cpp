@@ -48,13 +48,14 @@ SKeymapGroup* GetSculptKeymapGroups(size* puiNumGroups)
 //////////////////////////////////////////////////////////////////////////
 //
 // The user's keymap file, the recent files', the settings' and the
-// panels' layout's (GetSculptUserFile).
+// panels' layout's, and the backups' folder (GetSculptUserFile).
 //
 //////////////////////////////////////////////////////////////////////////
 void GetSculptKeymapFile(CChars* pszDest) { GetSculptUserFile(SCULPT_KEYMAP_VARIABLE, SCULPT_KEYMAP_FILE, pszDest); }
 void GetSculptRecentFile(CChars* pszDest) { GetSculptUserFile(SCULPT_RECENT_VARIABLE, SCULPT_RECENT_FILE, pszDest); }
 void GetSculptSettingsFile(CChars* pszDest) { GetSculptUserFile(SCULPT_SETTINGS_VARIABLE, SCULPT_SETTINGS_FILE, pszDest); }
 void GetSculptLayoutFile(CChars* pszDest) { GetSculptUserFile(SCULPT_LAYOUT_VARIABLE, SCULPT_LAYOUT_FILE, pszDest); }
+void GetSculptBackupFolder(CChars* pszDest) { GetSculptUserFile(SCULPT_BACKUP_VARIABLE, SCULPT_BACKUP_FOLDER, pszDest); }
 
 
 //////////////////////////////////////////////////////////////////////////

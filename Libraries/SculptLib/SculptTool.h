@@ -37,7 +37,7 @@ class CSculptInstance;
 //
 //AddLines is called before each frame, for what it draws over everything; bActive is whether the view is the one being worked in.  CanBeUsed is asked whenever what's selected or its
 //base changes: a tool that can't be any more is ended.  Cancel is called by a right click, and before it's let go of:
-//true if it was part way through something, which it has dropped.  WantsHover is asked for one told of the pointer's movements with
+//true if it was part way through something, which it has dropped; IsPartWay is whether it is.  WantsHover is asked for one told of the pointer's movements with
 //the button up too.  GetNumbers is what the status bar's three numbers are while it's the tool: Move's are positions, and so on.
 //GetPrompt is what the user's to do next with it, at each step of what it's part way through: a text that stays, which the page's
 //line of help starts with.
@@ -54,6 +54,7 @@ public:
 	virtual void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive);
 	virtual bool			CanBeUsed(CSculptPage* pcPage);
 	virtual bool			Cancel(CSculptPage* pcPage);
+	virtual bool			IsPartWay(void);
 	virtual bool			Stays(void);
 	virtual bool			WantsHover(void);
 	virtual ETransformGizmo	GetNumbers(void);
@@ -80,6 +81,7 @@ public:
 
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	void			AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) override;
+	bool			IsPartWay(void) override;
 	bool			Stays(void) override;
 	const char*		GetPrompt(void) override;
 };
@@ -166,6 +168,7 @@ public:
 	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	bool			CanBeUsed(CSculptPage* pcPage) override;
 	bool			Cancel(CSculptPage* pcPage) override;
+	bool			IsPartWay(void) override;
 	const char*		GetPrompt(void) override;
 	void			Ask(void);
 };

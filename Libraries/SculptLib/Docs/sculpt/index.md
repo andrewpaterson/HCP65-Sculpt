@@ -95,7 +95,8 @@ found. A Sculpt file given as the first argument is opened. Without one it opens
 | `HCP65_SCULPT_MAKERS=n` | makes the jobs on n threads, from 1 to 64, in place of 4 |
 | `HCP65_SCULPT_KEYMAP=file` | reads and writes the keys there rather than in the user's keymap file |
 | `HCP65_SCULPT_RECENT=file` | reads and writes Open Recent's files there rather than in the user's Recent.xml |
-| `HCP65_SCULPT_SETTINGS=file` | reads and writes the settings (the undo levels and whether the home grid and the Scene Explorer are shown) there rather than in the user's Settings.xml |
+| `HCP65_SCULPT_SETTINGS=file` | reads and writes the settings there rather than in the user's Settings.xml |
+| `HCP65_SCULPT_BACKUP=folder` | writes the backups there rather than in the user's AutoBackup folder |
 
 A Sculpt file or a material's file whose classes have changed since it was saved isn't opened, and Sculpt says why.
 SculptEvolver brings one of the major version before to Sculpt's ([Evolving a file](design.md#evolving-a-file)). A file

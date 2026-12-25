@@ -361,8 +361,12 @@ What is the user's rather than a scene's is kept in Sculpt's settings file besid
 ([`SSculptSettings`], [`WriteSculptSettings`]); HCP65_SCULPT_SETTINGS names another. It is read as Sculpt starts
 ([`ReadSculptSettings`]), and anything it doesn't say, or says wrongly, is what Sculpt starts with:
 
-- the undo levels, 100, written when Preferences' OK changes them;
+- the undo levels, 100;
+- the home grid's spacing, 1 unit, which is every view's ([`CSculptPage::SetGridSpacing`]);
+- whether unsaved work is [backed up](#auto-backup), in how many files and how often: yes, 3 and every 5 minutes;
 - whether the Scene Explorer is shown, for a user with no layout file yet ([Panels](#panels)). It's only read.
+
+Preferences' OK changes the others ([`CSculptGeneralPage`]) and writes the file.
 
 ## Keys
 
@@ -386,7 +390,7 @@ Mirror, Array, Align, Scatter and Reset XForm are in the Tools menu.
 A command of the page's with nothing to act on is greyed, and its keys do nothing: Unlink Selection when nothing
 selected has a parent, Make Unique when nothing selected is an instance, Unhide All when nothing is hidden.
 
-Edit > Preferences... opens a settings dialog with the General page (the undo levels, above) and WindowLib's Keymap
+Edit > Preferences... opens a settings dialog with the General page ([Settings](#settings)) and WindowLib's Keymap
 page, the HCP65 IDE's ([`CKeymapPage`]). The Keymap's groups are File, Edit, View (3D View), Show, Walk (Walking) and
 Material ([`CSculptApp::PreferencesCommand`]).
 
@@ -1403,6 +1407,26 @@ work it posts the question and closes the window after, unless cancelled.
 
 The window's title names the file without its folder, Untitled with none, with an asterisk before it while there is
 unsaved work: `*Marble.DRG - HCP65 Sculpt` ([`CSculptFiles::GetTitle`]). The app sets it at each tick if it changed.
+
+### Auto backup
+
+Unsaved work is backed up, as Max's Auto Backup does ([`CSculptAutoBackup`]). A copy of the scene is written five minutes
+after the first change since the last copy, and the newest three are kept. Preferences has whether, how many and how
+often.
+
+- They are AutoBackup01.DRG, the newest, to AutoBackup03.DRG, in the AutoBackup folder beside the settings file.
+  HCP65_SCULPT_BACKUP names another folder.
+- Each is written under a name of its own first, and then the others move along one. So the newest is known after a
+  restart, and a copy that can't be written loses none of those there are.
+- A copy is what Save would write ([`CSculptPage::WriteCopy`]), but the scene's own file is left alone and the scene
+  stays unsaved.
+- With nothing changed since the last copy none is written ([`CSculptHistory::GetChanges`]). One waits while a tool is
+  part way through something ([`CSculptTool::IsPartWay`]).
+- One that can't be written is said at the start of the line of help ([`CSculptPage::ShowNotice`]), not in a dialog, and
+  tried again at the next interval.
+
+A backup is opened with Open, as any Sculpt file is. Save it as another file before going on: under its own name it is
+one of those that move along and go.
 
 ### Recent files
 

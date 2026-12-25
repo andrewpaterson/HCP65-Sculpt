@@ -22,6 +22,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/Timer.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
@@ -102,6 +103,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 	Ptr<CFont>				pTurned;
 	Ptr<CClearCanvasDraw>	pBackground;
 	CChars					szRecentFile;
+	CChars					szBackupFolder;
 	size					uiMakers;
 
 	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once there is a theme.
@@ -124,8 +126,11 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 			pTurned = OTMalloc<CFontColours>(pTurned)->GetFont(mpTheme->GetColour(TC_Text));
 		}
 		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours, true, pTurned);
+		GetSculptBackupFolder(&szBackupFolder);
+		mpBackup = OTMalloc<CSculptAutoBackup>(mpPage, szBackupFolder.Text());
+		szBackupFolder.Kill();
 		ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
-		mpPage->GetHistory()->SetLimit(msSettings.uiUndoLevels);
+		ApplySettings();
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
@@ -430,6 +435,7 @@ void CSculptApp::Class(void)
 	U_String(mszSettingsFile);
 	U_String(mszLayoutFile);
 	U_Data(SSculptSettings, msSettings);
+	M_Pointer(mpBackup);
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpFiles);
@@ -476,8 +482,7 @@ void CSculptApp::Free(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Runs the window until it is closed (if Setup worked), then keeps the
-// settings, stops the
-// queue's thread (here, where no Free is running: CSculptQueue says why)
+// panels' layout, stops the queue's thread (here, where no Free is running: CSculptQueue says why)
 // and takes the menus' listeners, the close approver and the component
 // input out of the window.
 //
@@ -489,10 +494,6 @@ bool CSculptApp::Run(void)
 	if (mbValid)
 	{
 		mpWindow->Show();
-		if (!KeepSettings())
-		{
-			gcLogger.Warning2(__METHOD__, " Settings [", mszSettingsFile.Text(), "] couldn't be written.", NULL);
-		}
 		if (!mszLayoutFile.Empty() && !mpPage->GetLayout()->Save(mszLayoutFile.Text()))
 		{
 			gcLogger.Warning2(__METHOD__, " Layout [", mszLayoutFile.Text(), "] couldn't be written.", NULL);
@@ -521,15 +522,22 @@ bool CSculptApp::Run(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window's tick: the title, Undo's and Redo's names, the snapshot,
-// and Exit.
+// The window's tick: the title, Undo's and Redo's names, the backup, the
+// snapshot, and Exit.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptApp::Tick(Ptr<CWindow> pWindow)
 {
+	int32	iWait;
+
 	ShowTitle();
 	ShowUndoNames();
 	mpToolbar->ShowState();
+	iWait = mpBackup->Tick(GetDebugTickCount());
+	if (iWait >= 0)
+	{
+		pWindow->RequestTick((uint32)iWait);  //Even if the user has gone away.
+	}
 	if (miSnapshotTicks >= 0)
 	{
 		Snapshot(pWindow);
@@ -616,32 +624,23 @@ bool CSculptApp::HasMaterial(void) { return mpPage->HasMaterial(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes the settings as they are now to the user's file, if they aren't
-// as it has them: the undo levels when they're changed, and the rest when
-// the window closes.  False if they couldn't be.
+// What has them does as msSettings say.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptApp::KeepSettings(void)
+void CSculptApp::ApplySettings(void)
 {
-	SSculptSettings	sNow;
-
-	sNow.uiUndoLevels = mpPage->GetHistory()->GetLimit();
-	sNow.bExplorer = msSettings.bExplorer;
-	if (sNow.uiUndoLevels == msSettings.uiUndoLevels)
-	{
-		return true;
-	}
-	msSettings = sNow;
-	return mszSettingsFile.Empty() || WriteSculptSettings(mszSettingsFile.Text(), &msSettings);
+	mpPage->GetHistory()->SetLimit(msSettings.uiUndoLevels);
+	mpPage->SetGridSpacing(msSettings.fGridSpacing);
+	mpBackup->SetSettings(&msSettings);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Edit's Preferences (posted): General, as Max's, with Scene Undo's
-// Levels, and the Keymap, as the HCP65 IDE's Settings has it.  Levels
-// changed are the history's at once, and written to the user's settings
-// file.  What OK keeps is bound now and written to the user's keymap
+// Edit's Preferences (posted): General, with Scene Undo's Levels, the
+// grid's spacing and Auto Backup, and the Keymap, as the HCP65 IDE's
+// Settings has it.  Settings changed are done at once, and written to the
+// user's settings file.  What OK keeps is bound now and written to the user's keymap
 // file for next time; one that can't be written is said.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -650,31 +649,32 @@ void CSculptApp::PreferencesCommand(void)
 	Ptr<CSettingsDialog>	pDialog;
 	Ptr<CSculptGeneralPage>	pGeneral;
 	Ptr<CKeymapPage>		pKeymap;
-	size					uiLevels;
+	SSculptSettings			sSettings;
 	bool					bOK;
 	SKeymapGroup*			asGroups;
 	size					uiNumGroups;
 
 	pDialog = OTMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
-	pGeneral = OTMalloc<CSculptGeneralPage>(pDialog->GetDialog(), mpPage->GetHistory()->GetLimit());
+	pGeneral = OTMalloc<CSculptGeneralPage>(pDialog->GetDialog(), &msSettings);
 	pDialog->AddPage(pGeneral);
 	asGroups = GetSculptKeymapGroups(&uiNumGroups);
 	pKeymap = OTMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, &mcComponentInput, asGroups, uiNumGroups);
 	pDialog->AddPage(pKeymap);
 	bOK = pDialog->Show();
-	uiLevels = pGeneral->GetUndoLevels();
+	pGeneral->GetSettings(&sSettings);
 	pGeneral = NULL;
 	pKeymap = NULL;
 	pDialog = NULL;
 
 	if (bOK)
 	{
-		if (uiLevels != mpPage->GetHistory()->GetLimit())
+		if (!sSettings.IsSame(&msSettings))
 		{
-			mpPage->GetHistory()->SetLimit(uiLevels);
-			if (!KeepSettings())
+			msSettings = sSettings;
+			ApplySettings();
+			if (!mszSettingsFile.Empty() && !WriteSculptSettings(mszSettingsFile.Text(), &msSettings))
 			{
-				Report("The undo levels are changed, but couldn't be kept for next time.", mszSettingsFile.Text());
+				Report("The settings are changed, but couldn't be kept for next time.", mszSettingsFile.Text());
 			}
 		}
 		mpCommands->BindKeys(&mcComponentInput);

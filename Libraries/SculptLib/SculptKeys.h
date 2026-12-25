@@ -33,6 +33,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SETTINGS_FILE	"Settings.xml"
 #define SCULPT_LAYOUT_VARIABLE	"HCP65_SCULPT_LAYOUT"	//Names the layout's file in place of the user's.
 #define SCULPT_LAYOUT_FILE		"Layout.xml"
+#define SCULPT_BACKUP_VARIABLE	"HCP65_SCULPT_BACKUP"	//Names the backups' folder in place of the user's.
+#define SCULPT_BACKUP_FOLDER	"AutoBackup"
 
 
 //Sculpt's keymap: the groups its Preferences' Keymap page shows the commands in (File, Edit, the view's View and Walk,
@@ -43,6 +45,7 @@ void			GetSculptKeymapFile(CChars* pszDest);
 void			GetSculptRecentFile(CChars* pszDest);
 void			GetSculptSettingsFile(CChars* pszDest);
 void			GetSculptLayoutFile(CChars* pszDest);
+void			GetSculptBackupFolder(CChars* pszDest);
 void			GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDest);
 
 

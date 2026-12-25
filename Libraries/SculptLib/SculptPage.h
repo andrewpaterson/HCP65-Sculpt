@@ -257,6 +257,7 @@ protected:
 	bool						mbLocked;  //The selection lock: a click or a rectangle selects nothing else.
 	ESculptShow					meShow;  //What of the materials is shown, in every view (SetShow).
 	Ptr<CSculptTool>			mpTool;  //What the left button does in the view: never NULL.
+	CChars						mszNotice;  //What the line of help says before anything else, empty for nothing (ShowNotice).
 	const char*					mszPrompt;  //What the line of help says of it: CSculptTool::GetPrompt's, NULL before there's one.
 	Ptr<CSculptClones>			mpClones;  //What's being cloned, until its dialog is answered; NULL for nothing.
 	bool						mbCloneInstances;  //What that dialog was answered last.
@@ -409,6 +410,11 @@ public:
 	bool						WasExportWritten(void) const;
 	CComponentEvent<CSculptPage>*	GetExportEvent(void);  //An export was written, or couldn't be: WasExportWritten.
 	bool						IsChanged(void);
+	bool						WriteCopy(const char* szFilename);
+	void						GetShown(SSculptShown* psDest);
+	bool						IsToolPartWay(void);
+	void						SetGridSpacing(float32 fSpacing);
+	void						ShowNotice(const char* szNotice);
 	void						MaterialChanged(void);
 	bool						IsCoarse(void) const;
 	void						BakeFine(void);

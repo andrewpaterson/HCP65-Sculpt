@@ -56,6 +56,7 @@ public:
 	void				Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
 	void				AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) override;
 	bool				Cancel(CSculptPage* pcPage) override;
+	bool				IsPartWay(void) override;
 	bool				WantsHover(void) override;
 	ETransformGizmo		GetNumbers(void) override;
 	const char*			GetPrompt(void) override;

@@ -368,6 +368,20 @@ void TestSculptHistoryKinds(void)
 }
 
 
+//What the test types that a setting can be.
+static void TestSculptHistoryKept(Ptr<CSculptGeneralPage> pGeneral)
+{
+	SSculptSettings	sKept;
+
+	pGeneral->GetSettings(&sKept);
+	AssertSize(250, sKept.uiUndoLevels);
+	AssertFloat(0.5f, sKept.fGridSpacing, 6);
+	AssertFalse(sKept.bBackup);
+	AssertInt(4, sKept.iBackupFiles);
+	AssertInt(10, sKept.iBackupMinutes);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The undo levels: past them the oldest steps go, and made smaller they
@@ -385,6 +399,7 @@ void TestSculptHistoryLimit(void)
 	CChars			szScene;
 	FILE*			pFile;
 	SSculptSettings	sSettings;
+	SSculptSettings	sKept;
 
 	szDirectory = "Output" _FS_ "TestSculptHistory";
 	cFileUtil.RemoveDir(szDirectory);
@@ -399,12 +414,21 @@ void TestSculptHistoryLimit(void)
 	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
 	sSettings.uiUndoLevels = 250;
 	AssertTrue(sSettings.bExplorer);
+	AssertFloat(1.0f, sSettings.fGridSpacing, 6);
+	AssertTrue(sSettings.bBackup);
+	AssertInt(3, sSettings.iBackupFiles);
+	AssertInt(5, sSettings.iBackupMinutes);
+	sSettings.fGridSpacing = 0.25f;
+	sSettings.bBackup = false;
+	sSettings.iBackupFiles = 9;
+	sSettings.iBackupMinutes = 20;
+	sKept = sSettings;
 	AssertTrue(WriteSculptSettings(szFile.Text(), &sSettings));
 	ReadSculptSettings("", &sSettings);
 	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
 	ReadSculptSettings(szFile.Text(), &sSettings);
 	AssertSize(250, sSettings.uiUndoLevels);
-	AssertTrue(sSettings.bExplorer);
+	AssertTrue(sSettings.IsSame(&sKept));
 	pFile = fopen(szFile.Text(), "wb");
 	fputs("<SculptSettings UndoLevels=\"30\" SceneExplorer=\"false\"/>", pFile);  //As Sculpt wrote it before it kept a layout.
 	fclose(pFile);
@@ -412,10 +436,11 @@ void TestSculptHistoryLimit(void)
 	AssertSize(30, sSettings.uiUndoLevels);
 	AssertFalse(sSettings.bExplorer);
 	pFile = fopen(szFile.Text(), "wb");
-	fputs("<SculptSettings UndoLevels=\"0\"/>", pFile);  //As a hand might write it.
+	fputs("<SculptSettings UndoLevels=\"0\" GridSpacing=\"-1\" AutoBackupFiles=\"100\" AutoBackupMinutes=\"0\"/>", pFile);  //As a hand might write it.
 	fclose(pFile);
 	ReadSculptSettings(szFile.Text(), &sSettings);
-	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
+	sKept.Init();
+	AssertTrue(sSettings.IsSame(&sKept));
 	pFile = fopen(szFile.Text(), "wb");
 	fputs("not XML at all", pFile);
 	fclose(pFile);
@@ -499,23 +524,42 @@ void TestSculptHistoryLimit(void)
 		AssertFalse(pPage->Undo());
 		AssertFloat(8.0f, pObject->msPosition.x, 6);
 
-		//The General page shows the levels and keeps a number typed, from 1 to the most.
+		//The General page shows the settings and keeps what's typed, but for what they can't be.
+		sSettings.Init();
 		pDialog = OTMalloc<CSettingsDialog>(pWindow, &sLook);
-		pGeneral = OTMalloc<CSculptGeneralPage>(pDialog->GetDialog(), 100);
+		pGeneral = OTMalloc<CSculptGeneralPage>(pDialog->GetDialog(), &sSettings);
 		AssertString("General", pGeneral->GetTitle());
 		AssertString("100", pGeneral->GetLevelsField()->GetText());
+		AssertString("1", pGeneral->GetSpacingField()->GetText());
+		AssertTrue(pGeneral->GetBackupBox()->IsTicked());
+		AssertString("3", pGeneral->GetFilesField()->GetText());
+		AssertString("5", pGeneral->GetMinutesField()->GetText());
+		pGeneral->Keep();
+		pGeneral->GetSettings(&sKept);
+		AssertTrue(sKept.IsSame(&sSettings));
 		pGeneral->GetLevelsField()->SetText("250");
+		pGeneral->GetSpacingField()->SetText("0.5");
+		pGeneral->GetBackupBox()->SetTicked(false);
+		pGeneral->GetFilesField()->SetText("4");
+		pGeneral->GetMinutesField()->SetText("10");
 		pGeneral->Keep();
-		AssertSize(250, pGeneral->GetUndoLevels());
+		TestSculptHistoryKept(pGeneral);
 		pGeneral->GetLevelsField()->SetText("0");
+		pGeneral->GetSpacingField()->SetText("0");
+		pGeneral->GetFilesField()->SetText("100");
+		pGeneral->GetMinutesField()->SetText("-1");
 		pGeneral->Keep();
-		AssertSize(250, pGeneral->GetUndoLevels());
+		TestSculptHistoryKept(pGeneral);
 		pGeneral->GetLevelsField()->SetText("ten");
+		pGeneral->GetSpacingField()->SetText("wide");
+		pGeneral->GetFilesField()->SetText("");
+		pGeneral->GetMinutesField()->SetText("soon");
 		pGeneral->Keep();
-		AssertSize(250, pGeneral->GetUndoLevels());
+		TestSculptHistoryKept(pGeneral);
 		pGeneral->GetLevelsField()->SetText("10001");
+		pGeneral->GetSpacingField()->SetText("1001");
 		pGeneral->Keep();
-		AssertSize(250, pGeneral->GetUndoLevels());
+		TestSculptHistoryKept(pGeneral);
 
 		pGeneral = NULL;
 		pDialog = NULL;

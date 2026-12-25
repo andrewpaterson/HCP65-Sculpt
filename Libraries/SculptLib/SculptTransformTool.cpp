@@ -366,3 +366,6 @@ const char* CSculptTransformTool::GetPrompt(void)
 	return mbDragging ? CSculptSelectTool::GetPrompt() : aszPrompts[meKind];
 }
 
+
+bool CSculptTransformTool::IsPartWay(void) { return mbDragging || mpTransform.IsNotNull(); }
+

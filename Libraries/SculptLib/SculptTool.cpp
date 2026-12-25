@@ -45,6 +45,7 @@ void CSculptTool::Free(void) {}
 void CSculptTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRenderLinesView* psView, bool bActive) {}
 bool CSculptTool::CanBeUsed(CSculptPage* pcPage) { return true; }
 bool CSculptTool::Cancel(CSculptPage* pcPage) { return false; }
+bool CSculptTool::IsPartWay(void) { return false; }
 bool CSculptTool::Stays(void) { return false; }
 bool CSculptTool::WantsHover(void) { return false; }
 ETransformGizmo CSculptTool::GetNumbers(void) { return TG_Move; }
@@ -116,6 +117,7 @@ void CSculptSelectTool::AddLines(CSculptPage* pcPage, CRenderLines* pcLines, SRe
 }
 
 
+bool CSculptSelectTool::IsPartWay(void) { return mbDragging; }
 bool CSculptSelectTool::Stays(void) { return true; }
 
 
@@ -289,6 +291,9 @@ bool CSculptAlignTool::Cancel(CSculptPage* pcPage)
 	mpTarget = NULL;
 	return true;
 }
+
+
+bool CSculptAlignTool::IsPartWay(void) { return mpTarget.IsNotNull(); }
 
 
 void CSculptAlignTool::Ask(void)

@@ -793,6 +793,7 @@ void CSculptHistory::Init(size uiLimit)
 	mapSteps.Init();
 	muiDone = 0;
 	muiLimit = uiLimit;
+	miChanges = 0;
 	miSettingTime = 0;
 	mbSavedLost = false;
 	mapKeptMaterials.Init();
@@ -807,6 +808,7 @@ void CSculptHistory::Class(void)
 	M_Embedded(mapSteps);
 	U_Size(muiDone);
 	U_Size(muiLimit);
+	U_Int64(miChanges);
 	U_Int64(miSettingTime);
 	M_Pointer(mpSaved);
 	U_Bool(mbSavedLost);
@@ -829,6 +831,7 @@ void CSculptHistory::Clear(bool bChanged)
 {
 	mapSteps.RemoveAll();
 	muiDone = 0;
+	miChanges++;
 	miSettingTime = 0;
 	mpSaved = NULL;
 	mbSavedLost = bChanged;
@@ -877,6 +880,7 @@ void CSculptHistory::Add(Ptr<CSculptStep> pStep)
 		mapSteps.Add(pStep);
 		muiDone = mapSteps.NumElements();
 	}
+	miChanges += pStep->mbSelectionOnly ? 0 : 1;
 	miSettingTime = pStep->mbSetting ? iNow : 0;
 	Forget();
 }
@@ -1034,6 +1038,7 @@ bool CSculptHistory::Undo(CSculptPage* pcPage, bool bStep)
 		muiDone--;
 		pStep = mapSteps.Get(muiDone);
 		pStep->Undo(pcPage);
+		miChanges += pStep->mbSelectionOnly ? 0 : 1;
 	}
 	return true;
 }
@@ -1061,6 +1066,7 @@ bool CSculptHistory::Redo(CSculptPage* pcPage, bool bStep)
 		pStep = mapSteps.Get(muiDone);
 		muiDone++;
 		pStep->Redo(pcPage);
+		miChanges += pStep->mbSelectionOnly ? 0 : 1;
 	}
 	return true;
 }
@@ -1184,4 +1190,5 @@ size CSculptHistory::NumSteps(void) { return mapSteps.NumElements(); }
 size CSculptHistory::NumDone(void) const { return muiDone; }
 Ptr<CSculptStep> CSculptHistory::GetStep(size uiIndex) { return mapSteps.Get(uiIndex); }
 size CSculptHistory::GetLimit(void) const { return muiLimit; }
+int64 CSculptHistory::GetChanges(void) const { return miChanges; }
 

@@ -28,7 +28,17 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_SETTINGS_TAG			"SculptSettings"
 #define SCULPT_SETTINGS_UNDO_LEVELS	"UndoLevels"
 #define SCULPT_SETTINGS_EXPLORER	"SceneExplorer"
+#define SCULPT_SETTINGS_SPACING		"GridSpacing"
+#define SCULPT_SETTINGS_BACKUP		"AutoBackup"
+#define SCULPT_SETTINGS_FILES		"AutoBackupFiles"
+#define SCULPT_SETTINGS_MINUTES		"AutoBackupMinutes"
 #define SCULPT_UNDO_LEVELS_MOST		10000	//The most steps Undo Levels may keep.
+#define SCULPT_GRID_SPACING_LEAST	0.001f	//The home grid's, in units.
+#define SCULPT_GRID_SPACING_MOST	1000.0f
+#define SCULPT_BACKUP_FILES			3		//Max's three files, every five minutes.
+#define SCULPT_BACKUP_FILES_MOST	99		//As Max's.
+#define SCULPT_BACKUP_MINUTES		5
+#define SCULPT_BACKUP_MINUTES_MOST	1440	//A day.
 
 
 //What the user's settings file (GetSculptSettingsFile) keeps between runs, whatever the scene.  Init is what Sculpt starts with
@@ -36,26 +46,37 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 struct SSculptSettings
 {
 	size	uiUndoLevels;  //1 to SCULPT_UNDO_LEVELS_MOST.
+	float32	fGridSpacing;  //SCULPT_GRID_SPACING_LEAST to SCULPT_GRID_SPACING_MOST.
+	bool	bBackup;  //Unsaved work is backed up (CSculptAutoBackup),
+	int32	iBackupFiles;  //in this many files, 1 to SCULPT_BACKUP_FILES_MOST,
+	int32	iBackupMinutes;  //this often, 1 to SCULPT_BACKUP_MINUTES_MOST.
 	bool	bExplorer;  //The Scene Explorer is shown, for a user with no layout file: read from a file of before there was one, and not written.
 
 	void	Init(void);
+	bool	IsSame(SSculptSettings* psOther);
 };
 
 
-//Preferences' General page, as Max's: Scene Undo's Levels, how many steps of the history are kept (CSculptHistory).  OK keeps a number from 1 to SCULPT_UNDO_LEVELS_MOST; anything else keeps what there was.  The
-//program sets the history's limit from it and writes it to the user's settings file (WriteSculptSettings), which it
-//reads at the start (ReadSculptSettings).
+//Preferences' General page: Scene Undo's Levels, how many steps of the history are kept (CSculptHistory), the home grid's
+//spacing, and Auto Backup's Enable, number of files and interval, as Max's Preferences has them.  OK keeps each number that's one
+//its setting can be; for anything else there's what there was.  The program does as they say and writes them to the user's
+//settings file (WriteSculptSettings), which it reads at the start (ReadSculptSettings).
+//Design page: Docs/sculpt/design.md
 class CSculptGeneralPage : public CSettingsPage
 {
 CONSTRUCTABLE(CSculptGeneralPage);
 DESTRUCTABLE(CSculptGeneralPage);
 protected:
 	Ptr<CTextField>	mpLevels;
+	Ptr<CTextField>	mpSpacing;
+	Ptr<CCheckBox>	mpBackup;
+	Ptr<CTextField>	mpFiles;
+	Ptr<CTextField>	mpMinutes;
 	Ptr<CForm>		mpBody;
-	size			muiLevels;
+	SSculptSettings	msSettings;
 
 public:
-	void			Init(Ptr<CDialog> pDialog, size uiLevels);
+	void			Init(Ptr<CDialog> pDialog, SSculptSettings* psSettings);
 	void			Class(void) override;
 	void			Free(void) override;
 
@@ -63,8 +84,16 @@ public:
 	Ptr<CComponent>	GetBody(void) const override;
 	Ptr<CComponent>	GetFirstEditor(void) const override;
 	void			Keep(void) override;
-	size			GetUndoLevels(void) const;
+	void			GetSettings(SSculptSettings* psDest) const;
+
 	Ptr<CTextField>	GetLevelsField(void) const;
+	Ptr<CTextField>	GetSpacingField(void) const;
+	Ptr<CCheckBox>	GetBackupBox(void) const;
+	Ptr<CTextField>	GetFilesField(void) const;
+	Ptr<CTextField>	GetMinutesField(void) const;
+
+protected:
+	void			AddWhole(Ptr<CTextField>& pField, const char* szLabel, int32 iNumber);
 };
 
 

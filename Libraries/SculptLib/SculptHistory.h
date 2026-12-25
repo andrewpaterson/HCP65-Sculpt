@@ -371,6 +371,7 @@ protected:
 	CArray<CSculptStep>		mapSteps;
 	size					muiDone;  //The first muiDone steps are done, the rest undone.
 	size					muiLimit;
+	int64					miChanges;  //How many times what's done has changed, but for selecting: it only goes up.
 	int64					miSettingTime;  //When the last step, a setting's, was handled; 0 if it wasn't one.
 	Ptr<CSculptStep>		mpSaved;  //The last change done when the scene was saved, NULL for none.
 	bool					mbSavedLost;  //The step saved at was forgotten, or changed since: unsaved until the next save.
@@ -397,6 +398,7 @@ public:
 
 	void				Saved(void);
 	bool				IsChanged(void);
+	int64				GetChanges(void) const;
 	void				SetLimit(size uiLimit);
 	size				GetLimit(void) const;
 

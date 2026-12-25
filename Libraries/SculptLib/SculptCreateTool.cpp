@@ -497,3 +497,6 @@ bool CSculptCreateTool::FindHeight(CSculptPage* pcPage, SInt32Vec2* psPointer, f
 	return fabsf(*pfHeight) <= SCULPT_CREATE_FURTHEST;
 }
 
+
+bool CSculptCreateTool::IsPartWay(void) { return mbPressed || mpMaking.IsNotNull(); }
+

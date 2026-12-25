@@ -317,6 +317,36 @@ void CSculptScene::Init(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the Settings tab shows of it, and setting that.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptScene::GetShown(SSculptShown* psDest)
+{
+	psDest->iShow = miShow;
+	psDest->iSamples = miSamples;
+	psDest->fRelief = mfRelief;
+	psDest->sLight = msLight;
+}
+
+
+void CSculptScene::SetShown(SSculptShown* psShown)
+{
+	miShow = psShown->iShow;
+	miSamples = psShown->iSamples;
+	mfRelief = psShown->fRelief;
+	msLight = psShown->sLight;
+}
+
+
+bool SSculptShown::IsSame(SSculptShown* psOther)
+{
+	return (iShow == psOther->iShow) && (iSamples == psOther->iSamples) && (fRelief == psOther->fRelief) &&
+		   (sLight.x == psOther->sLight.x) && (sLight.y == psOther->sLight.y) && (sLight.z == psOther->sLight.z);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptScene::Class(void)

@@ -35,6 +35,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowInputSource.h"
 #include "WindowLib/WindowTheme.h"
+#include "SculptLib/SculptAutoBackup.h"
 #include "SculptLib/SculptFiles.h"
 #include "SculptLib/SculptGeneralPage.h"
 #include "SculptLib/SculptPage.h"
@@ -56,6 +57,8 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 //File's commands are SculptLib's CSculptFiles: before unsaved work is lost at New, Open, a recent file, Exit and the
 //window's close button it asks whether to save it, and the window's title names the file, an asterisk first while
 //there's unsaved work.
+//
+//Unsaved work is backed up as the window ticks (SculptLib's CSculptAutoBackup).
 //
 //The page's bakes are made on a thread of their own (SculptLib's CSculptQueue), so the window is drawn, and answers,
 //without waiting for one: the objects' locking is on while the app runs.  The queue is stopped when the window closes.
@@ -83,6 +86,7 @@ protected:
 	Ptr<CImageCel>				mpFolderIcon;  //The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
 	Ptr<CSculptFiles>			mpFiles;  //File's commands.
+	Ptr<CSculptAutoBackup>		mpBackup;
 	Ptr<CMenuContainer>			mpRecentMenu;  //Open Recent's: the recent files, the latest first.
 	size						muiRecent;  //Open Recent's item clicked, opened at the next tick (OpenRecentPosted).
 	CChars						mszTitle;  //The window's title as last set.
@@ -136,7 +140,7 @@ protected:
 	void	MakeCommands(void);
 	void	BindKeys(void);
 	void	MakeMenus(void);
-	bool	KeepSettings(void);
+	void	ApplySettings(void);
 	void	ShowRecentMenu(void);
 	void	ShowTitle(void);
 	void	ShowUndoNames(void);
