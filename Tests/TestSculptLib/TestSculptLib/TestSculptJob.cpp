@@ -560,6 +560,7 @@ void TestSculptJobReport(void)
 		}
 		printf("\n");
 	}
+	//noinspection KillPaths: the loop's second pass always Inits it again.
 	cJobs.Kill();
 	ObjectsLocking(false);
 	pMaterial = NULL;

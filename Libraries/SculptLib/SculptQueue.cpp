@@ -608,6 +608,7 @@ void CSculptQueue::Run(CSculptMaker* pcMaker)
 		cGroup.Kill();
 	}
 	ObjectsThreadKill();
+	//noinspection KillPaths: mpcJobs is the same at both tests, so a group Init was Killed.
 }
 
 
