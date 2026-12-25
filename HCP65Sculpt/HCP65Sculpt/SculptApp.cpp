@@ -318,6 +318,7 @@ void CSculptApp::BindKeys(void)
 // event isn't called, only the first menu's (File's).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the menus' items, a line each.
 void CSculptApp::MakeMenus(void)
 {
 	Ptr<CMenuContainer>	pFileMenu;
