@@ -58,7 +58,7 @@ shape takes far longer (see [Speed](#speed)). A job carries the meshing to the s
 ([`CSculptJob::CopyMeshing`]), and the displacement is averaged over the smallest cell.
 
 The faces line is off ([`CModifierStackPanel::SetCountsShown`]): it would make the stack's output on the window's
-thread. A change in the tab keeps the mesh drawn until the queue's mesh is shown ([`CSceneCanvasDraw::KeepMesh`]), as
+thread. A change in the tab keeps the mesh drawn until the queue's mesh is shown ([`CViewedScene::KeepMesh`]), as
 the view would otherwise make the stack's output then and there, bake and all.
 
 The command panel, the modifier stack and the view follow 3ds Max.  The node editor and what goes with it follow
@@ -1114,7 +1114,7 @@ never ask a drawn object's stack for its mesh, which the window's thread would h
 does the renderer: the view lets a mesh go once it's drawn, so the builder gives it the maker's again when an object's
 colour changes and when the renderer is switched ([`CSculptBuilder::GiveMeshes`]). The maker makes each mesh's tree of
 faces and its bounds with the mesh ([`CScenePickMade`], [`CSculptJob`]'s mpPick), and the builder gives them to the view
-when it gives it the mesh ([`CSceneCanvasDraw::SetMade`]). So what is picked is what is drawn, a mesh about to be
+when it gives it the mesh ([`CViewedScene::SetMade`]). So what is picked is what is drawn, a mesh about to be
 replaced included.
 
 ## Files
@@ -1430,7 +1430,7 @@ Two kinds of threads make a bake, and both are the app's:
   ([`CScenePickMade`]); all three are adopted by the main object system
   ([`ObjectsAdopt`]) before the job is said to be made. The page looks every 2 ms ([`CSculptPage::ShowBaked`]), as
   WindowLib has no way for another thread to wake a window, and none is to be built for this; it makes the newest
-  mesh made its stack's output and gives the view the cooked mesh ([`CSceneCanvasDraw::SetCooked`]); with Vulkan only
+  mesh made its stack's output and gives the view the cooked mesh ([`CViewedScene::SetCooked`]); with Vulkan only
   the copy to the graphics card is left to the window's thread. Once it has given one, it gives no more after a
   quarter of the time since it last looked, from 4 to 50 ms, and the rest wait for the next look, so a thousand made
   at once don't hold one frame ([Makers](#makers)).

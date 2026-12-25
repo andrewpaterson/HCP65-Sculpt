@@ -105,7 +105,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
 	mpView->GetRightEvent()->Add(this, &CSculptPage::EndTool);
 	mpView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
-	mpView->GetDraw()->GetMeshesWantedEvent()->Add(this, &CSculptPage::GiveMeshes);
+	mpView->GetDraw()->GetViewed()->GetMeshesWantedEvent()->Add(this, &CSculptPage::GiveMeshes);
 	mpBrackets = OTMalloc<CRenderLines>(false);
 	mpToolLines = OTMalloc<CRenderLines>(true);
 	mpView->GetDraw()->AddLines(mpBrackets);
@@ -325,7 +325,7 @@ void CSculptPage::Free(void)
 		mpView->GetLeftEvent()->Remove(this);
 		mpView->GetRightEvent()->Remove(this);
 		mpView->GetDraw()->GetDrawingEvent()->Remove(this);
-		mpView->GetDraw()->GetMeshesWantedEvent()->Remove(this);
+		mpView->GetDraw()->GetViewed()->GetMeshesWantedEvent()->Remove(this);
 		mpView->GetDraw()->SetFocus(NULL, NULL);
 	}
 	if (mpNodes.IsNotNull())
@@ -1045,7 +1045,7 @@ void CSculptPage::MakeDrawnScene(void)
 	Ptr<CCamera>	pCamera;
 	STurntable		sStart;
 
-	mpBuilder = OTMalloc<CSculptBuilder>(mpView->GetDraw());
+	mpBuilder = OTMalloc<CSculptBuilder>(mpView->GetDraw()->GetViewed());
 
 	pCamera = OTMalloc<CCamera>();
 	pCamera->mfFOV = SCULPT_CAMERA_FOV;
@@ -2105,7 +2105,7 @@ void CSculptPage::ModifiersChanged(void)
 
 	for (i = 0; i < mapModified.NumElements(); i++)
 	{
-		mpView->GetDraw()->KeepMesh(mapModified.Get(i)->mpEditor);
+		mpView->GetDraw()->GetViewed()->KeepMesh(mapModified.Get(i)->mpEditor);
 	}
 	Rebake(true, SRB_Modified);
 	mpHistory->SettingHandled();

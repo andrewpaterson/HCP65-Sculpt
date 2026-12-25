@@ -723,7 +723,7 @@ static bool TestSculptBuilderThreadTick(Ptr<CWindow> pWindow, int32 iTick, void*
 			pBuilt = pBuilder->GetBuilt(i);
 			pBuilt->mpEditor->mcModifiers.InsertModifier(CSculptJob::UserModifierIndex(0), OLMalloc<CTestSculptCounted>(pBuilt->mpEditor->Lifetime()));
 			pBuilt->mpObject->mpModifiers = OPMalloc<CSculptModifiers>(&pBuilt->mpEditor);
-			pcPage->GetView()->GetDraw()->KeepMesh(pBuilt->mpEditor);
+			pcPage->GetView()->GetDraw()->GetViewed()->KeepMesh(pBuilt->mpEditor);
 		}
 		pcPage->SetMaterial(MakeSolidRust(LT_Persistent, 3));
 		pcPage->GetPanel()->SetBake(2, 0.5f, &pcPage->GetBake()->msLight);

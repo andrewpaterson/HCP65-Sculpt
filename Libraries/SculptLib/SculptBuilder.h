@@ -27,8 +27,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshEditor.h"
 #include "BaseLib/Float32Bounds.h"
 #include "SupportLib/Scene.h"
-#include "SceneViewLib/SceneCanvasDraw.h"
+#include "RenderLib/RenderLines.h"
 #include "SceneViewLib/Turntable.h"
+#include "SceneViewLib/ViewedScene.h"
 #include "SculptJob.h"
 #include "SculptScene.h"
 #include "SculptSelection.h"
@@ -163,7 +164,7 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapScul
 //The page tells it of every change it makes to the scene (Added, Removed, Placed, FlagsChanged, Reset), describes a
 //job for a CSculptBuilt and gives it here (Asked) before the queue: each job's revision is one more than the last
 //asked for of any object.  ShowMade, at the window's ticks, shows what the queue has made: a job's mesh is its
-//editor's output (CMeshEditor::SetOutput) and the view is given it cooked (CSceneCanvasDraw::SetCooked) and
+//editor's output (CMeshEditor::SetOutput) and the view is given it cooked (CViewedScene::SetCooked) and
 //ready to pick (SetMade, so that no click and no Zoom Extents asks a stack for it), if it was
 //asked for after the mesh shown; one asked for earlier is let go.  It gives the view a few a tick, as many as
 //its budget allows once one is given, as cooking is the makers' but giving the renderer a mesh is the window's thread's:
@@ -219,7 +220,7 @@ DESTRUCTABLE(CSculptBuilder);
 protected:
 	static bool				IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* psLocal, SSculptSeen* psSeen);
 	Ptr<CScene>				mpDrawn;
-	Ptr<CSceneCanvasDraw>	mpDraw;  //What draws mpDrawn: given the meshes cooked, and told which to keep.
+	Ptr<CViewedScene>		mpViewed;  //mpDrawn as the views look at it: given the meshes cooked, and told which to keep.
 	CArray<CSculptBuilt>	mapBuilt;
 	CArray<CSculptPlaced>	mapPlaced;  //In the scene's order,
 	CHashMapSculptPlaced	mcPlaced;  //and each by its CSculptInstance, which it holds.
@@ -232,7 +233,7 @@ protected:
 	bool					mbIsolated;  //Isolate has been called, and not EndIsolate since.
 
 public:
-	void					Init(Ptr<CSceneCanvasDraw> pDraw);
+	void					Init(Ptr<CViewedScene> pViewed);
 	void					Class(void) override;
 	void					Free(void) override;
 

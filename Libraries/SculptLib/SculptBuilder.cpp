@@ -231,14 +231,14 @@ bool CSculptPlaced::MakesCopies(void) { return mpInstance->mpObject.IsNotNull() 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An empty drawn scene, which pDraw is to draw.
+// An empty drawn scene, which pViewed is to be given.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBuilder::Init(Ptr<CSceneCanvasDraw> pDraw)
+void CSculptBuilder::Init(Ptr<CViewedScene> pViewed)
 {
 	PreInit();
 	mpDrawn = OTMalloc<CScene>();
-	mpDraw = pDraw;
+	mpViewed = pViewed;
 	mapBuilt.Init();
 	mapPlaced.Init();
 	mcPlaced.Init();
@@ -257,7 +257,7 @@ void CSculptBuilder::Class(void)
 {
 	Transient();  //The page's: made again each run.
 	M_Pointer(mpDrawn);
-	M_Pointer(mpDraw);
+	M_Pointer(mpViewed);
 	M_Embedded(mapBuilt);
 	M_Embedded(mapPlaced);
 	U_Unknown(CHashMapSculptPlaced, mcPlaced);
@@ -298,7 +298,7 @@ void CSculptBuilder::Reset(Ptr<CSculptScene> pScene)
 	{
 		mapBuilt.Get(i)->mapReads.RemoveAll();
 		mapBuilt.Get(i)->mapReaders.RemoveAll();
-		mpDraw->SetMade(mapBuilt.Get(i)->mpEditor, NULL);
+		mpViewed->SetMade(mapBuilt.Get(i)->mpEditor, NULL);
 	}
 	for (i = 0; i < mapJobs.NumElements(); i++)
 	{
@@ -606,7 +606,7 @@ void CSculptBuilder::DropUnused(Ptr<CSculptBuilt> pBuilt)
 	}
 	Unlink(pBuilt);
 	pBuilt->mapReaders.RemoveAll();
-	mpDraw->SetMade(pBuilt->mpEditor, NULL);
+	mpViewed->SetMade(pBuilt->mpEditor, NULL);
 	mapBuilt.Remove(pBuilt);
 	mbDepthsStale = true;
 }
@@ -716,7 +716,7 @@ void CSculptBuilder::GiveCooked(Ptr<CSculptBuilt> pBuilt)
 {
 	if (pBuilt->mbMeshShown && pBuilt->mpMade.IsNotNull() && pBuilt->mpMade->mpCooked.IsNotNull())
 	{
-		mpDraw->SetCooked(pBuilt->mpEditor, pBuilt->mpMade->mpCooked);
+		mpViewed->SetCooked(pBuilt->mpEditor, pBuilt->mpMade->mpCooked);
 	}
 }
 
@@ -788,7 +788,7 @@ bool CSculptBuilder::GiveBase(Ptr<CSculptObject> pObject)
 	{
 		return false;
 	}
-	mpDraw->KeepMesh(pBuilt->mpEditor);
+	mpViewed->KeepMesh(pBuilt->mpEditor);
 	return true;
 }
 
@@ -973,7 +973,7 @@ void CSculptBuilder::Sync(Ptr<CSculptBuilt> pBuilt)
 		return;
 	}
 	pModifiers->Give(&pBuilt->mpEditor);
-	mpDraw->KeepMesh(pBuilt->mpEditor);
+	mpViewed->KeepMesh(pBuilt->mpEditor);
 }
 
 
@@ -1012,7 +1012,7 @@ void CSculptBuilder::NothingToMake(Ptr<CSculptBuilt> pBuilt)
 	pBuilt->mpAsked = NULL;
 	pBuilt->mpBefore = NULL;
 	pBuilt->mpMade = NULL;
-	mpDraw->SetMade(pBuilt->mpEditor, NULL);
+	mpViewed->SetMade(pBuilt->mpEditor, NULL);
 	pBuilt->mbCoarseAsked = false;
 	pBuilt->mbCoarseShown = false;
 	pBuilt->mbMeshShown = false;
@@ -1713,8 +1713,8 @@ void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 	if (pJob->mpMesh.IsNotNull())
 	{
 		pBuilt->mpEditor->SetOutput(pJob->mpMesh);
-		mpDraw->SetCooked(pBuilt->mpEditor, pJob->mpCooked);
-		mpDraw->SetMade(pBuilt->mpEditor, pJob->mpPick);
+		mpViewed->SetCooked(pBuilt->mpEditor, pJob->mpCooked);
+		mpViewed->SetMade(pBuilt->mpEditor, pJob->mpPick);
 		if ((pBuilt->msMinimum.x > pBuilt->msMaximum.x) && pJob->mpPick.IsNotNull() && !pJob->mpPick->msBounds.IsEmpty())
 		{
 			pBuilt->msMinimum = pJob->mpPick->msBounds.sMinimum;

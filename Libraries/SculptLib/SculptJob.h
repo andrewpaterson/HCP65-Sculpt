@@ -99,7 +99,7 @@ enum ESculptBakeNormals
 //copy of its material's graph.  mpMesh is the mesh once the state is SJS_Baked, and mpCooked the mesh cooked as a
 //renderer wants it (RenderLib's CCookedMesh), which the queue's thread does too so that the thread which draws
 //needn't (CRenderScene::SetCooked).  mpPick is the mesh ready to be picked, with its bounds, made there too for the same
-//reason (CSceneCanvasDraw::SetMade).
+//reason (CViewedScene::SetMade).
 //
 //Stop, from another thread while it's made, has Make give up as soon as the mesher or the bake notices
 //(CMeshShapeEditor::SetStop and CMeshBake::SetStop, between them nearly all of a job's time): Make then returns
@@ -148,6 +148,7 @@ public:
 	bool					mbCoarse;  //At less than the whole density, to show a change as it's made.  Made before whole ones.
 	Ptr<CSculptObject>		mpObject;  //What it is made for.  NULL is an object of its own, which no other job replaces.
 	size					muiRevision;  //Which of its object's jobs: the asker's count.
+	//noinspection LockConsistency: set before the job is given to the queue, then changed and read under the queue's mutex.
 	int32					miPriority;  //Among jobs alike, a higher first: what is in view, the current object's (SCULPT_JOB_IN_VIEW).
 	bool					mbHidden;  //Every object of its CSculptObject is hidden: made after every other job.
 	size					muiBegun;  //The queue's count of jobs begun when a maker began it; 0 until then.
