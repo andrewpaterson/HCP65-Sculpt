@@ -415,8 +415,9 @@ while it runs (its own reason is the text's glyphs).
 
 ## View
 
-There are four views of the scene, laid out as 3ds Max's: Top and Front over Left and Perspective, with sashes between
-them ([`CSceneViews`]). They share the drawn scene and its meshes ([`CViewedScene`]).
+There are four views of the scene, laid out as 3ds Max's: Top and Front over Left and Perspective, rounded
+and with gaps between them that are dragged, as the docked panes are ([`CSceneViews`]). They share the drawn scene and
+its meshes ([`CViewedScene`]).
 
 - One is active, with a frame round it, and the view's keys and the Views menu act on that one
   ([`CSculptPage::GetView`]). A press of any button in a view makes it active first.
