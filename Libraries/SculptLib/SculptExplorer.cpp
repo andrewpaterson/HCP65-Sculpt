@@ -104,7 +104,7 @@ void CSculptExplorer::Free(void)
 void CSculptExplorer::Changed(bool bScene)
 {
 	mbSceneChanged |= bScene;
-	if (mpcPage->IsExplorerShown())
+	if (mpcPage->GetLayout().IsNotNull() && mpcPage->GetLayout()->IsShown(SPN_Explorer))
 	{
 		mpWindow->Post(this, &CSculptExplorer::Refresh);
 	}

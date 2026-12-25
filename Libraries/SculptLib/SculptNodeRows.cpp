@@ -30,11 +30,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptNodeRows::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
+void CSculptNodeRows::Init(CComponent* pcIn, Ptr<CWindowTheme> pTheme)
 {
 	PreInit();
 
-	mpWindow = pWindow;
+	mpcIn = pcIn;
 	mpTheme = pTheme;
 	mapFields.Init();
 	mapValues.Init();
@@ -53,7 +53,7 @@ void CSculptNodeRows::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 void CSculptNodeRows::Class(void)
 {
 	Transient();  //The UI is built by code: never saved.
-	M_Pointer(mpWindow);
+	U_Pointer(mpcIn);
 	M_Pointer(mpTheme);
 	M_Embedded(mapFields);
 	M_Embedded(mapValues);
@@ -123,16 +123,16 @@ void CSculptNodeRows::MakeSettings(Ptr<CSolidTexture> pTexture, CArray<CComponen
 		SolidFieldLabel(&szLabel, &pTexture, pcField->GetName());
 		if ((eKind == SFK_Number) || (eKind == SFK_Whole))
 		{
-			papRows->Add(AddField(pTexture, pcField, 0)->MakeNumber(mpWindow, mpTheme, szLabel.Text()));
+			papRows->Add(AddField(pTexture, pcField, 0)->MakeNumber(mpcIn->GetWindow(), mpTheme, szLabel.Text()));
 		}
 		else if (eKind == SFK_Tick)
 		{
-			papRows->Add(AddField(pTexture, pcField, 0)->MakeTick(mpWindow, mpTheme, szLabel.Text()));
+			papRows->Add(AddField(pTexture, pcField, 0)->MakeTick(mpcIn->GetWindow(), mpTheme, szLabel.Text()));
 		}
 		else if (eKind == SFK_Enum)
 		{
 			pField = AddField(pTexture, pcField, 0);
-			pChoice = pField->MakeChoice(mpWindow, mpTheme);
+			pChoice = pField->MakeChoice(mpcIn->GetWindow(), mpTheme);
 			if (pChoice.IsNotNull())
 			{
 				pChoice->SetAlignment(CSH_Stretch, CSV_Center);
@@ -145,14 +145,14 @@ void CSculptNodeRows::MakeSettings(Ptr<CSolidTexture> pTexture, CArray<CComponen
 		}
 		else if ((eKind == SFK_Vector) && (psShow != NULL) && (psShow->eShow == SFS_Colour))
 		{
-			papRows->Add(AddField(pTexture, pcField, 0)->MakeColour(mpWindow, mpTheme, szLabel.Text()));
+			papRows->Add(AddField(pTexture, pcField, 0)->MakeColour(mpcIn->GetWindow(), mpTheme, szLabel.Text()));
 		}
 		else if (eKind == SFK_Vector)
 		{
-			papRows->Add(OTMalloc<CLabel>(mpWindow, mpTheme->GetFont(), szLabel.Text()));
+			papRows->Add(OTMalloc<CLabel>(mpcIn->GetWindow(), mpTheme->GetFont(), szLabel.Text()));
 			for (j = 0; j < 3; j++)
 			{
-				papRows->Add(AddField(pTexture, pcField, j)->MakeNumber(mpWindow, mpTheme, aszAxes[j]));
+				papRows->Add(AddField(pTexture, pcField, j)->MakeNumber(mpcIn->GetWindow(), mpTheme, aszAxes[j]));
 			}
 		}
 	}
@@ -164,7 +164,7 @@ void CSculptNodeRows::MakeSettings(Ptr<CSolidTexture> pTexture, CArray<CComponen
 	{
 		pRamp = OTMalloc<CSculptRamp>(pRampTexture, this);
 		mapRamps.Add(pRamp);
-		pRamp->MakeRows(papRows, mpWindow, mpTheme);
+		pRamp->MakeRows(papRows, mpcIn->GetWindow(), mpTheme);
 	}
 }
 
@@ -196,7 +196,7 @@ Ptr<CComponent> CSculptNodeRows::MakeValue(Ptr<CSculptGraph> pGraph, Ptr<CSculpt
 
 	pValue = OTMalloc<CSculptValue>(pGraph, pNode, uiInput, this);
 	mapValues.Add(pValue);
-	return pValue->Make(mpWindow, mpTheme, szLabel);
+	return pValue->Make(mpcIn->GetWindow(), mpTheme, szLabel);
 }
 
 

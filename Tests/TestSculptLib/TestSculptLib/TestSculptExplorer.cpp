@@ -157,15 +157,15 @@ void TestSculptExplorerTree(void)
 		pWindow->SetContainer(pPage);
 		pExplorer = pPage->GetExplorer();
 		pTree = pExplorer->GetTree();
-		AssertFalse(pPage->IsExplorerShown());
+		AssertFalse(pPage->GetLayout()->IsShown(SPN_Explorer));
 		pWindow->Layout();
 		iWidth = pPage->GetViews()->GetActualSize().x;
-		pPage->SetExplorerShown(true);
+		SculptTestShowScene(pPage, true);
 		pWindow->Layout();
-		AssertTrue(pPage->IsExplorerShown());
-		AssertInt(iWidth - SCULPT_EXPLORER_WIDTH, pPage->GetViews()->GetActualSize().x);
-		AssertInt(0, pExplorer->GetPosition().x);
-		AssertInt(pPage->GetViews()->GetPosition().y, pExplorer->GetPosition().y);
+		AssertTrue(pPage->GetLayout()->IsShown(SPN_Explorer));
+		AssertInt(iWidth - SCULPT_EXPLORER_WIDTH - pTheme->GetMetric(TM_DockSashSize), pPage->GetViews()->GetActualSize().x);
+		AssertTrue(pExplorer->GetPosition().x < pPage->GetViews()->GetPosition().x);
+		AssertTrue(pExplorer->GetPosition().y > pPage->GetViews()->GetPosition().y);  //Under its panel's title.
 		AssertTrue(pPage->GetStatusBar()->GetPosition().y >= pExplorer->GetPosition().y + pExplorer->GetActualSize().y);
 		TestSculptExplorerIs(pWindow, pPage, "");
 
@@ -218,14 +218,14 @@ void TestSculptExplorerTree(void)
 		TestSculptExplorerIs(pWindow, pPage, "Table* >Leg* >>Foot* Light* ");
 
 		//Not shown, it keeps up once it is.
-		pPage->SetExplorerShown(false);
+		SculptTestShowScene(pPage, false);
 		pWindow->Layout();
 		AssertInt(iWidth, pPage->GetViews()->GetActualSize().x);
 		pPage->SetCurrent(pLamp);
 		pPage->DeleteCommand();
 		pWindow->RunPosted();
 		AssertInt(4, pTree->NumNodes());
-		pPage->SetExplorerShown(true);
+		SculptTestShowScene(pPage, true);
 		TestSculptExplorerIs(pWindow, pPage, "Table >Leg >>Foot ");
 
 		//Deleted from here, the child to the world; and another scene.
@@ -286,7 +286,7 @@ void TestSculptExplorerSteps(void)
 		pExplorer = pPage->GetExplorer();
 		pTree = pExplorer->GetTree();
 		pTable2 = pExplorer->GetTable();
-		pPage->SetExplorerShown(true);
+		SculptTestShowScene(pPage, true);
 		pTable = TestSculptExplorerBox(pPage, "Table", Ptr<CSculptInstance>(), 1);
 		pLeg = TestSculptExplorerBox(pPage, "Leg", pTable, 2);
 		pFoot = TestSculptExplorerBox(pPage, "Foot", pLeg, 3);
@@ -438,7 +438,7 @@ void TestSculptExplorerMany(void)
 			}
 		}
 		pPage->SelectNone();
-		pPage->SetExplorerShown(true);
+		SculptTestShowScene(pPage, true);
 		pWindow->CancelPosted(&pExplorer);
 		pWindow->Layout();
 		cTimer.Init();

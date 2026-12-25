@@ -30,7 +30,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/ScrollPane.h"
-#include "WindowLib/SplitContainer.h"
 #include "WindowLib/TabbedContainer.h"
 #include "SceneViewLib/ModifierStackPanel.h"
 #include "SceneViewLib/SceneViews.h"
@@ -46,6 +45,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptClones.h"
 #include "SculptCompound.h"
 #include "SculptExport.h"
+#include "SculptLayout.h"
 #include "SculptOperandForm.h"
 #include "SculptPresetForm.h"
 #include "SculptScatterForm.h"
@@ -73,8 +73,6 @@ class CMeshXForm;
 #define SCULPT_FINE_PAUSE		330		//Milliseconds after the last change before it's baked at the whole density.
 #define SCULPT_BAKED_PAUSE		2		//Milliseconds between looks at whether the queue has made what it was given.
 #define SCULPT_MATERIAL_SEED	1		//The material it starts with is marble of this seed.
-#define SCULPT_VIEW_SHARE		550		//Of the page's height the view has, out of SPLIT_CONTAINER_WHOLE: the node editor has the rest.
-#define SCULPT_EXPLORER_SHARE	650		//And of the Scene Explorer's column the explorer has: the materials have the rest.
 #define SCULPT_OLD_FILE			"Couldn't open it: another version of Sculpt wrote it."
 
 
@@ -228,12 +226,11 @@ DESTRUCTABLE(CSculptPage);
 protected:
 	Ptr<CSculptStatusBar>		mpStatusBar;  //At the bottom.
 	Ptr<CSceneViews>			mpViews;
-	Ptr<CSplitContainer>		mpSplit;  //The views over the node editor.
+	Ptr<CSculptLayout>			mpLayout;  //Where the views and the panels about them are.
 	Ptr<CNodeEditor>			mpEditor;
 	Ptr<CSculptNodes>			mpNodes;  //The material's graph, in mpEditor.
-	Ptr<CSplitContainer>		mpSceneColumn;  //At the left while it's shown:
-	Ptr<CSculptExplorer>		mpExplorer;  //the Scene Explorer,
-	Ptr<CSculptMaterialList>	mpMaterialList;  //over the materials.
+	Ptr<CSculptExplorer>		mpExplorer;
+	Ptr<CSculptMaterialList>	mpMaterialList;
 	Ptr<CSculptCreatePanel>		mpCreate;  //The Create tab,
 	Ptr<CSculptNameRow>			mpNameRow;  //the current object's name and colour, over the stack in the Modify tab,
 	Ptr<CSculptPanel>			mpPanel;  //the Settings tab,
@@ -293,7 +290,7 @@ protected:
 	float32						mfTexelsPerUnit;  //A new material's density: SCULPT_TEXELS_PER_UNIT, less in tests of many objects.
 
 public:
-	void						Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan = true);
+	void						Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan = true, Ptr<CFont> pTurnedFont = NULL);
 	void						Class(void) override;
 	void						Free(void) override;
 
@@ -305,8 +302,7 @@ public:
 	Ptr<CSculptNameRow>			GetNameRow(void) const;
 	Ptr<CSculptExplorer>		GetExplorer(void) const;
 	Ptr<CSculptMaterialList>	GetMaterialList(void) const;
-	void						SetExplorerShown(bool bShown);
-	bool						IsExplorerShown(void);
+	Ptr<CSculptLayout>			GetLayout(void) const;
 	ESculptShow					GetShow(void) const;
 	void						SetShow(ESculptShow eShow);
 	void						AddShows(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
@@ -391,6 +387,7 @@ public:
 	Ptr<CSculptBase>			GetMadeBase(void);
 	void						PanelChanged(void);
 	void						ViewChanged(void);
+	void						PaneShown(void);
 	void						ViewActivated(void);
 	void						ModifiersChanged(void);
 	void						SetMaterial(Ptr<CSolidTexture> pSurface, float32 fDisplacement = 0.0f);
@@ -532,7 +529,6 @@ public:
 	void						UnhideAllCommand(void);
 	void						FreezeCommand(void);
 	void						UnfreezeAllCommand(void);
-	void						ExplorerCommand(void);
 	void						ShowCommand(CCommand* pcCommand);
 	template<ESculptShow SHOW>
 	bool						IsShow(void) { return meShow == SHOW; }

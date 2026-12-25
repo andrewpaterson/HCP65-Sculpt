@@ -37,7 +37,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TestLib/Assert.h"
 
 
-#define TEST_SCULPT_CREATE_WIDTH	(720 + SCULPT_PANEL_WIDTH)	//Of the window: the view is as wide as what's dragged in it was measured in.
+#define TEST_SCULPT_CREATE_WIDTH	(735 + SCULPT_PANEL_WIDTH)	//Of the window, the dock area's margins and sash 15 of it: the view is as wide as what's dragged in it was measured in.
 
 
 static bool TestSculptCreateNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)

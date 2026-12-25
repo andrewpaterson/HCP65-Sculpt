@@ -200,6 +200,13 @@ void SculptTestSelectFirst(Ptr<CSculptPage> pPage)
 }
 
 
+void SculptTestShowScene(Ptr<CSculptPage> pPage, bool bShown)
+{
+	pPage->GetLayout()->Show(SPN_Explorer, bShown);
+	pPage->GetLayout()->Show(SPN_Materials, bShown);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The app's font (from its Resources), white, its colours, and the dark

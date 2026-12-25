@@ -399,12 +399,17 @@ void TestSculptHistoryLimit(void)
 	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
 	sSettings.uiUndoLevels = 250;
 	AssertTrue(sSettings.bExplorer);
-	sSettings.bExplorer = false;
 	AssertTrue(WriteSculptSettings(szFile.Text(), &sSettings));
 	ReadSculptSettings("", &sSettings);
 	AssertSize(SCULPT_UNDO_LEVELS, sSettings.uiUndoLevels);
 	ReadSculptSettings(szFile.Text(), &sSettings);
 	AssertSize(250, sSettings.uiUndoLevels);
+	AssertTrue(sSettings.bExplorer);
+	pFile = fopen(szFile.Text(), "wb");
+	fputs("<SculptSettings UndoLevels=\"30\" SceneExplorer=\"false\"/>", pFile);  //As Sculpt wrote it before it kept a layout.
+	fclose(pFile);
+	ReadSculptSettings(szFile.Text(), &sSettings);
+	AssertSize(30, sSettings.uiUndoLevels);
 	AssertFalse(sSettings.bExplorer);
 	pFile = fopen(szFile.Text(), "wb");
 	fputs("<SculptSettings UndoLevels=\"0\"/>", pFile);  //As a hand might write it.

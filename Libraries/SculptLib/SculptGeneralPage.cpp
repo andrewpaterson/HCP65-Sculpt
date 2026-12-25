@@ -110,7 +110,8 @@ void SSculptSettings::Init(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What szFile keeps (<SculptSettings UndoLevels="100" SceneExplorer="true"/>).
+// What szFile keeps (<SculptSettings UndoLevels="100"/>), SceneExplorer="false"
+// being in one of before the panels had a layout file.
 // Each is what Sculpt starts with if the file isn't there, can't be read,
 // or doesn't keep a value the setting can have.
 //
@@ -175,7 +176,6 @@ bool WriteSculptSettings(const char* szFile, SSculptSettings* psSettings)
 	cWriter.Init();
 	cWriter.Begin(SCULPT_SETTINGS_TAG);
 	cWriter.Attribute(SCULPT_SETTINGS_UNDO_LEVELS, (int32)psSettings->uiUndoLevels);
-	cWriter.Attribute(SCULPT_SETTINGS_EXPLORER, psSettings->bExplorer);
 	cWriter.End();
 	bResult = cWriter.Write(szFile);
 	cWriter.Kill();

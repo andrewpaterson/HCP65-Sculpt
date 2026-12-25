@@ -81,7 +81,7 @@ void CSculptMaterialForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculp
 	mapSections.Init();
 	maszOpen.Init();
 	iGap = psLook->pcTheme->GetMetric(TM_DialogRowGap);
-	mpRows = OTMalloc<CSculptNodeRows>(pWindow, psLook->pcTheme);
+	mpRows = OTMalloc<CSculptNodeRows>(this, psLook->pcTheme);
 	mpRows->GetChangeEvent()->Add(this, &CSculptMaterialForm::RowChanged);
 
 	mpName = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");

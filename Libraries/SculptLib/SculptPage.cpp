@@ -72,7 +72,7 @@ static bool SculptFocus(SFloat32Vec3* psCentre, float32* pfRadius, void* pvPage)
 // for Vulkan being looked for: the tests.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan)
+void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan, Ptr<CFont> pTurnedFont)
 {
 	Ptr<CForm>			pPivot;
 	Ptr<CSceneView>		pView;
@@ -137,10 +137,6 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
 	mpEditorUndo = mpEditor->AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);
 	mpEditorRedo = mpEditor->AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
-	mpSplit = OTMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);
-	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpSplit->SetComponents(mpViews, mpEditor);
-	mpSplit->SetShare(SCULPT_VIEW_SHARE);
 	mpPanel = OTMalloc<CSculptPanel>(pWindow, psLook->pcTheme);
 	mpPanel->GetChangeEvent()->Add(this, &CSculptPage::PanelChanged);
 	mpPanel->GetViewChangeEvent()->Add(this, &CSculptPage::ViewChanged);
@@ -217,19 +213,15 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mpMaterialForm = OTMalloc<CSculptMaterialForm>(pWindow, psLook, this, mpNodes);
 	mpTabs->AddTab("Material", mpMaterialForm);
 	mpTabs->AddTab("Settings", mpPanel);
-	mpTabs->SetDesiredSize(SCULPT_PANEL_WIDTH, -1);
-	mpTabs->SetAlignment(CSH_Right, CSV_Stretch);
 
 	mpExplorer = OTMalloc<CSculptExplorer>(pWindow, psLook, this);
 	mpMaterialList = OTMalloc<CSculptMaterialList>(pWindow, psLook, this);
-	mpSceneColumn = OTMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);  //Where there is room for it, column 0, once it's shown.
-	mpSceneColumn->SetComponents(mpExplorer, mpMaterialList);
-	mpSceneColumn->SetShare(SCULPT_EXPLORER_SHARE);
-	mpSceneColumn->SetDesiredSize(SCULPT_EXPLORER_WIDTH, -1);
-	mpSceneColumn->SetAlignment(CSH_Stretch, CSV_Stretch);
-	AddComponent(mpSplit, 1, 0, 1, 1, 1, 1);
-	AddComponent(mpTabs, 2, 0, 1, 1, 0, 1);
-	AddComponent(mpStatusBar, 0, 1, 3, 1, 1, 0);
+	mpLayout = OTMalloc<CSculptLayout>(pWindow, psLook->pcTheme, mpViews, mpExplorer, mpMaterialList, mpTabs, mpEditor, pTurnedFont);
+	mpLayout->Show(SPN_Explorer, false);  //A page starts without them; Sculpt shows them.
+	mpLayout->Show(SPN_Materials, false);
+	mpLayout->GetShownEvent()->Add(this, &CSculptPage::PaneShown);
+	AddComponent(mpLayout->GetArea(), 0, 0, 1, 1, 1, 1);
+	AddComponent(mpStatusBar, 0, 1, 1, 1, 1, 0);
 
 	mpQueue = OTMalloc<CSculptQueue>((CJobs*)NULL);
 	mpHistory = OTMalloc<CSculptHistory>(SCULPT_UNDO_LEVELS);
@@ -250,10 +242,9 @@ void CSculptPage::Class(void)
 
 	M_Pointer(mpStatusBar);
 	M_Pointer(mpViews);
-	M_Pointer(mpSplit);
+	M_Pointer(mpLayout);
 	M_Pointer(mpEditor);
 	M_Pointer(mpNodes);
-	M_Pointer(mpSceneColumn);
 	M_Pointer(mpExplorer);
 	M_Pointer(mpMaterialList);
 	M_Pointer(mpCreate);
@@ -383,6 +374,10 @@ void CSculptPage::Free(void)
 	if (mpTabs.IsNotNull())
 	{
 		mpTabs->GetSelectionEvent()->Remove(this);
+	}
+	if (mpLayout.IsNotNull())
+	{
+		mpLayout->GetShownEvent()->Remove(this);
 	}
 	mcExported.Kill();
 	CGridContainer::Free();
@@ -930,6 +925,7 @@ void CSculptPage::ShowModifyRow(Ptr<CComponent> pRow, int32 iRow, bool bShown)
 	}
 	if (bShown)
 	{
+		pRow->MoveToWindow(mpModify->GetWindow());  //The panel may have been floated while the row wasn't in it.
 		mpModify->AddComponent(pRow, 0, iRow, 1, 1, 1, 0);
 	}
 	else
@@ -2293,8 +2289,7 @@ Ptr<CSculptCreatePanel> CSculptPage::GetCreatePanel(void) const { return mpCreat
 Ptr<CSculptNameRow> CSculptPage::GetNameRow(void) const { return mpNameRow; }
 Ptr<CSculptExplorer> CSculptPage::GetExplorer(void) const { return mpExplorer; }
 Ptr<CSculptMaterialList> CSculptPage::GetMaterialList(void) const { return mpMaterialList; }
-bool CSculptPage::IsExplorerShown(void) { return mpSceneColumn->GetParent().IsNotNull(); }
-void CSculptPage::ExplorerCommand(void) { SetExplorerShown(!IsExplorerShown()); }
+Ptr<CSculptLayout> CSculptPage::GetLayout(void) const { return mpLayout; }
 Ptr<CModifierStackPanel> CSculptPage::GetModifierPanel(void) const { return mpModifiers; }
 Ptr<CTabbedContainer> CSculptPage::GetTabs(void) const { return mpTabs; }
 Ptr<CSculptStatusBar> CSculptPage::GetStatusBar(void) const { return mpStatusBar; }
@@ -3097,27 +3092,14 @@ void CSculptPage::UnfreezeAllCommand(void) { ClearFlag(SOF_Frozen); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Scene Explorer, and the materials under it, at the page's left, or
-// the view that much wider.
+// A panel that wasn't shown is: the lists catch up with the scene, which
+// they don't follow while they're hidden.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::SetExplorerShown(bool bShown)
+void CSculptPage::PaneShown(void)
 {
-	if (bShown == IsExplorerShown())
-	{
-		return;
-	}
-	if (bShown)
-	{
-		AddComponent(mpSceneColumn, 0, 0, 1, 1, 0, 1);
-		mpExplorer->Changed(true);
-		mpMaterialList->Changed(true);
-	}
-	else
-	{
-		RemoveComponent(mpSceneColumn);
-	}
-	LayoutChanged();
+	mpExplorer->Changed(true);
+	mpMaterialList->Changed(true);
 }
 
 
@@ -5023,8 +5005,7 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	pCommand = AddViewCommand(pCommands, "Edit.UnfreezeAll", "Unfreeze All", NULL, &CSculptPage::UnfreezeAllCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasFrozen);
-	pCommand = AddViewCommand(pCommands, "View.SceneExplorer", "Scene Explorer", NULL, &CSculptPage::ExplorerCommand);
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsExplorerShown);
+	mpLayout->AddCommands(pCommands);
 	pCommand = pCommands->AddPosted("Edit.ObjectProperties", "Object Properties...", NULL, Ptr<CImageCel>(), this, &CSculptPage::PropertiesCommand);
 	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	mpExplorer->AddMenu(pCommands);

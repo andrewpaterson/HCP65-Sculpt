@@ -1069,7 +1069,7 @@ void TestSculptOperandsClicked(void)
 
 		if (getenv("SCULPT_OPERANDS_PICTURE") != NULL)  //Saves the window there, to look at.
 		{
-			s.pPage->SetExplorerShown(true);
+			SculptTestShowScene(s.pPage, true);
 			s.pPage->GetTabs()->Select((size)1);
 			s.pWindow->RunPosted();
 			s.pWindow->Show();
@@ -1147,7 +1147,7 @@ void TestSculptOperandsExplorer(void)
 		size						uiSteps;
 
 		s.Init();
-		s.pPage->SetExplorerShown(true);
+		SculptTestShowScene(s.pPage, true);
 		pExplorer = s.pPage->GetExplorer();
 		pChild = TestSculptOperandsSphere(s.pPage, 0.25, 4.0f);
 		pCompound = TestSculptOperandsThree(s.pPage);

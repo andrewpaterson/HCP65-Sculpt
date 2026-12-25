@@ -36,7 +36,7 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 	PreInit();
 
 	mpEditor = pEditor;
-	mpRows = OTMalloc<CSculptNodeRows>(mpEditor->GetWindow(), mpEditor->GetTheme());
+	mpRows = OTMalloc<CSculptNodeRows>(&mpEditor, mpEditor->GetTheme());
 	mpRows->GetChangeEvent()->Add(this, &CSculptNodes::FieldChanged);
 	mszNote.Init();
 	mszEdit.Init();

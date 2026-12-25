@@ -103,7 +103,7 @@ void CSculptMaterialList::Free(void)
 void CSculptMaterialList::Changed(bool bList)
 {
 	mbListChanged |= bList;
-	if (mpcPage->IsExplorerShown())
+	if (mpcPage->GetLayout().IsNotNull() && mpcPage->GetLayout()->IsShown(SPN_Materials))
 	{
 		mpWindow->Post(this, &CSculptMaterialList::Refresh);
 	}

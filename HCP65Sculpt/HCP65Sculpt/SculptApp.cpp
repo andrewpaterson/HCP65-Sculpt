@@ -80,6 +80,7 @@ void CSculptApp::Init(void)
 	mszTitle.Init();
 	GetSculptKeymapFile(&mszKeymapFile);
 	GetSculptSettingsFile(&mszSettingsFile);
+	GetSculptLayoutFile(&mszLayoutFile);
 	miSnapshotTicks = (getenv(SCULPT_SNAPSHOT_VARIABLE) != NULL) ? SCULPT_SNAPSHOT_TICKS : -1;
 
 	PostInit();
@@ -98,6 +99,7 @@ void CSculptApp::Init(void)
 bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory)
 {
 	Ptr<CFont>				pWhite;
+	Ptr<CFont>				pTurned;
 	Ptr<CClearCanvasDraw>	pBackground;
 	CChars					szRecentFile;
 	size					uiMakers;
@@ -116,10 +118,14 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		pBackground->SetColour(mpTheme->GetColour(TC_Panel));
 		msDialogLook.Init(&mpTheme, &mpFontColours->GetFont(mpTheme->GetColour(TC_Icon)));
 
-		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours);
+		pTurned = ReadTrueTypeFont("Resources/InterVariable.ttf", "Inter 13px Turned", 13.0f, mpWindow->GetColourOrder(), FT_Clockwise);
+		if (pTurned.IsNotNull())
+		{
+			pTurned = OTMalloc<CFontColours>(pTurned)->GetFont(mpTheme->GetColour(TC_Text));
+		}
+		mpPage = OTMalloc<CSculptPage>(mpWindow, &msDialogLook, mpFontColours, true, pTurned);
 		ReadSculptSettings(mszSettingsFile.Text(), &msSettings);
 		mpPage->GetHistory()->SetLimit(msSettings.uiUndoLevels);
-		mpPage->SetExplorerShown(msSettings.bExplorer);
 		mpPage->SetJobs(&gcSculptJobs);
 		if ((getenv(SCULPT_NO_BAKER_VARIABLE) == NULL) && ObjectsLocking(true))
 		{
@@ -162,9 +168,30 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		BindKeys();
 
 		mpWindow->SetWindowSize(1280, 800);
+		LoadLayout();
 		mpPage->GetView()->FocusView();
 	}
 	return mbValid;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The panels are where the user left them.  With no layout file, or one that
+// can't be read, they're where they start, the Scene Explorer and the
+// materials shown unless an older Sculpt's settings say they weren't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptApp::LoadLayout(void)
+{
+	Ptr<CSculptLayout>	pLayout;
+
+	pLayout = mpPage->GetLayout();
+	if (mszLayoutFile.Empty() || !pLayout->Load(mszLayoutFile.Text()))
+	{
+		pLayout->Show(SPN_Explorer, msSettings.bExplorer);
+		pLayout->Show(SPN_Materials, msSettings.bExplorer);
+	}
 }
 
 
@@ -378,7 +405,8 @@ void CSculptApp::MakeMenus(void)
 	pViewsMenu->AddSeparator();
 	pViewsMenu->AddItem(mpCommands->Find("View.Maximise"));
 	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
-	pViewsMenu->AddItem(mpCommands->Find("View.SceneExplorer"));
+	pViewsMenu->AddSeparator();
+	CSculptLayout::AddItems(pViewsMenu, mpCommands);
 	pViewsMenu->AddSeparator();
 	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtents"));
 	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtentsAll"));
@@ -403,6 +431,7 @@ void CSculptApp::Class(void)
 	M_Pointer(mpCommands);
 	U_String(mszKeymapFile);
 	U_String(mszSettingsFile);
+	U_String(mszLayoutFile);
 	U_Data(SSculptSettings, msSettings);
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
@@ -441,6 +470,7 @@ void CSculptApp::Free(void)
 	}
 	msDialogLook.Kill();
 	mszTitle.Kill();
+	mszLayoutFile.Kill();
 	mszSettingsFile.Kill();
 	mszKeymapFile.Kill();
 }
@@ -465,6 +495,10 @@ bool CSculptApp::Run(void)
 		if (!KeepSettings())
 		{
 			gcLogger.Warning2(__METHOD__, " Settings [", mszSettingsFile.Text(), "] couldn't be written.", NULL);
+		}
+		if (!mszLayoutFile.Empty() && !mpPage->GetLayout()->Save(mszLayoutFile.Text()))
+		{
+			gcLogger.Warning2(__METHOD__, " Layout [", mszLayoutFile.Text(), "] couldn't be written.", NULL);
 		}
 	}
 
@@ -602,8 +636,8 @@ bool CSculptApp::KeepSettings(void)
 	SSculptSettings	sNow;
 
 	sNow.uiUndoLevels = mpPage->GetHistory()->GetLimit();
-	sNow.bExplorer = mpPage->IsExplorerShown();
-	if ((sNow.uiUndoLevels == msSettings.uiUndoLevels) && (sNow.bExplorer == msSettings.bExplorer))
+	sNow.bExplorer = msSettings.bExplorer;
+	if (sNow.uiUndoLevels == msSettings.uiUndoLevels)
 	{
 		return true;
 	}

@@ -203,7 +203,7 @@ void TestSculptPageShapes(void)
 			SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("SCULPT_PAGE_PICTURE"));
 		}
 		sSize = pView->GetActualSize();
-		AssertInt(TEST_SCULPT_PAGE_WIDTH - SCULPT_PANEL_WIDTH - 2 * SCENE_VIEWS_FRAME, sSize.x);
+		AssertInt(TEST_SCULPT_PAGE_WIDTH - SCULPT_PANEL_WIDTH - pTheme->GetMetric(TM_DockSashSize) - 2 * pTheme->GetMetric(TM_DockIslandMargin) - 2 * SCENE_VIEWS_FRAME, sSize.x);
 		AssertTrue((sSize.y > TEST_SCULPT_PAGE_HEIGHT / 4) && (sSize.y < TEST_SCULPT_PAGE_HEIGHT * 3 / 4));  //Under the two lines of text, over the node editor.
 		AssertTrue(pPage->GetNodes()->GetEditor()->GetPosition().y > pView->GetPosition().y + sSize.y);
 

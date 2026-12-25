@@ -550,7 +550,7 @@ void STestSculptMaterials::Init(void)
 	pCommands->SetPostWindow(pWindow);
 	pPage->AddCommands(pCommands);
 	pWindow->SetContainer(pPage);
-	pPage->SetExplorerShown(true);
+	SculptTestShowScene(pPage, true);
 	pWindow->Layout();
 }
 

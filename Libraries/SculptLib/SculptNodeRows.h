@@ -45,7 +45,7 @@ class CSculptNodeRows : public CObject
 CONSTRUCTABLE(CSculptNodeRows);
 DESTRUCTABLE(CSculptNodeRows);
 protected:
-	Ptr<CWindow>						mpWindow;
+	CComponent*							mpcIn;  //The rows are made in its window, which is another once its panel is floated.  It holds this.
 	Ptr<CWindowTheme>					mpTheme;
 	CArray<CSculptField>				mapFields;  //The settings,
 	CArray<CSculptValue>				mapValues;  //the inputs' own values
@@ -54,7 +54,7 @@ protected:
 	CComponentEvent<CSculptNodeRows>	mcChanged;
 
 public:
-	void								Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
+	void								Init(CComponent* pcIn, Ptr<CWindowTheme> pTheme);
 	void								Class(void) override;
 	void								Free(void) override;
 

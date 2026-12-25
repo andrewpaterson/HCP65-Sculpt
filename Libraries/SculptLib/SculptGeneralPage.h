@@ -36,7 +36,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 struct SSculptSettings
 {
 	size	uiUndoLevels;  //1 to SCULPT_UNDO_LEVELS_MOST.
-	bool	bExplorer;  //The Scene Explorer is shown.
+	bool	bExplorer;  //The Scene Explorer is shown, for a user with no layout file: read from a file of before there was one, and not written.
 
 	void	Init(void);
 };

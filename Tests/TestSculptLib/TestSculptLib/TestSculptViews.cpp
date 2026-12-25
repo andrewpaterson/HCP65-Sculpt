@@ -257,6 +257,7 @@ static void TestSculptViewsTools(void)
 	STransformGizmo				sGizmo;
 	SRenderLinesView			sView;
 	SFloat32Vec3				asPlaces[2];
+	SFloat32Vec3				sMiddle;
 	SFloat32Vec3				sAxis;
 	SFloat32Vec3				sFrom;
 	SFloat32Vec3				sCentre;
@@ -273,6 +274,7 @@ static void TestSculptViewsTools(void)
 	pViews = s.pPage->GetViews();
 	TestSculptViewsBoxes(&s, asPlaces);
 	pBox = s.pPage->GetScene()->GetObjectAt(1);
+	sMiddle = TestSculptViewsPoint(asPlaces[1].x, asPlaces[1].y + 0.25f, asPlaces[1].z);  //Its place is the middle of its base.
 	for (iKind = 0; iKind < TTK_Count; iKind++)
 	{
 		//A flat one that isn't named looks as the one in perspective did.
@@ -281,7 +283,7 @@ static void TestSculptViewsTools(void)
 		pViews->GetView(uiView)->GetDraw()->SetKind((ETurntableKind)iKind);
 		AssertInt(iKind, pViews->GetView(uiView)->GetDraw()->GetView().eKind);
 		pViews->SetActive(uiOther);
-		TestSculptViewsDrag(&s, uiView, asPlaces[1], asPlaces[1]);
+		TestSculptViewsDrag(&s, uiView, sMiddle, sMiddle);
 		AssertSize(uiView, pViews->GetActiveIndex());
 		AssertSize(1, s.pPage->GetSelection()->NumObjects());
 		AssertTrue(s.pPage->GetCurrent() == pBox);

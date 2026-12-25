@@ -63,6 +63,7 @@ void			SculptTestOneView(Ptr<CSculptPage> pPage);
 void			SculptTestNewScene(Ptr<CSculptPage> pPage, size uiMaterial);
 void			SculptTestAddSphere(Ptr<CSculptPage> pPage, size uiMaterial);
 void			SculptTestSelectFirst(Ptr<CSculptPage> pPage);
+void			SculptTestShowScene(Ptr<CSculptPage> pPage, bool bShown);  //The Scene Explorer and the materials.
 void			SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pFactory);
 
 //Where a point of the scene is in the view, and the left button pressed at one place in it, moved to another and let go.

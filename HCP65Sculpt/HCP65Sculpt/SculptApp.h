@@ -76,6 +76,7 @@ protected:
 	Ptr<CCommandSet>			mpCommands;  //The window's.
 	CChars						mszKeymapFile;  //Where the user's keys are kept, empty for nowhere.
 	CChars						mszSettingsFile;  //Where msSettings are kept, empty for nowhere.
+	CChars						mszLayoutFile;  //Where the panels' layout is kept, empty for nowhere.
 	SSculptSettings				msSettings;  //As they were last read or written.
 	Ptr<CImageCel>				mpFolderIcon;  //The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
@@ -101,6 +102,7 @@ protected:
 public:
 	void	Init(void);
 	bool	Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory);
+	void	LoadLayout(void);
 	bool	OpenFile(const char* szFilename);
 	void	Class(void) override;
 	void	Free(void) override;

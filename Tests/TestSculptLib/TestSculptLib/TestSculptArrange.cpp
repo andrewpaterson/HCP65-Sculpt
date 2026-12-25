@@ -1076,7 +1076,7 @@ void TestSculptArrangeDrawn(void)
 		int32						iChannel;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, 600, 500, TestSculptArrangeDrawnTick, &sTest);
+		pWindow = SculptTestWindow(pFactory, 700, 700, TestSculptArrangeDrawnTick, &sTest);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

@@ -2,8 +2,8 @@
 
 Sculpt is one page ([`CSculptPage`]) in a window with a menu bar ([`CSculptApp`]). The page shows a material, a
 graph of ProceduralLib's solid textures, three ways at once: baked onto a shape in a 3D view, as nodes in a node
-editor under it, and through tabs beside them: the modifier stack of what's looked at, and a panel of what isn't the
-material's. A change in any of them bakes the material again.
+editor, and through tabs: the modifier stack of what's looked at, and a panel of what isn't the material's. A change in
+any of them bakes the material again.
 
 Sculpt is a program of its own, in its own repository, HCP65-Sculpt, with WindowInputTester as its inspiration: its
 isosurface page was a tab there.  The view both draw with is SceneViewLib's, its turntable a plain struct so it is
@@ -12,8 +12,8 @@ the rest (the app's start, about 500 lines) is written again.
 
 ## Page
 
-The page is laid out as Blender's Shading workspace: four views above and the node editor below, a sash between them
-(the views have 550 of 1000 of the height to start), and to their right five tabs, as 3ds Max's command panel has them:
+The four views are in the middle, with panels docked about them ([Panels](#panels)). At the bottom is the [status
+bar](#status-bar). The command panel has five tabs, as 3ds Max's does:
 
 - Create ([`CSculptCreatePanel`], shown first): what can be made with the mouse ([Creating](#creating)).
 - Modify: the current object's name and colour ([`CSculptNameRow`]) and its modifier stack
@@ -22,9 +22,34 @@ The page is laid out as Blender's Shading workspace: four views above and the no
 - Material: the current object's material as rollouts ([Material tab](#material-tab)).
 - Settings: the panel [`CSculptPanel`].
 
-The column is 350 pixels wide ([`SCULPT_PANEL_WIDTH`]), so that the five titles fit, and the tab shown isn't kept in the
-file. At the left, 320 pixels wide, is the [Scene Explorer](#scene-explorer). At the bottom is the [status
-bar](#status-bar).
+The tab shown isn't kept in the file.
+
+### Panels
+
+The panels are WindowLib's docking panes ([Docking](../libraries/windowlib/docking.md)), which [`CSculptLayout`] adds:
+
+| Panel | Where it starts |
+|---|---|
+| [Scene Explorer](#scene-explorer) | at the left, 320 pixels wide ([`SCULPT_EXPLORER_WIDTH`]) |
+| [Materials](#materials) | under the Scene Explorer, 230 high ([`SCULPT_MATERIALS_HEIGHT`]) |
+| Command Panel | at the right, 350 wide ([`SCULPT_PANEL_WIDTH`]), so that the five titles fit |
+| Node Editor | under the views and as wide as them, 300 high ([`SCULPT_NODES_HEIGHT`]) |
+
+- Each can be dragged elsewhere, made a tab of another, floated in a window of its own, hidden at the window's edge or
+  closed. The keys work in a floating one as they do in the window.
+- The Views menu has each of them, ticked while it's shown, and Reset Layout, which puts them all back.
+- The views stay in the middle. They're the dock area's one document, with no tab to drag them by, and can't be closed
+  ([`CSculptLayout::PaneClosing`]).
+- The Scene Explorer and the materials don't follow the scene while they're hidden, and catch up when they're shown,
+  however that came about ([`CSculptLayout::GetShownEvent`]).
+- A panel's contents are in another window once it's floated. What is made for it later has to be made in that one
+  ([`CSculptNodeRows`]), and a row the page keeps while it isn't in its tab is moved there as it's put back
+  ([`CSculptPage::ShowModifyRow`]).
+
+The layout is kept beside the settings, in Layout.xml ([`GetSculptLayoutFile`]), written as the window closes and read
+as Sculpt starts; HCP65_SCULPT_LAYOUT names another.
+
+### Modify tab
 
 The Modify tab's stack is the current object's mesh editor's ([`CSculptPage::GetMeshEditor`]):
 
@@ -336,7 +361,7 @@ What is the user's rather than a scene's is kept in Sculpt's settings file besid
 ([`ReadSculptSettings`]), and anything it doesn't say, or says wrongly, is what Sculpt starts with:
 
 - the undo levels, 100, written when Preferences' OK changes them;
-- whether the Scene Explorer is shown, written as the window closes.
+- whether the Scene Explorer is shown, for a user with no layout file yet ([Panels](#panels)). It's only read.
 
 ## Keys
 
@@ -682,7 +707,7 @@ is changed, for all of them ([`CSculptPage::SetProperties`]). It's one step.
 ### Scene Explorer
 
 The Scene Explorer ([`CSculptExplorer`]) is a tree of the scene's objects, each under its parent, in the order they were
-made, as Max's is by hierarchy. Views > Scene Explorer shows it and hides it, and Sculpt keeps which.
+made, as Max's is by hierarchy.
 
 - The rows selected are the page's selection, and selecting in either is the same step. A hidden or a frozen object
   can't be selected here either.
