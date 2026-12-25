@@ -332,8 +332,7 @@ void TestSculptFilesChanged(void)
 	CFileUtil	cFileUtil;
 	CChars		szFile;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_FILES_FOLDER, NULL));
 	TestSculptFilesName("Changed.DRG", &szFile);
 
 	ObjectsInit();
@@ -450,8 +449,7 @@ void TestSculptFilesAsk(void)
 	int32		iAsked;
 	int32		iChosen;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_FILES_FOLDER, NULL));
 	TestSculptFilesName("Asked.DRG", &szFile);
 	TestSculptFilesName("Other.DRG", &szOther);
 	TestSculptFilesName("AskedRecent.xml", &szRecent);
@@ -627,8 +625,7 @@ void TestSculptFilesOpen(void)
 	CChars		szNothing;
 	size		uiWoodNodes;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_FILES_FOLDER, NULL));
 	TestSculptFilesName("Sculpt.DRG", &szSculpt);
 	TestSculptFilesName("Wood.DRG", &szMaterial);
 	TestSculptFilesName("Scene.DRG", &szScene);
@@ -736,8 +733,7 @@ void TestSculptFilesRecent(void)
 	CChars		szName;
 	size		i;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_FILES_FOLDER, NULL));
 
 	ObjectsInit();
 	{
@@ -837,12 +833,13 @@ void TestSculptFilesExport(void)
 	CChars		szFile;
 	CChars		szScene;
 	CChars		szNowhere;
+	CChars		szSame;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_FILES_FOLDER, NULL));
 	TestSculptFilesName("Work.DRG", &szFile);
 	TestSculptFilesName("Work Scene.DRG", &szScene);
 	TestSculptFilesName("Nowhere" _FS_ "Work.OBJ", &szNowhere);
+	TestSculptFilesName(".." _FS_ "TestSculptFiles" _FS_ "Work.DRG", &szSame);
 
 	ObjectsInit();
 	{
@@ -874,6 +871,11 @@ void TestSculptFilesExport(void)
 		AssertInt(1, pFiles->miReported);
 		AssertTrue(cFileUtil.Size(szFile.Text()) == uiSize);
 
+		pFiles->Choose(szSame.Text());  //The same file by another path.
+		AssertFalse(pFiles->Export(false));
+		AssertInt(2, pFiles->miReported);
+		AssertTrue(cFileUtil.Size(szFile.Text()) == uiSize);
+
 		pFiles->Choose(szScene.Text());
 		AssertInt(-1, pFiles->miSuggested);  //Refused before it's asked.
 		pFiles->miImages = SSH_NumShows;
@@ -882,7 +884,7 @@ void TestSculptFilesExport(void)
 		AssertFalse(cFileUtil.Exists(szScene.Text()));
 		pFiles->miImages = SSH_LitBumps;
 		AssertTrue(pFiles->Export(true));
-		AssertInt(1, pFiles->miReported);
+		AssertInt(2, pFiles->miReported);
 		AssertTrue(cFileUtil.Exists(szScene.Text()));
 		AssertFalse(pPage->IsChanged());
 		AssertString(szFile.Text(), pFiles->GetFile());
@@ -893,7 +895,7 @@ void TestSculptFilesExport(void)
 		pFiles->Choose(szNowhere.Text());
 		AssertTrue(pFiles->Export(false));
 		AssertInt(SSH_Colour, pFiles->miSuggested);  //An OBJ has no normals.
-		AssertInt(2, pFiles->miReported);
+		AssertInt(3, pFiles->miReported);
 		AssertString("Couldn't export.", pFiles->mszReported.Text());
 		AssertString(szScene.Text(), pFiles->mszStart.Text());
 
@@ -914,6 +916,7 @@ void TestSculptFilesExport(void)
 	ObjectsFlush();
 	ObjectsKill();
 	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
+	szSame.Kill();
 	szNowhere.Kill();
 	szScene.Kill();
 	szFile.Kill();
@@ -937,8 +940,7 @@ void TestSculptFilesMaps(void)
 	CChars		szColour;
 	CChars		szNowhere;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_FILES_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_FILES_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_FILES_FOLDER, NULL));
 	TestSculptFilesName("Work.DRG", &szFile);
 	TestSculptFilesName("A_Ball_.PNG", &szStart);
 	TestSculptFilesName("Maps" _FS_ "Ball.png", &szMaps);

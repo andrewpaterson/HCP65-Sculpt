@@ -30,22 +30,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 void CSculptMaterialList::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage)
 {
 	PreInit();
-	CFillContainer::Init(pWindow);
-	mpcPage = pcPage;
-	mpTheme = psLook->pcTheme;
+	CSculptPaneList::Init(pWindow, psLook, pcPage, SPN_Materials);
 	mapNewItems.Init();
-	mbListChanged = true;
-	mbShowing = false;
-
-	mpTable = OTMalloc<CTreeTable>(pWindow, mpTheme);
-	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTable->AddColumn("Material", SCULPT_EXPLORER_WIDTH, true);
-	mpTable->GetEditEvent()->Add(this, &CSculptMaterialList::NameTyped);
-	mpTree = mpTable->GetTree();
 	mpTree->GetSelectionEvent()->Add(this, &CSculptMaterialList::RowSelected);
-	AddComponent(mpTable);
 	AddInputAction(CIC_Delete, this, &CSculptMaterialList::DeletePressed);
-	SetAlignment(CSH_Stretch, CSV_Stretch);
 	PostInit();
 }
 
@@ -56,14 +45,8 @@ void CSculptMaterialList::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculp
 //////////////////////////////////////////////////////////////////////////
 void CSculptMaterialList::Class(void)
 {
-	CFillContainer::Class();
-	U_Pointer(mpcPage);
-	M_Pointer(mpTheme);
-	M_Pointer(mpTable);
-	M_Pointer(mpTree);
+	CSculptPaneList::Class();
 	M_Embedded(mapNewItems);
-	U_Bool(mbListChanged);
-	U_Bool(mbShowing);
 }
 
 
@@ -71,18 +54,6 @@ void CSculptMaterialList::Free(void)
 {
 	size	i;
 
-	if (mpWindow.IsNotNull())
-	{
-		mpWindow->CancelPosted(this);
-	}
-	if (mpTable.IsNotNull())
-	{
-		mpTable->GetEditEvent()->Remove(this);
-	}
-	if (mpTree.IsNotNull())
-	{
-		mpTree->GetSelectionEvent()->Remove(this);
-	}
 	for (i = 0; i < mapNewItems.NumElements(); i++)
 	{
 		if (mapNewItems.Get(i).IsNotNull())
@@ -90,51 +61,31 @@ void CSculptMaterialList::Free(void)
 			mapNewItems.Get(i)->GetClickEvent()->Remove(this);
 		}
 	}
-	CFillContainer::Free();
+	CSculptPaneList::Free();
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The material shown has changed, or with bList the scene's materials or
-// their names.  While it isn't shown it only remembers.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptMaterialList::Changed(bool bList)
+void CSculptMaterialList::MakeRows(void)
 {
-	mbListChanged |= bList;
-	if (mpcPage->GetLayout().IsNotNull() && mpcPage->GetLayout()->IsShown(SPN_Materials))
-	{
-		mpWindow->Post(this, &CSculptMaterialList::Refresh);
-	}
-}
+	Ptr<CSculptScene>	pScene;
+	size				i;
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A row for each of the scene's materials, if they have changed, and the
-// one shown selected.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptMaterialList::Refresh(void)
-{
-	Ptr<CSculptScene>		pScene;
-	int32					iNode;
-	size					i;
-
-	mbShowing = true;
 	pScene = mpcPage->GetScene();
-	if (mbListChanged)
+	mpTree->RemoveAllNodes();
+	for (i = 0; i < pScene->NumMaterials(); i++)
 	{
-		mbListChanged = false;
-		mpTable->EndEdit(false);
-		mpTree->RemoveAllNodes();
-		for (i = 0; i < pScene->NumMaterials(); i++)
-		{
-			mpTree->AddNode(TREE_NO_NODE, pScene->GetMaterialAt(i)->mszName.Text());
-		}
+		mpTree->AddNode(TREE_NO_NODE, pScene->GetMaterialAt(i)->mszName.Text());
 	}
+}
 
+
+void CSculptMaterialList::ShowChosen(void)
+{
+	Ptr<CSculptScene>	pScene;
+	int32				iNode;
+	size				i;
+
+	pScene = mpcPage->GetScene();
 	iNode = TREE_NO_NODE;
 	for (i = 0; i < pScene->NumMaterials(); i++)
 	{
@@ -145,8 +96,10 @@ void CSculptMaterialList::Refresh(void)
 	}
 	mpTree->SelectNode(iNode);
 	mpTree->ShowRow(mpTree->GetSelected());
-	mbShowing = false;
 }
+
+
+void CSculptMaterialList::Rename(int32 iNode, const char* szName) { mpcPage->RenameMaterial(mpcPage->GetScene()->GetMaterialAt(iNode), szName); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -162,7 +115,7 @@ void CSculptMaterialList::AddMenu(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What can be done with materials, put in pMenu: New Material's six, by
+// What can be done with materials, put in pMenu: New Material's, by
 // each item's own click event, as a sub menu's item click event isn't
 // called when it's opened from another menu, and the page's commands.
 //
@@ -190,8 +143,6 @@ void CSculptMaterialList::AddItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> p
 }
 
 
-Ptr<CTreeTable> CSculptMaterialList::GetTable(void) const { return mpTable; }
-Ptr<CTreeContainer> CSculptMaterialList::GetTree(void) const { return mpTree; }
 void CSculptMaterialList::NewClicked(CMenuItem* pcItem) { mpcPage->NewMaterial((size)pcItem->GetTag()); }
 
 
@@ -214,14 +165,5 @@ void CSculptMaterialList::RowSelected(void)
 	}
 	iNode = mpTree->GetSelectedNode();
 	mpcPage->ChooseMaterial((iNode == TREE_NO_NODE) ? Ptr<CSculptMaterial>() : mpcPage->GetScene()->GetMaterialAt(iNode));
-}
-
-
-void CSculptMaterialList::NameTyped(void)
-{
-	if (mpTable->GetEditedText()[0] != 0)
-	{
-		mpcPage->RenameMaterial(mpcPage->GetScene()->GetMaterialAt(mpTable->GetEditedNode()), mpTable->GetEditedText());
-	}
 }
 

@@ -168,10 +168,10 @@ static void TestSculptOperandsIs(Ptr<CSculptPage> pPage, Ptr<CSculptInstance> pO
 
 	pBuilt = pPage->GetBuilder()->FindBuilt(pObject->mpObject);
 	AssertTrue(pBuilt.IsNotNull());
-	AssertFloat(fLeft, pBuilt->msMinimum.x, 4);
-	AssertFloat(fBottom, pBuilt->msMinimum.y, 4);
-	AssertFloat(fRight, pBuilt->msMaximum.x, 4);
-	AssertFloat(fTop, pBuilt->msMaximum.y, 4);
+	AssertFloat(fLeft, pBuilt->msBounds.sMinimum.x, 4);
+	AssertFloat(fBottom, pBuilt->msBounds.sMinimum.y, 4);
+	AssertFloat(fRight, pBuilt->msBounds.sMaximum.x, 4);
+	AssertFloat(fTop, pBuilt->msBounds.sMaximum.y, 4);
 }
 
 
@@ -295,9 +295,11 @@ void TestSculptOperandsMake(void)
 		//What can't be one.
 		uiSteps = s.pPage->GetHistory()->NumSteps();
 		AssertTrue(s.pPage->AddOperand(pCompound, pCompound) != NULL);
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumSteps());
 		pPlane = s.pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Plane), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), NULL);
 		uiSteps = s.pPage->GetHistory()->NumDone();
 		AssertTrue(s.pPage->AddOperand(pCompound, pPlane) != NULL);
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
 		TestSculptOperandsSelect(s.pPage, pPlane);
 		AssertTrue(s.pPage->MakeCompound() != NULL);
 		TestSculptOperandsSelect(s.pPage, pChild);
@@ -464,7 +466,6 @@ void TestSculptOperandsChange(void)
 
 		//Hidden, it still cuts and joins; shown with the rest.
 		TestSculptOperandsSelect(s.pPage, pSmall);
-		uiAsked = pBuilt->muiAsked;
 		s.pPage->HideCommand();
 		AssertTrue(pSmall->mbHidden);
 		AssertTrue(s.pPage->HasHidden());
@@ -718,8 +719,7 @@ void TestSculptOperandsDeep(void)
 	char		szDirectory[] = "Output" _FS_ "SculptOperands";
 	char		szFile[] = "Output" _FS_ "SculptOperands" _FS_ "Deep.DRG";
 
-	cFileUtil.RemoveDir(szDirectory);
-	cFileUtil.TouchDir(szDirectory);
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptOperands			s;
@@ -850,7 +850,7 @@ void TestSculptOperandsAutoGrid(void)
 		AssertTrue(fabsf(pMade->msPosition.y) < 0.1f);
 		AssertTrue(fabsf(pMade->msPosition.z - 1.0f) < 0.1f);
 		AssertFalse(s.pPage->GetBuilder()->FindPlaced(pMade)->mbInScene);
-		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->msMaximum.z > 1.3f);
+		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pCompound->mpObject)->msBounds.sMaximum.z > 1.3f);
 
 		//Another, with that one selected.
 		TestSculptOperandsDrag(s.pPage, 0.75f, 0.0f, 1.0f, 0.25f);
@@ -1249,29 +1249,29 @@ void TestSculptOperandsTabs(void)
 		s.pPage->PlaceObject(pPlane, &sPosition, NULL, NULL);
 		TestSculptOperandsSelect(s.pPage, pCompound);
 		pForm->GetAddButton()->Click();
-		AssertTrue(s.pPage->IsAddingOperands());
+		AssertTrue(s.pPage->IsPicking(SPK_Operand));
 		TestSculptOperandsRightClick(s.pPage, -2.0f, 0.0f, 0.5f, true);
 		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");
-		AssertTrue(s.pPage->IsAddingOperands());
+		AssertTrue(s.pPage->IsPicking(SPK_Operand));
 		TestSculptOperandsRightClick(s.pPage, -2.0f, 0.0f, 0.5f, false);
 		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01");
-		AssertFalse(s.pPage->IsAddingOperands());
+		AssertFalse(s.pPage->IsPicking(SPK_Operand));
 		pForm->GetAddButton()->Click();
 		TestSculptOperandsClick(s.pPage, -2.0f, 0.0f, 0.5f, pCompound);
 		TestSculptOperandsNames(pCompound, "Sphere02 Sphere01 Sphere03");
-		AssertTrue(s.pPage->IsAddingOperands());
+		AssertTrue(s.pPage->IsPicking(SPK_Operand));
 		uiSteps = s.pPage->GetHistory()->NumDone();
-		s.pPage->AddOperandAt(-10, -10);
+		s.pPage->PickAt(SPK_Operand, -10, -10);
 		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
 		AssertTrue(s.pPage->AddOperand(pCompound, pPlane) != NULL);
 		TestSculptOperandsClick(s.pPage, 0.0f, 0.0f, 1.0f, pCompound);  //Itself.
 		AssertString("The compound is in it.", pForm->GetRefused());
 		s.pWindow->CancelPosted(&pForm);
 		pForm->GetAddButton()->Click();
-		AssertFalse(s.pPage->IsAddingOperands());
+		AssertFalse(s.pPage->IsPicking(SPK_Operand));
 		pForm->GetAddButton()->Click();
 		s.pPage->SelectNone();
-		AssertFalse(s.pPage->IsAddingOperands());
+		AssertFalse(s.pPage->IsPicking(SPK_Operand));
 		AssertTrue(pForm->GetParent().IsNull());
 
 		//The first operand does nothing to what's before it.

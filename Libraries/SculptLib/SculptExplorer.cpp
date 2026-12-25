@@ -19,6 +19,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "SculptPage.h"
+#include "SculptKeys.h"
 #include "SculptExplorer.h"
 
 
@@ -29,30 +30,20 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 void CSculptExplorer::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage)
 {
 	PreInit();
-	CFillContainer::Init(pWindow);
-	mpcPage = pcPage;
-	mpTheme = psLook->pcTheme;
+	CSculptPaneList::Init(pWindow, psLook, pcPage, SPN_Explorer);
 	mapObjects.Init();
 	mcNodes.Init();
-	mbSceneChanged = true;
-
-	mpTable = OTMalloc<CTreeTable>(pWindow, mpTheme);
-	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpTable->AddColumn("Name", SCULPT_EXPLORER_NAME_WIDTH, true);
 	mpTable->AddColumn("Hide", SCULPT_EXPLORER_HIDE_WIDTH);
 	mpTable->AddColumn("Freeze", SCULPT_EXPLORER_FREEZE_WIDTH);
 	mpTable->AddColumn("Operation", SCULPT_EXPLORER_WIDTH - SCULPT_EXPLORER_NAME_WIDTH - SCULPT_EXPLORER_HIDE_WIDTH - SCULPT_EXPLORER_FREEZE_WIDTH);
-	mpTable->GetEditEvent()->Add(this, &CSculptExplorer::NameTyped);
-	mpTree = mpTable->GetTree();
 	mpTree->SetMultiSelect(true);
 	mpTree->SetRowsDraggable(true);
 	mpTree->GetSelectionEvent()->Add(this, &CSculptExplorer::RowsSelected);
 	mpTree->GetCellCheckedEvent()->Add(this, &CSculptExplorer::CellTicked);
 	mpTree->GetDroppedEvent()->Add(this, &CSculptExplorer::RowsDropped);
-	AddComponent(mpTable);
 	AddInputAction(CIC_Delete, this, &CSculptExplorer::DeletePressed);
 	SetDesiredSize(SCULPT_EXPLORER_WIDTH, -1);
-	SetAlignment(CSH_Stretch, CSV_Stretch);
 	PostInit();
 }
 
@@ -63,62 +54,21 @@ void CSculptExplorer::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPag
 //////////////////////////////////////////////////////////////////////////
 void CSculptExplorer::Class(void)
 {
-	CFillContainer::Class();
-	U_Pointer(mpcPage);
-	M_Pointer(mpTheme);
-	M_Pointer(mpTable);
-	M_Pointer(mpTree);
+	CSculptPaneList::Class();
 	M_Embedded(mapObjects);
 	U_Unknown(CHashMapSculptNodes, mcNodes);
-	U_Bool(mbSceneChanged);
 }
 
 
 void CSculptExplorer::Free(void)
 {
-	if (mpWindow.IsNotNull())
-	{
-		mpWindow->CancelPosted(this);
-	}
-	if (mpTable.IsNotNull())
-	{
-		mpTable->GetEditEvent()->Remove(this);
-	}
 	if (mpTree.IsNotNull())
 	{
-		mpTree->GetSelectionEvent()->Remove(this);
 		mpTree->GetCellCheckedEvent()->Remove(this);
 		mpTree->GetDroppedEvent()->Remove(this);
 	}
 	mcNodes.Kill();
-	CFillContainer::Free();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The selection has changed, or with bScene the scene's objects, their
-// names, parents or flags.  While it isn't shown it only remembers.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptExplorer::Changed(bool bScene)
-{
-	mbSceneChanged |= bScene;
-	if (mpcPage->GetLayout().IsNotNull() && mpcPage->GetLayout()->IsShown(SPN_Explorer))
-	{
-		mpWindow->Post(this, &CSculptExplorer::Refresh);
-	}
-}
-
-
-void CSculptExplorer::Refresh(void)
-{
-	if (mbSceneChanged)
-	{
-		mbSceneChanged = false;
-		MakeNodes();
-	}
-	ShowSelection();
+	CSculptPaneList::Free();
 }
 
 
@@ -140,7 +90,7 @@ void CSculptExplorer::GetOrdered(CArray<CSculptInstance>* papAll)
 	{
 		for (i = 0; i < apScene.NumElements(); i++)
 		{
-			if (CSculptCompoundBase::Of(&apScene.Get(i)).IsNotNull() == (iOperands == 1))
+			if (CSculptCompoundBase::IsOperand(&apScene.Get(i)) == (iOperands == 1))
 			{
 				papAll->Add(apScene.Get(i));
 			}
@@ -177,7 +127,7 @@ void CSculptExplorer::ShowOperation(int32 iNode, Ptr<CSculptInstance> pObject)
 // may come before its parent there.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptExplorer::MakeNodes(void)
+void CSculptExplorer::MakeRows(void)
 {
 	CArray<CSculptInstance>	apAll;
 	Ptr<CSculptInstance>	pObject;
@@ -193,7 +143,6 @@ void CSculptExplorer::MakeNodes(void)
 	int32					iNode;
 	int32					i;
 
-	mpTable->EndEdit(false);
 	cClosed.Init();
 	for (i = 0; i < mpTree->NumNodes(); i++)
 	{
@@ -291,7 +240,7 @@ void CSculptExplorer::MakeNodes(void)
 // of rows starts is the tree's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptExplorer::ShowSelection(void)
+void CSculptExplorer::ShowChosen(void)
 {
 	Ptr<CSculptSelection>	pSelection;
 	CArrayInt				aiNodes;
@@ -346,28 +295,18 @@ bool CSculptExplorer::IsSelectionShown(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptExplorer::AddMenu(Ptr<CCommandSet> pCommands)
 {
-	Ptr<CMenuContainer>	pMenu;
+	static const char* const	aszItems[] =
+	{
+		"Edit.Hide", "Edit.UnhideAll", NULL,
+		"Edit.Freeze", "Edit.UnfreezeAll", NULL,
+		"Edit.Clone", "Edit.MakeUnique", "Edit.Unlink", "Edit.MakeCompound", "Edit.ExtractOperand", "Edit.Delete", NULL,
+		"Edit.ObjectProperties",
+	};
 
-	pMenu = mpTree->CreateContextMenu(mpTheme);
-	pMenu->AddItem(pCommands->Find("Edit.Hide"));
-	pMenu->AddItem(pCommands->Find("Edit.UnhideAll"));
-	pMenu->AddSeparator();
-	pMenu->AddItem(pCommands->Find("Edit.Freeze"));
-	pMenu->AddItem(pCommands->Find("Edit.UnfreezeAll"));
-	pMenu->AddSeparator();
-	pMenu->AddItem(pCommands->Find("Edit.Clone"));
-	pMenu->AddItem(pCommands->Find("Edit.MakeUnique"));
-	pMenu->AddItem(pCommands->Find("Edit.Unlink"));
-	pMenu->AddItem(pCommands->Find("Edit.MakeCompound"));
-	pMenu->AddItem(pCommands->Find("Edit.ExtractOperand"));
-	pMenu->AddItem(pCommands->Find("Edit.Delete"));
-	pMenu->AddSeparator();
-	pMenu->AddItem(pCommands->Find("Edit.ObjectProperties"));
+	AddSculptMenuItems(mpTree->CreateContextMenu(mpTheme), pCommands, aszItems, sizeof(aszItems) / sizeof(const char*));
 }
 
 
-Ptr<CTreeTable> CSculptExplorer::GetTable(void) const { return mpTable; }
-Ptr<CTreeContainer> CSculptExplorer::GetTree(void) const { return mpTree; }
 int32 CSculptExplorer::FindNode(Ptr<CSculptInstance> pObject) { return mcNodes.HasKey(&pObject) ? *mcNodes.Get(&pObject) : TREE_NO_NODE; }
 Ptr<CSculptInstance> CSculptExplorer::GetObjectAt(int32 iNode) { return (iNode == TREE_NO_NODE) ? Ptr<CSculptInstance>() : mapObjects.Get(iNode); }
 void CSculptExplorer::DeletePressed(void) { mpcPage->DeleteCommand(); }
@@ -409,13 +348,7 @@ void CSculptExplorer::RowsSelected(void)
 }
 
 
-void CSculptExplorer::NameTyped(void)
-{
-	if (mpTable->GetEditedText()[0] != 0)
-	{
-		mpcPage->Rename(mapObjects.Get(mpTable->GetEditedNode()), mpTable->GetEditedText());
-	}
-}
+void CSculptExplorer::Rename(int32 iNode, const char* szName) { mpcPage->Rename(mapObjects.Get(iNode), szName); }
 
 
 void CSculptExplorer::CellTicked(CTreeContainer* pcTree, int32 iNode)
@@ -427,8 +360,7 @@ void CSculptExplorer::CellTicked(CTreeContainer* pcTree, int32 iNode)
 	pObjects = mpcPage->GetSelection();
 	if (!pObjects->Has(mapObjects.Get(iNode)))
 	{
-		pObjects = OTMalloc<CSculptSelection>();
-		pObjects->AddNew(mapObjects.Get(iNode));
+		pObjects = OTMalloc<CSculptSelection>(mapObjects.Get(iNode));
 	}
 	mpcPage->SetObjectsFlag(pObjects, (iColumn == SCULPT_EXPLORER_HIDE_COLUMN) ? SOF_Hidden : SOF_Frozen, mpTree->IsCellChecked(iNode, iColumn));
 }

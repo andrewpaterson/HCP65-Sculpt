@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Dialog.h"
+#include "SculptToolDialogs.h"
 
 
 #define SCULPT_CLONES_MOST	1000	//The most sets of clones made at once.
@@ -45,12 +46,11 @@ struct SSculptCloneOptions
 
 //Max's Clone Options: Copy or Instance, how many when it was a drag that asked, and the name when one object is cloned.
 //Design page: Docs/sculpt/design.md
-class CSculptCloneDialog : public CObject
+class CSculptCloneDialog : public CSculptToolDialog
 {
 CONSTRUCTABLE(CSculptCloneDialog);
 DESTRUCTABLE(CSculptCloneDialog);
 protected:
-	Ptr<CDialog>		mpDialog;
 	Ptr<CComboBox>		mpKind;  //NULL if they can only be copies.
 	Ptr<CTextField>		mpCopies;  //NULL if it's one.
 	Ptr<CTextField>		mpName;  //NULL for several objects.
@@ -60,11 +60,9 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Show(void);
 	void				Get(SSculptCloneOptions* psOptions);
 	bool				Approve(void);
 
-	Ptr<CDialog>		GetDialog(void) const;
 	Ptr<CComboBox>		GetKindBox(void) const;
 	Ptr<CTextField>		GetCopiesField(void) const;
 	Ptr<CTextField>		GetNameField(void) const;

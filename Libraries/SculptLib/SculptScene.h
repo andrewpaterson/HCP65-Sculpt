@@ -40,6 +40,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_OBJECT_COLOURS	12			//How many colours new objects are given in turn (SculptObjectColour).
 #define SCULPT_VIEWS			4			//A scene's views: Max's Top, Front, Left and Perspective, from the top left, across.
 #define SCULPT_VIEW_FIRST		3			//The one that's active to begin with, the Perspective.
+#define SCULPT_MATERIAL_FILE	" Material.DRG"	//What Export Material suggests, after the Sculpt file's name.
 
 //The schema Sculpt's files, and the materials' files it exports, are of (StandardLib's objects.md, "Files hold their
 //schema"; SetSculptSchemaIdentity).  The major version is the classes': raise it with any change to a class a file may
@@ -147,6 +148,8 @@ public:
 	void	Init(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
 	void	Class(void) override;
 	void	Free(void) override;
+
+	bool	IsAtOrUnder(CSculptInstance* pcOther);  //It is pcOther, or hangs from it, however far down.
 };
 
 
@@ -225,7 +228,7 @@ public:
 ARGB32	SculptObjectColour(size uiIndex);  //The colour of the object made when a scene has uiIndex of them, the palette's in turn.
 void	AddSculptConstructors(void);  //For every class a Sculpt file may hold.
 void	SetSculptSchemaIdentity(void);  //Before a Sculpt file or one of its materials' is read or written: a page's Init calls it.
-void	SculptExportFilename(const char* szSculptFile, CChars* pszDest, const char* szWhat = " Material.DRG");
+void	SculptExportFilename(const char* szSculptFile, CChars* pszDest, const char* szWhat = SCULPT_MATERIAL_FILE);
 
 
 #endif // __SCULPT_SCENE_H__

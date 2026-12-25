@@ -44,6 +44,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptKeys.h"
 #include "SculptLib/SculptStartingMaterials.h"
 #include "SculptLib/SculptPage.h"
+#include "SculptLib/SculptFiles.h"
 #include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
@@ -97,8 +98,7 @@ void TestSculptPageShapes(void)
 	char		szFile[] = "Output" _FS_ "TestSculptPageShapes" _FS_ "Shapes";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 
 	ObjectsInit();
 	{
@@ -458,8 +458,7 @@ void TestSculptPageFile(void)
 	char		szMinorSculpt[] = "Output" _FS_ "TestSculptPageFile" _FS_ "Minor.DRG";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 
 	ObjectsInit();
 	{
@@ -635,7 +634,7 @@ void TestSculptPageFile(void)
 		AssertFalse(pPage->ImportMaterial(szOldMaterial, &bOld));
 		AssertTrue(bOld);
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
-		AssertString("Couldn't open it: another version of Sculpt wrote it.", SCULPT_OLD_FILE);
+		AssertString("Couldn't open it: another version of Sculpt wrote it.", CSculptFiles::GetOpenMessage(eOpen));
 
 		//Files whose classes differ from those that wrote them are refused, and nothing changes.  Each refusal is logged.
 		AssertInt(1, TestSculptPageRenameField("Output" _FS_ "TestSculptPageFile" _FS_ "Mine.DRG", szOtherSculpt, "mbOneView", "mbOneVieW"));
@@ -660,7 +659,9 @@ void TestSculptPageFile(void)
 		//The page's files are of Sculpt's schema, at its versions.  One written by a program of no name at 0.0, as
 		//Sculpt wrote before it named its schema, is refused, a material's too, and so is one of another major version;
 		//nothing changes.  One of another minor version opens.
+		//noinspection TautologicalAssert: the schema's name and version are pinned here, so that neither is changed without this test's files being looked at
 		AssertString("Sculpt", SCULPT_SCHEMA_NAME);
+		//noinspection TautologicalAssert: as the name
 		AssertInt(10, SCULPT_SCHEMA_MAJOR);
 		gcObjects.SetSchemaIdentity("", 0, 0);
 		AssertTrue(pPage->Save(szUnnamedSculpt));
@@ -1052,8 +1053,7 @@ void TestSculptPageKeymap(void)
 	char		szDirectory[] = "Output" _FS_ "SculptKeymap";
 	char		szFile[] = "Output" _FS_ "SculptKeymap" _FS_ "Keymap.xml";
 
-	cFileUtil.RemoveDir(szDirectory);
-	cFileUtil.TouchDir(szDirectory);
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 
 	ObjectsInit();
 	{
@@ -1502,8 +1502,7 @@ void TestSculptPageScene(void)
 	char		szFile[] = "Output" _FS_ "TestSculptPageScene" _FS_ "Mine";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 
 	ObjectsInit();
 	{
@@ -1677,8 +1676,7 @@ void TestSculptPageNone(void)
 	char		szFile[] = "Output" _FS_ "TestSculptPageNone" _FS_ "Empty";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 
 	ObjectsInit();
 	{

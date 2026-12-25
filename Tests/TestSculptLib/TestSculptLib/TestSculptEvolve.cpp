@@ -393,8 +393,7 @@ void TestSculptEvolveFile(void)
 	CChars		szCopy;
 	CChars		szMessage;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_EVOLVE_DIRECTORY, NULL));
 	AssertTrue(TestSculptEvolveWriteNine(szFile));
 	AssertInt(1, TestSculptPageRenameField(szFile, szRestored, "mbSubRoot", "mbSubRoot"));  //In its schema's CArray.
 	SculptEvolvedCopyName(szFile, &szCopy);
@@ -565,8 +564,7 @@ void TestSculptEvolveMaterial(void)
 	bool			bOld;
 	SLogConfig		sLogConfig;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_EVOLVE_DIRECTORY, NULL));
 
 	TestSculptEvolveOldInit(&cConstructors, &cUnknowns, 9);
 	AssertTrue(WriteSolidMaterial(MakeSolidWeathered(LT_Persistent, MakeSolidRust(LT_Persistent, 4), Ptr<CShape>(), 1), szFile, 3.0f));
@@ -631,8 +629,7 @@ void TestSculptEvolveNotObjects(void)
 	CChars		szMessage;
 	CChars		szCopy;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EVOLVE_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EVOLVE_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_EVOLVE_DIRECTORY, NULL));
 	cText.Init("Not a file of objects.\n");
 	AssertTrue(cText.Write(szFile));
 	cText.Kill();

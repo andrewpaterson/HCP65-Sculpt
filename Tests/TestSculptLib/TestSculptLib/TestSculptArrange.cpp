@@ -419,6 +419,7 @@ void TestSculptArrangeArray(void)
 		sOptions.iLayers = 100000;
 		AssertInt(SCULPT_CLONES_MOST + 1, sOptions.NumClones());
 		AssertFalse(s.pPage->Array(&sOptions));
+		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
 		s.pPage->SelectNone();
 		sOptions.Init();
 		AssertFalse(s.pPage->Array(&sOptions));

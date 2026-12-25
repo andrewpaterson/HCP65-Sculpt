@@ -231,8 +231,7 @@ void TestSculptGeneratorChanged(void)
 	char		szDirectory[] = "Output" _FS_ "SculptGenerator";
 	char		szFile[] = "Output" _FS_ "SculptGenerator" _FS_ "Rock.DRG";
 
-	cFileUtil.RemoveDir(szDirectory);
-	cFileUtil.TouchDir(szDirectory);
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack			s;

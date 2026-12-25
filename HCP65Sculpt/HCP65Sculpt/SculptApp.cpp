@@ -38,7 +38,6 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelImageGenerator.h"
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/KeymapPage.h"
-#include "WindowLib/MessageDialog.h"
 #include "WindowLib/SettingsDialog.h"
 #include "SculptLib/SculptScene.h"
 #include "SculptLib/SculptKeys.h"
@@ -107,7 +106,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 	size					uiMakers;
 
 	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once there is a theme.
-	mpWindow = OTMalloc<CWindow>("HCP65 Sculpt", pcNativeFactory, OTMalloc<CSculptTick>(this), pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	mpWindow = OTMalloc<CWindow>(SCULPT_PROGRAM_NAME, pcNativeFactory, OTMalloc<CSculptTick>(this), pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 	mpWindow->SetPartialRedraw(true);
 
 	//The font is white and coloured as it is drawn.
@@ -300,6 +299,41 @@ void CSculptApp::BindKeys(void)
 }
 
 
+//The menus' items that are commands' alone, in their order: NULL is a separator.  File's are those after Open Recent,
+//Edit's those after the undos, and Views' those after the panels.
+static const char* const	gaszSculptFileItems[] =
+{
+	"File.Save", "File.SaveAs", NULL,
+	"File.ImportMaterial", "File.ExportMaterial", NULL,
+	"File.Export", "File.ExportSelected", "File.ExportMaps", NULL,
+	"File.Weather", NULL,
+	"File.Exit",
+};
+
+static const char* const	gaszSculptEditItems[] =
+{
+	NULL,
+	"Edit.Delete", "Edit.Clone", "Edit.MakeUnique", "Edit.Unlink", "Edit.MakeCompound", "Edit.ExtractOperand", NULL,
+	"Edit.SelectObject", "Edit.Move", "Edit.Rotate", "Edit.Scale", NULL,
+	"Edit.SelectAll", "Edit.SelectNone", "Edit.SelectInvert", "Edit.SelectionLock", NULL,
+	"Edit.ObjectProperties", NULL,
+	"Edit.Preferences",
+};
+
+static const char* const	gaszSculptToolsItems[] =
+{
+	"Edit.Isolate", "Edit.Hide", "Edit.UnhideAll", "Edit.Freeze", "Edit.UnfreezeAll", NULL,
+	"Edit.Mirror", "Edit.Array", "Edit.Align", "Edit.Scatter", NULL,
+	"Edit.ResetXForm",
+};
+
+static const char* const	gaszSculptViewsItems[] =
+{
+	NULL,
+	"View.ZoomExtents", "View.ZoomExtentsAll", "View.Home", "Walk.Start", "View.SwitchRenderer",
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The menu bar along the top: File has New (an empty scene),
@@ -336,60 +370,17 @@ void CSculptApp::MakeMenus(void)
 	pFileMenu->AddItem(mpCommands->Find("File.Open"));
 	mpRecentMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	pFileMenu->AddItem("Open Recent", NULL, mpRecentMenu);
-	pFileMenu->AddItem(mpCommands->Find("File.Save"));
-	pFileMenu->AddItem(mpCommands->Find("File.SaveAs"));
-	pFileMenu->AddSeparator();
-	pFileMenu->AddItem(mpCommands->Find("File.ImportMaterial"));
-	pFileMenu->AddItem(mpCommands->Find("File.ExportMaterial"));
-	pFileMenu->AddSeparator();
-	pFileMenu->AddItem(mpCommands->Find("File.Export"));
-	pFileMenu->AddItem(mpCommands->Find("File.ExportSelected"));
-	pFileMenu->AddItem(mpCommands->Find("File.ExportMaps"));
-	pFileMenu->AddSeparator();
-	pFileMenu->AddItem(mpCommands->Find("File.Weather"));
-	pFileMenu->AddSeparator();
-	pFileMenu->AddItem(mpCommands->Find("File.Exit"));
+	AddSculptMenuItems(pFileMenu, mpCommands, gaszSculptFileItems, sizeof(gaszSculptFileItems) / sizeof(const char*));
 	pEditMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Edit", pEditMenu);
 	mpUndoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Undo"));
 	mpRedoItem = pEditMenu->AddItem(mpCommands->Find("Edit.Redo"));
 	mpUndoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.UndoStep"));
 	mpRedoStepItem = pEditMenu->AddItem(mpCommands->Find("Edit.RedoStep"));
-	pEditMenu->AddSeparator();
-	pEditMenu->AddItem(mpCommands->Find("Edit.Delete"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.Clone"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.MakeUnique"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.Unlink"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.MakeCompound"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.ExtractOperand"));
-	pEditMenu->AddSeparator();
-	pEditMenu->AddItem(mpCommands->Find("Edit.SelectObject"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.Move"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.Rotate"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.Scale"));
-	pEditMenu->AddSeparator();
-	pEditMenu->AddItem(mpCommands->Find("Edit.SelectAll"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.SelectNone"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.SelectInvert"));
-	pEditMenu->AddItem(mpCommands->Find("Edit.SelectionLock"));
-	pEditMenu->AddSeparator();
-	pEditMenu->AddItem(mpCommands->Find("Edit.ObjectProperties"));
-	pEditMenu->AddSeparator();
-	pEditMenu->AddItem(mpCommands->Find("Edit.Preferences"));
+	AddSculptMenuItems(pEditMenu, mpCommands, gaszSculptEditItems, sizeof(gaszSculptEditItems) / sizeof(const char*));
 	pToolsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Tools", pToolsMenu);
-	pToolsMenu->AddItem(mpCommands->Find("Edit.Isolate"));
-	pToolsMenu->AddItem(mpCommands->Find("Edit.Hide"));
-	pToolsMenu->AddItem(mpCommands->Find("Edit.UnhideAll"));
-	pToolsMenu->AddItem(mpCommands->Find("Edit.Freeze"));
-	pToolsMenu->AddItem(mpCommands->Find("Edit.UnfreezeAll"));
-	pToolsMenu->AddSeparator();
-	pToolsMenu->AddItem(mpCommands->Find("Edit.Mirror"));
-	pToolsMenu->AddItem(mpCommands->Find("Edit.Array"));
-	pToolsMenu->AddItem(mpCommands->Find("Edit.Align"));
-	pToolsMenu->AddItem(mpCommands->Find("Edit.Scatter"));
-	pToolsMenu->AddSeparator();
-	pToolsMenu->AddItem(mpCommands->Find("Edit.ResetXForm"));
+	AddSculptMenuItems(pToolsMenu, mpCommands, gaszSculptToolsItems, sizeof(gaszSculptToolsItems) / sizeof(const char*));
 	pMaterialsMenu = OTMalloc<CMenuContainer>(mpWindow, mpTheme);
 	mpMenuBar->AddMenu("Materials", pMaterialsMenu);
 	mpPage->GetMaterialList()->AddItems(pMaterialsMenu, mpCommands);
@@ -408,12 +399,7 @@ void CSculptApp::MakeMenus(void)
 	pViewsMenu->AddItem(mpCommands->Find("View.Grid"));
 	pViewsMenu->AddSeparator();
 	CSculptLayout::AddItems(pViewsMenu, mpCommands);
-	pViewsMenu->AddSeparator();
-	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtents"));
-	pViewsMenu->AddItem(mpCommands->Find("View.ZoomExtentsAll"));
-	pViewsMenu->AddItem(mpCommands->Find("View.Home"));
-	pViewsMenu->AddItem(mpCommands->Find("Walk.Start"));
-	pViewsMenu->AddItem(mpCommands->Find("View.SwitchRenderer"));
+	AddSculptMenuItems(pViewsMenu, mpCommands, gaszSculptViewsItems, sizeof(gaszSculptViewsItems) / sizeof(const char*));
 	mpMenuBar->AddMenu("Add", mpPage->GetNodes()->MakeAddMenu());
 }
 
@@ -675,14 +661,14 @@ void CSculptApp::PreferencesCommand(void)
 			ApplySettings();
 			if (!mszSettingsFile.Empty() && !WriteSculptSettings(mszSettingsFile.Text(), &msSettings))
 			{
-				Report("The settings are changed, but couldn't be kept for next time.", mszSettingsFile.Text());
+				mpFiles->Report("The settings are changed, but couldn't be kept for next time.", mszSettingsFile.Text());
 			}
 		}
 		mpCommands->BindKeys(&mcComponentInput);
 		mpPage->KeysChanged();
 		if (!mszKeymapFile.Empty() && !mpCommands->WriteKeys(mszKeymapFile.Text()))
 		{
-			Report("The keys are changed, but couldn't be kept for next time.", mszKeymapFile.Text());
+			mpFiles->Report("The keys are changed, but couldn't be kept for next time.", mszKeymapFile.Text());
 		}
 	}
 }
@@ -783,25 +769,6 @@ void CSculptApp::ShowUndoName(Ptr<CMenuItem> pItem, const char* szCommand, const
 	{
 		pItem->SetText(szText.Text());
 	}
-	szText.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Says what went wrong with a file, in a dialog.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptApp::Report(const char* szMessage, const char* szFilename)
-{
-	Ptr<CMessageDialog>	pMessage;
-	CChars				szText;
-
-	szText.Init(szMessage);
-	szText.Append("\n");
-	szText.Append(szFilename);
-	pMessage = OTMalloc<CMessageDialog>(mpWindow, &msDialogLook, "HCP65 Sculpt", szText.Text());
-	pMessage->Show();
 	szText.Kill();
 }
 
@@ -916,7 +883,7 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 	{
 		pApp->OpenFile(szFilename);
 	}
-	bResult = bResult && pApp->Run();
+	bResult = pApp->Run();  //Even if it wasn't all set up: it stops the threads that were started.
 	ORoot()->Remove(pApp);
 	pApp = NULL;
 

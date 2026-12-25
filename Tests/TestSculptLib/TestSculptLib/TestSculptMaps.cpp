@@ -52,8 +52,7 @@ static void TestSculptMapsEmptyFolder(void)
 {
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MAPS_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MAPS_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_MAPS_FOLDER, NULL));
 }
 
 
@@ -342,6 +341,7 @@ void TestSculptMapsSlots(void)
 		Ptr<CMeshModifier>		pSettings;
 		Ptr<CImage>				pImage;
 		CArrayChars				aszFiles;
+		CChars					szMap;
 		CSculptBase*			pcBase;
 		size					uiBark;
 
@@ -382,6 +382,17 @@ void TestSculptMapsSlots(void)
 		pImage = TestSculptMapsRead("Oak_LeafSheet_Colour.png");
 		AssertTrue(TestSculptMapsAll(pImage, 0, 3, 0));
 		AssertTrue(TestSculptMapsAll(pImage, 1, 3, 255));
+
+		//A map written before chosen again: the others are named as it was, not after it.
+		CSculptMapsExport::GetMapFilename(&szMap, "Oak_LeafSheet_Colour.png", pcBase, 0, SMP_Shine);
+		AssertString("Oak_Bark_Shine.png", szMap.Text());
+		szMap.Kill();
+		CSculptMapsExport::GetMapFilename(&szMap, "Oak_LeafSheet.png", pcBase, 0, SMP_Shine);  //No map's name.
+		AssertString("Oak_LeafSheet_Bark_Shine.png", szMap.Text());
+		szMap.Kill();
+		CSculptMapsExport::GetHeightsFilename(&szMap, "Oak_Bark_Height.png", pcBase);
+		AssertString("Oak_Height.txt", szMap.Text());
+		szMap.Kill();
 
 		pImage = NULL;
 		pSettings = NULL;

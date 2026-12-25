@@ -104,7 +104,7 @@ void CSculptQueue::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptQueue::Free(void)
 {
-	if (mapMakers.NumElements() > 0)
+	if (IsStarted())
 	{
 		gcLogger.Error2(__METHOD__, " The queue's threads weren't stopped (Stop) before the queue was freed.", NULL);
 	}
@@ -142,7 +142,7 @@ bool CSculptQueue::Start(size uiMakers)
 	{
 		return gcLogger.Error2(__METHOD__, " The objects' locking is off: ObjectsLocking(true) comes first.", NULL);
 	}
-	if (mapMakers.NumElements() > 0)
+	if (IsStarted())
 	{
 		return gcLogger.Error2(__METHOD__, " The queue's threads are started already.", NULL);
 	}
@@ -180,7 +180,7 @@ void CSculptQueue::Stop(void)
 	Ptr<CSculptMaker>	pMaker;
 	size				i;
 
-	if (mapMakers.NumElements() == 0)
+	if (!IsStarted())
 	{
 		return;
 	}
@@ -199,12 +199,7 @@ void CSculptQueue::Stop(void)
 		}
 	}
 	mapMakers.RemoveAll();
-
-	for (i = 0; i < mapWaiting.NumElements(); i++)
-	{
-		mapWaiting.Get(i)->SetState(SJS_Dropped);
-	}
-	mapWaiting.RemoveAll();
+	DropAllWaiting();
 }
 
 
@@ -239,16 +234,27 @@ void CSculptQueue::StopMaking(bool bMakeAgain)
 //////////////////////////////////////////////////////////////////////////
 void CSculptQueue::DropAll(void)
 {
+	mcMutex.Lock();
+	DropAllWaiting();
+	StopMaking(false);
+	mcMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mutex is held, or no maker is left.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptQueue::DropAllWaiting(void)
+{
 	size	i;
 
-	mcMutex.Lock();
 	for (i = 0; i < mapWaiting.NumElements(); i++)
 	{
 		mapWaiting.Get(i)->SetState(SJS_Dropped);
 	}
 	mapWaiting.RemoveAll();
-	StopMaking(false);
-	mcMutex.Unlock();
 }
 
 
@@ -355,15 +361,11 @@ void CSculptQueue::Ask(Ptr<CSculptJob> pJob, Ptr<CSculptJob> pBefore)
 // pJob's priority, if it's still waiting (SCULPT_JOB_IN_VIEW).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptQueue::SetPriority(Ptr<CSculptJob> pJob, int32 iPriority)
+void CSculptQueue::SetPriority(Ptr<CSculptJob> pJob, int32 iPriority, bool bHidden)
 {
-	if (!IsStarted())
-	{
-		pJob->miPriority = iPriority;
-		return;
-	}
 	mcMutex.Lock();
 	pJob->miPriority = iPriority;
+	pJob->mbHidden = bHidden;
 	mcMutex.Unlock();
 }
 
@@ -474,7 +476,9 @@ size CSculptQueue::NumRestarted(void)
 //
 // The waiting job to make next (IsBefore) of those whose reads are made
 // (CSculptJob::IsReady), or ARRAY_ELEMENT_NOT_FOUND.  A job one of whose
-// reads was dropped can never be made: it's dropped.  The mutex is held.
+// reads was dropped can never be made: it's dropped, and then so is one
+// that reads it, which was asked for after it.  Of two alike the one asked
+// for first is made.  The mutex is held.
 //
 //////////////////////////////////////////////////////////////////////////
 size CSculptQueue::FindReady(void)
@@ -484,22 +488,20 @@ size CSculptQueue::FindReady(void)
 	CSculptJob*	pcJob;
 
 	uiIndex = ARRAY_ELEMENT_NOT_FOUND;
-	for (i = mapWaiting.NumElements(); i > 0; i--)
+	for (i = 0; i < mapWaiting.NumElements();)
 	{
-		pcJob = &mapWaiting.Get(i - 1);
+		pcJob = &mapWaiting.Get(i);
 		if (pcJob->IsReadDropped())
 		{
 			pcJob->SetState(SJS_Dropped);
-			mapWaiting.RemoveAt(i - 1);
-			if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
-			{
-				uiIndex--;
-			}
+			mapWaiting.RemoveAt(i);
+			continue;
 		}
-		else if (pcJob->IsReady() && ((uiIndex == ARRAY_ELEMENT_NOT_FOUND) || !IsBefore(&mapWaiting.Get(uiIndex), pcJob)))
+		if (pcJob->IsReady() && ((uiIndex == ARRAY_ELEMENT_NOT_FOUND) || IsBefore(pcJob, &mapWaiting.Get(uiIndex))))
 		{
-			uiIndex = i - 1;  //Of two alike the one asked for first, as this walks from the last.
+			uiIndex = i;
 		}
+		i++;
 	}
 	return uiIndex;
 }
@@ -546,8 +548,8 @@ Ptr<CSculptJob> CSculptQueue::Take(CSculptMaker* pcMaker)
 //////////////////////////////////////////////////////////////////////////
 //
 // pcMaker's job is made, or was stopped.  Stopped for another object's
-// coarse job, it waits again, before every whole job (each was asked
-// for after it); otherwise stopped, it's dropped.  Either way it's its
+// coarse job, it waits again, before every whole job of no higher
+// priority (each was asked for after it); otherwise stopped, it's dropped.  Either way it's its
 // asker's alone once it's made or dropped.  Every maker looks again, as
 // a job waiting for this one may be ready now, or never.
 //
@@ -562,7 +564,6 @@ void CSculptQueue::Made(CSculptMaker* pcMaker, bool bMade)
 			pcMaker->mpMaking->Restart();
 			mapWaiting.Insert(0, pcMaker->mpMaking);
 			muiRestarted++;
-			mcWake.WakeOne();
 		}
 		else
 		{
@@ -579,8 +580,8 @@ void CSculptQueue::Made(CSculptMaker* pcMaker, bool bMade)
 //////////////////////////////////////////////////////////////////////////
 //
 // A maker's thread: a worker with an object system of its own, which
-// makes each job it takes until it's stopped.  mpcJobs doesn't change
-// while the queue is started.
+// makes each job it takes until it's stopped, its rows as a group of its
+// own on mpcJobs' threads, if there are any.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptQueue::Run(CSculptMaker* pcMaker)
@@ -591,7 +592,19 @@ void CSculptQueue::Run(CSculptMaker* pcMaker)
 	if (mpcJobs != NULL)
 	{
 		cGroup.Init(mpcJobs);
+		MakeJobs(pcMaker, &cGroup);
+		cGroup.Kill();
 	}
+	else
+	{
+		MakeJobs(pcMaker, NULL);
+	}
+	ObjectsThreadKill();
+}
+
+
+void CSculptQueue::MakeJobs(CSculptMaker* pcMaker, CJobs* pcJobs)
+{
 	for (;;)
 	{
 		Ptr<CSculptJob>	pJob;
@@ -601,14 +614,8 @@ void CSculptQueue::Run(CSculptMaker* pcMaker)
 		{
 			break;
 		}
-		Made(pcMaker, pJob->Make((mpcJobs != NULL) ? &cGroup : NULL));
+		Made(pcMaker, pJob->Make(pcJobs));
 	}
-	if (mpcJobs != NULL)
-	{
-		cGroup.Kill();
-	}
-	ObjectsThreadKill();
-	//noinspection KillPaths: mpcJobs is the same at both tests, so a group Init was Killed.
 }
 
 

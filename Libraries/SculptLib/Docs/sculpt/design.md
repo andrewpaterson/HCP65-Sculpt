@@ -128,7 +128,7 @@ opens the view's menu.
 - Moving, rotating and scaling ([`CSculptTransformTool`]) are W, E and R, and Q goes back to selecting ([Moving,
   rotating and scaling](#moving-rotating-and-scaling)).
 - Creating ([`CSculptCreateTool`]) is a button in the Create tab for each kind of object ([Creating](#creating)).
-- Adding operands ([`CSculptOperandTool`]) is a button in the Modify tab, while a compound is selected
+- Adding operands ([`CSculptPickTool`]) is a button in the Modify tab, while a compound is selected
   ([Compounds](#compounds)).
 
 The Settings panel chooses how the materials are baked:
@@ -252,7 +252,8 @@ the right, each column ordered to cross fewer links and its nodes level with wha
 
 The rows themselves are made by [`CSculptNodeRows`], which the boxes and the [Material tab](#material-tab) each have one
 of. When a row is changed its [`CSculptNodeRows::RowChanged`] says so, and every other row of the same texture, in
-either place, shows what the texture has now ([`CSculptNodeRows::ShowValues`]).
+either place, shows what the texture has now ([`CSculptNodeRows::ShowValues`]). The Output node's own settings are
+[`CSculptOutputRows`], which each has one of too, and are the nodes' to hold.
 
 Every socket is one colour: Blender's link carries one thing and a texture node has a socket for each, but ours
 carries a whole sample (colour, height, shine, gloss, glow) and an operator reads the lot. Taking one channel out,
@@ -285,8 +286,10 @@ The kinds:
 - a CSculptObject's base, before and after ([`CSculptBaseEdit`]);
 - some objects' positions, rotations and scales, before and after, one edit for all of them ([`CSculptPlaceEdit`]);
 - some objects' names, parents and flags, before and after ([`CSculptPropertiesEdit`]);
+- objects linked to others, or unlinked: their placements and their parents, as each is where it was in the world
+  ([`CSculptLinkEdit`]);
 - which CSculptObjects some objects are of, before and after ([`CSculptObjectsEdit`]);
-- a material's name and how large its image is, before and after ([`CSculptMaterialEdit`]);
+- a material's name, how large its image is and 2-Sided, before and after ([`CSculptMaterialEdit`]);
 - an object added or removed, with where it was in the scene's list ([`CSculptObjectEdit`]);
 - what was selected, before and after ([`CSculptSelectEdit`]).
 
@@ -932,7 +935,7 @@ it, and its branches go round them. A climber holds on to them, and is along the
 picks which. The Modify tab lists them for an object whose generator has a
 use for them ([`CSculptSurroundingsForm`]):
 
-- Add Object is down while each object clicked is added to the list ([`CSculptSurroundingTool`]). A right click ends it.
+- Add Object is down while each object clicked is added to the list ([`CSculptPickTool`]). A right click ends it.
 - Remove takes the selected row off.
 
 An object that can't be one is refused, and a dialog says why ([`CSculptPage::AddSurrounding`]): the tree itself, one
@@ -967,7 +970,7 @@ Unlink frees it, and then moving either finds the places again.
 
 The Modify tab has its settings, and under them ([`CSculptScatterForm`]):
 
-- Pick Surface, which says which surface it has. The next object clicked takes its place ([`CSculptScatterTool`]).
+- Pick Surface, which says which surface it has. The next object clicked takes its place ([`CSculptPickTool`]).
 - The objects copied, with Add Object and Remove as a tree's surroundings have.
 
 An operand can't be copied or be the surface, nor can another scatter, as neither has a mesh of its own.
@@ -1138,7 +1141,7 @@ There are four ways to make and add to one:
 - Compound, in the Create tab's Compound Objects, and Edit's Make Compound: what is selected becomes the operands of a
   new compound ([`CSculptPage::MakeCompound`]).
 - Add Operand, in the Modify tab: each object clicked from then on is made an operand, until a right click or the
-  button again ([`CSculptOperandTool`]).
+  button again ([`CSculptPickTool`]).
 - Half Space, beside it.
 - AutoGrid begun on the selected compound: what is made is its operand, standing on the face.
 

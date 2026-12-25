@@ -127,8 +127,9 @@ enum ESculptBakeNormals
 //mesh of the surface it reads, as thick as mpDisplacing, its material's surface, is bright there.
 //
 //The state and the stop are read and written by both threads (atomically); everything else is set before a queue is
-//given it, and mpMesh by the queue's thread before it says SJS_Baked.  Its priority changes while it waits only through
-//the queue (CSculptQueue::SetPriority), which reads it under its mutex.
+//given it, and what is made (mpMesh, mpCooked, mpPick, masPlaces) by the queue's thread before it says SJS_Baked.  mapRead
+//is the queue's from when it's asked for until it's made or dropped.  Its priority changes while it waits only through the
+//queue (CSculptQueue::SetPriority), which reads it under its mutex.
 class CSculptJob : public CObject
 {
 CONSTRUCTABLE(CSculptJob);

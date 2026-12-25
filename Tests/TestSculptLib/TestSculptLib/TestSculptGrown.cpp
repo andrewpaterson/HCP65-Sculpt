@@ -488,7 +488,7 @@ static void TestSculptGrownWood(STestSculptGrown* ps, int32 iTrees)
 		ps->pPage->ModifiersChanged();
 		ps->MakeWhole();
 		pBuilt = ps->pPage->GetBuilder()->FindBuilt(pTree->mpObject);
-		fApart = (pBuilt->msMaximum.x - pBuilt->msMinimum.x > fApart) ? (pBuilt->msMaximum.x - pBuilt->msMinimum.x) : fApart;
+		fApart = (pBuilt->msBounds.sMaximum.x - pBuilt->msBounds.sMinimum.x > fApart) ? (pBuilt->msBounds.sMaximum.x - pBuilt->msBounds.sMinimum.x) : fApart;
 	}
 	for (iAcross = 1; iAcross * iAcross < iTrees; iAcross++)
 	{
@@ -787,8 +787,7 @@ static void TestSculptGrownExport(void)
 	{
 		ObjectsInit();
 		{
-			AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_GROWN_FOLDER));
-			AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_GROWN_FOLDER));
+			AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_GROWN_FOLDER, NULL));
 			s.Init(false, TestSculptGrownTick);
 			TestSculptGrownWood(&s, (iWood == 0) ? 100 : TEST_SCULPT_GROWN_TREES);
 			iStart = GetDebugMicroseconds();
@@ -830,8 +829,7 @@ void TestSculptGrown(void)
 	szReport = getenv("SCULPT_GROWN_REPORT");
 	if (szReport != NULL)
 	{
-		AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_GROWN_FOLDER));
-		AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_GROWN_FOLDER));
+		AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_GROWN_FOLDER, NULL));
 		if (strcmp(szReport, "trees") == 0)
 		{
 			TestSculptGrownTrees();

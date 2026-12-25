@@ -177,8 +177,7 @@ void TestSculptInputsPage(void)
 	char		szMaterial[] = TEST_SCULPT_INPUTS_DIRECTORY _FS_ "InputsMaterial";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_INPUTS_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_INPUTS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_INPUTS_DIRECTORY, NULL));
 
 	ObjectsInit();
 	{
@@ -276,7 +275,10 @@ void TestSculptInputsPage(void)
 		uiNodes = pNodes->GetGraph()->NumNodes();
 		pKindMenu->Click(pKindMenu->GetItem(1));
 		AssertSize(uiNodes + 1, pNodes->GetGraph()->NumNodes());
-		AssertTrue(TestSculptInputsNode(pNodes->GetGraph(), "CSolidColour").IsNotNull());
+		AssertString("CSolidColour", pNodes->GetGraph()->GetNode(uiNodes)->mpTexture->ClassName());
+		pKindMenu->Click(pKindMenu->GetItem(0));
+		AssertSize(uiNodes + 2, pNodes->GetGraph()->NumNodes());
+		AssertString("CSolidValue", pNodes->GetGraph()->GetNode(uiNodes + 1)->mpTexture->ClassName());
 		pKindMenu = NULL;
 		pMenu = NULL;
 		pWindow->CloseAllPopups();

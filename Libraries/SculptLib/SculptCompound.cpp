@@ -143,7 +143,7 @@ static Ptr<CShape> PlaceSculptOperand(CSculptInstance* pcInstance)
 	}
 	CSculptBuilder::LocalMatrix(pcInstance, &sLocal);
 	Float4x4Identity(&sIdentity);
-	if (memcmp(&sLocal, &sIdentity, sizeof(SFloat4x4)) == 0)
+	if (Float4x4Equals(&sLocal, &sIdentity))
 	{
 		return pShape;
 	}
@@ -289,7 +289,7 @@ Ptr<CSculptCompoundBase> CSculptCompoundBase::CopyFor(Ptr<CSculptInstance> pComp
 		pOperand = mapOperands.Get(i);
 		pObject = pOperand->mpInstance->mpObject->Copy();
 		pInstance = CopySculptInstance(&pOperand->mpInstance, pObject, pCompound);
-		pcInner = dynamic_cast<CSculptCompoundBase*>(&pObject->mpBase);
+		pcInner = From(&pInstance);
 		if (pcInner != NULL)
 		{
 			pObject->mpBase = pcInner->CopyFor(pInstance);
@@ -348,15 +348,17 @@ void CSculptCompoundBase::SetOperation(size uiIndex, ESculptOperation eOperation
 // as their parent.
 //
 //////////////////////////////////////////////////////////////////////////
+CSculptCompoundBase* CSculptCompoundBase::From(CSculptInstance* pcInstance)
+{
+	return pcInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pcInstance->mpObject->mpBase);
+}
+
+
 Ptr<CSculptCompoundBase> CSculptCompoundBase::Of(CSculptInstance* pcInstance)
 {
 	CSculptCompoundBase*	pcCompound;
 
-	if (pcInstance->mpParent.IsNull() || pcInstance->mpParent->mpObject.IsNull())
-	{
-		return NULL;
-	}
-	pcCompound = dynamic_cast<CSculptCompoundBase*>(&pcInstance->mpParent->mpObject->mpBase);
+	pcCompound = pcInstance->mpParent.IsNull() ? NULL : From(&pcInstance->mpParent);
 	if ((pcCompound == NULL) || (pcCompound->FindOperand(pcInstance) == ARRAY_ELEMENT_NOT_FOUND))
 	{
 		return NULL;
@@ -365,9 +367,13 @@ Ptr<CSculptCompoundBase> CSculptCompoundBase::Of(CSculptInstance* pcInstance)
 }
 
 
+bool CSculptCompoundBase::IsOperand(CSculptInstance* pcInstance) { return Of(pcInstance).IsNotNull(); }
+Ptr<CSculptInstance> CSculptCompoundBase::HolderOf(Ptr<CSculptInstance> pInstance) { return IsOperand(&pInstance) ? pInstance->mpParent : Ptr<CSculptInstance>(); }
+
+
 Ptr<CSculptInstance> CSculptCompoundBase::TopOf(Ptr<CSculptInstance> pInstance)
 {
-	while (Of(&pInstance).IsNotNull())
+	while (IsOperand(&pInstance))
 	{
 		pInstance = pInstance->mpParent;
 	}

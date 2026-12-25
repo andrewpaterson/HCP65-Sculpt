@@ -118,7 +118,7 @@ void TestSculptDisplacementUndo(void)
 
 		//Set by its field: the box moved by the bricks' height.
 		pField->SetValue(20.0);
-		pNodes->DisplacementChanged(&pField);
+		pField->GetChangeEvent()->Call(&pField);
 		AssertFloat(20.0f, pNodes->GetDisplacement(), 6);
 		AssertSize(2, pPage->GetHistory()->NumDone());
 		pShape = TestSculptDisplacementMeshed(pPage);
@@ -202,8 +202,7 @@ void TestSculptDisplacementFile(void)
 	char		szMaterial[] = TEST_SCULPT_DISPLACEMENT_DIRECTORY _FS_ "DisplacedMaterial";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_DISPLACEMENT_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_DISPLACEMENT_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_DISPLACEMENT_DIRECTORY, NULL));
 
 	ObjectsInit();
 	{

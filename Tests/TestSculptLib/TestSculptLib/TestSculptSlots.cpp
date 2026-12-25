@@ -285,8 +285,7 @@ void TestSculptSlotsStack(void)
 	const char*	szFile;
 
 	szFile = TEST_SCULPT_SLOTS_FOLDER _FS_ "Slots.DRG";
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_SLOTS_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_SLOTS_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_SLOTS_FOLDER, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack		s;
@@ -395,8 +394,7 @@ void TestSculptSlotsExported(void)
 
 	szScene = TEST_SCULPT_SLOTS_FOLDER _FS_ "Slots.DRG";
 	szOBJ = TEST_SCULPT_SLOTS_FOLDER _FS_ "Slots.obj";
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_SLOTS_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_SLOTS_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_SLOTS_FOLDER, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack		s;

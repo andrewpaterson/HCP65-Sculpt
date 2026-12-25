@@ -96,7 +96,7 @@ static Ptr<CSculptInstance> TestSculptMaterialsSphere(Ptr<CSculptPage> pPage, co
 static void TestSculptMaterialsSet(Ptr<CSculptPage> pPage, Ptr<CNumberField> pField, float64 fValue)
 {
 	pField->SetValue(fValue);
-	pPage->GetNodes()->ImageSizeChanged(&pField);
+	pField->GetChangeEvent()->Call(&pField);
 	pPage->BakeFine();
 }
 
@@ -128,8 +128,7 @@ void TestSculptMaterialsTwoSided(void)
 	char		szFile[] = TEST_SCULPT_MATERIALS_DIRECTORY _FS_ "TwoSided";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MATERIALS_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MATERIALS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_MATERIALS_DIRECTORY, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack			s;
@@ -224,8 +223,7 @@ void TestSculptMaterialsImageSize(void)
 	char		szFile[] = TEST_SCULPT_MATERIALS_DIRECTORY _FS_ "Sizes";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MATERIALS_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MATERIALS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_MATERIALS_DIRECTORY, NULL));
 
 	ObjectsInit();
 	{
@@ -285,7 +283,7 @@ void TestSculptMaterialsImageSize(void)
 
 		//The density straight after is a step of its own; set twice, as a drag does, it's one; set to what it is, none.
 		pNodes->GetTexelsPerUnitField()->SetValue(12.0);
-		pNodes->ImageSizeChanged(&pNodes->GetTexelsPerUnitField());
+		pNodes->GetTexelsPerUnitField()->GetChangeEvent()->Call(&pNodes->GetTexelsPerUnitField());
 		TestSculptMaterialsSet(pPage, pNodes->GetTexelsPerUnitField(), 8.0);
 		TestSculptMaterialsSet(pPage, pNodes->GetTexelsPerUnitField(), 8.0);
 		AssertFloat(8.0f, pMaterial->mfTexelsPerUnit, 6);
@@ -360,17 +358,17 @@ static void TestSculptMaterialsMade(Ptr<CSculptPage> pPage, Ptr<CSculptInstance>
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Stone weathered on pShape and of no other, on an object of a base of
-// eShape: what's made of it.
+// Stone weathered on pShape and of no other, on an object of pBase:
+// what's made of it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSculptMaterialsWeatheredOn(Ptr<CSculptPage> pPage, ESculptTestShape eShape, Ptr<CShape> pShape, CChars* pszDest)
+static void TestSculptMaterialsWeatheredOn(Ptr<CSculptPage> pPage, Ptr<CSculptBase> pBase, Ptr<CShape> pShape, CChars* pszDest)
 {
 	Ptr<CSculptMaterial>	pMaterial;
 	Ptr<CSculptInstance>	pInstance;
 
 	pMaterial = pPage->AddMaterial(NULL, OPMalloc<CSculptGraph>(MakeSolidWeathered(LT_Persistent, MakeSolidStone(LT_Persistent, 1), pShape, SCULPT_MATERIAL_SEED)));
-	pInstance = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CTestSculptShapeBase>(eShape), OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
+	pInstance = pPage->AddObject(NULL, OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), pMaterial), Ptr<CSculptInstance>());
 	TestSculptMaterialsMade(pPage, pInstance, pszDest);
 }
 
@@ -402,7 +400,9 @@ void TestSculptMaterialsWeathered(void)
 		CChars						szOnSphere;
 		CChars						szOnBox;
 		CChars						szBoxOfSphere;
+		CChars						szOnPlane;
 		CChars						szMade;
+		int32						i;
 
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptMaterialsNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
@@ -411,13 +411,14 @@ void TestSculptMaterialsWeathered(void)
 		pWindow->Layout();
 		pPage->SetTexelsPerUnit(TEST_SCULPT_MATERIALS_TEXELS);
 
-		//What each is weathered by its own shape, and the box by the sphere's.
+		//What each is weathered by its own shape, the box by the sphere's, and the plane by none.
 		pBase = OPMalloc<CTestSculptShapeBase>(STS_Sphere);
-		TestSculptMaterialsWeatheredOn(pPage, STS_Sphere, pBase->MakeShape(), &szOnSphere);
-		TestSculptMaterialsWeatheredOn(pPage, STS_Box, pBase->MakeShape(), &szBoxOfSphere);
+		TestSculptMaterialsWeatheredOn(pPage, OPMalloc<CTestSculptShapeBase>(STS_Sphere), pBase->MakeShape(), &szOnSphere);
+		TestSculptMaterialsWeatheredOn(pPage, OPMalloc<CTestSculptShapeBase>(STS_Box), pBase->MakeShape(), &szBoxOfSphere);
 		pBase = OPMalloc<CTestSculptShapeBase>(STS_Box);
-		TestSculptMaterialsWeatheredOn(pPage, STS_Box, pBase->MakeShape(), &szOnBox);
+		TestSculptMaterialsWeatheredOn(pPage, OPMalloc<CTestSculptShapeBase>(STS_Box), pBase->MakeShape(), &szOnBox);
 		AssertFalse(szOnBox.Equals(szBoxOfSphere));
+		TestSculptMaterialsWeatheredOn(pPage, OPMalloc<CSculptPrimitiveBase>(SP_Plane), Ptr<CShape>(), &szOnPlane);
 
 		//One material, weathered as File's Weather does it, on all three.
 		pMaterial = pPage->AddMaterial("Stone", OPMalloc<CSculptGraph>(MakeSolidStone(LT_Persistent, 1)));
@@ -435,7 +436,7 @@ void TestSculptMaterialsWeathered(void)
 		AssertString(szOnBox.Text(), szMade.Text());
 		szMade.Kill();
 		TestSculptMaterialsMade(pPage, pPlane, &szMade);
-		AssertFalse(szMade.Empty());
+		AssertString(szOnPlane.Text(), szMade.Text());
 		szMade.Kill();
 
 		//The sphere made a box is weathered as one, and undone as a sphere again.
@@ -444,11 +445,12 @@ void TestSculptMaterialsWeathered(void)
 		TestSculptMaterialsMade(pPage, pSphere, &szMade);
 		AssertString(szOnBox.Text(), szMade.Text());
 		szMade.Kill();
-		while (SculptTestShape(pPage) != STS_Sphere)
+		for (i = 0; (i < 4) && (SculptTestShape(pPage) != STS_Sphere); i++)
 		{
 			AssertTrue(pPage->Undo());
 			pPage->SetCurrent(pSphere);
 		}
+		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		TestSculptMaterialsMade(pPage, pSphere, &szMade);
 		AssertString(szOnSphere.Text(), szMade.Text());
 		szMade.Kill();
@@ -457,6 +459,7 @@ void TestSculptMaterialsWeathered(void)
 		szOnSphere.Kill();
 		szOnBox.Kill();
 		szBoxOfSphere.Kill();
+		szOnPlane.Kill();
 		pBase = NULL;
 		pSphere = NULL;
 		pBox = NULL;
@@ -948,8 +951,7 @@ void TestSculptMaterialsImport(void)
 	char		szScene[] = TEST_SCULPT_MATERIALS_DIRECTORY _FS_ "Scene.DRG";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MATERIALS_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MATERIALS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_MATERIALS_DIRECTORY, NULL));
 
 	ObjectsInit();
 	{

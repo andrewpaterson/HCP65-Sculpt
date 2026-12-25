@@ -148,7 +148,6 @@ protected:
 	bool	HasMaterial(void);
 	void	AskToClose(void);
 	void	Snapshot(Ptr<CWindow> pWindow);
-	void	Report(const char* szMessage, const char* szFilename);
 };
 
 

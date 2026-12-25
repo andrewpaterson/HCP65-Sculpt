@@ -87,6 +87,7 @@ bool CSculptScatterBase::CanBeShared(void) { return false; }
 bool CSculptScatterBase::MakesCopies(void) { return true; }
 size CSculptScatterBase::NumCopied(void) { return mapCopied.NumElements(); }
 Ptr<CSculptInstance> CSculptScatterBase::GetCopied(size uiIndex) { return mapCopied.Get(uiIndex); }
+CSculptScatterBase* CSculptScatterBase::From(CSculptInstance* pcInstance) { return dynamic_cast<CSculptScatterBase*>(&pcInstance->mpObject->mpBase); }
 Ptr<CSculptInstance> CSculptScatterBase::GetSurface(void) const { return mpSurface; }
 void CSculptScatterBase::SetSurface(Ptr<CSculptInstance> pSurface) { mpSurface = pSurface; }
 void CSculptScatterBase::AddCopied(Ptr<CSculptInstance> pInstance) { mapCopied.Add(pInstance); }

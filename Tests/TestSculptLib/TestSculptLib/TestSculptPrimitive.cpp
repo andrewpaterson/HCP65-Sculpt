@@ -215,8 +215,7 @@ void TestSculptPrimitiveChanged(void)
 	char		szDirectory[] = "Output" _FS_ "SculptPrimitive";
 	char		szFile[] = "Output" _FS_ "SculptPrimitive" _FS_ "Box.DRG";
 
-	cFileUtil.RemoveDir(szDirectory);
-	cFileUtil.TouchDir(szDirectory);
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		Ptr<CWinRefWindowFactory>	pFactory;

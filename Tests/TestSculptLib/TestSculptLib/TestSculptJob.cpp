@@ -504,6 +504,7 @@ void TestSculptJobReport(void)
 	CJobs*				pcJobs;
 	const char*			szName;
 	Ptr<CSolidTexture>	pMaterial;
+	Ptr<CImage>			pImage;
 	int64				iWhole;
 	int64				iBake;
 	size				i;
@@ -512,8 +513,9 @@ void TestSculptJobReport(void)
 
 	if (getenv("SCULPT_BAKE_REPORT") == NULL)
 	{
-		TestSculptJobTimes(MakeSolidMarble(LT_Persistent, 1), 8.0f, 1, NULL, &iWhole, &iBake);
-		AssertTrue(iWhole >= 0);
+		pImage = TestSculptJobTimes(MakeSolidMarble(LT_Persistent, 1), 8.0f, 1, NULL, &iWhole, &iBake);
+		AssertTrue(pImage.IsNotNull());
+		AssertTrue(pImage->GetHeight() > 8);
 		return;
 	}
 

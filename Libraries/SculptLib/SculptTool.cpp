@@ -131,65 +131,7 @@ const char* CSculptSelectTool::GetPrompt(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptOperandTool::Init(void)
-{
-	PreInit();
-	CSculptTool::Init();
-	PostInit();
-}
-
-
-void CSculptOperandTool::Class(void) { CSculptTool::Class(); }
-void CSculptOperandTool::Free(void) { CSculptTool::Free(); }
-
-
-void CSculptOperandTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
-{
-	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
-	{
-		pcPage->AddOperandAt(psLeft->sPressed.x, psLeft->sPressed.y);
-	}
-}
-
-
-bool CSculptOperandTool::CanBeUsed(CSculptPage* pcPage) { return pcPage->FindCompound(pcPage->GetCurrent()).IsNotNull(); }
-const char* CSculptOperandTool::GetPrompt(void) { return "Click an object to make it an operand; right click ends."; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptSurroundingTool::Init(void)
-{
-	PreInit();
-	CSculptTool::Init();
-	PostInit();
-}
-
-
-void CSculptSurroundingTool::Class(void) { CSculptTool::Class(); }
-void CSculptSurroundingTool::Free(void) { CSculptTool::Free(); }
-
-
-void CSculptSurroundingTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
-{
-	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
-	{
-		pcPage->AddSurroundingAt(psLeft->sPressed.x, psLeft->sPressed.y);
-	}
-}
-
-
-bool CSculptSurroundingTool::CanBeUsed(CSculptPage* pcPage) { return pcPage->GetCurrent().IsNotNull() && pcPage->GetCurrent()->mpObject->mpBase->UsesSurroundings(); }
-const char* CSculptSurroundingTool::GetPrompt(void) { return "Click an object to have the plant grow by it; right click ends."; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptScatterTool::Init(ESculptScatterPick ePick)
+void CSculptPickTool::Init(ESculptPick ePick)
 {
 	PreInit();
 	CSculptTool::Init();
@@ -198,35 +140,54 @@ void CSculptScatterTool::Init(ESculptScatterPick ePick)
 }
 
 
-void CSculptScatterTool::Class(void)
+void CSculptPickTool::Class(void)
 {
 	CSculptTool::Class();
 	U_Enum(mePick);
 }
 
 
-void CSculptScatterTool::Free(void) { CSculptTool::Free(); }
-ESculptScatterPick CSculptScatterTool::GetPick(void) const { return mePick; }
+void CSculptPickTool::Free(void) { CSculptTool::Free(); }
+ESculptPick CSculptPickTool::GetPick(void) const { return mePick; }
 
 
-void CSculptScatterTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
+void CSculptPickTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 {
 	if ((psLeft->ePhase == SVL_Released) && !psLeft->bDragged)
 	{
-		pcPage->PickScatterAt(mePick, psLeft->sPressed.x, psLeft->sPressed.y);
+		pcPage->PickAt(mePick, psLeft->sPressed.x, psLeft->sPressed.y);
 	}
 }
 
 
-bool CSculptScatterTool::CanBeUsed(CSculptPage* pcPage)
+bool CSculptPickTool::CanBeUsed(CSculptPage* pcPage)
 {
-	return pcPage->GetCurrent().IsNotNull() && ((mePick == SCP_Make) || pcPage->GetCurrent()->mpObject->mpBase->MakesCopies());
+	Ptr<CSculptInstance>	pCurrent;
+
+	pCurrent = pcPage->GetCurrent();
+	if (pCurrent.IsNull())
+	{
+		return false;
+	}
+	switch (mePick)
+	{
+	case SPK_Operand:		return pcPage->FindCompound(pCurrent).IsNotNull();
+	case SPK_Surrounding:	return pCurrent->mpObject->mpBase->UsesSurroundings();
+	case SPK_Scatter:		return true;
+	default:				return pCurrent->mpObject->mpBase->MakesCopies();
+	}
 }
 
 
-const char* CSculptScatterTool::GetPrompt(void)
+const char* CSculptPickTool::GetPrompt(void)
 {
-	return (mePick == SCP_Copied) ? "Click an object to have copies of it scattered too; right click ends." : "Click the object to scatter the copies over; right click ends.";
+	switch (mePick)
+	{
+	case SPK_Operand:		return "Click an object to make it an operand; right click ends.";
+	case SPK_Surrounding:	return "Click an object to have the plant grow by it; right click ends.";
+	case SPK_Copied:		return "Click an object to have copies of it scattered too; right click ends.";
+	default:				return "Click the object to scatter the copies over; right click ends.";
+	}
 }
 
 

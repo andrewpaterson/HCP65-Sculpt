@@ -98,3 +98,25 @@ void GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDe
 	cFileUtil.AppendToPath(pszDest, szFile);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void AddSculptMenuItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands, const char* const* aszNames, size uiNumNames)
+{
+	size	i;
+
+	for (i = 0; i < uiNumNames; i++)
+	{
+		if (aszNames[i] == NULL)
+		{
+			pMenu->AddSeparator();
+		}
+		else
+		{
+			pMenu->AddItem(pCommands->Find(aszNames[i]));
+		}
+	}
+}
+

@@ -24,6 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Window.h"
 #include "SculptObjectsForm.h"
 #include "SculptPage.h"
+#include "SculptTableList.h"
 
 
 #define SCULPT_OBJECTS_WIDTH	200
@@ -98,7 +99,6 @@ bool CSculptObjectsForm::Show(Ptr<CSculptInstance> pObject)
 {
 	Ptr<CSculptBase>	pBase;
 	int32				iNum;
-	int32				iRowHeight;
 	int32				i;
 	bool				bSame;
 
@@ -124,9 +124,7 @@ bool CSculptObjectsForm::Show(Ptr<CSculptInstance> pObject)
 			mpTree->AddNode(TREE_NO_NODE, GetListed(&pBase, i)->mszName.Text());
 		}
 	}
-	iNum = (iNum < 1) ? 1 : (iNum > SCULPT_OBJECTS_ROWS) ? SCULPT_OBJECTS_ROWS : iNum;
-	iRowHeight = (int32)mpTheme->GetFont()->GetLineHeight() + mpTheme->GetMetric(TM_TreeRowPadding);
-	mpTable->SetDesiredSize(-1, iRowHeight * (iNum + 2));  //And the caption's.
+	SetSculptRowsHigh(mpTable, mpTheme, (iNum < 1) ? 1 : iNum, SCULPT_OBJECTS_ROWS);
 	return true;
 }
 

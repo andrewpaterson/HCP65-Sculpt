@@ -32,7 +32,6 @@ void CSculptSelection::Init(void)
 	PreInit();
 	mapObjects.Init();
 	mcHas.Init();
-	meLevel = SLV_Object;
 	PostInit();
 }
 
@@ -49,7 +48,6 @@ void CSculptSelection::Init(Ptr<CSculptSelection> pOther)
 	PreInit();
 	mapObjects.Init();
 	mcHas.Init();
-	meLevel = pOther->meLevel;
 	for (i = 0; i < pOther->mapObjects.NumElements(); i++)
 	{
 		AddNew(pOther->mapObjects.Get(i));
@@ -58,12 +56,26 @@ void CSculptSelection::Init(Ptr<CSculptSelection> pOther)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Of pObject alone, or of nothing for NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSelection::Init(Ptr<CSculptInstance> pObject)
+{
+	Init();
+	if (pObject.IsNotNull())
+	{
+		AddNew(pObject);
+	}
+}
+
+
 void CSculptSelection::Class(void)
 {
 	Transient();  //The page's: never saved.
 	M_Embedded(mapObjects);
 	U_Unknown(CHashSetSculptSelected, mcHas);
-	U_Enum(meLevel);
 }
 
 
@@ -124,11 +136,35 @@ bool CSculptSelection::Has(Ptr<CSculptInstance> pObject)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether one pObject is under, however far up, is selected.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptSelection::HasAbove(Ptr<CSculptInstance> pObject)
+{
+	Ptr<CSculptInstance>	pParent;
+
+	for (pParent = pObject->mpParent; pParent.IsNotNull(); pParent = pParent->mpParent)
+	{
+		if (Has(pParent))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
 Ptr<CSculptInstance> CSculptSelection::FindMatch(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pOthers, bool* pbFound)
 {
 	size	i;
 
-	for (i = 0; pObject.IsNotNull() && (i < mapObjects.NumElements()); i++)
+	if (!Has(pObject))
+	{
+		return pObject;
+	}
+	for (i = 0; i < mapObjects.NumElements(); i++)
 	{
 		if (mapObjects.Get(i) == pObject)
 		{
@@ -140,22 +176,25 @@ Ptr<CSculptInstance> CSculptSelection::FindMatch(Ptr<CSculptInstance> pObject, P
 }
 
 
+bool CSculptSelection::IsSame(Ptr<CSculptSelection> pOther) { return IsSameSculptObjects(&mapObjects, &pOther->mapObjects); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the two are of the same objects in the same order.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptSelection::IsSame(Ptr<CSculptSelection> pOther)
+bool IsSameSculptObjects(CArray<CSculptInstance>* papObjects, CArray<CSculptInstance>* papOthers)
 {
 	size	i;
 
-	if ((meLevel != pOther->meLevel) || (mapObjects.NumElements() != pOther->mapObjects.NumElements()))
+	if (papObjects->NumElements() != papOthers->NumElements())
 	{
 		return false;
 	}
-	for (i = 0; i < mapObjects.NumElements(); i++)
+	for (i = 0; i < papObjects->NumElements(); i++)
 	{
-		if (mapObjects.Get(i) != pOther->mapObjects.Get(i))
+		if (papObjects->Get(i) != papOthers->Get(i))
 		{
 			return false;
 		}
@@ -177,5 +216,4 @@ Ptr<CSculptInstance> CSculptSelection::GetLast(void)
 
 size CSculptSelection::NumObjects(void) { return mapObjects.NumElements(); }
 Ptr<CSculptInstance> CSculptSelection::GetObjectAt(size uiIndex) { return mapObjects.Get(uiIndex); }
-ESculptLevel CSculptSelection::GetLevel(void) const { return meLevel; }
 

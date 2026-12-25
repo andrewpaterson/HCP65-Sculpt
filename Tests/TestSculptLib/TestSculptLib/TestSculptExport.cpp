@@ -50,8 +50,7 @@ static void TestSculptExportEmptyFolder(void)
 {
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_EXPORT_FOLDER));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_EXPORT_FOLDER));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_EXPORT_FOLDER, NULL));
 }
 
 
@@ -676,6 +675,7 @@ void TestSculptExportOBJ(void)
 		AssertTrue(cOBJ.mcText.Contains("usemtl Marble01"));
 		AssertTrue(cOBJ.mcText.Contains("usemtl Box02"));
 		cOBJ.Kill();
+		szFile.Kill();
 		TestSculptExportFile("Scene.mtl", &szFile);
 		cMTL.Init();
 		AssertTrue(cMTL.Read(szFile.Text()));

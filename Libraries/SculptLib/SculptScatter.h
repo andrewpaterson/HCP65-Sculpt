@@ -60,6 +60,7 @@ public:
 	Ptr<CSculptBase>			MakeWithout(Ptr<CSculptSelection> pObjects) override;
 	Ptr<CSculptBase>			MakeWith(Ptr<CSculptSelection> pObjects, Ptr<CSculptSelection> pOthers) override;
 
+	static CSculptScatterBase*	From(CSculptInstance* pcInstance);  //pcInstance's own base, if it's a scatter's; else NULL.
 	Ptr<CSculptInstance>		GetSurface(void) const;
 	bool						IsCopied(CSculptInstance* pcInstance);
 	void						SetSurface(Ptr<CSculptInstance> pSurface);  //These two while it's being made, before it's any object's.

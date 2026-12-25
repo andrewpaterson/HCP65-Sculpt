@@ -26,10 +26,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The axes Mirror's list has, in its order, as CSculptTransform::Mirror has them.
-static const int32	gaiSculptMirrorAxes[] = { 1, 2, 4, 1 | 2, 2 | 4, 4 | 1 };
+static const int32	gaiSculptMirrorAxes[] = { TRANSFORM_GIZMO_X, TRANSFORM_GIZMO_Y, TRANSFORM_GIZMO_Z, TRANSFORM_GIZMO_X | TRANSFORM_GIZMO_Y, TRANSFORM_GIZMO_Y | TRANSFORM_GIZMO_Z, TRANSFORM_GIZMO_Z | TRANSFORM_GIZMO_X };
 static const char*	gaszSculptMirrorAxes[] = { "X", "Y", "Z", "XY", "YZ", "ZX" };
 static const char*	gaszSculptMirrorClones[] = { "No Clone", "Copy", "Instance" };
-static const char*	gaszSculptArrayKinds[] = { "Copy", "Instance" };
+static const char*	gaszSculptCloneKinds[] = { "Copy", "Instance" };
 static const char*	gaszSculptAlignPoints[] = { "Minimum", "Centre", "Pivot Point", "Maximum" };
 static const char*	gaszSculptAxisNames[] = { "X", "Y", "Z" };
 static const char*	gaszSculptMapsSizes[] = { "256", "512", "1024", "2048", "4096" };
@@ -53,7 +53,7 @@ static const char*			gaszSculptExportImages[] = { "Colour with its Bumps Shaded 
 //////////////////////////////////////////////////////////////////////////
 void SSculptMirrorOptions::Init(void)
 {
-	iAxes = 1;
+	iAxes = TRANSFORM_GIZMO_X;
 	fOffset = 0.0f;
 	eClone = SMC_None;
 	bCanInstance = true;
@@ -173,7 +173,21 @@ void CSculptToolDialog::Class(void)
 }
 
 
-void CSculptToolDialog::Free(void) {}
+//////////////////////////////////////////////////////////////////////////
+//
+// An object's memory is freed without its destructor running, so one that
+// approves takes itself off the dialog, if that's still here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptToolDialog::Free(void)
+{
+	if (mpDialog.IsNotNull())
+	{
+		mpDialog->ClearApprover();
+	}
+}
+
+
 bool CSculptToolDialog::Show(void) { return mpDialog->Show(); }
 Ptr<CDialog> CSculptToolDialog::GetDialog(void) const { return mpDialog; }
 
@@ -227,6 +241,32 @@ void CSculptToolDialog::AddNumbers(const char* szLabel, CArray<CNumberField>* pa
 void CSculptToolDialog::GetNumbers(CArray<CNumberField>* papNumbers, SFloat32Vec3* psDest)
 {
 	psDest->Init((float32)papNumbers->Get(0)->GetValue(), (float32)papNumbers->Get(1)->GetValue(), (float32)papNumbers->Get(2)->GetValue());
+}
+
+
+//Whether they're to be copies or instances: NULL if they can only be copies.
+Ptr<CComboBox> CSculptToolDialog::AddKind(bool bCanInstance, bool bInstance)
+{
+	return bCanInstance ? mpDialog->AddComboBox("Object:", gaszSculptCloneKinds, 2, bInstance ? 1 : 0) : Ptr<CComboBox>();
+}
+
+
+void CSculptToolDialog::GetKind(Ptr<CComboBox> pKind, bool* pbInstance)
+{
+	if (pKind.IsNotNull())
+	{
+		*pbInstance = (pKind->GetSelected() == 1);
+	}
+}
+
+
+//A name with nothing typed leaves the one there was, and so does no field.
+void CSculptToolDialog::GetName(Ptr<CTextField> pName, CChars* pszDest)
+{
+	if (pName.IsNotNull() && (pName->GetText()[0] != '\0'))
+	{
+		pszDest->Set(pName->GetText());
+	}
 }
 
 
@@ -314,10 +354,7 @@ void CSculptArrayDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptA
 	AddNumbers("Row Offset:", &mapRowOffset, &psOptions->sRowOffset);
 	mpLayers = AddCount("3D Count:", psOptions->iLayers);
 	AddNumbers("Layer Offset:", &mapLayerOffset, &psOptions->sLayerOffset);
-	if (psOptions->bCanInstance)
-	{
-		mpKind = mpDialog->AddComboBox("Object:", gaszSculptArrayKinds, 2, psOptions->bInstance ? 1 : 0);
-	}
+	mpKind = AddKind(psOptions->bCanInstance, psOptions->bInstance);
 	PostInit();
 }
 
@@ -338,20 +375,7 @@ void CSculptArrayDialog::Class(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// An object's memory is freed without its destructor running, so it takes
-// itself off the dialog, if that's still here.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptArrayDialog::Free(void)
-{
-	if (mpDialog.IsNotNull())
-	{
-		mpDialog->ClearApprover();
-	}
-	CSculptToolDialog::Free();
-}
+void CSculptArrayDialog::Free(void) { CSculptToolDialog::Free(); }
 
 
 //OK closes it only with as many as there can be.
@@ -380,10 +404,7 @@ void CSculptArrayDialog::Get(SSculptArrayOptions* psOptions)
 	GetNumbers(&mapRowOffset, &psOptions->sRowOffset);
 	psOptions->iLayers = (int32)mpLayers->GetValue();
 	GetNumbers(&mapLayerOffset, &psOptions->sLayerOffset);
-	if (mpKind.IsNotNull())
-	{
-		psOptions->bInstance = (mpKind->GetSelected() == 1);
-	}
+	GetKind(mpKind, &psOptions->bInstance);
 }
 
 
@@ -585,13 +606,9 @@ void CSculptPropertiesDialog::Class(void)
 void CSculptPropertiesDialog::Free(void) { CSculptToolDialog::Free(); }
 
 
-//A name with nothing typed leaves the one there was.
 void CSculptPropertiesDialog::Get(Ptr<CSculptProperties> pProperties)
 {
-	if (mpName.IsNotNull() && (mpName->GetText()[0] != '\0'))
-	{
-		pProperties->mszName.Set(mpName->GetText());
-	}
+	GetName(mpName, &pProperties->mszName);
 	pProperties->muiColour = CSculptNameRow::ColourOf(mpColour);
 	pProperties->mbHidden = mpHidden->IsTicked();
 	pProperties->mbFrozen = mpFrozen->IsTicked();

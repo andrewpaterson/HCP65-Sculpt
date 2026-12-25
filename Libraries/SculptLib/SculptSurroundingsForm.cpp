@@ -21,7 +21,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SculptPage.h"
-#include "SculptSurrounded.h"
 #include "SculptSurroundingsForm.h"
 
 
@@ -38,6 +37,6 @@ void CSculptSurroundingsForm::Free(void) { CSculptObjectsForm::Free(); }
 bool CSculptSurroundingsForm::HasList(CSculptBase* pcBase) { return pcBase->UsesSurroundings(); }
 size CSculptSurroundingsForm::NumListed(CSculptBase* pcBase) { return pcBase->NumReads(); }
 Ptr<CSculptInstance> CSculptSurroundingsForm::GetListed(CSculptBase* pcBase, size uiIndex) { return pcBase->GetReadInstance(uiIndex); }
-void CSculptSurroundingsForm::AddClicked(void) { mpcPage->AddSurroundingClicked(); }
+void CSculptSurroundingsForm::AddClicked(void) { mpcPage->Pick(SPK_Surrounding); }
 void CSculptSurroundingsForm::Remove(size uiIndex) { mpcPage->RemoveSurrounding(mpShown, uiIndex); }
 

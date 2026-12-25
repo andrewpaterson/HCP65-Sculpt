@@ -27,6 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Cone.h"
 #include "SupportLib/Cylinder.h"
 #include "SupportLib/HalfSpace.h"
+#include "SupportLib/MeshBake.h"
 #include "SupportLib/ShapeIntersection.h"
 #include "SupportLib/ShapeSubtraction.h"
 #include "SupportLib/ShapeTransform.h"
@@ -36,6 +37,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptMeshBase.h"
 #include "SculptGenerator.h"
 #include "SculptScatter.h"
+#include "SculptShow.h"
 #include "SculptSurrounded.h"
 #include "SculptScene.h"
 
@@ -259,6 +261,15 @@ void CSculptInstance::Free(void)
 }
 
 
+bool CSculptInstance::IsAtOrUnder(CSculptInstance* pcOther)
+{
+	CSculptInstance*	pcAt;
+
+	for (pcAt = this; (pcAt != NULL) && (pcAt != pcOther); pcAt = &pcAt->mpParent) {}
+	return pcAt != NULL;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -303,10 +314,11 @@ void CSculptScene::Init(void)
 
 	mpObjects = OPMalloc<CArray<CSculptInstance>>();
 	mpMaterials = OPMalloc<CArray<CSculptMaterial>>();
-	miShow = 0;
-	miSamples = 1;
-	mfRelief = 0.0f;
-	msLight.Init(0, 0, 1);
+	miShow = SSH_Baked;
+	miSamples = MESH_BAKE_SAMPLES;
+	mfRelief = 1.0f;
+	msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
+	msLight.Normalize();
 	mpViews = OPMalloc<CArray<CSculptView>>();
 	miActiveView = SCULPT_VIEW_FIRST;
 	mbOneView = false;
@@ -451,7 +463,7 @@ static void AddSculptOperands(CArray<CSculptInstance>* papAll, CSculptInstance* 
 	CSculptCompoundBase*	pcCompound;
 	size					i;
 
-	pcCompound = pcInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pcInstance->mpObject->mpBase);
+	pcCompound = CSculptCompoundBase::From(pcInstance);
 	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
 	{
 		papAll->Add(pcCompound->GetOperand(i)->mpInstance);
@@ -514,7 +526,7 @@ static void SculptNameNumbers(CSculptInstance* pcInstance, const char* szKind, s
 	size					i;
 
 	SculptNameNumber(pcInstance->mszName.Text(), szKind, uiLength, piMost);
-	pcCompound = pcInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pcInstance->mpObject->mpBase);
+	pcCompound = CSculptCompoundBase::From(pcInstance);
 	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
 	{
 		SculptNameNumbers(&pcCompound->GetOperand(i)->mpInstance, szKind, uiLength, piMost);

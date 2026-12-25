@@ -39,135 +39,15 @@ bool CSculptEdit::CanMerge(CSculptEdit* pcLater) { return false; }
 void CSculptEdit::Merge(CSculptEdit* pcLater) {}
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptGraphEdit::Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> pBefore, Ptr<CSculptGraph> pAfter)
-{
-	PreInit();
-	mpMaterial = pMaterial;
-	mpBefore = pBefore;
-	mpAfter = pAfter;
-	PostInit();
-}
+void CSculptGraphEdit::Apply(CSculptPage* pcPage, Ptr<CSculptGraph> pGraph) { pcPage->ApplyGraph(mpOf, pGraph); }
 
 
-//noinspection DuplicatedCode: a class's own list of its fields.
-void CSculptGraphEdit::Class(void)
-{
-	CSculptEdit::Class();
-	M_Pointer(mpMaterial);
-	M_Pointer(mpBefore);
-	M_Pointer(mpAfter);
-}
+void CSculptStackEdit::Init(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pAfter) { CSculptValueEdit::Init(pObject, pObject->mpModifiers, pAfter); }
+void CSculptStackEdit::Apply(CSculptPage* pcPage, Ptr<CSculptModifiers> pModifiers) { pcPage->ApplyModifiers(mpOf, pModifiers); }
 
 
-void CSculptGraphEdit::Free(void) {}
-void CSculptGraphEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyGraph(mpMaterial, mpBefore); }
-void CSculptGraphEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyGraph(mpMaterial, mpAfter); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Of the same material: the graph after pcLater.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptGraphEdit::CanMerge(CSculptEdit* pcLater)
-{
-	CSculptGraphEdit*	pcGraph;
-
-	pcGraph = dynamic_cast<CSculptGraphEdit*>(pcLater);
-	return (pcGraph != NULL) && (pcGraph->mpMaterial == mpMaterial);
-}
-void CSculptGraphEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptGraphEdit*>(pcLater)->mpAfter; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptStackEdit::Init(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pBefore, Ptr<CSculptModifiers> pAfter)
-{
-	PreInit();
-	mpObject = pObject;
-	mpBefore = pBefore;
-	mpAfter = pAfter;
-	PostInit();
-}
-
-
-//noinspection DuplicatedCode: a class's own list of its fields.
-void CSculptStackEdit::Class(void)
-{
-	CSculptEdit::Class();
-	M_Pointer(mpObject);
-	M_Pointer(mpBefore);
-	M_Pointer(mpAfter);
-}
-
-
-void CSculptStackEdit::Free(void) {}
-void CSculptStackEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyModifiers(mpObject, mpBefore); }
-void CSculptStackEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyModifiers(mpObject, mpAfter); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Of the same CSculptObject: the stack after pcLater.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptStackEdit::CanMerge(CSculptEdit* pcLater)
-{
-	CSculptStackEdit*	pcStack;
-
-	pcStack = dynamic_cast<CSculptStackEdit*>(pcLater);
-	return (pcStack != NULL) && (pcStack->mpObject == mpObject);
-}
-void CSculptStackEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptStackEdit*>(pcLater)->mpAfter; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptBaseEdit::Init(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBefore, Ptr<CSculptBase> pAfter)
-{
-	PreInit();
-	mpObject = pObject;
-	mpBefore = pBefore;
-	mpAfter = pAfter;
-	PostInit();
-}
-
-
-void CSculptBaseEdit::Class(void)
-{
-	CSculptEdit::Class();
-	M_Pointer(mpObject);
-	M_Pointer(mpBefore);
-	M_Pointer(mpAfter);
-}
-
-
-void CSculptBaseEdit::Free(void) {}
-void CSculptBaseEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyBase(mpObject, mpBefore); }
-void CSculptBaseEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyBase(mpObject, mpAfter); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Later changes of a dragged setting, as a primitive's.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptBaseEdit::CanMerge(CSculptEdit* pcLater)
-{
-	CSculptBaseEdit*	pcBase;
-
-	pcBase = dynamic_cast<CSculptBaseEdit*>(pcLater);
-	return (pcBase != NULL) && (pcBase->mpObject == mpObject);
-}
-void CSculptBaseEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptBaseEdit*>(pcLater)->mpAfter; }
+void CSculptBaseEdit::Init(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pAfter) { CSculptValueEdit::Init(pObject, pObject->mpBase, pAfter); }
+void CSculptBaseEdit::Apply(CSculptPage* pcPage, Ptr<CSculptBase> pBase) { pcPage->ApplyBase(mpOf, pBase); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -177,6 +57,7 @@ void CSculptBaseEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculp
 void CSculptPlaceEdit::Init(void)
 {
 	PreInit();
+	CSculptEdit::Init();
 	mapObjects.Init();
 	masBefore.Init();
 	masAfter.Init();
@@ -197,6 +78,7 @@ void CSculptPlaceEdit::Free(void)
 {
 	masAfter.Kill();
 	masBefore.Kill();
+	CSculptEdit::Free();
 }
 
 
@@ -249,21 +131,9 @@ void CSculptPlaceEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyPlaces(&mapObjec
 bool CSculptPlaceEdit::CanMerge(CSculptEdit* pcLater)
 {
 	CSculptPlaceEdit*	pcPlace;
-	size				i;
 
 	pcPlace = dynamic_cast<CSculptPlaceEdit*>(pcLater);
-	if ((pcPlace == NULL) || (pcPlace->mapObjects.NumElements() != mapObjects.NumElements()))
-	{
-		return false;
-	}
-	for (i = 0; i < mapObjects.NumElements(); i++)
-	{
-		if (pcPlace->mapObjects.Get(i) != mapObjects.Get(i))
-		{
-			return false;
-		}
-	}
-	return true;
+	return (pcPlace != NULL) && IsSameSculptObjects(&mapObjects, &pcPlace->mapObjects);
 }
 void CSculptPlaceEdit::Merge(CSculptEdit* pcLater) { masAfter.Copy(&static_cast<CSculptPlaceEdit*>(pcLater)->masAfter); }
 
@@ -320,6 +190,7 @@ bool CSculptProperties::IsSame(Ptr<CSculptProperties> pOther)
 void CSculptPropertiesEdit::Init(void)
 {
 	PreInit();
+	CSculptEdit::Init();
 	mapObjects.Init();
 	mapBefore.Init();
 	mapAfter.Init();
@@ -336,7 +207,7 @@ void CSculptPropertiesEdit::Class(void)
 }
 
 
-void CSculptPropertiesEdit::Free(void) {}
+void CSculptPropertiesEdit::Free(void) { CSculptEdit::Free(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -383,21 +254,9 @@ void CSculptPropertiesEdit::Redo(CSculptPage* pcPage)
 bool CSculptPropertiesEdit::CanMerge(CSculptEdit* pcLater)
 {
 	CSculptPropertiesEdit*	pcProperties;
-	size					i;
 
 	pcProperties = dynamic_cast<CSculptPropertiesEdit*>(pcLater);
-	if ((pcProperties == NULL) || (pcProperties->mapObjects.NumElements() != mapObjects.NumElements()))
-	{
-		return false;
-	}
-	for (i = 0; i < mapObjects.NumElements(); i++)
-	{
-		if (mapObjects.Get(i) != pcProperties->mapObjects.Get(i))
-		{
-			return false;
-		}
-	}
-	return true;
+	return (pcProperties != NULL) && IsSameSculptObjects(&mapObjects, &pcProperties->mapObjects);
 }
 
 
@@ -414,16 +273,95 @@ void CSculptPropertiesEdit::Merge(CSculptEdit* pcLater)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pMaterial's as they are now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptLinkEdit::Init(void)
+{
+	PreInit();
+	CSculptEdit::Init();
+	mpPlaces = OLMalloc<CSculptPlaceEdit>(Lifetime());
+	mpParents = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	PostInit();
+}
+
+
+void CSculptLinkEdit::Class(void)
+{
+	CSculptEdit::Class();
+	M_Pointer(mpPlaces);
+	M_Pointer(mpParents);
+}
+
+
+void CSculptLinkEdit::Free(void) { CSculptEdit::Free(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pChild under pParent, NULL for the world.  One that can't be placed from
+// it (CSculptBuilder::PlaceUnder) keeps the place it has from its parent.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptLinkEdit::Add(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent)
+{
+	Ptr<CSculptProperties>	pAfter;
+	SSculptPlace			sBefore;
+	SSculptPlace			sAfter;
+
+	//Its place from its parent, which PlaceUnder sets in it: it's put back, as the step sets it.
+	sBefore.Get(&pChild);
+	if (CSculptBuilder::PlaceUnder(&pChild, pParent))
+	{
+		sAfter.Get(&pChild);
+		sBefore.Set(&pChild);
+		mpPlaces->Add(pChild, &sBefore, &sAfter);
+	}
+	pAfter = OLMalloc<CSculptProperties>(Lifetime(), pChild);
+	pAfter->mpParent = pParent;
+	mpParents->Add(pChild, pAfter);
+}
+
+
+size CSculptLinkEdit::NumObjects(void) { return mpParents->mapObjects.NumElements(); }
+
+
+void CSculptLinkEdit::Undo(CSculptPage* pcPage)
+{
+	mpParents->Undo(pcPage);
+	mpPlaces->Undo(pcPage);
+}
+
+
+void CSculptLinkEdit::Redo(CSculptPage* pcPage)
+{
+	mpPlaces->Redo(pcPage);
+	mpParents->Redo(pcPage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pMaterial's as they are now.  NULL is what has no material: it's baked
+// at the usual density, with no largest image.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptMaterialProperties::Init(Ptr<CSculptMaterial> pMaterial)
 {
 	PreInit();
-	mszName.Init(pMaterial->mszName.Text());
-	mfTexelsPerUnit = pMaterial->mfTexelsPerUnit;
-	miLargestImage = pMaterial->miLargestImage;
-	mbTwoSided = pMaterial->mbTwoSided;
+	if (pMaterial.IsNotNull())
+	{
+		mszName.Init(pMaterial->mszName.Text());
+		mfTexelsPerUnit = pMaterial->mfTexelsPerUnit;
+		miLargestImage = pMaterial->miLargestImage;
+		mbTwoSided = pMaterial->mbTwoSided;
+	}
+	else
+	{
+		mszName.Init();
+		mfTexelsPerUnit = SCULPT_TEXELS_PER_UNIT;
+		miLargestImage = 0;
+		mbTwoSided = false;
+	}
 	PostInit();
 }
 
@@ -441,48 +379,22 @@ void CSculptMaterialProperties::Class(void)
 void CSculptMaterialProperties::Free(void) { mszName.Kill(); }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// pMaterial's as they are now before, and pAfter after.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptMaterialEdit::Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pAfter)
+bool CSculptMaterialProperties::IsImageAs(Ptr<CSculptMaterial> pMaterial)
 {
-	PreInit();
-	CSculptEdit::Init();
-	mpMaterial = pMaterial;
-	mpBefore = OTMalloc<CSculptMaterialProperties>(pMaterial);
-	mpAfter = pAfter;
-	PostInit();
+	return (mfTexelsPerUnit == pMaterial->mfTexelsPerUnit) && (miLargestImage == pMaterial->miLargestImage) && (mbTwoSided == pMaterial->mbTwoSided);
 }
 
 
-void CSculptMaterialEdit::Class(void)
+void CSculptMaterialProperties::GiveImage(Ptr<CSculptMaterial> pMaterial)
 {
-	CSculptEdit::Class();
-	M_Pointer(mpMaterial);
-	M_Pointer(mpBefore);
-	M_Pointer(mpAfter);
+	pMaterial->mfTexelsPerUnit = mfTexelsPerUnit;
+	pMaterial->miLargestImage = miLargestImage;
+	pMaterial->mbTwoSided = mbTwoSided;
 }
 
 
-void CSculptMaterialEdit::Free(void) { CSculptEdit::Free(); }
-void CSculptMaterialEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyMaterial(mpMaterial, mpBefore); }
-void CSculptMaterialEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyMaterial(mpMaterial, mpAfter); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptMaterialEdit::CanMerge(CSculptEdit* pcLater)
-{
-	CSculptMaterialEdit*	pcMaterial;
-
-	pcMaterial = dynamic_cast<CSculptMaterialEdit*>(pcLater);
-	return (pcMaterial != NULL) && (pcMaterial->mpMaterial == mpMaterial);
-}
-void CSculptMaterialEdit::Merge(CSculptEdit* pcLater) { mpAfter = static_cast<CSculptMaterialEdit*>(pcLater)->mpAfter; }
+void CSculptMaterialEdit::Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pAfter) { CSculptValueEdit::Init(pMaterial, OTMalloc<CSculptMaterialProperties>(pMaterial), pAfter); }
+void CSculptMaterialEdit::Apply(CSculptPage* pcPage, Ptr<CSculptMaterialProperties> pProperties) { pcPage->ApplyMaterial(mpOf, pProperties); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -530,44 +442,52 @@ void CSculptObjectsEdit::Add(Ptr<CSculptInstance> pInstance, Ptr<CSculptObject> 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptObjectEdit::Init(Ptr<CSculptInstance> pObject, size uiIndex, bool bAdded)
+void CSculptListEdit::Init(size uiIndex, bool bAdded)
 {
 	PreInit();
-	mpObject = pObject;
+	CSculptEdit::Init();
 	muiIndex = uiIndex;
 	mbAdded = bAdded;
 	PostInit();
 }
 
 
-void CSculptObjectEdit::Class(void)
+void CSculptListEdit::Class(void)
 {
 	CSculptEdit::Class();
-	M_Pointer(mpObject);
 	U_Size(muiIndex);
 	U_Bool(mbAdded);
 }
 
 
-void CSculptObjectEdit::Free(void) {}
+void CSculptListEdit::Undo(CSculptPage* pcPage) { Apply(pcPage, !mbAdded); }
+void CSculptListEdit::Redo(CSculptPage* pcPage) { Apply(pcPage, mbAdded); }
+void CSculptListEdit::Apply(CSculptPage* pcPage, bool bAdd) {}
 
 
-void CSculptObjectEdit::Undo(CSculptPage* pcPage)
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptObjectEdit::Init(Ptr<CSculptInstance> pObject, size uiIndex, bool bAdded)
 {
-	if (mbAdded)
-	{
-		pcPage->ApplyRemove(mpObject);
-	}
-	else
-	{
-		pcPage->ApplyAdd(mpObject, muiIndex);
-	}
+	PreInit();
+	CSculptListEdit::Init(uiIndex, bAdded);
+	mpObject = pObject;
+	PostInit();
 }
 
 
-void CSculptObjectEdit::Redo(CSculptPage* pcPage)
+void CSculptObjectEdit::Class(void)
 {
-	if (mbAdded)
+	CSculptListEdit::Class();
+	M_Pointer(mpObject);
+}
+
+
+void CSculptObjectEdit::Apply(CSculptPage* pcPage, bool bAdd)
+{
+	if (bAdd)
 	{
 		pcPage->ApplyAdd(mpObject, muiIndex);
 	}
@@ -585,42 +505,22 @@ void CSculptObjectEdit::Redo(CSculptPage* pcPage)
 void CSculptMaterialListEdit::Init(Ptr<CSculptMaterial> pMaterial, size uiIndex, bool bAdded)
 {
 	PreInit();
-	CSculptEdit::Init();
+	CSculptListEdit::Init(uiIndex, bAdded);
 	mpMaterial = pMaterial;
-	muiIndex = uiIndex;
-	mbAdded = bAdded;
 	PostInit();
 }
 
 
 void CSculptMaterialListEdit::Class(void)
 {
-	CSculptEdit::Class();
+	CSculptListEdit::Class();
 	M_Pointer(mpMaterial);
-	U_Size(muiIndex);
-	U_Bool(mbAdded);
 }
 
 
-void CSculptMaterialListEdit::Free(void) { CSculptEdit::Free(); }
-
-
-void CSculptMaterialListEdit::Undo(CSculptPage* pcPage)
+void CSculptMaterialListEdit::Apply(CSculptPage* pcPage, bool bAdd)
 {
-	if (mbAdded)
-	{
-		pcPage->ApplyMaterialRemove(mpMaterial);
-	}
-	else
-	{
-		pcPage->ApplyMaterialAdd(mpMaterial, muiIndex);
-	}
-}
-
-
-void CSculptMaterialListEdit::Redo(CSculptPage* pcPage)
-{
-	if (mbAdded)
+	if (bAdd)
 	{
 		pcPage->ApplyMaterialAdd(mpMaterial, muiIndex);
 	}
@@ -842,10 +742,10 @@ void CSculptHistory::Clear(bool bChanged)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pStep, done: what was undone is forgotten.  A setting's step of one
-// edit takes the place of the last, if that's a setting's handled less
-// than SCULPT_UNDO_PAUSE ago and its one edit is of the same kind and
-// thing (CSculptStep::Merge), so a drag is one step.  Past the limit the
+// pStep, done: what was undone is forgotten.  A setting's step takes the
+// place of the last, if that's a setting's handled less than
+// SCULPT_UNDO_PAUSE ago and its edits are of the same kinds and things
+// (CSculptStep::Merge), so a drag is one step.  Past the limit the
 // oldest changes go, and past theirs the oldest steps that only select.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -858,11 +758,7 @@ void CSculptHistory::Add(Ptr<CSculptStep> pStep)
 	iNow = GetDebugTickCount();
 	while (mapSteps.NumElements() > muiDone)
 	{
-		if (mapSteps.Get(mapSteps.NumElements() - 1) == mpSaved)
-		{
-			mbSavedLost = true;
-		}
-		mapSteps.RemoveAt(mapSteps.NumElements() - 1);
+		ForgetLast();
 	}
 
 	bMerged = false;
@@ -888,11 +784,31 @@ void CSculptHistory::Add(Ptr<CSculptStep> pStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The oldest steps go until no more than the limit are changes: the steps
-// that only select, before the oldest of those left, go with them.  Then
-// the oldest that only select, one by one, past SCULPT_SELECT_STEPS: each
-// says all that was selected before and after it, so one can go from
-// between two others.
+// The last step goes, which is undone: those before it can still be
+// redone.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptHistory::ForgetLast(void)
+{
+	size	uiLast;
+
+	uiLast = mapSteps.NumElements() - 1;
+	mbSavedLost = mbSavedLost || (mapSteps.Get(uiLast) == mpSaved);
+	mapSteps.RemoveAt(uiLast);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The oldest steps done go until no more than the limit are changes, with
+// the steps that only select before each.  With none done left, as when
+// the limit is made smaller, the last undone go, as what's undone is only
+// ever redone from its first.  Then the oldest that only select go, one by
+// one, past SCULPT_SELECT_STEPS: each says all that was selected before
+// and after it, so one can go from between two others.
+//
+// Saved at a step that goes, the scene is as it was saved once every step
+// left is undone.  Saved before one that goes, it never is again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptHistory::Forget(void)
@@ -903,16 +819,23 @@ void CSculptHistory::Forget(void)
 
 	for (uiNum = NumOf(false); uiNum > muiLimit; uiNum -= pStep->mbSelectionOnly ? 0 : 1)
 	{
+		if (muiDone == 0)
+		{
+			pStep = mapSteps.Get(mapSteps.NumElements() - 1);
+			ForgetLast();
+			continue;
+		}
 		pStep = mapSteps.Get(0);
-		if (!pStep->mbSelectionOnly && (mpSaved.IsNull() || (pStep == mpSaved)))
+		if (pStep == mpSaved)
+		{
+			mpSaved = NULL;
+		}
+		else if (!pStep->mbSelectionOnly && mpSaved.IsNull())
 		{
 			mbSavedLost = true;
 		}
 		mapSteps.RemoveAt(0);
-		if (muiDone > 0)
-		{
-			muiDone--;
-		}
+		muiDone--;
 	}
 
 	uiNum = NumOf(true);
@@ -1188,7 +1111,6 @@ bool CSculptHistory::CanUndo(bool bStep) { return FindUndo(bStep) != ARRAY_ELEME
 bool CSculptHistory::CanRedo(bool bStep) { return FindRedo(bStep) != ARRAY_ELEMENT_NOT_FOUND; }
 size CSculptHistory::NumSteps(void) { return mapSteps.NumElements(); }
 size CSculptHistory::NumDone(void) const { return muiDone; }
-Ptr<CSculptStep> CSculptHistory::GetStep(size uiIndex) { return mapSteps.Get(uiIndex); }
 size CSculptHistory::GetLimit(void) const { return muiLimit; }
 int64 CSculptHistory::GetChanges(void) const { return miChanges; }
 

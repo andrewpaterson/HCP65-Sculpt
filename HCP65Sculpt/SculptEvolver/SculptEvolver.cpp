@@ -19,6 +19,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
+#include "BaseLib/Logger.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeConverter.h"
@@ -34,7 +35,7 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 // Sculpt exported, of the major version before Sculpt's is evolved to it
 // in place, the file as it was kept beside it (EvolveSculptFile).  Each
 // is evolved with nothing else in memory.  The exit code is how many
-// files weren't evolved.
+// files weren't evolved, or 255 for more, as a POSIX one is a byte.
 //
 //////////////////////////////////////////////////////////////////////////
 int __cdecl main(int argc, char* argv[])
@@ -50,6 +51,7 @@ int __cdecl main(int argc, char* argv[])
 		return 1;
 	}
 
+	gcLogger.Init();
 	TypesInit();
 	TypeConverterInit();
 	MemoryInit();
@@ -70,5 +72,6 @@ int __cdecl main(int argc, char* argv[])
 	MemoryKill();
 	TypeConverterKill();
 	TypesKill();
-	return iFailed;
+	gcLogger.Kill();
+	return (iFailed > 255) ? 255 : iFailed;
 }

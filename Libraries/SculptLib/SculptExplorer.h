@@ -24,11 +24,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Array.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CommandSet.h"
-#include "WindowLib/FillContainer.h"
-#include "WindowLib/Form.h"
-#include "WindowLib/TreeTable.h"
 #include "SculptScene.h"
 #include "SculptSelection.h"
+#include "SculptTableList.h"
 
 
 #define SCULPT_EXPLORER_WIDTH			320
@@ -41,7 +39,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_EXPLORER_OPERATION_COLUMN	2
 
 
-class CSculptPage;
 typedef CHashMapPrimitiveTemplate<CSculptInstance*, int32>	CHashMapSculptNodes;
 
 
@@ -56,46 +53,36 @@ typedef CHashMapPrimitiveTemplate<CSculptInstance*, int32>	CHashMapSculptNodes;
 //  onto another of the same compound's takes its place in the order (CSculptPage::MoveOperand); no drag makes or ends an operand.
 //- Delete deletes what's selected, and the right button's menu has Hide, Freeze and the like.
 //
-//The page says when the scene or the selection has changed (Changed), and the tree is made again once, before the next frame,
-//however much of the scene did.  A node closed stays closed.
-class CSculptExplorer : public CFillContainer
+//A node closed stays closed when the tree is made again.
+class CSculptExplorer : public CSculptPaneList
 {
 CONSTRUCTABLE(CSculptExplorer);
 DESTRUCTABLE(CSculptExplorer);
 protected:
-	CSculptPage*				mpcPage;  //Which has it.
-	Ptr<CWindowTheme>			mpTheme;
-	Ptr<CTreeTable>				mpTable;
-	Ptr<CTreeContainer>			mpTree;  //mpTable's.
 	CArray<CSculptInstance>		mapObjects;  //Each node's object.
 	CHashMapSculptNodes			mcNodes;  //Each object's node.
-	bool						mbSceneChanged;  //Since the tree was made.
 
 public:
 	void						Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage);
 	void						Class(void) override;
 	void						Free(void) override;
 
-	void						Changed(bool bScene);
-	void						Refresh(void);
 	void						AddMenu(Ptr<CCommandSet> pCommands);
 
-	Ptr<CTreeTable>				GetTable(void) const;
-	Ptr<CTreeContainer>			GetTree(void) const;
 	int32						FindNode(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptInstance>		GetObjectAt(int32 iNode);
 
 	void						RowsSelected(void);
-	void						NameTyped(void);
 	void						CellTicked(CTreeContainer* pcTree, int32 iNode);
 	void						RowsDropped(CTreeContainer* pcTree, int32 iNode);
 	void						DeletePressed(void);
 
 protected:
-	void						MakeNodes(void);
+	void						MakeRows(void) override;
+	void						ShowChosen(void) override;
+	void						Rename(int32 iNode, const char* szName) override;
 	void						GetOrdered(CArray<CSculptInstance>* papAll);
 	void						ShowOperation(int32 iNode, Ptr<CSculptInstance> pObject);
-	void						ShowSelection(void);
 	bool						IsSelectionShown(void);
 };
 

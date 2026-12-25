@@ -40,7 +40,7 @@ protected:
 	int32					miHot;  //The part of the gizmo under the pointer, or being dragged.
 	int32					miGrabbed;  //The one the button went down on,
 	int32					miLast;  //and the one dragged last, NONE for none yet.
-	bool					mbSelecting;  //The button's drag is a rectangle.
+	bool					mbGivenUp;  //The button's drag was cancelled, and it isn't up yet.
 	Ptr<CSculptTransform>	mpTransform;  //While something's dragged,
 	STransformDrag			msDrag;
 	SSculptTransformAmount	msAmount;  //and what it has come to.

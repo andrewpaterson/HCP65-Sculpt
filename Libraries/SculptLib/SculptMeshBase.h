@@ -65,6 +65,7 @@ public:
 	int32				GetSheetSlot(int32 iSheet) override;
 	bool				IsSheetTwoSided(int32 iSheet) override;
 	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
+	bool				Take(CSculptSheetsSource* pcOther);
 
 protected:
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
@@ -136,6 +137,7 @@ public:
 
 //The base for a mesh pcFrom's stack made, with the slots' names pcFrom has, and its sheets if any face is still of one or any is two sided.
 Ptr<CSculptBase>	MakeSculptMeshBase(Ptr<CMesh> pMesh, Ptr<CShape> pShape, CSculptBase* pcFrom);
+bool				GiveSculptMeshSource(CMeshModifier* pcOld, CMeshModifier* pcNew);
 
 
 #endif // __SCULPT_MESH_BASE_H__

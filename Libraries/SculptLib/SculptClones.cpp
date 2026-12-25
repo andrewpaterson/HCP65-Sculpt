@@ -127,11 +127,11 @@ Ptr<CSculptSelection> CSculptClones::Make(bool bInstances, int32 iTimes)
 Ptr<CSculptSelection> CSculptClones::MakeSet(bool bInstances)
 {
 	Ptr<CSculptSelection>	pSet;
-	Ptr<CSculptInstance>	pParent;
 	Ptr<CSculptBase>		pWith;
 	size					i;
-	size					j;
+	bool					bFound;
 
+	bFound = false;
 	pSet = OLMalloc<CSculptSelection>(Lifetime());
 	for (i = 0; i < mpOf->NumObjects(); i++)
 	{
@@ -139,15 +139,7 @@ Ptr<CSculptSelection> CSculptClones::MakeSet(bool bInstances)
 	}
 	for (i = 0; i < mpOf->NumObjects(); i++)
 	{
-		pParent = mpOf->GetObjectAt(i)->mpParent;
-		for (j = 0; pParent.IsNotNull() && (j < mpOf->NumObjects()); j++)
-		{
-			if (mpOf->GetObjectAt(j) == pParent)
-			{
-				pSet->GetObjectAt(i)->mpParent = pSet->GetObjectAt(j);
-				break;
-			}
-		}
+		pSet->GetObjectAt(i)->mpParent = mpOf->FindMatch(mpOf->GetObjectAt(i)->mpParent, pSet, &bFound);
 	}
 	for (i = 0; i < pSet->NumObjects(); i++)
 	{
@@ -180,9 +172,9 @@ Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bo
 	Ptr<CSculptObject>		pObject;
 	CSculptCompoundBase*	pcCompound;
 
-	pcCompound = dynamic_cast<CSculptCompoundBase*>(&pOriginal->mpObject->mpBase);
+	pcCompound = CSculptCompoundBase::From(&pOriginal);
 	pObject = pOriginal->mpObject;
-	if (!bInstance || (pcCompound != NULL) || !pObject->mpBase->CanBeShared() || CSculptCompoundBase::Of(&pOriginal).IsNotNull())
+	if (!bInstance || (pcCompound != NULL) || !pObject->mpBase->CanBeShared() || CSculptCompoundBase::IsOperand(&pOriginal))
 	{
 		pObject = pObject->Copy();
 	}

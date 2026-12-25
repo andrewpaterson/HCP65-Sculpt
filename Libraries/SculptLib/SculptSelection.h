@@ -27,14 +27,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptScene.h"
 
 
-//What a selection is of, as Max's sub-object levels.  Objects are the only level built: vertices, edges and faces come with
-//editing a mesh by hand.
-enum ESculptLevel
-{
-	SLV_Object,
-};
-
-
 typedef CHashSetTemplate<CSculptInstance*>	CHashSetSculptSelected;
 
 
@@ -50,11 +42,11 @@ DESTRUCTABLE(CSculptSelection);
 protected:
 	CArray<CSculptInstance>	mapObjects;
 	CHashSetSculptSelected	mcHas;  //The same objects, for Has: asked of every object drawn, of thousands selected.
-	ESculptLevel			meLevel;
 
 public:
 	void					Init(void);
 	void					Init(Ptr<CSculptSelection> pOther);
+	void					Init(Ptr<CSculptInstance> pObject);
 	void					Class(void) override;
 	void					Free(void) override;
 
@@ -63,13 +55,16 @@ public:
 	bool					Remove(Ptr<CSculptInstance> pObject);
 
 	bool					Has(Ptr<CSculptInstance> pObject);
+	bool					HasAbove(Ptr<CSculptInstance> pObject);
 	Ptr<CSculptInstance>	FindMatch(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pOthers, bool* pbFound);  //The one of pOthers' that's where pObject is in this, and *pbFound set; pObject itself if it isn't.
 	bool					IsSame(Ptr<CSculptSelection> pOther);
 	size					NumObjects(void);
 	Ptr<CSculptInstance>	GetObjectAt(size uiIndex);
 	Ptr<CSculptInstance>	GetLast(void);
-	ESculptLevel			GetLevel(void) const;
 };
+
+
+bool	IsSameSculptObjects(CArray<CSculptInstance>* papObjects, CArray<CSculptInstance>* papOthers);
 
 
 #endif // __SCULPT_SELECTION_H__

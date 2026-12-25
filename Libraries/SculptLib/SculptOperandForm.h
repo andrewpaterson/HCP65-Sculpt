@@ -33,7 +33,7 @@ class CSculptPage;
 //The Modify tab's rows for the current object while it's a compound's operand, or a compound (CSculptCompoundBase), or both.  An
 //operand's are what it does to those before it, a smooth union's blend radius, and Extract Operand; the first operand's operation is
 //greyed, as it does nothing.  A compound's are Add Operand, which is down while the next object clicked is to be one
-//(CSculptOperandTool), and Half Space.  What they do they ask their page to, which makes a step of it.
+//(CSculptPickTool), and Half Space.  What they do they ask their page to, which makes a step of it.
 class CSculptOperandForm : public CForm
 {
 CONSTRUCTABLE(CSculptOperandForm);

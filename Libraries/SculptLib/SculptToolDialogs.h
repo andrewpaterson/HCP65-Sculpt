@@ -116,7 +116,23 @@ protected:
 	Ptr<CNumberField>			AddCount(const char* szLabel, int32 iValue);
 	void						AddNumbers(const char* szLabel, CArray<CNumberField>* papNumbers, SFloat32Vec3* psValue);
 	static void					GetNumbers(CArray<CNumberField>* papNumbers, SFloat32Vec3* psDest);
+	Ptr<CComboBox>				AddKind(bool bCanInstance, bool bInstance);
+	static void					GetKind(Ptr<CComboBox> pKind, bool* pbInstance);
+	static void					GetName(Ptr<CTextField> pName, CChars* pszDest);
 };
+
+
+//pDialog, whose own Get takes options like pOptions, is shown.  Whether OK was clicked, which gives pOptions what it says.
+template<class DIALOG, class OPTIONS>
+bool AskSculptDialog(Ptr<DIALOG> pDialog, OPTIONS pOptions)
+{
+	if (!pDialog->Show())
+	{
+		return false;
+	}
+	pDialog->Get(pOptions);
+	return true;
+}
 
 
 class CSculptMirrorDialog : public CSculptToolDialog

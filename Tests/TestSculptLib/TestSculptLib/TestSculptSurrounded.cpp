@@ -458,8 +458,7 @@ void TestSculptSurroundedForm(void)
 	char		szDirectory[] = "Output" _FS_ "SculptSurrounded";
 	char		szFile[] = "Output" _FS_ "SculptSurrounded" _FS_ "Tree.sculpt";
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack				s;
@@ -481,7 +480,7 @@ void TestSculptSurroundedForm(void)
 		AssertInt(0, pForm->GetTree()->NumNodes());
 
 		pForm->AddClicked();
-		AssertTrue(s.pPage->IsAddingSurroundings());
+		AssertTrue(s.pPage->IsPicking(SPK_Surrounding));
 		s.pPage->BakeFine();
 		SculptTestViewFront(s.pPage);
 		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
@@ -491,9 +490,9 @@ void TestSculptSurroundedForm(void)
 		AssertPointer(&pTree, &s.pPage->GetCurrent());
 		AssertInt(1, pForm->GetTree()->NumNodes());
 		AssertString(pWall->mszName.Text(), pForm->GetTable()->GetCellText(0, 0));
-		AssertTrue(s.pPage->IsAddingSurroundings());
+		AssertTrue(s.pPage->IsPicking(SPK_Surrounding));
 		pForm->AddClicked();
-		AssertFalse(s.pPage->IsAddingSurroundings());
+		AssertFalse(s.pPage->IsPicking(SPK_Surrounding));
 		sWalled = TestSculptSurroundedMeasure(&s, pTree);
 		AssertInt(0, sWalled.iInWall);
 

@@ -212,15 +212,6 @@ void CSculptGeneratorBase::ForgetValues(int32 iFrom)
 }
 
 
-void CSculptGeneratorBase::HalveValue(int32 iValue)
-{
-	if (iValue < miValues)
-	{
-		mafValues[iValue] = floor(mafValues[iValue] * 0.5);
-	}
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The generator with the settings given, and any it has gained since at

@@ -21,7 +21,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SCULPT_KEYS_H__
 #define __SCULPT_KEYS_H__
 #include "BaseLib/Chars.h"
+#include "WindowLib/CommandSet.h"
 #include "WindowLib/KeymapPage.h"
+#include "WindowLib/MenuContainer.h"
 
 
 #define SCULPT_KEYMAP_VARIABLE	"HCP65_SCULPT_KEYMAP"	//Names the keymap file in place of the user's, for tests and trying it.
@@ -47,6 +49,9 @@ void			GetSculptSettingsFile(CChars* pszDest);
 void			GetSculptLayoutFile(CChars* pszDest);
 void			GetSculptBackupFolder(CChars* pszDest);
 void			GetSculptUserFile(const char* szVariable, const char* szFile, CChars* pszDest);
+
+//Adds the items of the commands named, in their order, to pMenu: a NULL name adds a separator.
+void			AddSculptMenuItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands, const char* const* aszNames, size uiNumNames);
 
 
 #endif // __SCULPT_KEYS_H__

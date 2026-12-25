@@ -36,7 +36,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //7 to 8 made no material two sided, and halved the leaf and flower faces a tree, plant or climber may have: SculptEvolve.cpp
 //at HCP65-Sculpt a69bfa0.  6 to 7 made an object's one material the first of a list, one for each of its base's slots: at b04e5f2.
 //5 to 6 made the panel's four shapes primitives and compounds: at 49759ba.  4 to 5 took the shape out of each cavity: at 69b57cf.
-//3 to 4 gave objects colours and pivots, and materials their images' sizes: at a4f70e3.  2 to 3 made the scene of a CSculptDocument:
+//3 to 4 gave objects colours and pivots, and materials their images' sizes: at a4f70e3.  2 to 3 made what a file holds a scene of objects:
 //at 7af94a0.  1 to 2 moved the material's Displacement onto its graph's Output node: at 2265cd7.)
 void	AddSculptEvolverRows(CEvolver* pcEvolver);
 

@@ -57,67 +57,62 @@ public:
 };
 
 
-//A material's graph, as it was before and after: two copies of that one graph.  Undone,
-//the material is given a copy of the one before, as the node editor's undo gave one.
-class CSculptGraphEdit : public CSculptEdit
+//An edit of the one value a thing has of some kind, before and after: both are held, as neither is changed once made.
+template<class THING, class VALUE>
+class CSculptValueEdit : public CSculptEdit
 {
-CONSTRUCTABLE(CSculptGraphEdit);
-DESTRUCTABLE(CSculptGraphEdit);
 public:
-	Ptr<CSculptMaterial>	mpMaterial;
-	Ptr<CSculptGraph>		mpBefore;
-	Ptr<CSculptGraph>		mpAfter;
+	Ptr<THING>	mpOf;
+	Ptr<VALUE>	mpBefore;
+	Ptr<VALUE>	mpAfter;
 
-	void	Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> pBefore, Ptr<CSculptGraph> pAfter);
-	void	Class(void) override;
-	void	Free(void) override;
+	void			Init(Ptr<THING> pOf, Ptr<VALUE> pBefore, Ptr<VALUE> pAfter);
+	void			Class(void) override;
 
-	void	Undo(CSculptPage* pcPage) override;
-	void	Redo(CSculptPage* pcPage) override;
-	bool	CanMerge(CSculptEdit* pcLater) override;
-	void	Merge(CSculptEdit* pcLater) override;
+	void			Undo(CSculptPage* pcPage) override;
+	void			Redo(CSculptPage* pcPage) override;
+	bool			CanMerge(CSculptEdit* pcLater) override;
+	void			Merge(CSculptEdit* pcLater) override;
+
+protected:
+	virtual void	Apply(CSculptPage* pcPage, Ptr<VALUE> pValue) =0;
 };
 
 
-//A CSculptObject's stack's values before and after (CSculptModifiers), which are never changed once made, so held.
-class CSculptStackEdit : public CSculptEdit
+//A material's graph: two copies of that one graph.  Undone, the material is given a copy of the one before, as the node
+//editor's undo gave one.
+class CSculptGraphEdit : public CSculptValueEdit<CSculptMaterial, CSculptGraph>
+{
+CONSTRUCTABLE(CSculptGraphEdit);
+DESTRUCTABLE(CSculptGraphEdit);
+protected:
+	void	Apply(CSculptPage* pcPage, Ptr<CSculptGraph> pGraph) override;
+};
+
+
+//A CSculptObject's stack's values (CSculptModifiers), from those it has.
+class CSculptStackEdit : public CSculptValueEdit<CSculptObject, CSculptModifiers>
 {
 CONSTRUCTABLE(CSculptStackEdit);
 DESTRUCTABLE(CSculptStackEdit);
 public:
-	Ptr<CSculptObject>		mpObject;
-	Ptr<CSculptModifiers>	mpBefore;
-	Ptr<CSculptModifiers>	mpAfter;
+	void	Init(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pAfter);
 
-	void	Init(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pBefore, Ptr<CSculptModifiers> pAfter);
-	void	Class(void) override;
-	void	Free(void) override;
-
-	void	Undo(CSculptPage* pcPage) override;
-	void	Redo(CSculptPage* pcPage) override;
-	bool	CanMerge(CSculptEdit* pcLater) override;
-	void	Merge(CSculptEdit* pcLater) override;
+protected:
+	void	Apply(CSculptPage* pcPage, Ptr<CSculptModifiers> pModifiers) override;
 };
 
 
-//A CSculptObject's base before and after, held: a base is never changed once made.
-class CSculptBaseEdit : public CSculptEdit
+//A CSculptObject's base, from the one it has.
+class CSculptBaseEdit : public CSculptValueEdit<CSculptObject, CSculptBase>
 {
 CONSTRUCTABLE(CSculptBaseEdit);
 DESTRUCTABLE(CSculptBaseEdit);
 public:
-	Ptr<CSculptObject>	mpObject;
-	Ptr<CSculptBase>	mpBefore;
-	Ptr<CSculptBase>	mpAfter;
+	void	Init(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pAfter);
 
-	void	Init(Ptr<CSculptObject> pObject, Ptr<CSculptBase> pBefore, Ptr<CSculptBase> pAfter);
-	void	Class(void) override;
-	void	Free(void) override;
-
-	void	Undo(CSculptPage* pcPage) override;
-	void	Redo(CSculptPage* pcPage) override;
-	bool	CanMerge(CSculptEdit* pcLater) override;
-	void	Merge(CSculptEdit* pcLater) override;
+protected:
+	void	Apply(CSculptPage* pcPage, Ptr<CSculptBase> pBase) override;
 };
 
 
@@ -191,6 +186,26 @@ public:
 };
 
 
+//Some objects linked to others, or to none, each staying where it is in the world.
+class CSculptLinkEdit : public CSculptEdit
+{
+CONSTRUCTABLE(CSculptLinkEdit);
+DESTRUCTABLE(CSculptLinkEdit);
+public:
+	Ptr<CSculptPlaceEdit>		mpPlaces;  //Of those that can be placed from their new parents.
+	Ptr<CSculptPropertiesEdit>	mpParents;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void	Add(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent);
+	size	NumObjects(void);
+	void	Undo(CSculptPage* pcPage) override;
+	void	Redo(CSculptPage* pcPage) override;
+};
+
+
 //What a material is besides its graph: its name, how large its image is and whether it's two sided.
 class CSculptMaterialProperties : public CObject
 {
@@ -205,27 +220,22 @@ public:
 	void	Init(Ptr<CSculptMaterial> pMaterial);
 	void	Class(void) override;
 	void	Free(void) override;
+
+	bool	IsImageAs(Ptr<CSculptMaterial> pMaterial);  //Whether all but the name is.
+	void	GiveImage(Ptr<CSculptMaterial> pMaterial);
 };
 
 
-//A material's, before and after.
-class CSculptMaterialEdit : public CSculptEdit
+//A material's, from those it has.
+class CSculptMaterialEdit : public CSculptValueEdit<CSculptMaterial, CSculptMaterialProperties>
 {
 CONSTRUCTABLE(CSculptMaterialEdit);
 DESTRUCTABLE(CSculptMaterialEdit);
 public:
-	Ptr<CSculptMaterial>			mpMaterial;
-	Ptr<CSculptMaterialProperties>	mpBefore;
-	Ptr<CSculptMaterialProperties>	mpAfter;
-
 	void	Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMaterialProperties> pAfter);
-	void	Class(void) override;
-	void	Free(void) override;
 
-	void	Undo(CSculptPage* pcPage) override;
-	void	Redo(CSculptPage* pcPage) override;
-	bool	CanMerge(CSculptEdit* pcLater) override;
-	void	Merge(CSculptEdit* pcLater) override;
+protected:
+	void	Apply(CSculptPage* pcPage, Ptr<CSculptMaterialProperties> pProperties) override;
 };
 
 
@@ -249,42 +259,55 @@ public:
 };
 
 
-//An object added to the scene or removed from it, at muiIndex in its list: Create, Delete and Clone
-//need no other kind.
-class CSculptObjectEdit : public CSculptEdit
+//Something added to one of the scene's lists or taken from it, at muiIndex.
+class CSculptListEdit : public CSculptEdit
+{
+CONSTRUCTABLE(CSculptListEdit);
+DESTRUCTABLE(CSculptListEdit);
+public:
+	size	muiIndex;
+	bool	mbAdded;
+
+	void			Init(size uiIndex, bool bAdded);
+	void			Class(void) override;
+
+	void			Undo(CSculptPage* pcPage) override;
+	void			Redo(CSculptPage* pcPage) override;
+
+protected:
+	virtual void	Apply(CSculptPage* pcPage, bool bAdd);  //Added, or taken away.
+};
+
+
+//An object: Create, Delete and Clone need no other kind.
+class CSculptObjectEdit : public CSculptListEdit
 {
 CONSTRUCTABLE(CSculptObjectEdit);
 DESTRUCTABLE(CSculptObjectEdit);
 public:
 	Ptr<CSculptInstance>	mpObject;
-	size					muiIndex;
-	bool					mbAdded;
 
 	void	Init(Ptr<CSculptInstance> pObject, size uiIndex, bool bAdded);
 	void	Class(void) override;
-	void	Free(void) override;
 
-	void	Undo(CSculptPage* pcPage) override;
-	void	Redo(CSculptPage* pcPage) override;
+protected:
+	void	Apply(CSculptPage* pcPage, bool bAdd) override;
 };
 
 
-//A material added to the scene's list or taken from it, at muiIndex.
-class CSculptMaterialListEdit : public CSculptEdit
+//A material.
+class CSculptMaterialListEdit : public CSculptListEdit
 {
 CONSTRUCTABLE(CSculptMaterialListEdit);
 DESTRUCTABLE(CSculptMaterialListEdit);
 public:
 	Ptr<CSculptMaterial>	mpMaterial;
-	size					muiIndex;
-	bool					mbAdded;
 
 	void	Init(Ptr<CSculptMaterial> pMaterial, size uiIndex, bool bAdded);
 	void	Class(void) override;
-	void	Free(void) override;
 
-	void	Undo(CSculptPage* pcPage) override;
-	void	Redo(CSculptPage* pcPage) override;
+protected:
+	void	Apply(CSculptPage* pcPage, bool bAdd) override;
 };
 
 
@@ -394,7 +417,6 @@ public:
 	const char*			GetRedoName(bool bStep = false);
 	size				NumSteps(void);
 	size				NumDone(void) const;
-	Ptr<CSculptStep>	GetStep(size uiIndex);
 
 	void				Saved(void);
 	bool				IsChanged(void);
@@ -411,8 +433,71 @@ protected:
 	size				FindUndo(bool bStep);
 	size				FindRedo(bool bStep);
 	size				NumOf(bool bSelectionOnly);
+	void				ForgetLast(void);
 	void				Forget(void);
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class THING, class VALUE>
+void CSculptValueEdit<THING, VALUE>::Init(Ptr<THING> pOf, Ptr<VALUE> pBefore, Ptr<VALUE> pAfter)
+{
+	PreInit();
+	CSculptEdit::Init();
+	mpOf = pOf;
+	mpBefore = pBefore;
+	mpAfter = pAfter;
+	PostInit();
+}
+
+
+template<class THING, class VALUE>
+void CSculptValueEdit<THING, VALUE>::Class(void)
+{
+	CSculptEdit::Class();
+	M_Pointer(mpOf);
+	M_Pointer(mpBefore);
+	M_Pointer(mpAfter);
+}
+
+
+template<class THING, class VALUE>
+void CSculptValueEdit<THING, VALUE>::Undo(CSculptPage* pcPage)
+{
+	Apply(pcPage, mpBefore);
+}
+
+
+template<class THING, class VALUE>
+void CSculptValueEdit<THING, VALUE>::Redo(CSculptPage* pcPage)
+{
+	Apply(pcPage, mpAfter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of the same thing: its value after pcLater.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class THING, class VALUE>
+bool CSculptValueEdit<THING, VALUE>::CanMerge(CSculptEdit* pcLater)
+{
+	CSculptValueEdit<THING, VALUE>*	pcValue;
+
+	pcValue = dynamic_cast<CSculptValueEdit<THING, VALUE>*>(pcLater);
+	return (pcValue != NULL) && (pcValue->mpOf == mpOf);
+}
+
+
+template<class THING, class VALUE>
+void CSculptValueEdit<THING, VALUE>::Merge(CSculptEdit* pcLater)
+{
+	mpAfter = static_cast<CSculptValueEdit<THING, VALUE>*>(pcLater)->mpAfter;
+}
 
 
 #endif // __SCULPT_HISTORY_H__

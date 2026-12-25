@@ -402,8 +402,7 @@ void TestSculptHistoryLimit(void)
 	SSculptSettings	sKept;
 
 	szDirectory = "Output" _FS_ "TestSculptHistory";
-	cFileUtil.RemoveDir(szDirectory);
-	AssertTrue(cFileUtil.MakeDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	szFile.Init(szDirectory);
 	szFile.Append(_FS_ "Settings.xml");
 	szScene.Init(szDirectory);
@@ -523,6 +522,41 @@ void TestSculptHistoryLimit(void)
 		AssertTrue(pPage->Undo());
 		AssertFalse(pPage->Undo());
 		AssertFloat(8.0f, pObject->msPosition.x, 6);
+
+		//Saved at a step since forgotten, and undone to it: nothing to save.
+		sPosition.Init(10.0f, 0, 0);
+		pPage->PlaceObject(pObject, &sPosition, NULL, NULL);
+		AssertTrue(pPage->Save(szScene.Text()));
+		sPosition.Init(11.0f, 0, 0);
+		pPage->PlaceObject(pObject, &sPosition, NULL, NULL);
+		AssertSize(1, pHistory->NumSteps());
+		AssertTrue(pPage->IsChanged());
+		AssertTrue(pPage->Undo());
+		AssertFloat(10.0f, pObject->msPosition.x, 6);
+		AssertFalse(pPage->IsChanged());
+		AssertTrue(pPage->Redo());
+		AssertTrue(pPage->IsChanged());
+
+		//Made smaller with steps undone: those next to be redone are kept, and redone from where they were.
+		pHistory->SetLimit(5);
+		for (i = 12; i <= 14; i++)
+		{
+			sPosition.Init((float32)i, 0, 0);
+			pPage->PlaceObject(pObject, &sPosition, NULL, NULL);
+		}
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->Undo());
+		AssertTrue(pPage->Undo());
+		AssertFloat(10.0f, pObject->msPosition.x, 6);
+		pHistory->SetLimit(2);
+		AssertSize(2, pHistory->NumSteps());
+		AssertSize(0, pHistory->NumDone());
+		AssertTrue(pPage->Redo());
+		AssertFloat(11.0f, pObject->msPosition.x, 6);
+		AssertTrue(pPage->Redo());
+		AssertFloat(12.0f, pObject->msPosition.x, 6);
+		AssertFalse(pPage->Redo());
 
 		//The General page shows the settings and keeps what's typed, but for what they can't be.
 		sSettings.Init();

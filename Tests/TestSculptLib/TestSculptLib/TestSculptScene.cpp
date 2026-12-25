@@ -249,8 +249,7 @@ void TestSculptSceneSaveOpen(void)
 	CFileUtil	cFileUtil;
 	size		k;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_SCENE_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_SCENE_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_SCENE_DIRECTORY, NULL));
 
 	for (k = 0; k < 2; k++)
 	{
@@ -394,8 +393,7 @@ void TestSculptSceneMeasures(void)
 	bool		bReport;
 	size		k;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_SCENE_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_SCENE_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_SCENE_DIRECTORY, NULL));
 	bReport = getenv("SCULPT_SCENE_REPORT") != NULL;
 	if (bReport)
 	{

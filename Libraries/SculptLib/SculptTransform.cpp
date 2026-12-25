@@ -52,6 +52,23 @@ static void SetMatrixRow(SFloat4x4* psMatrix, int32 iRow, SFloat32Vec3 sRow)
 static float32* Component(SFloat32Vec3* psVector, int32 iAxis) { return &psVector->x + iAxis; }
 
 
+//How far psFrom is once everything is psFactors times as large along each of the ways.
+static SFloat32Vec3 Stretched(SFloat32Vec3* psFrom, SFloat4x4* psWays, SFloat32Vec3* psFactors)
+{
+	SFloat32Vec3	sTo;
+	SFloat32Vec3	sWay;
+	int32			iAxis;
+
+	sTo = *psFrom;
+	for (iAxis = 0; iAxis < 3; iAxis++)
+	{
+		sWay = MatrixRow(psWays, iAxis);
+		sTo += sWay * ((*Component(psFactors, iAxis) - 1.0f) * Float32Vec3Dot(psFrom, &sWay));
+	}
+	return sTo;
+}
+
+
 //A turn undone: its matrix with its rows for its columns.
 static void UndoTurn(SFloat4x4* psDest, SFloat4x4* psTurn)
 {
@@ -211,7 +228,7 @@ void CSculptTransform::Init(Ptr<CSculptSelection> pSelection, SSculptTransformBy
 	for (i = 0; i < pSelection->NumObjects(); i++)
 	{
 		pObject = pSelection->GetObjectAt(i);
-		if (msBy.bPivot || IsMoved(pObject, pSelection))
+		if (msBy.bPivot || !pSelection->HasAbove(pObject))
 		{
 			mapObjects.Add(pObject);
 			Describe(&pObject, masMoved.Add());
@@ -234,22 +251,6 @@ void CSculptTransform::Free(void) { masMoved.Kill(); }
 size CSculptTransform::NumObjects(void) { return mapObjects.NumElements(); }
 
 
-//False for one under another that's selected.
-bool CSculptTransform::IsMoved(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pSelection)
-{
-	Ptr<CSculptInstance>	pParent;
-
-	for (pParent = pObject->mpParent; pParent.IsNotNull(); pParent = pParent->mpParent)
-	{
-		if (pSelection->Has(pParent))
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-
 //The last selected of those that are moved, without looking at the rest.
 Ptr<CSculptInstance> CSculptTransform::FindLastMoved(Ptr<CSculptSelection> pSelection)
 {
@@ -257,7 +258,7 @@ Ptr<CSculptInstance> CSculptTransform::FindLastMoved(Ptr<CSculptSelection> pSele
 
 	for (i = pSelection->NumObjects(); i > 0; i--)
 	{
-		if (IsMoved(pSelection->GetObjectAt(i - 1), pSelection))
+		if (!pSelection->HasAbove(pSelection->GetObjectAt(i - 1)))
 		{
 			return pSelection->GetObjectAt(i - 1);
 		}
@@ -412,30 +413,79 @@ void CSculptTransform::Apply(CSculptPage* pcPage, SSculptTransformAmount* psAmou
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each function starts from where the objects were, so what one call did
-// is no part of the next.
-//
-// Move goes psDistances along the axes.
+// The uiIndex'th object is back where it was: each function starts from
+// there, so what one call did is no part of the next.  NULL for one that
+// can't be moved.
 //
 //////////////////////////////////////////////////////////////////////////
+SSculptMoved* CSculptTransform::Begin(size uiIndex)
+{
+	SSculptMoved*	psMoved;
+
+	psMoved = masMoved.Get(uiIndex);
+	psMoved->sNow = psMoved->sWas;
+	return psMoved->bCan ? psMoved : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// About the centre, psFactors times as large along each of the ways and then
+// turned by psTurn, itself too if bReorient, and then psMove further in the
+// world.  NULL for none of any of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptTransform::Change(SSculptMoved* psMoved, SFloat32Vec3* psFactors, SFloat4x4* psTurn, bool bReorient, SFloat32Vec3* psMove)
+{
+	SFloat4x4		sWays;
+	SFloat4x4		sAxes;
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sStretched;
+	SFloat32Vec3	sTo;
+
+	FromCentre(psMoved, &sFrom);
+	sTo = sFrom;
+	if (psFactors != NULL)
+	{
+		sWays = GetWays(psMoved);
+		Lengthen(psMoved, &sWays, psFactors);
+		sTo = Stretched(&sFrom, &sWays, psFactors);
+	}
+	if (psTurn != NULL)
+	{
+		if (bReorient)
+		{
+			Float4x4Multiply(&sAxes, &psMoved->sAxes, psTurn);
+			SetAxes(psMoved, &sAxes);
+		}
+		sStretched = sTo;
+		Float32Vec3TransformNormal(&sTo, &sStretched, psTurn);
+	}
+	sTo -= sFrom;
+	if (psMove != NULL)
+	{
+		sTo += *psMove;
+	}
+	SetPivot(psMoved, &sTo);
+}
+
+
+//Goes psDistances along the axes.
 void CSculptTransform::Move(CSculptPage* pcPage, SFloat32Vec3* psDistances)
 {
 	SSculptMoved*	psMoved;
+	SFloat4x4		sWays;
 	SFloat32Vec3	sOffset;
 	size			i;
 
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		sOffset = *psDistances;
-		if (msBy.eAxes == SA_Local)
+		psMoved = Begin(i);
+		if (psMoved != NULL)
 		{
-			Float32Vec3TransformNormal(&sOffset, psDistances, &psMoved->sAxes);
-		}
-		if (psMoved->bCan)
-		{
-			SetPivot(psMoved, &sOffset);
+			sWays = GetWays(psMoved);
+			Float32Vec3TransformNormal(&sOffset, psDistances, &sWays);
+			Change(psMoved, NULL, NULL, false, &sOffset);
 		}
 	}
 	Show(pcPage);
@@ -451,35 +501,21 @@ void CSculptTransform::Move(CSculptPage* pcPage, SFloat32Vec3* psDistances)
 void CSculptTransform::Turn(CSculptPage* pcPage, int32 iAxis, SFloat32Vec3* psAxis, float32 fRadians)
 {
 	SSculptMoved*	psMoved;
+	SFloat4x4		sWays;
 	SFloat4x4		sTurn;
-	SFloat4x4		sAxes;
-	SFloat4x4		sIdentity;
 	SFloat32Vec3	sAxis;
-	SFloat32Vec3	sFrom;
-	SFloat32Vec3	sTo;
 	size			i;
 
-	sIdentity.Identity();
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (!psMoved->bCan || (fRadians == 0.0f))
+		psMoved = Begin(i);
+		if ((psMoved != NULL) && (fRadians != 0.0f))
 		{
-			continue;
+			sWays = GetWays(psMoved);
+			sAxis = (iAxis < 0) ? *psAxis : MatrixRow(&sWays, iAxis);
+			Float4x4RotationVector(&sTurn, &sAxis, fRadians);
+			Change(psMoved, NULL, &sTurn, true, NULL);
 		}
-		sAxis = (iAxis < 0) ? *psAxis : MatrixRow((msBy.eAxes == SA_Local) ? &psMoved->sAxes : &sIdentity, iAxis);
-		Float4x4RotationVector(&sTurn, &sAxis, fRadians);
-		Float4x4Multiply(&sAxes, &psMoved->sAxes, &sTurn);
-		SetAxes(psMoved, &sAxes);
-		sTo.Init(0.0f, 0.0f, 0.0f);
-		if (msBy.eCentre == SC_Selection)
-		{
-			sFrom = psMoved->sPivot - msBy.sMiddle;
-			Float32Vec3TransformNormal(&sTo, &sFrom, &sTurn);
-			sTo -= sFrom;
-		}
-		SetPivot(psMoved, &sTo);
 	}
 	Show(pcPage);
 }
@@ -510,36 +546,23 @@ void CSculptTransform::FromCentre(SSculptMoved* psMoved, SFloat32Vec3* psDest)
 }
 
 
-//How far psFrom is once everything is psFactors times as large along each of the ways.
-static SFloat32Vec3 Stretched(SFloat32Vec3* psFrom, SFloat4x4* psWays, SFloat32Vec3* psFactors)
-{
-	SFloat32Vec3	sTo;
-	SFloat32Vec3	sWay;
-	int32			iAxis;
-
-	sTo = *psFrom;
-	for (iAxis = 0; iAxis < 3; iAxis++)
-	{
-		sWay = MatrixRow(psWays, iAxis);
-		sTo += sWay * ((*Component(psFactors, iAxis) - 1.0f) * Float32Vec3Dot(psFrom, &sWay));
-	}
-	return sTo;
-}
-
-
-//Its scale, with each of its own axes as long as psFactors make it.
+//Its scale, with each of its own axes as long as psFactors make it: exactly as it was if they're one.
 void CSculptTransform::Lengthen(SSculptMoved* psMoved, SFloat4x4* psWays, SFloat32Vec3* psFactors)
 {
 	SFloat32Vec3	sOwn;
 	int32			iOwn;
 
+	if (*psFactors == SFloat32Vec3(1.0f, 1.0f, 1.0f))
+	{
+		return;  //An axis normalised is seldom exactly one long.
+	}
 	for (iOwn = 0; iOwn < 3; iOwn++)
 	{
 		sOwn = MatrixRow(&psMoved->sDrawn, iOwn);
-		if (sOwn.Magnitude() != 0.0)
+		if (sOwn.Magnitude() != 0.0f)
 		{
 			Float32Vec3Normalise(&sOwn, &sOwn);
-			*Component(&psMoved->sNow.sScale, iOwn) *= (float32)Stretched(&sOwn, psWays, psFactors).Magnitude();
+			*Component(&psMoved->sNow.sScale, iOwn) *= Stretched(&sOwn, psWays, psFactors).Magnitude();
 		}
 	}
 }
@@ -553,24 +576,15 @@ void CSculptTransform::Lengthen(SSculptMoved* psMoved, SFloat4x4* psWays, SFloat
 void CSculptTransform::Scale(CSculptPage* pcPage, SFloat32Vec3* psFactors)
 {
 	SSculptMoved*	psMoved;
-	SFloat4x4		sWays;
-	SFloat32Vec3	sFrom;
-	SFloat32Vec3	sFurther;
 	size			i;
 
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (!psMoved->bCan || msBy.bPivot)
+		psMoved = Begin(i);
+		if ((psMoved != NULL) && !msBy.bPivot)
 		{
-			continue;
+			Change(psMoved, psFactors, NULL, false, NULL);
 		}
-		sWays = GetWays(psMoved);
-		Lengthen(psMoved, &sWays, psFactors);
-		FromCentre(psMoved, &sFrom);
-		sFurther = Stretched(&sFrom, &sWays, psFactors) - sFrom;
-		SetPivot(psMoved, &sFurther);
 	}
 	Show(pcPage);
 }
@@ -599,78 +613,46 @@ void CSculptTransform::Repeat(CSculptPage* pcPage, SSculptRepeat* psRepeat)
 	SFloat4x4		sTurn;
 	SFloat4x4		sOne;
 	SFloat4x4		sSoFar;
-	SFloat4x4		sAxes;
 	SFloat32Vec3	sWay;
-	SFloat32Vec3	sFrom;
-	SFloat32Vec3	sTo;
-	SFloat32Vec3	sStretched;
 	SFloat32Vec3	sMove;
-	SFloat32Vec3	sNone;
+	float32			fRadians;
 	size			i;
 	int32			iAxis;
+	bool			bTurned;
 
-	sNone.Init(0.0f, 0.0f, 0.0f);
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (!psMoved->bCan)
+		psMoved = Begin(i);
+		if (psMoved == NULL)
 		{
 			continue;
 		}
 		sWays = GetWays(psMoved);
 		sTurn.Identity();
+		bTurned = false;
 		for (iAxis = 0; iAxis < 3; iAxis++)
 		{
-			if (*Component(&psRepeat->sTurn, iAxis) != 0.0f)
+			fRadians = *Component(&psRepeat->sTurn, iAxis);
+			if (fRadians != 0.0f)
 			{
+				bTurned = true;
 				sWay = MatrixRow(&sWays, iAxis);
-				Float4x4RotationVector(&sOne, &sWay, *Component(&psRepeat->sTurn, iAxis));
+				Float4x4RotationVector(&sOne, &sWay, fRadians);
 				sSoFar = sTurn;
 				Float4x4Multiply(&sTurn, &sSoFar, &sOne);
 			}
 		}
-		Lengthen(psMoved, &sWays, &psRepeat->sScale);
-		if (psRepeat->bReorient && !(psRepeat->sTurn == sNone))
-		{
-			Float4x4Multiply(&sAxes, &psMoved->sAxes, &sTurn);
-			SetAxes(psMoved, &sAxes);
-		}
-		FromCentre(psMoved, &sFrom);
-		sStretched = Stretched(&sFrom, &sWays, &psRepeat->sScale);
-		Float32Vec3TransformNormal(&sTo, &sStretched, &sTurn);
 		Float32Vec3TransformNormal(&sMove, &psRepeat->sMove, &sWays);
-		sTo += sMove - sFrom;
-		SetPivot(psMoved, &sTo);
+		Change(psMoved, &psRepeat->sScale, bTurned ? &sTurn : NULL, psRepeat->bReorient, &sMove);
 	}
 	Show(pcPage);
-}
-
-
-//psFrom seen in mirrors across the ways iAxes has the bits of.
-static SFloat32Vec3 Mirrored(SFloat32Vec3* psFrom, SFloat4x4* psWays, int32 iAxes)
-{
-	SFloat32Vec3	sTo;
-	SFloat32Vec3	sWay;
-	int32			iAxis;
-
-	sTo = *psFrom;
-	for (iAxis = 0; iAxis < 3; iAxis++)
-	{
-		if (iAxes & (1 << iAxis))
-		{
-			sWay = MatrixRow(psWays, iAxis);
-			sTo -= sWay * (2.0f * Float32Vec3Dot(psFrom, &sWay));
-		}
-	}
-	return sTo;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Max's Mirror: the other way round along the axes iAxes has the bits of,
-// x's 1, y's 2 and z's 4, and then fOffset further along them.  Along two
+// TRANSFORM_GIZMO_X, Y and Z, and then fOffset further along them.  Along two
 // it's a half turn.  Along one it's a scale below nothing on whichever of
 // the object's own axes is nearest it, and the least turn that goes with
 // that: none for an object that's in line with the axes.
@@ -686,6 +668,7 @@ void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 	SFloat32Vec3	sFrom;
 	SFloat32Vec3	sTo;
 	SFloat32Vec3	sOwn;
+	SFloat32Vec3	sFactors;
 	float32			fMost;
 	float32			fTurned;
 	size			i;
@@ -694,11 +677,11 @@ void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 	int32			iAxis;
 	int32			iNumAxes;
 
+	sFactors.Init((iAxes & TRANSFORM_GIZMO_X) ? -1.0f : 1.0f, (iAxes & TRANSFORM_GIZMO_Y) ? -1.0f : 1.0f, (iAxes & TRANSFORM_GIZMO_Z) ? -1.0f : 1.0f);
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (!psMoved->bCan)
+		psMoved = Begin(i);
+		if (psMoved == NULL)
 		{
 			continue;
 		}
@@ -709,9 +692,9 @@ void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 		for (iOwn = 0; iOwn < 3; iOwn++)
 		{
 			sOwn = MatrixRow(&psMoved->sTurn, iOwn);
-			sTo = Mirrored(&sOwn, &sWays, iAxes);
+			sTo = Stretched(&sOwn, &sWays, &sFactors);
 			SetMatrixRow(&sTurn, iOwn, sTo);
-			fTurned = (float32)(sTo - sOwn).Magnitude();
+			fTurned = (sTo - sOwn).Magnitude();
 			if (fTurned > fMost)
 			{
 				fMost = fTurned;
@@ -719,11 +702,11 @@ void CSculptTransform::Mirror(CSculptPage* pcPage, int32 iAxes, float32 fOffset)
 			}
 		}
 		FromCentre(psMoved, &sFrom);
-		sTo = Mirrored(&sFrom, &sWays, iAxes) - sFrom;
+		sTo = Stretched(&sFrom, &sWays, &sFactors) - sFrom;
 		iNumAxes = 0;
 		for (iAxis = 0; iAxis < 3; iAxis++)
 		{
-			if (iAxes & (1 << iAxis))
+			if (*Component(&sFactors, iAxis) < 0.0f)
 			{
 				iNumAxes++;
 				sTo += MatrixRow(&sWays, iAxis) * fOffset;
@@ -771,10 +754,11 @@ void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptInstance> 
 //////////////////////////////////////////////////////////////////////////
 //
 // A point of the box round all of pSelection's objects in the world.  Their
-// pivot is the last one's, which the gizmo is at.
+// pivot is the last one's, which the gizmo is at: with bPivot, when only
+// the pivots move, of them all, and else of those that aren't under another.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptSelection> pSelection, ESculptAlignPoint ePoint, SFloat32Vec3* psDest)
+void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptSelection> pSelection, ESculptAlignPoint ePoint, bool bPivot, SFloat32Vec3* psDest)
 {
 	SFloat32Bounds	sBounds;
 	SFloat32Bounds	sObject;
@@ -790,7 +774,7 @@ void CSculptTransform::FindAlignPoint(CSculptPage* pcPage, Ptr<CSculptSelection>
 	}
 	if ((ePoint == SAP_Pivot) || sBounds.IsEmpty())
 	{
-		FindAlignPoint(pcPage, FindLastMoved(pSelection), SAP_Pivot, psDest);
+		FindAlignPoint(pcPage, bPivot ? pSelection->GetLast() : FindLastMoved(pSelection), SAP_Pivot, psDest);
 	}
 	else
 	{
@@ -830,17 +814,20 @@ void CSculptTransform::Align(CSculptPage* pcPage, bool* abAxes, ESculptAlignPoin
 
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (psMoved->bCan)
+		psMoved = Begin(i);
+		if (psMoved != NULL)
 		{
 			if (psFrom != NULL)
 			{
 				sPoint = *psFrom;
 			}
+			else if (msBy.bPivot || (ePoint == SAP_Pivot))
+			{
+				sPoint = psMoved->sPivot;
+			}
 			else
 			{
-				FindAlignPoint(pcPage, mapObjects.Get(i), msBy.bPivot ? SAP_Pivot : ePoint, &sPoint);
+				FindAlignPoint(pcPage, mapObjects.Get(i), ePoint, &sPoint);
 			}
 			sOffset.Init(0.0f, 0.0f, 0.0f);
 			for (iAxis = 0; iAxis < 3; iAxis++)
@@ -872,9 +859,8 @@ void CSculptTransform::SetPosition(CSculptPage* pcPage, int32 iAxis, float32 fPo
 
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (psMoved->bCan)
+		psMoved = Begin(i);
+		if (psMoved != NULL)
 		{
 			sOffset.Init(0.0f, 0.0f, 0.0f);
 			*Component(&sOffset, iAxis) = fPosition - *Component(&psMoved->sPivot, iAxis);
@@ -895,9 +881,8 @@ void CSculptTransform::SetRotation(CSculptPage* pcPage, int32 iAxis, float32 fRa
 	sNowhere.Init(0.0f, 0.0f, 0.0f);
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (psMoved->bCan)
+		psMoved = Begin(i);
+		if (psMoved != NULL)
 		{
 			GetAxesTurn(psMoved, &sRotation);
 			*Component(&sRotation, iAxis) = fRadians;
@@ -916,10 +901,10 @@ void CSculptTransform::SetScale(CSculptPage* pcPage, int32 iAxis, float32 fScale
 
 	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		psMoved = masMoved.Get(i);
-		psMoved->sNow = psMoved->sWas;
-		if (!msBy.bPivot)
+		Begin(i);
+		if (!msBy.bPivot)  //Under one that's flat too: its scale is its own.
 		{
+			psMoved = masMoved.Get(i);
 			*Component(&psMoved->sNow.sScale, iAxis) = fScale;
 			KeepPivot(psMoved);
 		}
@@ -936,7 +921,7 @@ static bool IsPlain(SSculptMoved* psMoved)
 
 	sNone.Init(0.0f, 0.0f, 0.0f);
 	sIdentity.Identity();
-	return (psMoved->sWas.sPivotRotation == sNone) && !psMoved->bMirrored && (memcmp(&psMoved->sParentTurn, &sIdentity, sizeof(SFloat4x4)) == 0);
+	return (psMoved->sWas.sPivotRotation == sNone) && !psMoved->bMirrored && Float4x4Equals(&psMoved->sParentTurn, &sIdentity);
 }
 
 
@@ -995,9 +980,9 @@ void CSculptTransform::Restore(CSculptPage* pcPage)
 {
 	size	i;
 
-	for (i = 0; i < mapObjects.NumElements(); i++)
+	for (i = 0; i < masMoved.NumElements(); i++)
 	{
-		masMoved.Get(i)->sNow = masMoved.Get(i)->sWas;
+		Begin(i);
 	}
 	Show(pcPage);
 }
@@ -1027,14 +1012,14 @@ Ptr<CSculptPlaceEdit> CSculptTransform::MakeEdit(void)
 }
 
 
+SSculptMoved* CSculptTransform::GetLast(void) { return masMoved.IsEmpty() ? NULL : masMoved.Tail(); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Of the last object, as it was when this was made; false for none.
 //
 //////////////////////////////////////////////////////////////////////////
-SSculptMoved* CSculptTransform::GetLast(void) { return masMoved.IsEmpty() ? NULL : masMoved.Tail(); }
-
-
 bool CSculptTransform::GetPivot(SFloat32Vec3* psPosition, SFloat32Vec3* asAxes)
 {
 	SSculptMoved*	psMoved;

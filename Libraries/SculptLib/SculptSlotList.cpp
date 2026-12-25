@@ -25,6 +25,8 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCULPT_SLOT_LIST_NAME_WIDTH	90	//The slots' column.  The materials' takes the rest.
+#define SCULPT_SLOT_LIST_NAME		0	//Of the table's columns.
+#define SCULPT_SLOT_LIST_MATERIAL	1
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -34,41 +36,16 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 void CSculptSlotList::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage)
 {
 	PreInit();
-	CFillContainer::Init(pWindow);
-	mpcPage = pcPage;
-	mpTheme = psLook->pcTheme;
-	mbShowing = false;
-	mpTable = OTMalloc<CTreeTable>(pWindow, mpTheme);
-	mpTable->SetAlignment(CSH_Stretch, CSV_Stretch);
+	CSculptTableList::Init(pWindow, psLook, pcPage);
 	mpTable->AddColumn("Slot", SCULPT_SLOT_LIST_NAME_WIDTH);
 	mpTable->AddColumn("Material", SCULPT_SLOT_LIST_NAME_WIDTH);
-	mpTree = mpTable->GetTree();
 	mpTree->GetSelectionEvent()->Add(this, &CSculptSlotList::RowSelected);
-	AddComponent(mpTable);
-	SetAlignment(CSH_Stretch, CSV_Stretch);
 	PostInit();
 }
 
 
-void CSculptSlotList::Class(void)
-{
-	CFillContainer::Class();
-	U_Pointer(mpcPage);
-	M_Pointer(mpTheme);
-	M_Pointer(mpTable);
-	M_Pointer(mpTree);
-	U_Bool(mbShowing);
-}
-
-
-void CSculptSlotList::Free(void)
-{
-	if (mpTree.IsNotNull())
-	{
-		mpTree->GetSelectionEvent()->Remove(this);
-	}
-	CFillContainer::Free();
-}
+void CSculptSlotList::Class(void) { CSculptTableList::Class(); }
+void CSculptSlotList::Free(void) { CSculptTableList::Free(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -79,12 +56,9 @@ void CSculptSlotList::Free(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptSlotList::Show(Ptr<CSculptInstance> pObject, int32 iSlot)
 {
-	Ptr<CSculptMaterial>	pMaterial;
-	const char*				szMaterial;
-	int32					iNumSlots;
-	int32					iRowHeight;
-	bool					bSame;
-	int32					i;
+	int32	iNumSlots;
+	bool	bSame;
+	int32	i;
 
 	iNumSlots = pObject.IsNull() ? 1 : pObject->mpObject->NumSlots();
 	if (iNumSlots == 1)
@@ -93,41 +67,40 @@ bool CSculptSlotList::Show(Ptr<CSculptInstance> pObject, int32 iSlot)
 	}
 	mbShowing = true;
 	bSame = (mpTree->NumNodes() == iNumSlots);
-	for (i = 0; i < iNumSlots; i++)
+	for (i = 0; bSame && (i < iNumSlots); i++)
 	{
-		pMaterial = pObject->mpObject->GetMaterial(i);
-		szMaterial = pMaterial.IsNull() ? "None" : pMaterial->mszName.Text();
-		if (i == 0 && !bSame)
-		{
-			mpTree->RemoveAllNodes();
-		}
-		if (!bSame)
+		bSame = IsShown(i, &pObject->mpObject);
+	}
+	if (!bSame)
+	{
+		mpTree->RemoveAllNodes();
+		for (i = 0; i < iNumSlots; i++)
 		{
 			mpTree->AddNode(TREE_NO_NODE, pObject->mpObject->mpBase->GetSlotName(i));
-			mpTable->SetCellText(i, 1, szMaterial);
-		}
-		else if (!IsShown(i, pObject->mpObject->mpBase->GetSlotName(i), szMaterial))
-		{
-			bSame = false;
-			i = -1;  //From the first again.
+			mpTable->SetCellText(i, SCULPT_SLOT_LIST_MATERIAL, GetMaterialName(&pObject->mpObject, i));
 		}
 	}
 	mpTree->SelectNode(iSlot);
 	mbShowing = false;
-	iRowHeight = (int32)mpTheme->GetFont()->GetLineHeight() + mpTheme->GetMetric(TM_TreeRowPadding);
-	mpTable->SetDesiredSize(-1, iRowHeight * (((iNumSlots < SCULPT_SLOT_LIST_ROWS) ? iNumSlots : SCULPT_SLOT_LIST_ROWS) + 2));  //And the captions'.
+	SetSculptRowsHigh(mpTable, mpTheme, iNumSlots, SCULPT_SLOT_LIST_ROWS);
 	return true;
 }
 
 
-bool CSculptSlotList::IsShown(int32 iRow, const char* szSlot, const char* szMaterial)
+const char* CSculptSlotList::GetMaterialName(CSculptObject* pcObject, int32 iSlot)
 {
-	return (StringCompare(mpTable->GetCellText(iRow, 0), szSlot) == 0) && (StringCompare(mpTable->GetCellText(iRow, 1), szMaterial) == 0);
+	Ptr<CSculptMaterial>	pMaterial;
+
+	pMaterial = pcObject->GetMaterial(iSlot);
+	return pMaterial.IsNull() ? "None" : pMaterial->mszName.Text();
 }
 
 
-Ptr<CTreeTable> CSculptSlotList::GetTable(void) const { return mpTable; }
-Ptr<CTreeContainer> CSculptSlotList::GetTree(void) const { return mpTree; }
+bool CSculptSlotList::IsShown(int32 iSlot, CSculptObject* pcObject)
+{
+	return (StringCompare(mpTable->GetCellText(iSlot, SCULPT_SLOT_LIST_NAME), pcObject->mpBase->GetSlotName(iSlot)) == 0) &&
+			(StringCompare(mpTable->GetCellText(iSlot, SCULPT_SLOT_LIST_MATERIAL), GetMaterialName(pcObject, iSlot)) == 0);
+}
 
 
 void CSculptSlotList::RowSelected(void)

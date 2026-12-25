@@ -29,7 +29,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Neither turned nor scaled.
+// Turned or scaled.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool IsPlaceTurned(CSculptInstance* pcObject)
@@ -56,7 +56,7 @@ static size NumAbove(CSculptInstance* pcObject)
 
 
 //Turned or scaled, and of what has modifiers: not an operand or a scatter.
-static bool CanHaveXForm(CSculptInstance* pcObject) { return IsPlaceTurned(pcObject) && CSculptCompoundBase::Of(pcObject).IsNull() && !pcObject->mpObject->mpBase->MakesCopies(); }
+static bool CanHaveXForm(CSculptInstance* pcObject) { return IsPlaceTurned(pcObject) && !CSculptCompoundBase::IsOperand(pcObject) && !pcObject->mpObject->mpBase->MakesCopies(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -246,7 +246,7 @@ bool CSculptPage::ResetXForm(void)
 				pObject = pObject->Copy();
 				pCopies->Add(apObjects.Get(i), pObject);
 			}
-			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pObject, pObject->mpModifiers, pObject->mpModifiers->CopyWith(&apXForms.Get(i))));
+			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pObject, pObject->mpModifiers->CopyWith(&apXForms.Get(i))));
 		}
 		pStep->Add(pPlaces);
 		Do(pStep);
@@ -317,15 +317,7 @@ void CSculptPage::MirrorCommand(void)
 
 bool CSculptPage::AskMirrorOptions(SSculptMirrorOptions* psOptions)
 {
-	Ptr<CSculptMirrorDialog>	pDialog;
-
-	pDialog = OTMalloc<CSculptMirrorDialog>(mpWindow, mpsLook, psOptions);
-	if (!pDialog->Show())
-	{
-		return false;
-	}
-	pDialog->Get(psOptions);
-	return true;
+	return AskSculptDialog(OTMalloc<CSculptMirrorDialog>(mpWindow, mpsLook, psOptions), psOptions);
 }
 
 
@@ -393,15 +385,7 @@ void CSculptPage::ArrayCommand(void)
 
 bool CSculptPage::AskArrayOptions(SSculptArrayOptions* psOptions)
 {
-	Ptr<CSculptArrayDialog>	pDialog;
-
-	pDialog = OTMalloc<CSculptArrayDialog>(mpWindow, mpsLook, psOptions);
-	if (!pDialog->Show())
-	{
-		return false;
-	}
-	pDialog->Get(psOptions);
-	return true;
+	return AskSculptDialog(OTMalloc<CSculptArrayDialog>(mpWindow, mpsLook, psOptions), psOptions);
 }
 
 
@@ -465,16 +449,7 @@ bool CSculptPage::IsAligning(void) { return dynamic_cast<CSculptAlignTool*>(&mpT
 //One that's selected, or under one that is, would be moved itself.
 bool CSculptPage::CanAlignWith(Ptr<CSculptInstance> pTarget)
 {
-	Ptr<CSculptInstance>	pAbove;
-
-	for (pAbove = pTarget; pAbove.IsNotNull(); pAbove = pAbove->mpParent)
-	{
-		if (mpSelection->Has(pAbove))
-		{
-			return false;
-		}
-	}
-	return HasSelection();
+	return HasSelection() && !mpSelection->Has(pTarget) && !mpSelection->HasAbove(pTarget);
 }
 
 
@@ -494,15 +469,7 @@ void CSculptPage::AskToAlign(Ptr<CSculptInstance> pTarget)
 
 bool CSculptPage::AskAlignOptions(SSculptAlignOptions* psOptions)
 {
-	Ptr<CSculptAlignDialog>	pDialog;
-
-	pDialog = OTMalloc<CSculptAlignDialog>(mpWindow, mpsLook, psOptions);
-	if (!pDialog->Show())
-	{
-		return false;
-	}
-	pDialog->Get(psOptions);
-	return true;
+	return AskSculptDialog(OTMalloc<CSculptAlignDialog>(mpWindow, mpsLook, psOptions), psOptions);
 }
 
 
@@ -526,7 +493,7 @@ bool CSculptPage::Align(Ptr<CSculptInstance> pTarget, SSculptAlignOptions* psOpt
 		return false;
 	}
 	CSculptTransform::FindAlignPoint(this, pTarget, psOptions->eTarget, &sTo);
-	CSculptTransform::FindAlignPoint(this, mpSelection, mbPivotOnly ? SAP_Pivot : psOptions->eCurrent, &sFrom);
+	CSculptTransform::FindAlignPoint(this, mpSelection, mbPivotOnly ? SAP_Pivot : psOptions->eCurrent, mbPivotOnly, &sFrom);
 	pTransform = MakeTransform();
 	pTransform->Align(this, psOptions->abAxes, psOptions->eCurrent, &sTo, psOptions->bAsOne ? &sFrom : NULL);
 	return KeepTransform(pTransform, "Align");
@@ -558,15 +525,7 @@ void CSculptPage::PropertiesCommand(void)
 
 bool CSculptPage::AskProperties(Ptr<CSculptProperties> pProperties, bool bOne)
 {
-	Ptr<CSculptPropertiesDialog>	pDialog;
-
-	pDialog = OTMalloc<CSculptPropertiesDialog>(mpWindow, mpsLook, pProperties, bOne);
-	if (!pDialog->Show())
-	{
-		return false;
-	}
-	pDialog->Get(pProperties);
-	return true;
+	return AskSculptDialog(OTMalloc<CSculptPropertiesDialog>(mpWindow, mpsLook, pProperties, bOne), pProperties);
 }
 
 
@@ -620,5 +579,82 @@ bool CSculptPage::SetProperties(Ptr<CSculptSelection> pObjects, Ptr<CSculptPrope
 	pStep->Add(pEdit);
 	Do(pStep);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The objects clicked from now on are for ePick, until it's asked for again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::Pick(ESculptPick ePick)
+{
+	SetTool(IsPicking(ePick) ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptPickTool>(Lifetime(), ePick)));
+}
+
+
+bool CSculptPage::IsPicking(ESculptPick ePick)
+{
+	CSculptPickTool*	pcTool;
+
+	pcTool = dynamic_cast<CSculptPickTool*>(&mpTool);
+	return (pcTool != NULL) && (pcTool->GetPick() == ePick);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object at the view's x, y is what the tool was after: a step, or why
+// it can't be is said.  Nothing for no object there.  Something to scatter
+// over once picked, it's back to selecting; and a frozen object can be that,
+// as the ground may be frozen so as not to be moved by mistake.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::PickAt(ESculptPick ePick, int32 x, int32 y)
+{
+	Ptr<CSculptInstance>	pObject;
+	const char*				szWhyNot;
+	const char*				szTitle;
+	bool					bOver;
+
+	bOver = (ePick == SPK_Surface) || (ePick == SPK_Scatter);
+	pObject = PickObject(x, y, !bOver);
+	if (mpCurrent.IsNull() || pObject.IsNull())
+	{
+		return;
+	}
+	szTitle = "Scatter";
+	switch (ePick)
+	{
+	case SPK_Operand:
+		szTitle = "Compound";
+		szWhyNot = FindCompound(mpCurrent).IsNull() ? NULL : AddOperand(FindCompound(mpCurrent), pObject);
+		break;
+
+	case SPK_Surrounding:
+		szTitle = "Surroundings";
+		szWhyNot = AddSurrounding(mpCurrent, pObject);
+		break;
+
+	case SPK_Copied:
+		szWhyNot = AddCopied(mpCurrent, pObject);
+		break;
+
+	case SPK_Surface:
+		szWhyNot = SetSurface(mpCurrent, pObject);
+		break;
+
+	default:
+		szWhyNot = MakeScatter(pObject);
+		break;
+	}
+	if (szWhyNot != NULL)
+	{
+		mpOperandForm->Refuse(szWhyNot, szTitle);
+	}
+	else if (bOver)
+	{
+		SetTool(NULL);
+	}
 }
 

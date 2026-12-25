@@ -83,7 +83,6 @@ const char* CSculptPage::WhyNotSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CScu
 const char* CSculptPage::AddSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculptInstance> pObject)
 {
 	Ptr<CSculptSurroundedBase>	pBase;
-	Ptr<CSculptStep>			pStep;
 	const char*					szWhyNot;
 
 	szWhyNot = WhyNotSurrounding(pPlant, pObject);
@@ -93,9 +92,7 @@ const char* CSculptPage::AddSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculpt
 	}
 	pBase = OPMalloc<CSculptSurroundedBase>(static_cast<CSculptGeneratorBase*>(&pPlant->mpObject->mpBase));
 	pBase->Add(pObject);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Add Surrounding");
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pPlant->mpObject, pPlant->mpObject->mpBase, pBase));
-	Do(pStep);
+	SetBase(pPlant, pBase, "Add Surrounding");
 	return NULL;
 }
 
@@ -108,7 +105,6 @@ const char* CSculptPage::AddSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculpt
 bool CSculptPage::RemoveSurrounding(Ptr<CSculptInstance> pPlant, size uiIndex)
 {
 	Ptr<CSculptSelection>	pObjects;
-	Ptr<CSculptStep>		pStep;
 	CSculptSurroundedBase*	pcBase;
 
 	pcBase = dynamic_cast<CSculptSurroundedBase*>(&pPlant->mpObject->mpBase);
@@ -116,11 +112,8 @@ bool CSculptPage::RemoveSurrounding(Ptr<CSculptInstance> pPlant, size uiIndex)
 	{
 		return false;
 	}
-	pObjects = OLMalloc<CSculptSelection>(Lifetime());
-	pObjects->AddNew(pcBase->GetReadInstance(uiIndex));
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Remove Surrounding");
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pPlant->mpObject, pPlant->mpObject->mpBase, pcBase->MakeWithout(pObjects)));
-	Do(pStep);
+	pObjects = OLMalloc<CSculptSelection>(Lifetime(), pcBase->GetReadInstance(uiIndex));
+	SetBase(pPlant, pcBase->MakeWithout(pObjects), "Remove Surrounding");
 	return true;
 }
 
@@ -147,51 +140,13 @@ void CSculptPage::AddWithoutSurroundings(Ptr<CSculptStep> pStep, Ptr<CSculptSele
 		pWithout = pObject->mpObject->mpBase->MakeWithout(pObjects);
 		if (pWithout.IsNotNull())
 		{
-			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject->mpObject, pObject->mpObject->mpBase, pWithout));
+			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject->mpObject, pWithout));
 		}
 	}
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// Add Object: each object clicked from now on is one of the current
-// object's surroundings, until it's clicked again.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::AddSurroundingClicked(void)
-{
-	SetTool(IsAddingSurroundings() ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptSurroundingTool>(Lifetime())));
-}
-
-
-bool CSculptPage::IsAddingSurroundings(void) { return dynamic_cast<CSculptSurroundingTool*>(&mpTool) != NULL; }
 Ptr<CSculptSurroundingsForm> CSculptPage::GetSurroundingsForm(void) const { return mpSurroundings; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The object at the view's x, y is one of the current object's
-// surroundings: a step, or why it can't be is said.  Nothing for no object
-// there.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::AddSurroundingAt(int32 x, int32 y)
-{
-	Ptr<CSculptInstance>	pObject;
-	const char*				szWhyNot;
-
-	pObject = PickObject(x, y, true);
-	if (mpCurrent.IsNull() || pObject.IsNull())
-	{
-		return;
-	}
-	szWhyNot = AddSurrounding(mpCurrent, pObject);
-	if (szWhyNot != NULL)
-	{
-		mpOperandForm->Refuse(szWhyNot, "Surroundings");
-	}
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -202,8 +157,7 @@ void CSculptPage::AddSurroundingAt(int32 x, int32 y)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowSurroundings(void)
 {
-	ShowModifyRow(mpSurroundings, 5, mpSurroundings->Show(mpCurrent));
-	mpSurroundings->SetAdding(IsAddingSurroundings());
+	ShowModifyRow(mpSurroundings, SMR_Surroundings, mpSurroundings->Show(mpCurrent));
 }
 
 

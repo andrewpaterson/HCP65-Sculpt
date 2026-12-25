@@ -103,7 +103,7 @@ public:
 
 	static const char*	GetMapName(ESculptMap eMap);
 	static void		GetMapFilename(CChars* pszDest, const char* szChosen, CSculptBase* pcBase, int32 iMeshSlot, ESculptMap eMap);  //iMeshSlot may have no image.
-	static void		GetHeightsFilename(CChars* pszDest, const char* szChosen);
+	static void		GetHeightsFilename(CChars* pszDest, const char* szChosen, CSculptBase* pcBase);
 	static void		FindFiles(CArrayChars* paszDest, const char* szChosen, CSculptBase* pcBase, SSculptMapsOptions* psOptions);  //Those it may write that are there already.
 
 protected:

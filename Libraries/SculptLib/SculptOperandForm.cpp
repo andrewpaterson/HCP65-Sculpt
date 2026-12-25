@@ -122,7 +122,7 @@ bool CSculptOperandForm::Show(Ptr<CSculptInstance> pObject)
 
 	mpShown = pObject;
 	pOf = pObject.IsNull() ? Ptr<CSculptCompoundBase>() : CSculptCompoundBase::Of(&pObject);
-	bCompound = pObject.IsNotNull() && (dynamic_cast<CSculptCompoundBase*>(&pObject->mpObject->mpBase) != NULL);
+	bCompound = pObject.IsNotNull() && (CSculptCompoundBase::From(&pObject) != NULL);
 	SetRowShown(SCULPT_OPERAND_OPERATION_ROW, pOf.IsNotNull());
 	SetRowShown(SCULPT_OPERAND_COMPOUND_ROW, bCompound);
 	if (pOf.IsNull())
@@ -179,7 +179,7 @@ void CSculptOperandForm::OperationChosen(void)
 
 void CSculptOperandForm::BlendChanged(void) { OperationChosen(); }
 void CSculptOperandForm::ExtractClicked(void) { mpcPage->ExtractCommand(); }
-void CSculptOperandForm::AddClicked(void) { mpcPage->AddOperandClicked(); }
+void CSculptOperandForm::AddClicked(void) { mpcPage->Pick(SPK_Operand); }
 void CSculptOperandForm::HalfSpaceClicked(void) { mpcPage->AddHalfSpace(mpShown); }
 const char* CSculptOperandForm::GetRefused(void) const { return mszRefused; }
 

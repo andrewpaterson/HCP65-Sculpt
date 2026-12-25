@@ -103,7 +103,6 @@ public:
 	ESculptGenerator	GetGenerator(void);
 	float64				GetValue(int32 iValue);
 	void				ForgetValues(int32 iFrom);  //As one kept before the generator had those settings.
-	void				HalveValue(int32 iValue);  //One given, of a whole number: the evolver's.
 };
 
 

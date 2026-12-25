@@ -78,8 +78,7 @@ void TestSculptCreateEmpty(void)
 	char		szDirectory[] = "Output" _FS_ "SculptEmpty";
 	char		szFile[] = "Output" _FS_ "SculptEmpty" _FS_ "Empty.DRG";
 
-	cFileUtil.RemoveDir(szDirectory);
-	cFileUtil.TouchDir(szDirectory);
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		Ptr<CWinRefWindowFactory>	pFactory;

@@ -39,16 +39,8 @@ Ptr<CSculptInstance> CSculptPage::FindCompound(Ptr<CSculptInstance> pObject)
 	{
 		return NULL;
 	}
-	if (GetCompoundBase(pObject) != NULL)
-	{
-		return pObject;
-	}
-	return CSculptCompoundBase::Of(&pObject).IsNull() ? Ptr<CSculptInstance>() : pObject->mpParent;
+	return (CSculptCompoundBase::From(&pObject) != NULL) ? pObject : CSculptCompoundBase::HolderOf(pObject);
 }
-
-
-//pObject's base, if it's a compound's.
-CSculptCompoundBase* CSculptPage::GetCompoundBase(Ptr<CSculptInstance> pObject) { return dynamic_cast<CSculptCompoundBase*>(&pObject->mpObject->mpBase); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -63,7 +55,7 @@ const char* CSculptPage::WhyNotOperand(Ptr<CSculptInstance> pObject, Ptr<CSculpt
 	Ptr<CSculptObject>	pShared;
 
 	pShared = pObject->mpObject;
-	if (FindObject(pObject) == ARRAY_ELEMENT_NOT_FOUND)
+	if (!mpScene->mpObjects->Contains(pObject))
 	{
 		return "It's an operand already.";
 	}
@@ -102,17 +94,14 @@ const char* CSculptPage::WhyNotOperand(Ptr<CSculptInstance> pObject, Ptr<CSculpt
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddToCompound(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects, Ptr<CSculptInstance> pCompound)
 {
-	Ptr<CSculptPlaceEdit>		pPlace;
-	Ptr<CSculptPropertiesEdit>	pLinks;
+	Ptr<CSculptLinkEdit>		pLinks;
 	Ptr<CSculptObjectsEdit>		pOwn;
 	Ptr<CSculptInstance>		pObject;
-	Ptr<CSculptInstance>		pAbove;
 	size						i;
 
 	AddDeselect(pStep, pObjects);
 	AddWithoutSurroundings(pStep, pObjects);
-	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
-	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	pLinks = OLMalloc<CSculptLinkEdit>(Lifetime());
 	pOwn = OLMalloc<CSculptObjectsEdit>(Lifetime());
 	for (i = mpScene->NumObjects(); i > 0; i--)
 	{
@@ -121,15 +110,13 @@ void CSculptPage::AddToCompound(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pO
 		{
 			pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pObject, i - 1, false));
 			pOwn->Add(pObject, OPMalloc<CSculptObject>(pObject->mpObject->mpBase, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()));
-			AddLink(pObject, pCompound, pPlace, pLinks);
+			pLinks->Add(pObject, pCompound);
 		}
 		else if (pObject->mpParent.IsNotNull() && pObjects->Has(pObject->mpParent))
 		{
-			for (pAbove = pCompound; pAbove.IsNotNull() && (pAbove != pObject); pAbove = pAbove->mpParent) {}
-			AddLink(pObject, pAbove.IsNull() ? pCompound : Ptr<CSculptInstance>(), pPlace, pLinks);
+			pLinks->Add(pObject, pCompound->IsAtOrUnder(&pObject) ? Ptr<CSculptInstance>() : pCompound);
 		}
 	}
-	pStep->Add(pPlace);
 	pStep->Add(pLinks);
 	pStep->Add(pOwn);
 }
@@ -142,7 +129,7 @@ void CSculptPage::AddToCompound(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pO
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddBase(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pCompound, Ptr<CSculptCompoundBase> pBase)
 {
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pCompound->mpObject, pCompound->mpObject->mpBase, pBase));
+	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pCompound->mpObject, pBase));
 }
 
 
@@ -166,7 +153,7 @@ size CSculptPage::AddWithoutOperands(Ptr<CSculptStep> pStep, Ptr<CSculptSelectio
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i);
-		if (CSculptCompoundBase::Of(&pObject).IsNotNull())
+		if (CSculptCompoundBase::IsOperand(&pObject))
 		{
 			uiOperands++;
 			if (!pCompounds->Has(pObject->mpParent))
@@ -177,7 +164,7 @@ size CSculptPage::AddWithoutOperands(Ptr<CSculptStep> pStep, Ptr<CSculptSelectio
 	}
 	for (i = 0; i < pCompounds->NumObjects(); i++)
 	{
-		pBase = GetCompoundBase(pCompounds->GetObjectAt(i))->Copy();
+		pBase = CSculptCompoundBase::From(&pCompounds->GetObjectAt(i))->Copy();
 		for (j = pBase->NumOperands(); j > 0; j--)
 		{
 			if (pObjects->Has(pBase->GetOperand(j - 1)->mpInstance))
@@ -211,11 +198,10 @@ const char* CSculptPage::AddOperand(Ptr<CSculptInstance> pCompound, Ptr<CSculptI
 		return szWhyNot;
 	}
 	mpTool->Cancel(this);
-	pObjects = OLMalloc<CSculptSelection>(Lifetime());
-	pObjects->AddNew(pObject);
+	pObjects = OLMalloc<CSculptSelection>(Lifetime(), pObject);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Add Operand");
 	AddToCompound(pStep, pObjects, pCompound);
-	pBase = GetCompoundBase(pCompound)->Copy();
+	pBase = CSculptCompoundBase::From(&pCompound)->Copy();
 	pBase->Add(pObject, eOperation);
 	AddBase(pStep, pCompound, pBase);
 	Do(pStep);
@@ -240,7 +226,6 @@ const char* CSculptPage::MakeCompound(void)
 	Ptr<CSculptCompoundBase>	pBase;
 	Ptr<CSculptStep>			pStep;
 	SFloat4x4					sWorld;
-	CChars						szName;
 	const char*					szWhyNot;
 	size						i;
 
@@ -268,15 +253,12 @@ const char* CSculptPage::MakeCompound(void)
 			pBase->Add(pObjects->GetObjectAt(i));
 		}
 	}
-	mpScene->NewName(pBase->GetKindName(), false, &szName);
-	pCompound = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), mpCurrent->mpObject->GetMaterial()), Ptr<CSculptInstance>());
-	szName.Kill();
+	pCompound = NewInstance(pBase, mpCurrent->mpObject->GetMaterial(), Ptr<CSculptInstance>());
 	pCompound->muiColour = mpCurrent->muiColour;
 	CSculptBuilder::WorldMatrix(&mpCurrent, &sWorld);
 	pCompound->msPosition.Init(sWorld.pos.x, sWorld.pos.y, sWorld.pos.z);
 
-	pAfter = OLMalloc<CSculptSelection>(Lifetime());
-	pAfter->AddNew(pCompound);
+	pAfter = OLMalloc<CSculptSelection>(Lifetime(), pCompound);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create Compound");
 	AddToCompound(pStep, pObjects, pCompound);
 	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pCompound, mpScene->NumObjects() - pObjects->NumObjects(), true));
@@ -295,14 +277,9 @@ const char* CSculptPage::MakeCompound(void)
 Ptr<CSculptInstance> CSculptPage::AddHalfSpace(Ptr<CSculptInstance> pCompound)
 {
 	Ptr<CSculptInstance>	pHalf;
-	CChars					szName;
-	Ptr<CSculptBase>		pBase;
 
 	mpTool->Cancel(this);
-	pBase = OPMalloc<CSculptHalfSpaceBase>();
-	mpScene->NewName(pBase->GetKindName(), false, &szName);
-	pHalf = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), pCompound);
-	szName.Kill();
+	pHalf = NewInstance(OPMalloc<CSculptHalfSpaceBase>(), Ptr<CSculptMaterial>(), pCompound);
 	KeepOperand(pCompound, pHalf, SOO_Intersection);
 	return pHalf;
 }
@@ -320,10 +297,9 @@ void CSculptPage::KeepOperand(Ptr<CSculptInstance> pCompound, Ptr<CSculptInstanc
 	Ptr<CSculptSelection>		pAfter;
 	Ptr<CSculptStep>			pStep;
 
-	pBase = GetCompoundBase(pCompound)->Copy();
+	pBase = CSculptCompoundBase::From(&pCompound)->Copy();
 	pBase->Add(pOperand, eOperation);
-	pAfter = OLMalloc<CSculptSelection>(Lifetime());
-	pAfter->AddNew(pOperand);
+	pAfter = OLMalloc<CSculptSelection>(Lifetime(), pOperand);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create");
 	AddBase(pStep, pCompound, pBase);
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
@@ -342,8 +318,7 @@ bool CSculptPage::ExtractOperands(Ptr<CSculptSelection> pObjects)
 {
 	Ptr<CSculptSelection>		pOperands;
 	Ptr<CSculptSelection>		pNone;
-	Ptr<CSculptPlaceEdit>		pPlace;
-	Ptr<CSculptPropertiesEdit>	pLinks;
+	Ptr<CSculptLinkEdit>		pLinks;
 	Ptr<CSculptStep>			pStep;
 	Ptr<CSculptInstance>		pObject;
 	size						i;
@@ -352,7 +327,7 @@ bool CSculptPage::ExtractOperands(Ptr<CSculptSelection> pObjects)
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i);
-		if (CSculptCompoundBase::Of(&pObject).IsNotNull() && pObject->mpObject->mpBase->MakesMesh())
+		if (CSculptCompoundBase::IsOperand(&pObject) && pObject->mpObject->mpBase->MakesMesh())
 		{
 			pOperands->AddNew(pObject);
 		}
@@ -364,16 +339,14 @@ bool CSculptPage::ExtractOperands(Ptr<CSculptSelection> pObjects)
 	mpTool->Cancel(this);
 
 	pNone = OLMalloc<CSculptSelection>(Lifetime());
-	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
-	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	pLinks = OLMalloc<CSculptLinkEdit>(Lifetime());
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Extract Operand");
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pNone));
 	AddWithoutOperands(pStep, pOperands);
 	for (i = 0; i < pOperands->NumObjects(); i++)
 	{
-		AddLink(pOperands->GetObjectAt(i), Ptr<CSculptInstance>(), pPlace, pLinks);
+		pLinks->Add(pOperands->GetObjectAt(i), Ptr<CSculptInstance>());
 	}
-	pStep->Add(pPlace);
 	pStep->Add(pLinks);
 	for (i = 0; i < pOperands->NumObjects(); i++)
 	{
@@ -396,7 +369,6 @@ bool CSculptPage::SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation e
 {
 	Ptr<CSculptCompoundBase>	pBase;
 	Ptr<CSculptOperand>			pWas;
-	Ptr<CSculptStep>			pStep;
 	size						uiIndex;
 	bool						bSetting;
 
@@ -414,13 +386,7 @@ bool CSculptPage::SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation e
 	}
 	pBase = pBase->Copy();
 	pBase->SetOperation(uiIndex, eOperation, fBlend);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), bSetting ? "Blend Radius" : "Operation", bSetting);
-	AddBase(pStep, pOperand->mpParent, pBase);
-	Do(pStep);
-	if (bSetting)
-	{
-		mpHistory->SettingHandled();
-	}
+	SetBase(pOperand->mpParent, pBase, bSetting ? "Blend Radius" : "Operation", bSetting);
 	return true;
 }
 
@@ -434,7 +400,6 @@ bool CSculptPage::SetOperation(Ptr<CSculptInstance> pOperand, ESculptOperation e
 bool CSculptPage::MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo)
 {
 	Ptr<CSculptCompoundBase>	pBase;
-	Ptr<CSculptStep>			pStep;
 	size						uiFrom;
 
 	pBase = CSculptCompoundBase::Of(&pOperand);
@@ -450,9 +415,7 @@ bool CSculptPage::MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo)
 	}
 	pBase = pBase->Copy();
 	pBase->Move(uiFrom, uiTo);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Order of Operands");
-	AddBase(pStep, pOperand->mpParent, pBase);
-	Do(pStep);
+	SetBase(pOperand->mpParent, pBase, "Order of Operands");
 	return true;
 }
 
@@ -473,7 +436,7 @@ bool CSculptPage::HasOperand(void)
 	for (i = 0; i < mpSelection->NumObjects(); i++)
 	{
 		pObject = mpSelection->GetObjectAt(i);
-		if (CSculptCompoundBase::Of(&pObject).IsNotNull() && pObject->mpObject->mpBase->MakesMesh())
+		if (CSculptCompoundBase::IsOperand(&pObject) && pObject->mpObject->mpBase->MakesMesh())
 		{
 			return true;
 		}
@@ -500,7 +463,7 @@ Ptr<CSculptSelection> CSculptPage::WithoutInner(Ptr<CSculptSelection> pObjects)
 		pAbove = pObjects->GetObjectAt(i);
 		do
 		{
-			pAbove = CSculptCompoundBase::Of(&pAbove).IsNull() ? Ptr<CSculptInstance>() : pAbove->mpParent;
+			pAbove = CSculptCompoundBase::HolderOf(pAbove);
 		} while (pAbove.IsNotNull() && !pObjects->Has(pAbove));
 		if (pAbove.IsNull())
 		{
@@ -525,7 +488,9 @@ void CSculptPage::AddOperandClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection>
 	Ptr<CSculptBaseEdit>		pEdit;
 	size						uiIndex;
 	size						i;
+	bool						bApplying;
 
+	bApplying = BeginApplying();
 	for (i = 0; i < pOf->NumObjects(); i++)
 	{
 		pOriginal = pOf->GetObjectAt(i);
@@ -539,10 +504,11 @@ void CSculptPage::AddOperandClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection>
 		pBase = pBase->Copy();
 		pBase->Add(pClones->GetObjectAt(i), pBase->GetOperand(uiIndex)->GetOperation(), pBase->GetOperand(uiIndex)->mfBlend);
 		pBase->Move(pBase->NumOperands() - 1, uiIndex + iTimes);
-		pEdit = OLMalloc<CSculptBaseEdit>(Lifetime(), pOriginal->mpParent->mpObject, pOriginal->mpParent->mpObject->mpBase, pBase);
+		pEdit = OLMalloc<CSculptBaseEdit>(Lifetime(), pOriginal->mpParent->mpObject, pBase);
 		pStep->Add(pEdit);
-		pEdit->Redo(this);
+		pEdit->Redo(this);  //The next may be of the same compound.
 	}
+	EndApplying(bApplying);
 }
 
 
@@ -560,7 +526,7 @@ void CSculptPage::NameOperands(Ptr<CSculptInstance> pCompound)
 	CChars					szName;
 	size					i;
 
-	pcBase = GetCompoundBase(pCompound);
+	pcBase = CSculptCompoundBase::From(&pCompound);
 	for (i = 0; (pcBase != NULL) && (i < pcBase->NumOperands()); i++)
 	{
 		pOperand = pcBase->GetOperand(i)->mpInstance;
@@ -592,6 +558,7 @@ Ptr<CSculptInstance> CSculptPage::FindOperandAt(Ptr<CSculptInstance> pObject, in
 {
 	Ptr<CSculptInstance>	pAt;
 	Ptr<CSculptInstance>	pIn;
+	CSculptCompoundBase*	pcCompound;
 	Ptr<CSculptInstance>	pAbove;
 	SScenePickHit			sHit;
 	int32					iDeep;
@@ -617,7 +584,8 @@ Ptr<CSculptInstance> CSculptPage::FindOperandAt(Ptr<CSculptInstance> pObject, in
 			return pAt;
 		}
 		iDeep--;
-		pIn = (GetCompoundBase(pAt) == NULL) ? Ptr<CSculptInstance>() : GetCompoundBase(pAt)->FindNearest(&sHit.sPoint, SculptOperandSelectable, this);
+		pcCompound = CSculptCompoundBase::From(&pAt);
+		pIn = (pcCompound == NULL) ? Ptr<CSculptInstance>() : pcCompound->FindNearest(&sHit.sPoint, SculptOperandSelectable, this);
 		if (pIn.IsNull())
 		{
 			return pAt;
@@ -665,47 +633,6 @@ void CSculptPage::CompoundCommand(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// Add Operand: the objects clicked from now on are made operands, until
-// it's clicked again.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::AddOperandClicked(void)
-{
-	SetTool(IsAddingOperands() ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptOperandTool>(Lifetime())));
-}
-
-
-bool CSculptPage::IsAddingOperands(void) { return dynamic_cast<CSculptOperandTool*>(&mpTool) != NULL; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The object at the view's x, y is an operand of the current compound, a
-// union: a step, or why it can't be is said.  Nothing for no object there.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::AddOperandAt(int32 x, int32 y)
-{
-	Ptr<CSculptInstance>	pCompound;
-	Ptr<CSculptInstance>	pObject;
-	const char*				szWhyNot;
-
-	pCompound = FindCompound(mpCurrent);
-	pObject = PickObject(x, y, true);
-	if (pCompound.IsNull() || pObject.IsNull())
-	{
-		return;
-	}
-	szWhyNot = AddOperand(pCompound, pObject);
-	if (szWhyNot != NULL)
-	{
-		mpOperandForm->Refuse(szWhyNot);
-	}
-}
-
-
 Ptr<CSculptOperandForm> CSculptPage::GetOperandForm(void) const { return mpOperandForm; }
 
 
@@ -716,6 +643,5 @@ Ptr<CSculptOperandForm> CSculptPage::GetOperandForm(void) const { return mpOpera
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowOperandForm(void)
 {
-	ShowModifyRow(mpOperandForm, 3, mpOperandForm->Show(mpCurrent));
-	mpOperandForm->SetAdding(IsAddingOperands());
+	ShowModifyRow(mpOperandForm, SMR_Operand, mpOperandForm->Show(mpCurrent));
 }

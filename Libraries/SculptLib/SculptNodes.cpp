@@ -37,11 +37,11 @@ void CSculptNodes::Init(Ptr<CNodeEditor> pEditor)
 
 	mpEditor = pEditor;
 	mpRows = OTMalloc<CSculptNodeRows>(&mpEditor, mpEditor->GetTheme());
+	mpOutput = OTMalloc<CSculptOutputRows>(this);
 	mpRows->GetChangeEvent()->Add(this, &CSculptNodes::FieldChanged);
 	mszNote.Init();
 	mszEdit.Init();
 	mbSettingEdit = false;
-	masAddItems.Init();
 	msAddPosition.Init(0, 0);
 	mbAddAtPointer = false;
 	mcChanged.Init();
@@ -70,17 +70,13 @@ void CSculptNodes::Class(void)
 	M_Pointer(mpEditor);
 	M_Pointer(mpGraph);
 	M_Pointer(mpRows);
-	M_Pointer(mpDisplacement);
-	M_Pointer(mpTexelsPerUnit);
-	M_Pointer(mpLargestImage);
-	M_Pointer(mpTwoSided);
+	M_Pointer(mpOutput);
 	U_Float32(mfTexelsPerUnit);
 	U_Int32(miLargestImage);
 	U_Bool(mbTwoSided);
 	U_String(mszNote);
 	U_String(mszEdit);
 	U_Bool(mbSettingEdit);
-	U_Unknown(CArraySculptAddItem, masAddItems);
 	M_Pointer(mpAddMenu);
 	U_2Int32(msAddPosition);
 	U_Bool(mbAddAtPointer);
@@ -108,7 +104,6 @@ void CSculptNodes::Free(void)
 	{
 		mpRows->GetChangeEvent()->Remove(this);
 	}
-	masAddItems.Kill();
 	mcChanged.Kill();
 	mcEdited.Kill();
 	mcOutputSet.Kill();
@@ -128,7 +123,7 @@ CComponentEvent<CSculptNodes>* CSculptNodes::GetGraphShownEvent(void) { return &
 CComponentEvent<CSculptNodes>* CSculptNodes::GetValuesShownEvent(void) { return &mcValuesShown; }
 const char* CSculptNodes::GetEditName(void) { return mszEdit.Text(); }
 bool CSculptNodes::IsSettingEdit(void) const { return mbSettingEdit; }
-Ptr<CNumberField> CSculptNodes::GetDisplacementField(void) const { return mpDisplacement; }
+Ptr<CNumberField> CSculptNodes::GetDisplacementField(void) { return mpOutput->GetDisplacement(); }
 CSculptNode* CSculptNodes::GetNode(CNodeBox* pcBox) { return (CSculptNode*)pcBox->GetData(); }
 size CSculptNodes::NumFields(void) { return mpRows->NumFields(); }
 Ptr<CSculptField> CSculptNodes::GetField(size uiIndex) { return mpRows->GetField(uiIndex); }
@@ -180,23 +175,10 @@ void CSculptNodes::SetDisplacement(float32 fDisplacement)
 		return;
 	}
 	mpGraph->GetOutput()->mfDisplacement = fDisplacement;
-	if (mpDisplacement.IsNotNull())
-	{
-		mpDisplacement->SetValue(fDisplacement);
-	}
+	mpOutput->ShowValues();
 	mcValuesShown.Call(this);
 	Edited("Displacement", true);
 	mcChanged.Call(this);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptNodes::DisplacementChanged(CNumberField* pcField)
-{
-	SetDisplacement((float32)pcField->GetValue());
 }
 
 
@@ -229,11 +211,7 @@ void CSculptNodes::ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage)
 {
 	mfTexelsPerUnit = fTexelsPerUnit;
 	miLargestImage = iLargestImage;
-	if (mpTexelsPerUnit.IsNotNull())
-	{
-		mpTexelsPerUnit->SetValue(fTexelsPerUnit);
-		mpLargestImage->SetValue(iLargestImage);
-	}
+	mpOutput->ShowValues();
 	mcValuesShown.Call(this);
 }
 
@@ -251,9 +229,6 @@ void CSculptNodes::SetImageSize(float32 fTexelsPerUnit, int32 iLargestImage)
 }
 
 
-void CSculptNodes::ImageSizeChanged(CNumberField* pcField) { SetImageSize((float32)mpTexelsPerUnit->GetValue(), (int32)mpLargestImage->GetValue()); }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the Output node says the material is two sided, shown and set as
@@ -263,10 +238,7 @@ void CSculptNodes::ImageSizeChanged(CNumberField* pcField) { SetImageSize((float
 void CSculptNodes::ShowTwoSided(bool bTwoSided)
 {
 	mbTwoSided = bTwoSided;
-	if (mpTwoSided.IsNotNull())
-	{
-		mpTwoSided->SetTicked(bTwoSided);
-	}
+	mpOutput->ShowValues();
 	mcValuesShown.Call(this);
 }
 
@@ -278,13 +250,12 @@ void CSculptNodes::SetTwoSided(bool bTwoSided)
 }
 
 
-void CSculptNodes::TwoSidedTicked(CCheckBox* pcBox) { SetTwoSided(pcBox->IsTicked()); }
 bool CSculptNodes::IsTwoSided(void) const { return mbTwoSided; }
-Ptr<CCheckBox> CSculptNodes::GetTwoSidedBox(void) const { return mpTwoSided; }
+Ptr<CCheckBox> CSculptNodes::GetTwoSidedBox(void) { return mpOutput->GetTwoSided(); }
 float32 CSculptNodes::GetTexelsPerUnit(void) const { return mfTexelsPerUnit; }
 int32 CSculptNodes::GetLargestImage(void) const { return miLargestImage; }
-Ptr<CNumberField> CSculptNodes::GetTexelsPerUnitField(void) const { return mpTexelsPerUnit; }
-Ptr<CNumberField> CSculptNodes::GetLargestImageField(void) const { return mpLargestImage; }
+Ptr<CNumberField> CSculptNodes::GetTexelsPerUnitField(void) { return mpOutput->GetTexelsPerUnit(); }
+Ptr<CNumberField> CSculptNodes::GetLargestImageField(void) { return mpOutput->GetLargestImage(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -329,10 +300,7 @@ void CSculptNodes::Rebuild(void)
 
 	mpEditor->RemoveAllNodes();
 	mpRows->Forget();
-	mpDisplacement = NULL;
-	mpTexelsPerUnit = NULL;
-	mpLargestImage = NULL;
-	mpTwoSided = NULL;
+	mpOutput->Forget();
 	if (mpGraph.IsNotNull())
 	{
 		for (i = 0; i < mpGraph->NumNodes(); i++)
@@ -391,28 +359,17 @@ Ptr<CNodeBox> CSculptNodes::MakeBox(Ptr<CSculptNode> pNode)
 	}
 	else
 	{
-		mpDisplacement = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Displacement", (float64)pNode->mfDisplacement);
-		mpDisplacement->SetRange(0.0, SCULPT_DISPLACEMENT_MAX);
-		mpDisplacement->GetChangeEvent()->Add(this, &CSculptNodes::DisplacementChanged);
-		pBox->AddRow(mpDisplacement);
+		mpOutput->Make(mpEditor->GetWindow(), mpEditor->GetTheme());
+		pBox->AddRow(mpOutput->GetDisplacement());
 		if (!mszNote.Empty())
 		{
 			pNote = OTMalloc<CLabel>(mpEditor->GetWindow(), mpEditor->GetTheme()->GetFont(), mszNote.Text());
 			pNote->SetMultiLine(true);
 			pBox->AddRow(pNote);
 		}
-		mpTexelsPerUnit = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Texels per Unit", (float64)mfTexelsPerUnit);
-		mpTexelsPerUnit->SetRange(SCULPT_DENSITY_LEAST, SCULPT_DENSITY_MOST);
-		mpTexelsPerUnit->GetChangeEvent()->Add(this, &CSculptNodes::ImageSizeChanged);
-		pBox->AddRow(mpTexelsPerUnit);
-		mpLargestImage = OTMalloc<CNumberField>(mpEditor->GetWindow(), mpEditor->GetTheme(), "Largest Image", (float64)miLargestImage);
-		mpLargestImage->SetWhole(true);
-		mpLargestImage->SetRange(SCULPT_IMAGE_LEAST, SCULPT_IMAGE_MOST);
-		mpLargestImage->GetChangeEvent()->Add(this, &CSculptNodes::ImageSizeChanged);
-		pBox->AddRow(mpLargestImage);
-		mpTwoSided = OTMalloc<CCheckBox>(mpEditor->GetWindow(), mpEditor->GetTheme(), "2-Sided", mbTwoSided);
-		mpTwoSided->GetChangeEvent()->Add(this, &CSculptNodes::TwoSidedTicked);
-		pBox->AddRow(mpTwoSided);
+		pBox->AddRow(mpOutput->GetTexelsPerUnit());
+		pBox->AddRow(mpOutput->GetLargestImage());
+		pBox->AddRow(mpOutput->GetTwoSided());
 	}
 	for (i = 0; i < mpGraph->NumInputs(&pNode); i++)
 	{
@@ -657,7 +614,6 @@ Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 	Ptr<CMenuContainer>		pKindMenu;
 	Ptr<CMenuItem>			pItem;
 	SSolidNodeShow*			psShow;
-	SSculptAddItem*			psItem;
 	size					uiKind;
 	size					i;
 
@@ -672,9 +628,7 @@ Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 			{
 				pItem = pKindMenu->AddItem(psShow->szTitle);
 				pItem->GetClickEvent()->Add(this, &CSculptNodes::AddMenuItemClicked);
-				psItem = masAddItems.Add();
-				psItem->pcItem = &pItem;
-				psItem->uiShow = i;
+				pItem->SetTag((int32)i);
 			}
 		}
 		pMenu->AddItem(SolidNodeKindName((ESolidNodeKind)uiKind), NULL, pKindMenu);
@@ -690,16 +644,7 @@ Ptr<CMenuContainer> CSculptNodes::MakeAddMenu(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptNodes::AddMenuItemClicked(CMenuItem* pcItem)
 {
-	size	i;
-
-	for (i = 0; i < masAddItems.NumElements(); i++)
-	{
-		if (masAddItems.Get(i)->pcItem == pcItem)
-		{
-			AddNodeOf(masAddItems.Get(i)->uiShow);
-			return;
-		}
-	}
+	AddNodeOf((size)pcItem->GetTag());
 }
 
 
@@ -717,19 +662,21 @@ Ptr<CSculptNode> CSculptNodes::AddNodeOf(size uiShow)
 	SSolidNodeShow*		psShow;
 	SInt32Vec2			sSize;
 	SInt32Vec2			sPan;
+	bool				bAtPointer;
 
+	bAtPointer = mbAddAtPointer;
+	mbAddAtPointer = false;
 	psShow = (uiShow < NumSolidNodeShows()) ? GetSolidNodeShow(uiShow) : NULL;
 	if (mpGraph.IsNull() || (psShow == NULL) || (psShow->fMake == NULL))
 	{
 		return NULL;
 	}
-	if (!mbAddAtPointer)
+	if (!bAtPointer)
 	{
 		sSize = mpEditor->GetActualSize();
 		sPan = mpEditor->GetPan();
 		msAddPosition.Init(sSize.x / 2 - sPan.x - NODE_BOX_WIDTH / 2, sSize.y / 2 - sPan.y);
 	}
-	mbAddAtPointer = false;
 
 	pNode = mpGraph->AddNode(psShow->fMake(mpGraph->Lifetime()));
 	pNode->Place(msAddPosition.x, msAddPosition.y);

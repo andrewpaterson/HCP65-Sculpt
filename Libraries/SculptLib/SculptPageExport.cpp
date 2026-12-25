@@ -112,7 +112,7 @@ bool CSculptPage::CanExport(bool bSelected)
 	}
 	if (!bSelected)
 	{
-		return mpScene->NumObjects() > 0;
+		return HasObjects();
 	}
 	for (i = 0; i < mpSelection->NumObjects(); i++)
 	{

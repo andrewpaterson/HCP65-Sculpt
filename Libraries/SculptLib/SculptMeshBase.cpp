@@ -49,16 +49,28 @@ void CSculptMeshSource::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mesh the same as pcMesh, for whatever is above a kept mesh's source to
+// change.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMesh> CopySculptMesh(ELifetime eLifetime, CMesh* pcMesh)
+{
+	Ptr<CMesh>	pCopy;
+
+	pCopy = OLMalloc<CMesh>(eLifetime);
+	pCopy->CopyFrom(pcMesh);
+	return pCopy;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The base's mesh, whatever it's given: it's the first in its stack.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMesh> CSculptMeshSource::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
-	Ptr<CMesh>	pOutput;
-
-	pOutput = OLMalloc<CMesh>(eLifetime);
-	pOutput->CopyFrom(&mpMesh);
-	return pOutput;
+	return CopySculptMesh(eLifetime, &mpMesh);
 }
 
 
@@ -103,11 +115,56 @@ Ptr<CMeshSheet> CSculptSheetsSource::MakeSheet(ELifetime eLifetime, int32 iSheet
 
 Ptr<CMesh> CSculptSheetsSource::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
-	Ptr<CMesh>	pOutput;
+	return CopySculptMesh(eLifetime, &mpMesh);
+}
 
-	pOutput = OLMalloc<CMesh>(eLifetime);
-	pOutput->CopyFrom(&mpMesh);
-	return pOutput;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It makes what pcOther does.  False if it did already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptSheetsSource::Take(CSculptSheetsSource* pcOther)
+{
+	if ((mpMesh == pcOther->mpMesh) && (mpSheets == pcOther->mpSheets) && (miNumSlots == pcOther->miNumSlots))
+	{
+		return false;
+	}
+	mpMesh = pcOther->mpMesh;
+	mpSheets = pcOther->mpSheets;
+	miNumSlots = pcOther->miNumSlots;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcOld, a base's own modifier in a stack, makes the mesh pcNew does, if
+// they're of a kept mesh and of one class.  False if it does already or
+// they aren't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool GiveSculptMeshSource(CMeshModifier* pcOld, CMeshModifier* pcNew)
+{
+	CSculptMeshSource*		pcOldMesh;
+	CSculptMeshSource*		pcNewMesh;
+	CSculptSheetsSource*	pcOldSheets;
+	CSculptSheetsSource*	pcNewSheets;
+
+	pcOldSheets = dynamic_cast<CSculptSheetsSource*>(pcOld);
+	pcNewSheets = dynamic_cast<CSculptSheetsSource*>(pcNew);
+	if ((pcOldSheets != NULL) && (pcNewSheets != NULL))
+	{
+		return pcOldSheets->Take(pcNewSheets);
+	}
+	pcOldMesh = dynamic_cast<CSculptMeshSource*>(pcOld);
+	pcNewMesh = dynamic_cast<CSculptMeshSource*>(pcNew);
+	if ((pcOldMesh == NULL) || (pcNewMesh == NULL) || (pcOldMesh->mpMesh == pcNewMesh->mpMesh))
+	{
+		return false;
+	}
+	pcOldMesh->mpMesh = pcNewMesh->mpMesh;
+	return true;
 }
 
 

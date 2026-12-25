@@ -34,7 +34,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 // none for the base row, which alone is made a mesh.  -1 if there's
 // nothing to do: it's a plain mesh already, an operand, whose shape is what
 // is wanted of it, or has nothing made of it, or its shape is made from
-// other objects' meshes, as a scatter is.  One that grew by others is only a mesh after.
+// other objects' meshes, as a scatter is.  One that grew by others is only
+// a mesh after, and isn't collapsed until it's made: what its job reads is
+// the queue's till then.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
@@ -46,6 +48,10 @@ int32 CSculptPage::NumToCollapse(size uiModified, bool bAll)
 
 	pBuilt = mapModified.Get(uiModified);
 	pBase = pBuilt->mpObject->mpBase;
+	if (pBase->ReadsMade() && pBuilt->mpAsked.IsNotNull() && !pBuilt->mpAsked->IsBaked())
+	{
+		return -1;
+	}
 	if (pBuilt->mbOperand || pBase->MakesCopies() || (pBase->ReadsMade() && !pBase->ReadsPlaced()) || (pBuilt->mpAsked.IsNull() && pBuilt->mpMade.IsNull()))
 	{
 		return -1;
@@ -144,7 +150,7 @@ bool CSculptPage::Collapse(bool bAll)
 		pOperands = OLMalloc<CSculptSelection>(Lifetime());
 		for (i = 0; i < mpSelection->NumObjects(); i++)
 		{
-			for (pAbove = mpSelection->GetObjectAt(i); CSculptCompoundBase::Of(&pAbove).IsNotNull(); pAbove = pAbove->mpParent) {}
+			pAbove = CSculptCompoundBase::TopOf(mpSelection->GetObjectAt(i));
 			if ((pAbove != mpSelection->GetObjectAt(i)) && (apObjects.Contains(pAbove->mpObject)))
 			{
 				pOperands->AddNew(mpSelection->GetObjectAt(i));  //It goes with its compound.
@@ -172,8 +178,8 @@ bool CSculptPage::Collapse(bool bAll)
 				pMoved = OPMalloc<CShapeTransform>(pShape, &sXForms);
 				pShape = (pMoved->mfScale > 0.0f) ? Ptr<CShape>(pMoved) : Ptr<CShape>();  //None for a mesh made flat.
 			}
-			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, pBase, MakeSculptMeshBase(pMesh, pShape, &pBase)));
-			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pGiven, pGiven->mpModifiers, pGiven->mpModifiers->CopyAbove(iModifiers)));
+			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, MakeSculptMeshBase(pMesh, pShape, &pBase)));
+			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pGiven, pGiven->mpModifiers->CopyAbove(iModifiers)));
 		}
 		Do(pStep);
 	}

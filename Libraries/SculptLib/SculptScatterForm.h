@@ -24,7 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The Modify tab's rows for the current object while it's a scatter (CSculptScatterBase): Pick Surface, which says the name of the one it
-//has, as Max's pick buttons do, and is down while the next object clicked is to be it (CSculptScatterTool); and what it copies.
+//has, as Max's pick buttons do, and is down while the next object clicked is to be it (CSculptPickTool); and what it copies.
 class CSculptScatterForm : public CSculptObjectsForm
 {
 CONSTRUCTABLE(CSculptScatterForm);

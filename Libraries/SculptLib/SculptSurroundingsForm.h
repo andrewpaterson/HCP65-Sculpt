@@ -24,7 +24,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The Modify tab's rows for the current object while it's one that grows by what's about it (CMeshGenerator::UsesSurroundings): its
-//surroundings, added to by clicking them (CSculptSurroundingTool).
+//surroundings, added to by clicking them (CSculptPickTool).
 class CSculptSurroundingsForm : public CSculptObjectsForm
 {
 CONSTRUCTABLE(CSculptSurroundingsForm);

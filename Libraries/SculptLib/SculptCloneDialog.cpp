@@ -46,16 +46,12 @@ void SSculptCloneOptions::Kill(void) { szName.Kill(); }
 //////////////////////////////////////////////////////////////////////////
 void CSculptCloneDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptCloneOptions* psOptions, bool bCopies, bool bName)
 {
-	CChars				szCopies;
-	static const char*	aszKinds[] = { "Copy", "Instance" };
+	CChars	szCopies;
 
 	PreInit();
-	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Clone Options");
+	CSculptToolDialog::Init(pOwner, psLook, "Clone Options");
 	mpDialog->SetApprover(this, &CSculptCloneDialog::Approve);
-	if (psOptions->bCanInstance)
-	{
-		mpKind = mpDialog->AddComboBox("Object:", aszKinds, 2, psOptions->bInstance ? 1 : 0);
-	}
+	mpKind = AddKind(psOptions->bCanInstance, psOptions->bInstance);
 	if (bCopies)
 	{
 		szCopies.Init();
@@ -75,31 +71,14 @@ void CSculptCloneDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, SSculptC
 
 void CSculptCloneDialog::Class(void)
 {
-	Transient();  //The UI is built by code: never saved.
-	M_Pointer(mpDialog);
+	CSculptToolDialog::Class();
 	M_Pointer(mpKind);
 	M_Pointer(mpCopies);
 	M_Pointer(mpName);
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// An object's memory is freed without its destructor running, so it takes
-// itself off the dialog, if that's still here.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptCloneDialog::Free(void)
-{
-	if (mpDialog.IsNotNull())
-	{
-		mpDialog->ClearApprover();
-	}
-}
-
-
-bool CSculptCloneDialog::Show(void) { return mpDialog->Show(); }
-Ptr<CDialog> CSculptCloneDialog::GetDialog(void) const { return mpDialog; }
+void CSculptCloneDialog::Free(void) { CSculptToolDialog::Free(); }
 Ptr<CComboBox> CSculptCloneDialog::GetKindBox(void) const { return mpKind; }
 Ptr<CTextField> CSculptCloneDialog::GetCopiesField(void) const { return mpCopies; }
 Ptr<CTextField> CSculptCloneDialog::GetNameField(void) const { return mpName; }
@@ -123,24 +102,13 @@ bool CSculptCloneDialog::Approve(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// A name with nothing typed leaves the one there was.
-//
-//////////////////////////////////////////////////////////////////////////
 void CSculptCloneDialog::Get(SSculptCloneOptions* psOptions)
 {
-	if (mpKind.IsNotNull())
-	{
-		psOptions->bInstance = (mpKind->GetSelected() == 1);
-	}
+	GetKind(mpKind, &psOptions->bInstance);
 	if (mpCopies.IsNotNull())
 	{
 		psOptions->iCopies = atoi(mpCopies->GetText());
 	}
-	if (mpName.IsNotNull() && (mpName->GetText()[0] != '\0'))
-	{
-		psOptions->szName.Set(mpName->GetText());
-	}
+	GetName(mpName, &psOptions->szName);
 }
 

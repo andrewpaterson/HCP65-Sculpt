@@ -180,28 +180,6 @@ Ptr<CMeshEditor> CSculptJob::MakeEditor(ELifetime eLifetime, CSculptBase* pcBase
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcOld, a base's own modifier in a stack, makes the mesh pcSource does,
-// if they're of a kept mesh.  False if it does already or they aren't.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool GiveMesh(CMeshModifier* pcOld, CMeshModifier* pcSource)
-{
-	CSculptMeshSource*	pcOldMesh;
-	CSculptMeshSource*	pcNewMesh;
-
-	pcOldMesh = dynamic_cast<CSculptMeshSource*>(pcOld);
-	pcNewMesh = dynamic_cast<CSculptMeshSource*>(pcSource);
-	if ((pcOldMesh == NULL) || (pcNewMesh == NULL) || (pcOldMesh->mpMesh == pcNewMesh->mpMesh))
-	{
-		return false;
-	}
-	pcOldMesh->mpMesh = pcNewMesh->mpMesh;
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The bottom of a stack MakeEditor made is as pcBase has it: its own
 // modifier with its settings, or the one that meshes a shape.  One of the
 // class it's to be is kept and given the settings, so a panel showing it
@@ -229,7 +207,7 @@ bool CSculptJob::GiveBase(CMeshEditor* pcEditor, CSculptBase* pcBase)
 	}
 	else if (StringCompare(pSource->ClassName(), pOld->ClassName()) == 0)
 	{
-		bChanged = GiveMesh(&pOld, &pSource);
+		bChanged = GiveSculptMeshSource(&pOld, &pSource);
 		for (i = 0; i < pSource->NumParameters(); i++)
 		{
 			if (pOld->GetParameterValue(i) != pSource->GetParameterValue(i))

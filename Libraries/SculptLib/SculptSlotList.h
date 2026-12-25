@@ -20,31 +20,20 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCULPT_SLOT_LIST_H__
 #define __SCULPT_SLOT_LIST_H__
-#include "WindowLib/FillContainer.h"
-#include "WindowLib/Form.h"
-#include "WindowLib/TreeTable.h"
 #include "SculptScene.h"
+#include "SculptTableList.h"
 
 
 #define SCULPT_SLOT_LIST_ROWS	6	//The most it shows without scrolling.
 
 
-class CSculptPage;
-
-
 //The Modify tab's rows for the current object's material slots, while its base has several (CSculptBase::NumSlots): each slot's name
 //and the material it has.  The row selected is the page's slot (CSculptPage::ChooseSlot): the node editor shows its material, and
 //Assign Material and Take Material Off are of it.
-class CSculptSlotList : public CFillContainer
+class CSculptSlotList : public CSculptTableList
 {
 CONSTRUCTABLE(CSculptSlotList);
 DESTRUCTABLE(CSculptSlotList);
-protected:
-	CSculptPage*			mpcPage;  //Which has it.
-	Ptr<CWindowTheme>		mpTheme;
-	Ptr<CTreeTable>			mpTable;
-	Ptr<CTreeContainer>		mpTree;  //mpTable's.
-	bool					mbShowing;  //The rows are being made, or the page's slot selected, which isn't the user's choice.
 
 public:
 	void					Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage);
@@ -53,13 +42,11 @@ public:
 
 	bool					Show(Ptr<CSculptInstance> pObject, int32 iSlot);  //False, with no rows, for one of one slot, or NULL.
 
-	Ptr<CTreeTable>			GetTable(void) const;
-	Ptr<CTreeContainer>		GetTree(void) const;
-
 	void					RowSelected(void);
 
 protected:
-	bool					IsShown(int32 iRow, const char* szSlot, const char* szMaterial);
+	const char*				GetMaterialName(CSculptObject* pcObject, int32 iSlot);
+	bool					IsShown(int32 iSlot, CSculptObject* pcObject);
 };
 
 

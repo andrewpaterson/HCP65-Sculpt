@@ -92,8 +92,7 @@ void TestSculptModifiersValues(void)
 	char		szFile[] = TEST_SCULPT_MODIFIERS_DIRECTORY _FS_ "Modifiers";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_MODIFIERS_DIRECTORY, NULL));
 
 	ObjectsInit();
 	AddSculptConstructors();
@@ -342,8 +341,7 @@ void TestSculptPageModifyFile(void)
 	char		szNone[] = TEST_SCULPT_MODIFIERS_DIRECTORY _FS_ "None";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_MODIFIERS_DIRECTORY, NULL));
 
 	ObjectsInit();
 	{
@@ -437,8 +435,7 @@ void TestSculptPageModifyMeshing(void)
 	char		szFile[] = TEST_SCULPT_MODIFIERS_DIRECTORY _FS_ "Meshing";
 	CFileUtil	cFileUtil;
 
-	AssertTrue(cFileUtil.RemoveDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
-	AssertTrue(cFileUtil.TouchDir(TEST_SCULPT_MODIFIERS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_MODIFIERS_DIRECTORY, NULL));
 
 	ObjectsInit();
 	{
@@ -594,8 +591,8 @@ static void TestSculptModifySeveralIs(Ptr<CSculptPage> pPage, Ptr<CSculptInstanc
 	AssertFalse(pBuilt->mbApplied);
 	AssertDouble(fFirst, pBuilt->mpEditor->mcModifiers.GetModifier(0)->GetParameterValue(0), 6);
 	pBase->MakeShape()->GetBounds(&sBounds);
-	AssertFloat(sBounds.sMinimum.x, pBuilt->msMinimum.x, 5);
-	AssertFloat(sBounds.sMaximum.z, pBuilt->msMaximum.z, 5);
+	AssertFloat(sBounds.sMinimum.x, pBuilt->msBounds.sMinimum.x, 5);
+	AssertFloat(sBounds.sMaximum.z, pBuilt->msBounds.sMaximum.z, 5);
 }
 
 

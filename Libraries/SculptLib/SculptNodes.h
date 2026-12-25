@@ -27,22 +27,13 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NodeEditor.h"
 #include "SculptGraph.h"
 #include "SculptNodeRows.h"
+#include "SculptOutputRows.h"
 
 
 #define SCULPT_NODES_COLUMN_GAP		60	//Between a column of nodes and the next, when they're arranged.
 #define SCULPT_NODES_ROW_GAP		20	//Between a node and the one under it.
 #define SCULPT_NODES_COPY_OFFSET	30	//Right and down from a node to its copy.
 #define SCULPT_DISPLACEMENT_MAX		50.0f	//The Output node's Displacement field's largest: the materials' heights are a thousandth or so.
-
-
-//An item of an Add menu, and which class of texture (SolidShow.h's table) it adds.
-struct SSculptAddItem
-{
-	CMenuItem*	pcItem;  //Its menu holds it.
-	size		uiShow;
-};
-
-typedef CArrayTemplate<SSculptAddItem>	CArraySculptAddItem;
 
 
 //A material's graph (CSculptGraph) in a node editor (WindowLib's CNodeEditor): a box for each of the graph's nodes and
@@ -89,17 +80,13 @@ protected:
 	Ptr<CNodeEditor>				mpEditor;
 	Ptr<CSculptGraph>				mpGraph;
 	Ptr<CSculptNodeRows>			mpRows;  //The settings and the inputs' own values the boxes show.
-	Ptr<CNumberField>				mpDisplacement;  //The Output node's Displacement's field, in its box.
-	Ptr<CNumberField>				mpTexelsPerUnit;  //Under it, the material's image's texels to a unit
-	Ptr<CNumberField>				mpLargestImage;  //and most a side.
-	Ptr<CCheckBox>					mpTwoSided;  //Whether the material is, under those.
+	Ptr<CSculptOutputRows>			mpOutput;  //The Output node's settings, in its box.
 	float32							mfTexelsPerUnit;
 	int32							miLargestImage;
 	bool							mbTwoSided;
 	CChars							mszNote;  //Under the Displacement, empty for none.
 	CChars							mszEdit;  //The last edit's name,
 	bool							mbSettingEdit;  //and whether it was a setting's.
-	CArraySculptAddItem				masAddItems;  //Of every Add menu made.
 	Ptr<CMenuContainer>				mpAddMenu;  //The editor's context menu.
 	SInt32Vec2						msAddPosition;  //Where the next node added goes, in the editor's space.
 	bool							mbAddAtPointer;  //It's where Shift+A was pressed; otherwise the middle of the editor.
@@ -117,7 +104,7 @@ public:
 	void							SetGraph(Ptr<CSculptGraph> pGraph);
 	float32							GetDisplacement(void);  //The Output node's.
 	void							SetDisplacement(float32 fDisplacement);  //A change of the graph's to undo, as a setting's.
-	Ptr<CNumberField>				GetDisplacementField(void) const;
+	Ptr<CNumberField>				GetDisplacementField(void);
 	void							ShowNote(const char* szNote);
 	const char*						GetNote(void);
 	void							ShowImageSize(float32 fTexelsPerUnit, int32 iLargestImage);
@@ -127,9 +114,9 @@ public:
 	void							ShowTwoSided(bool bTwoSided);
 	void							SetTwoSided(bool bTwoSided);
 	bool							IsTwoSided(void) const;
-	Ptr<CNumberField>				GetTexelsPerUnitField(void) const;
-	Ptr<CNumberField>				GetLargestImageField(void) const;
-	Ptr<CCheckBox>					GetTwoSidedBox(void) const;
+	Ptr<CNumberField>				GetTexelsPerUnitField(void);
+	Ptr<CNumberField>				GetLargestImageField(void);
+	Ptr<CCheckBox>					GetTwoSidedBox(void);
 	void							ChangeGraph(Ptr<CSculptGraph> pGraph, const char* szName);
 	void							ShowGraph(Ptr<CSculptGraph> pGraph);
 	Ptr<CSculptGraph>				GetGraph(void) const;
@@ -151,9 +138,6 @@ public:
 	void							AddMenuItemClicked(CMenuItem* pcItem);
 	Ptr<CSculptNode>				AddNodeOf(size uiShow);
 	void							FieldChanged(void);
-	void							DisplacementChanged(CNumberField* pcField);
-	void							ImageSizeChanged(CNumberField* pcField);
-	void							TwoSidedTicked(CCheckBox* pcBox);
 	size							NumFields(void);
 	Ptr<CSculptField>				GetField(size uiIndex);
 	Ptr<CSculptValue>				FindValue(CSculptNode* pcNode, size uiInput);

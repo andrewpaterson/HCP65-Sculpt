@@ -184,85 +184,111 @@ const char* CSculptMapsExport::GetMapName(ESculptMap eMap) { return gaszSculptMa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What was chosen without its extension, nor the map's name if what was
-// chosen is a map written before.
+// The end of the name of the maps of one slot of an object's: "_" and the
+// slot's name, and nothing for an object of only one.  A sheet is its
+// slot's, and numbered if that has several.
 //
 //////////////////////////////////////////////////////////////////////////
-static void GetMapsStem(CChars* pszDest, const char* szChosen)
+static void GetSlotEnd(CChars* pszDest, CSculptBase* pcBase, int32 iMeshSlot)
+{
+	int32	iSheet;
+	int32	iNumber;
+	int32	iNumSheets;
+	int32	i;
+
+	pszDest->Init();
+	if (pcBase->NumMeshSlots() <= 1)
+	{
+		return;
+	}
+	pszDest->Append("_");
+	pszDest->Append(pcBase->GetSlotName(pcBase->GetMeshSlot(iMeshSlot)));
+	iSheet = iMeshSlot - pcBase->NumSlots();
+	if (iSheet >= 0)
+	{
+		pszDest->Append("Sheet");
+		iNumber = 0;
+		iNumSheets = 0;
+		for (i = 0; i < pcBase->NumSheets(); i++)
+		{
+			if (pcBase->GetSheetSlot(i) == pcBase->GetSheetSlot(iSheet))
+			{
+				iNumSheets++;
+				iNumber += (i <= iSheet) ? 1 : 0;
+			}
+		}
+		if (iNumSheets > 1)
+		{
+			pszDest->Append(iNumber);
+		}
+	}
+	pszDest->Replace(" ", "");
+}
+
+
+static bool RemoveEnd(CChars* psz, CChars* pszEnd)
+{
+	if (pszEnd->Empty() || !psz->EndsWith(pszEnd->Text()))
+	{
+		return false;
+	}
+	psz->RemoveFromEnd(pszEnd->Length());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was chosen without its extension, nor the slot's and the map's names
+// if what was chosen is a map of pcBase's written before.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetMapsStem(CChars* pszDest, const char* szChosen, CSculptBase* pcBase)
 {
 	CFileUtil	cFileUtil;
 	CChars		szEnd;
 	int32		i;
+	bool		bMap;
 
 	pszDest->Init(szChosen);
 	if (cFileUtil.IsExtension(szChosen, SCULPT_MAPS_FILE, true))
 	{
 		cFileUtil.RemoveExtension(pszDest);
 	}
-	for (i = 0; i < SMP_NumMaps; i++)
+	bMap = false;
+	for (i = 0; !bMap && (i < SMP_NumMaps); i++)
 	{
 		szEnd.Init("_");
 		szEnd.Append(gaszSculptMaps[i]);
-		if (pszDest->EndsWith(szEnd.Text()))
-		{
-			pszDest->RemoveFromEnd(szEnd.Length());
-			i = SMP_NumMaps;
-		}
+		bMap = RemoveEnd(pszDest, &szEnd);
+		szEnd.Kill();
+	}
+	for (i = 0; bMap && (i < pcBase->NumMeshSlots()); i++)
+	{
+		GetSlotEnd(&szEnd, pcBase, i);
+		bMap = !RemoveEnd(pszDest, &szEnd);
 		szEnd.Kill();
 	}
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// A sheet is its slot's, and numbered if that has several.
-//
-//////////////////////////////////////////////////////////////////////////
 void CSculptMapsExport::GetMapFilename(CChars* pszDest, const char* szChosen, CSculptBase* pcBase, int32 iMeshSlot, ESculptMap eMap)
 {
 	CChars	szSlot;
-	int32	iSheet;
-	int32	iNumber;
-	int32	iNumSheets;
-	int32	i;
 
-	GetMapsStem(pszDest, szChosen);
-	if (pcBase->NumMeshSlots() > 1)
-	{
-		szSlot.Init(pcBase->GetSlotName(pcBase->GetMeshSlot(iMeshSlot)));
-		iSheet = iMeshSlot - pcBase->NumSlots();
-		if (iSheet >= 0)
-		{
-			szSlot.Append("Sheet");
-			iNumber = 0;
-			iNumSheets = 0;
-			for (i = 0; i < pcBase->NumSheets(); i++)
-			{
-				if (pcBase->GetSheetSlot(i) == pcBase->GetSheetSlot(iSheet))
-				{
-					iNumSheets++;
-					iNumber += (i <= iSheet) ? 1 : 0;
-				}
-			}
-			if (iNumSheets > 1)
-			{
-				szSlot.Append(iNumber);
-			}
-		}
-		szSlot.Replace(" ", "");
-		pszDest->Append("_");
-		pszDest->Append(szSlot.Text());
-		szSlot.Kill();
-	}
+	GetMapsStem(pszDest, szChosen, pcBase);
+	GetSlotEnd(&szSlot, pcBase, iMeshSlot);
+	pszDest->Append(szSlot.Text());
+	szSlot.Kill();
 	pszDest->Append("_");
 	pszDest->Append(gaszSculptMaps[eMap]);
 	pszDest->Append(".png");
 }
 
 
-void CSculptMapsExport::GetHeightsFilename(CChars* pszDest, const char* szChosen)
+void CSculptMapsExport::GetHeightsFilename(CChars* pszDest, const char* szChosen, CSculptBase* pcBase)
 {
-	GetMapsStem(pszDest, szChosen);
+	GetMapsStem(pszDest, szChosen, pcBase);
 	pszDest->Append("_Height.txt");
 }
 
@@ -295,7 +321,7 @@ void CSculptMapsExport::FindFiles(CArrayChars* paszDest, const char* szChosen, C
 	}
 	if (psOptions->abMaps[SMP_Height])
 	{
-		GetHeightsFilename(&szFile, szChosen);
+		GetHeightsFilename(&szFile, szChosen, pcBase);
 		if (cFileUtil.Exists(szFile.Text()))
 		{
 			paszDest->Add(szFile.Text());
@@ -345,7 +371,7 @@ bool CSculptMapsExport::Write(CSculptBuilder* pcBuilder, CSculptScene* pcScene)
 	}
 	if (bWritten && msOptions.abMaps[SMP_Height])
 	{
-		GetHeightsFilename(&szFile, GetFilename());
+		GetHeightsFilename(&szFile, GetFilename(), pcBase);
 		cHeights.Init();
 		cHeights.mcText.Append(szHeights.Text());
 		bWritten = cHeights.Write(szFile.Text());

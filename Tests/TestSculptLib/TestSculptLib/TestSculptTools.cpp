@@ -237,8 +237,7 @@ void TestSculptToolsReset(void)
 {
 	CFileUtil	cFileUtil;
 
-	cFileUtil.RemoveDir(TEST_SCULPT_TOOLS_DIRECTORY);
-	AssertTrue(cFileUtil.MakeDir(TEST_SCULPT_TOOLS_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_TOOLS_DIRECTORY, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack		s;
@@ -286,7 +285,7 @@ void TestSculptToolsReset(void)
 		AssertFalse(s.CanRun("Edit.ResetXForm"));
 
 		//Its bounds have the scale in them.
-		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pTorus->mpObject)->msMaximum.y > 2.0f);
+		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pTorus->mpObject)->msBounds.sMaximum.y > 2.0f);
 
 		AssertTrue(s.pPage->Undo());
 		AssertInt(1, s.pPanel->NumModifiers());

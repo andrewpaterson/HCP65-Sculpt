@@ -74,10 +74,6 @@ static bool SculptFocus(SFloat32Vec3* psCentre, float32* pfRadius, void* pvPage)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan, Ptr<CFont> pTurnedFont)
 {
-	Ptr<CForm>			pPivot;
-	Ptr<CSceneView>		pView;
-	size				i;
-
 	PreInit();
 
 	CGridContainer::Init(pWindow);
@@ -101,24 +97,7 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mbPivotOnly = false;
 	mpStatusBar = OTMalloc<CSculptStatusBar>(pWindow, psLook, pFontColours, this);
 
-	mpViews = OTMalloc<CSceneViews>(pWindow, psLook->pcTheme, &mpStatusBar->GetStatus());
-	mpViews->GetViewed()->UseVulkan(bVulkan);
-	mpViews->GetViewed()->GetMeshesWantedEvent()->Add(this, &CSculptPage::GiveMeshes);
-	mpViews->GetActivatedEvent()->Add(this, &CSculptPage::ViewActivated);
-	mpBrackets = OTMalloc<CRenderLines>(false);
-	mpToolLines = OTMalloc<CRenderLines>(true);
-	for (i = 0; i < SCENE_VIEWS_NUM; i++)
-	{
-		pView = mpViews->GetView(i);
-		pView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
-		pView->GetRightEvent()->Add(this, &CSculptPage::RightClicked);
-		pView->GetDraw()->SetTripodShown(true);
-		pView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
-		pView->GetDraw()->AddLines(mpBrackets);
-		pView->GetDraw()->AddLines(mpToolLines);
-		pView->GetDraw()->SetFocus(SculptFocus, this);
-		pView->GetDraw()->SetEdgeColour(EdgeColour, this);
-	}
+	MakeViews(bVulkan);
 	mapModified.Init();
 	mbApplying = false;
 	mbStacksApplied = false;
@@ -130,83 +109,14 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	mszNotice.Init();
 	KeysChanged();
 
-	mpEditor = OTMalloc<CNodeEditor>(pWindow, psLook->pcTheme);
-	mpNodes = OTMalloc<CSculptNodes>(mpEditor);
-	mpNodes->GetChangeEvent()->Add(this, &CSculptPage::MaterialChanged);
-	mpNodes->GetEditEvent()->Add(this, &CSculptPage::NodesEdited);
-	mpNodes->GetOutputSetEvent()->Add(this, &CSculptPage::OutputSet);
-	AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);  //Wherever in the page the focus is, the node editor too.
-	AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
-	mpEditorUndo = mpEditor->AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);
-	mpEditorRedo = mpEditor->AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
+	MakeNodeEditor();
 	mpPanel = OTMalloc<CSculptPanel>(pWindow, psLook->pcTheme);
 	mpPanel->GetChangeEvent()->Add(this, &CSculptPage::PanelChanged);
 	mpPanel->GetViewChangeEvent()->Add(this, &CSculptPage::ViewChanged);
 	ViewChanged();
-	mpModifiers = OTMalloc<CModifierStackPanel>(pWindow, psLook);
-	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
-	mpModifiers->SetInstanced(false);  //Each CSculptObject keeps its own.
-	mpModifiers->SetCountsShown(false);  //They'd make the mesh with the page's stack, which the queue makes.
-	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);
-	mpCreate = OTMalloc<CSculptCreatePanel>(pWindow, psLook);
-	mpCreate->GetKindEvent()->Add(this, &CSculptPage::CreateClicked);
-	mpCreate->GetSettingEvent()->Add(this, &CSculptPage::CreateSettingChanged);
-	mpCreate->GetPresetEvent()->Add(this, &CSculptPage::CreatePresetChosen);
-	mpCreate->GetTypedEvent()->Add(this, &CSculptPage::CreateTyped);
-	mpCreate->GetCompoundButton()->GetClickEvent()->Add(this, &CSculptPage::CompoundCommand);
-	mpCreate->GetScatterButton()->GetClickEvent()->Add(this, &CSculptPage::ScatterCommand);
-	mpCreatePane = OTMalloc<CScrollPane>(pWindow, psLook->pcTheme);
-	mpCreatePane->SetContent(mpCreate);
-	mpCreatePane->SetPolicy(SBO_Horizontal, SPP_Never);
-	mpCreatePane->SetBesideBar(true);
-	mpCreatePane->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpCreate->GetNameRow()->GetNameEvent()->Add(this, &CSculptPage::NameEdited);
-	mpCreate->GetNameRow()->GetColourEvent()->Add(this, &CSculptPage::ColourEdited);
-	mpNameRow = OTMalloc<CSculptNameRow>(pWindow, psLook);
-	mpNameRow->GetNameEvent()->Add(this, &CSculptPage::NameEdited);
-	mpNameRow->GetColourEvent()->Add(this, &CSculptPage::ColourEdited);
-	mpUnique = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Make Unique");
-	mpUnique->SetAlignment(CSH_Stretch, CSV_Center);
-	mpUnique->GetClickEvent()->Add(this, &CSculptPage::MakeUniqueCommand);
-	mpUniqueRow = OTMalloc<CGridContainer>(pWindow);
-	mpUniqueRow->AddComponent(mpUnique, 0, 0, 1, 1, 1, 0);
-	mpUniqueRow->AddGap(0, 1, 1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-	mpUniqueRow->SetInsets(4, 0, 4, 0);
-	mpUniqueRow->SetAlignment(CSH_Stretch, CSV_Center);
-	mpModify = OTMalloc<CGridContainer>(pWindow);
-	mpModify->AddComponent(mpNameRow, 0, 0, 1, 1, 1, 0);
-	mpModify->AddGap(0, 1, 1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-	mpOperandForm = OTMalloc<CSculptOperandForm>(pWindow, psLook, this);
-	mpSlots = OTMalloc<CSculptSlotList>(pWindow, psLook, this);
-	mpSlots->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-	mpSurroundings = OTMalloc<CSculptSurroundingsForm>(pWindow, psLook, this);
-	mpScatterForm = OTMalloc<CSculptScatterForm>(pWindow, psLook, this);
-	mpTileForm = OTMalloc<CSculptTileForm>(pWindow, psLook);
-	mpPresets = OTMalloc<CSculptPresetForm>(pWindow, psLook);
-	mpPresets->SetInsets(4, 0, 4, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-	mpPresets->GetChosenEvent()->Add(this, &CSculptPage::PresetChosen);
-	mpModify->AddComponent(mpModifiers, 0, 9, 1, 1, 1, 1);  //Under the rows ShowModifyRow puts there.
-	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpPivotOnly = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Affect Pivot Only");
-	mpPivotOnly->SetAlignment(CSH_Stretch, CSV_Center);
-	mpPivotOnly->GetClickEvent()->Add(this, &CSculptPage::PivotOnlyClicked);
-	mpResetPivot = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Reset Pivot");
-	mpResetPivot->SetAlignment(CSH_Stretch, CSV_Center);
-	mpResetPivot->GetClickEvent()->Add(this, &CSculptPage::ResetPivot);
-	pPivot = OTMalloc<CForm>(pWindow, psLook);
-	pPivot->AddDivider("Adjust Pivot");
-	pPivot->AddRow(NULL, mpPivotOnly);
-	pPivot->AddRow(NULL, mpResetPivot);
-	mpResetXForm = OTMalloc<CButton>(pWindow, psLook->pcTheme, "Reset XForm");
-	mpResetXForm->SetAlignment(CSH_Stretch, CSV_Center);
-	mpResetXForm->GetClickEvent()->Add(this, &CSculptPage::ResetXFormClicked);
-	pPivot->AddDivider("Adjust Transform");
-	pPivot->AddRow(NULL, mpResetXForm);
-	mpHierarchy = OTMalloc<CGridContainer>(pWindow);
-	mpHierarchy->AddComponent(pPivot, 0, 0, 1, 1, 1, 0);
-	mpHierarchy->AddComponent(OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), ""), 0, 1, 1, 1, 1, 1);  //What room is left is under the rows.
-	mpHierarchy->SetInsets(4, 6, 4, 6);
-	mpHierarchy->SetAlignment(CSH_Stretch, CSV_Stretch);
+	MakeCreateTab();
+	MakeModifyTab();
+	MakeHierarchyTab();
 	mpTabs = OTMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
 	mpTabs->GetSelectionEvent()->Add(this, &CSculptPage::TabChosen);
 	mpTabs->AddTab("Create", mpCreatePane);
@@ -231,6 +141,154 @@ void CSculptPage::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColou
 	NewScene();
 
 	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The views, and what the page draws over the scene in each: the brackets
+// round what is selected, and its tool's lines.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeViews(bool bVulkan)
+{
+	Ptr<CSceneView>	pView;
+	size			i;
+
+	mpViews = OTMalloc<CSceneViews>(mpWindow, mpsLook->pcTheme, &mpStatusBar->GetStatus());
+	mpViews->GetViewed()->UseVulkan(bVulkan);
+	mpViews->GetViewed()->GetMeshesWantedEvent()->Add(this, &CSculptPage::GiveMeshes);
+	mpViews->GetActivatedEvent()->Add(this, &CSculptPage::ViewActivated);
+	mpBrackets = OTMalloc<CRenderLines>(false);
+	mpToolLines = OTMalloc<CRenderLines>(true);
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		pView = mpViews->GetView(i);
+		pView->GetLeftEvent()->Add(this, &CSculptPage::LeftButton);
+		pView->GetRightEvent()->Add(this, &CSculptPage::RightClicked);
+		pView->GetDraw()->SetTripodShown(true);
+		pView->GetDraw()->GetDrawingEvent()->Add(this, &CSculptPage::MakeLines);
+		pView->GetDraw()->AddLines(mpBrackets);
+		pView->GetDraw()->AddLines(mpToolLines);
+		pView->GetDraw()->SetFocus(SculptFocus, this);
+		pView->GetDraw()->SetEdgeColour(EdgeColour, this);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeNodeEditor(void)
+{
+	mpEditor = OTMalloc<CNodeEditor>(mpWindow, mpsLook->pcTheme);
+	mpNodes = OTMalloc<CSculptNodes>(mpEditor);
+	mpNodes->GetChangeEvent()->Add(this, &CSculptPage::MaterialChanged);
+	mpNodes->GetEditEvent()->Add(this, &CSculptPage::NodesEdited);
+	mpNodes->GetOutputSetEvent()->Add(this, &CSculptPage::OutputSet);
+	AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);  //Wherever in the page the focus is, the node editor too.
+	AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
+	mpEditorUndo = mpEditor->AddInputAction(CIC_Undo, this, &CSculptPage::UndoCommand);
+	mpEditorRedo = mpEditor->AddInputAction(CIC_Redo, this, &CSculptPage::RedoCommand);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeCreateTab(void)
+{
+	mpCreate = OTMalloc<CSculptCreatePanel>(mpWindow, mpsLook);
+	mpCreate->GetKindEvent()->Add(this, &CSculptPage::CreateClicked);
+	mpCreate->GetSettingEvent()->Add(this, &CSculptPage::CreateSettingChanged);
+	mpCreate->GetPresetEvent()->Add(this, &CSculptPage::CreatePresetChosen);
+	mpCreate->GetTypedEvent()->Add(this, &CSculptPage::CreateTyped);
+	mpCreate->GetCompoundButton()->GetClickEvent()->Add(this, &CSculptPage::CompoundCommand);
+	mpCreate->GetScatterButton()->GetClickEvent()->Add(this, &CSculptPage::ScatterCommand);
+	mpCreatePane = OTMalloc<CScrollPane>(mpWindow, mpsLook->pcTheme);
+	mpCreatePane->SetContent(mpCreate);
+	mpCreatePane->SetPolicy(SBO_Horizontal, SPP_Never);
+	mpCreatePane->SetBesideBar(true);
+	mpCreatePane->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpCreate->GetNameRow()->GetNameEvent()->Add(this, &CSculptPage::NameEdited);
+	mpCreate->GetNameRow()->GetColourEvent()->Add(this, &CSculptPage::ColourEdited);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its rows but for the name's and the stack are put in by ShowModifyRow.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeModifyTab(void)
+{
+	mpModifiers = OTMalloc<CModifierStackPanel>(mpWindow, mpsLook);
+	mpModifiers->SetFixed(SCULPT_SHAPE_MODIFIERS, SCULPT_BAKE_MODIFIERS);
+	mpModifiers->SetInstanced(false);  //Each CSculptObject keeps its own.
+	mpModifiers->SetCountsShown(false);  //They'd make the mesh with the page's stack, which the queue makes.
+	mpModifiers->GetChangeEvent()->Add(this, &CSculptPage::ModifiersChanged);
+	mpNameRow = OTMalloc<CSculptNameRow>(mpWindow, mpsLook);
+	mpNameRow->GetNameEvent()->Add(this, &CSculptPage::NameEdited);
+	mpNameRow->GetColourEvent()->Add(this, &CSculptPage::ColourEdited);
+	mpUnique = MakeButton("Make Unique", &CSculptPage::MakeUniqueCommand);
+	mpUniqueRow = OTMalloc<CGridContainer>(mpWindow);
+	mpUniqueRow->AddComponent(mpUnique, 0, 0, 1, 1, 1, 0);
+	mpUniqueRow->AddGap(0, 1, 1, mpsLook->pcTheme->GetMetric(TM_DialogRowGap));
+	mpUniqueRow->SetInsets(4, 0, 4, 0);
+	mpUniqueRow->SetAlignment(CSH_Stretch, CSV_Center);
+	mpModify = OTMalloc<CGridContainer>(mpWindow);
+	mpModify->AddComponent(mpNameRow, 0, SMR_Name, 1, 1, 1, 0);
+	mpModify->AddGap(0, SMR_NameGap, 1, mpsLook->pcTheme->GetMetric(TM_DialogRowGap));
+	mpOperandForm = OTMalloc<CSculptOperandForm>(mpWindow, mpsLook, this);
+	mpSlots = OTMalloc<CSculptSlotList>(mpWindow, mpsLook, this);
+	mpSlots->SetInsets(4, 0, 4, mpsLook->pcTheme->GetMetric(TM_DialogRowGap));
+	mpSurroundings = OTMalloc<CSculptSurroundingsForm>(mpWindow, mpsLook, this);
+	mpScatterForm = OTMalloc<CSculptScatterForm>(mpWindow, mpsLook, this);
+	mpTileForm = OTMalloc<CSculptTileForm>(mpWindow, mpsLook);
+	mpPresets = OTMalloc<CSculptPresetForm>(mpWindow, mpsLook);
+	mpPresets->SetInsets(4, 0, 4, mpsLook->pcTheme->GetMetric(TM_DialogRowGap));
+	mpPresets->GetChosenEvent()->Add(this, &CSculptPage::PresetChosen);
+	mpModify->AddComponent(mpModifiers, 0, SMR_Stack, 1, 1, 1, 1);  //Under the rows ShowModifyRow puts there.
+	mpModify->SetAlignment(CSH_Stretch, CSV_Stretch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeHierarchyTab(void)
+{
+	Ptr<CForm>	pPivot;
+
+	mpPivotOnly = MakeButton("Affect Pivot Only", &CSculptPage::PivotOnlyClicked);
+	mpResetPivot = MakeButton("Reset Pivot", &CSculptPage::ResetPivot);
+	pPivot = OTMalloc<CForm>(mpWindow, mpsLook);
+	pPivot->AddDivider("Adjust Pivot");
+	pPivot->AddRow(NULL, mpPivotOnly);
+	pPivot->AddRow(NULL, mpResetPivot);
+	mpResetXForm = MakeButton("Reset XForm", &CSculptPage::ResetXFormClicked);
+	pPivot->AddDivider("Adjust Transform");
+	pPivot->AddRow(NULL, mpResetXForm);
+	mpHierarchy = OTMalloc<CGridContainer>(mpWindow);
+	mpHierarchy->AddComponent(pPivot, 0, 0, 1, 1, 1, 0);
+	mpHierarchy->AddComponent(OTMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), ""), 0, 1, 1, 1, 1, 1);  //What room is left is under the rows.
+	mpHierarchy->SetInsets(4, 6, 4, 6);
+	mpHierarchy->SetAlignment(CSH_Stretch, CSV_Stretch);
+}
+
+
+//As wide as the tab it's in.
+Ptr<CButton> CSculptPage::MakeButton(const char* szCaption, void (CSculptPage::*fClicked)(void))
+{
+	Ptr<CButton>	pButton;
+
+	pButton = OTMalloc<CButton>(mpWindow, mpsLook->pcTheme, szCaption);
+	pButton->SetAlignment(CSH_Stretch, CSV_Center);
+	pButton->GetClickEvent()->Add(this, fClicked);
+	return pButton;
 }
 
 
@@ -327,6 +385,10 @@ void CSculptPage::Free(void)
 	if (mpWindow.IsNotNull())
 	{
 		mpWindow->CancelPosted(this);
+		if (mpClones.IsNotNull())
+		{
+			mpWindow->CancelPosted(&mpClones);
+		}
 	}
 	if (mpViews.IsNotNull())
 	{
@@ -367,6 +429,9 @@ void CSculptPage::Free(void)
 		mpCreate->GetKindEvent()->Remove(this);
 		mpCreate->GetSettingEvent()->Remove(this);
 		mpCreate->GetTypedEvent()->Remove(this);
+		mpCreate->GetPresetEvent()->Remove(this);
+		mpCreate->GetCompoundButton()->GetClickEvent()->Remove(this);
+		mpCreate->GetScatterButton()->GetClickEvent()->Remove(this);
 		mpCreate->GetNameRow()->GetNameEvent()->Remove(this);
 		mpCreate->GetNameRow()->GetColourEvent()->Remove(this);
 	}
@@ -374,6 +439,20 @@ void CSculptPage::Free(void)
 	{
 		mpNameRow->GetNameEvent()->Remove(this);
 		mpNameRow->GetColourEvent()->Remove(this);
+	}
+	if (mpUnique.IsNotNull())
+	{
+		mpUnique->GetClickEvent()->Remove(this);
+	}
+	if (mpPresets.IsNotNull())
+	{
+		mpPresets->GetChosenEvent()->Remove(this);
+	}
+	if (mpResetXForm.IsNotNull())
+	{
+		mpPivotOnly->GetClickEvent()->Remove(this);
+		mpResetPivot->GetClickEvent()->Remove(this);
+		mpResetXForm->GetClickEvent()->Remove(this);
 	}
 	if (mpTabs.IsNotNull())
 	{
@@ -419,11 +498,6 @@ void CSculptPage::NewScene(void)
 		ORoot()->Add(mpScene);
 	}
 
-	mpScene->miShow = SSH_Baked;
-	mpScene->miSamples = MESH_BAKE_SAMPLES;
-	mpScene->mfRelief = 1.0f;
-	mpScene->msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
-	mpScene->msLight.Normalize();
 	sView = GetView()->GetDraw()->GetView();
 	mpScene->MakeViews(&sView);
 	if (bView)
@@ -473,11 +547,7 @@ void CSculptPage::ShowScene(bool bView)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::SetCurrent(Ptr<CSculptInstance> pObject)
 {
-	mpSelection = OLMalloc<CSculptSelection>(Lifetime());
-	if (pObject.IsNotNull())
-	{
-		mpSelection->AddNew(pObject);
-	}
+	mpSelection = OLMalloc<CSculptSelection>(Lifetime(), pObject);
 	ShowSelection();
 	ShowCurrent(pObject);
 }
@@ -524,7 +594,17 @@ bool CSculptPage::Select(Ptr<CSculptSelection> pSelection)
 // (Edit's Select All, Select None and Select Invert, as Max's).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::SelectAll(void)
+void CSculptPage::SelectAll(void) { SelectAllBut(Ptr<CSculptSelection>()); }
+void CSculptPage::SelectNone(void) { Select(OLMalloc<CSculptSelection>(Lifetime())); }
+void CSculptPage::SelectInvert(void) { SelectAllBut(mpSelection); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every object that can be selected is, but those of pBut (NULL for none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SelectAllBut(Ptr<CSculptSelection> pBut)
 {
 	Ptr<CSculptSelection>	pSelection;
 	Ptr<CSculptInstance>	pObject;
@@ -534,32 +614,7 @@ void CSculptPage::SelectAll(void)
 	for (i = 0; i < mpScene->NumObjects(); i++)
 	{
 		pObject = mpScene->GetObjectAt(i);
-		if (IsSelectable(pObject))
-		{
-			pSelection->AddNew(pObject);
-		}
-	}
-	Select(pSelection);
-}
-
-
-void CSculptPage::SelectNone(void)
-{
-	Select(OLMalloc<CSculptSelection>(Lifetime()));
-}
-
-
-void CSculptPage::SelectInvert(void)
-{
-	Ptr<CSculptSelection>	pSelection;
-	Ptr<CSculptInstance>	pObject;
-	size					i;
-
-	pSelection = OLMalloc<CSculptSelection>(Lifetime());
-	for (i = 0; i < mpScene->NumObjects(); i++)
-	{
-		pObject = mpScene->GetObjectAt(i);
-		if (IsSelectable(pObject) && !mpSelection->Has(pObject))
+		if (IsSelectable(pObject) && (pBut.IsNull() || !pBut->Has(pObject)))
 		{
 			pSelection->AddNew(pObject);
 		}
@@ -580,7 +635,7 @@ void CSculptPage::ShowSelection(void)
 	mpViews->LinesChanged();
 	mpExplorer->Changed(false);
 	mpStatusBar->Changed();
-	if (mpSelection->NumObjects() == 0)
+	if (!HasSelection())
 	{
 		mbLocked = false;
 	}
@@ -594,7 +649,7 @@ void CSculptPage::ShowSelection(void)
 // It can't be put on with nothing selected.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::SetSelectionLocked(bool bLocked) { mbLocked = bLocked && (mpSelection->NumObjects() > 0); }
+void CSculptPage::SetSelectionLocked(bool bLocked) { mbLocked = bLocked && HasSelection(); }
 bool CSculptPage::IsSelectionLocked(void) { return mbLocked; }
 void CSculptPage::LockCommand(void) { SetSelectionLocked(!mbLocked); }
 
@@ -617,7 +672,7 @@ void CSculptPage::IsolateCommand(void)
 		return;
 	}
 	mpViews->GetViewed()->SceneChanged(NULL);
-	Prioritise();
+	Prioritise(true);
 }
 
 
@@ -738,7 +793,7 @@ void CSculptPage::SelectInside(SInt32Vec2* psFrom, SInt32Vec2* psTo, bool bAdd, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// If pObject is selected, pStep has it not be, before what else the step
+// If any of pObjects is selected, pStep has it not be, before what else the step
 // does: undone, it's selected again last.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -818,13 +873,7 @@ void CSculptPage::ShowCurrent(Ptr<CSculptInstance> pObject)
 		mbMaterialChosen = false;
 		ShowMaterial(GetCurrentMaterial());
 	}
-	ShowUnique();
-	ShowOperandForm();
-	ShowSlots();
-	ShowSurroundings();
-	ShowScatter();
-	ShowTile();
-	ShowPresets();
+	ShowModifyRows();
 	ShowStatus(false);
 }
 
@@ -919,10 +968,10 @@ int32 CSculptPage::GetSlotOf(Ptr<CSculptObject> pObject) { return (miSlot < pObj
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pRow is in the Modify tab, iRow'th of the rows over the stack, or isn't.
+// pRow is in the Modify tab, at eRow, or isn't.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::ShowModifyRow(Ptr<CComponent> pRow, int32 iRow, bool bShown)
+void CSculptPage::ShowModifyRow(Ptr<CComponent> pRow, ESculptModifyRow eRow, bool bShown)
 {
 	if (bShown == pRow->GetParent().IsNotNull())
 	{
@@ -931,7 +980,7 @@ void CSculptPage::ShowModifyRow(Ptr<CComponent> pRow, int32 iRow, bool bShown)
 	if (bShown)
 	{
 		pRow->MoveToWindow(mpModify->GetWindow());  //The panel may have been floated while the row wasn't in it.
-		mpModify->AddComponent(pRow, 0, iRow, 1, 1, 1, 0);
+		mpModify->AddComponent(pRow, 0, eRow, 1, 1, 1, 0);
 	}
 	else
 	{
@@ -959,7 +1008,7 @@ void CSculptPage::ShowTile(void)
 		pGraph = GetGraph(pObject->GetMaterial());
 		bShown = pGraph.IsNotNull() && mpTileForm->Show(&pObject->mpBase, pGraph->GetSurface());
 	}
-	ShowModifyRow(mpTileForm, 8, bShown);
+	ShowModifyRow(mpTileForm, SMR_Tile, bShown);
 }
 
 
@@ -974,7 +1023,7 @@ void CSculptPage::ShowSlots(void)
 	int32	iSlot;
 
 	iSlot = mpCurrent.IsNull() ? 0 : GetSlotOf(mpCurrent->mpObject);
-	ShowModifyRow(mpSlots, 4, mpSlots->Show(mpCurrent, iSlot));
+	ShowModifyRow(mpSlots, SMR_Slots, mpSlots->Show(mpCurrent, iSlot));
 	mpMaterialForm->ShowSlots(mpCurrent, iSlot);
 }
 
@@ -1080,14 +1129,14 @@ void CSculptPage::MakeDrawnScene(void)
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	mpBuilder->GetDrawn()->mapCameras.Add(pCamera);
 
-	mpViews->GetViewed()->SetScene(mpBuilder->GetDrawn(), "Sculpt: no spheres");
+	mpViews->GetViewed()->SetScene(mpBuilder->GetDrawn(), "Sculpt: nothing made");
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // What the material is looked at on: the current object's base's shape
-// (CSculptBase::MakeShape).  NULL for no spheres yet, or a base of no
+// (CSculptBase::MakeShape).  NULL for none yet, or a base of no
 // mesh.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1173,24 +1222,26 @@ Ptr<CShape> CSculptPage::DisplaceShape(Ptr<CShape> pShape, Ptr<CSolidTexture> pS
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptJob> CSculptPage::DescribeBake(Ptr<CShape> pShape, Ptr<CSculptMaterial> pMaterial, Ptr<CSolidTexture> pSurface, float32 fDisplacement, Ptr<CMeshEditor> pEditor, bool bCoarse)
 {
-	SFloat32Vec3	sLight;
-	float32			fShare;
-	Ptr<CSculptJob>	pBake;
-	ESculptShow		eShow;
+	SFloat32Vec3					sLight;
+	float32							fShare;
+	Ptr<CSculptJob>					pBake;
+	Ptr<CSculptMaterialProperties>	pImage;
+	ESculptShow						eShow;
 
 	eShow = GetBakedShow();
+	pImage = OTMalloc<CSculptMaterialProperties>(pMaterial);
 	if (!mpPanel->GetUnitLight(&sLight))
 	{
 		sLight = CSculptJob::GetBake(&pEditor)->msLight;
 	}
 	fShare = bCoarse ? SCULPT_COARSE_SHARE : 1.0f;
 	pBake = OTMalloc<CSculptJob>(DisplaceShape(pShape, pSurface, fDisplacement, pEditor), GetShown(pSurface),
-			(pMaterial.IsNull() ? SCULPT_TEXELS_PER_UNIT : pMaterial->mfTexelsPerUnit) * fShare,
+			pImage->mfTexelsPerUnit * fShare,
 			bCoarse ? 1 : mpPanel->GetSamples(),  //A coarse bake is to see a change as it's made: one sample a texel.
 			(eShow == SSH_Baked) ? mpPanel->GetRelief() : 0.0f, &sLight, bCoarse,
 			(eShow == SSH_LitBumps) ? SBN_Bumps : ((eShow == SSH_Normals) ? SBN_Colours : SBN_None));
-	pBake->miLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
-	pBake->mbTwoSided = pMaterial.IsNotNull() && pMaterial->mbTwoSided;
+	pBake->miLargestImage = pImage->miLargestImage;
+	pBake->mbTwoSided = pImage->mbTwoSided;
 	pBake->mfDensityShare = fShare;
 	pBake->mpDisplacing = pSurface;
 	pBake->CopyMeshing(&pEditor);
@@ -1326,29 +1377,6 @@ Ptr<CSolidTexture> CSculptPage::GetJobSurface(Ptr<CSculptGraph> pGraph, Ptr<CSha
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The box round psBounds' corners moved by psMatrix.
-//
-//////////////////////////////////////////////////////////////////////////
-static void MoveBounds(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
-{
-	SFloat32Bounds	sFrom;
-	SFloat32Vec3	sCorner;
-	SFloat32Vec3	sMoved;
-	int				i;
-
-	sFrom = *psBounds;
-	psBounds->Init();
-	for (i = 0; i < 8; i++)
-	{
-		sCorner.Init((i & 1) ? sFrom.sMaximum.x : sFrom.sMinimum.x, (i & 2) ? sFrom.sMaximum.y : sFrom.sMinimum.y, (i & 4) ? sFrom.sMaximum.z : sFrom.sMinimum.z);
-		Float32Vec3TransformCoord(&sMoved, &sCorner, psMatrix);
-		psBounds->Add(&sMoved);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The queue is asked for a job for pBuilt's CSculptObject as it is now,
 // with a copy of its modifiers, and its editor is given the job's
 // settings (Apply), and its materials' surfaces are for the job's to read
@@ -1372,9 +1400,6 @@ static void MoveBounds(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
 // A scatter's has no surface to go over with nothing it reads, and is of no
 // mesh: its bounds are for the builder to find (CSculptBuilder::FindCopies).
 //
-// Nothing is made of a compound's operand but the shape its compound
-// reads, which is asked for after it (CSculptBuilder::MarkReaders).
-//
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
 {
@@ -1386,29 +1411,19 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptJob>		pJob;
 	Ptr<CSculptJob>		pBefore;
-	SFloat32Bounds		sBounds;
-	SFloat4x4			sXForms;
 	float32				fDisplacement;
 	bool				bCurrent;
 	bool				bReader;
 	bool				bReadCoarse;
 	bool				bOwnMesh;
-	bool				bDisplaced;
 	bool				bCopies;
-	bool				bBlended;
-	SSolidPeriod		sPeriod;
 
 	pObject = pBuilt->mpObject;
 	bCurrent = (pObject == GetCurrentObject());
 	mpBuilder->Sync(pBuilt);
 	if (pBuilt->mbOperand)
 	{
-		pShape = pObject->mpBase->MakeShape();
-		mpBuilder->KeepOperand(pBuilt, &pShape);
-		if (bCurrent)
-		{
-			ShowShapeInStack(pShape);
-		}
+		KeepOperandShape(pBuilt, bCurrent);
 		return;
 	}
 	bReader = pObject->mpBase->ReadsMade();
@@ -1438,11 +1453,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged
 	pMeshed = pObject->mpBase->GetMesh().IsNotNull() ? Ptr<CShape>() : pShape;
 	pInside = pObject->mpBase->HasInside() ? pShape : Ptr<CShape>();
 	fDisplacement = (pGraph.IsNotNull() && pObject->mpBase->CanBeDisplaced()) ? pGraph->GetOutput()->mfDisplacement : 0.0f;
-	pSurface = GetJobSurface(pGraph, pInside, pCopied, pCopy);
-	if (pSurface.IsNotNull() && pObject->mpBase->GetTilePeriod(&sPeriod, &bBlended))
-	{
-		pSurface = OTMalloc<CSculptRepeater>(&sPeriod)->Make(pSurface);
-	}
+	pSurface = MakeRepeat(pObject->mpBase, GetJobSurface(pGraph, pInside, pCopied, pCopy));
 	if (bCurrent)
 	{
 		ShowTile();  //A change to the material may change what it says.
@@ -1452,16 +1463,11 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged
 	{
 		DescribeSlots(pJob, pObject, pObject->NumSlots(), pInside, pCopied, pCopy);
 	}
-	bDisplaced = false;
-	if (bOwnMesh)
+	if (bOwnMesh && (pJob->mpShape == pMeshed))
 	{
-		bDisplaced = (pJob->mpShape != pMeshed);
-		if (!bDisplaced)
-		{
-			pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
-		}
+		pJob->mpSource = pObject->mpBase;  //Its own mesh, as nothing displaces it.
 	}
-	if (CSculptJob::SetDisplaced(&pBuilt->mpEditor, bDisplaced) && pBuilt->mbModified)
+	if (CSculptJob::SetDisplaced(&pBuilt->mpEditor, bOwnMesh && (pJob->mpShape != pMeshed)) && pBuilt->mbModified)
 	{
 		ShowStacksApplied();
 	}
@@ -1485,18 +1491,10 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged
 		pJob->SetReads(pObject->mpBase, fDisplacement);
 		mpBuilder->GiveReads(pBuilt, pJob);
 	}
+	pJob->CopyModifiers(&pBuilt->mpEditor);
 	if (!bCopies)  //The builder has a scatter's, of its copies as they are.
 	{
-		pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);  //Not known until it's made.
-		pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
-	}
-	pJob->CopyModifiers(&pBuilt->mpEditor);
-	if (pObject->mpBase->GetBounds(&pShape, &sBounds))
-	{
-		CSculptJob::GetXForms(&pJob->mapModifiers, &sXForms);
-		MoveBounds(&sBounds, &sXForms);
-		pBuilt->msMinimum = sBounds.sMinimum;
-		pBuilt->msMaximum = sBounds.sMaximum;
+		FindBounds(pBuilt, pJob, pShape);
 	}
 	pJob->miPriority = GetPriority(pBuilt);
 	pJob->mbHidden = pBuilt->mbAllHidden;
@@ -1511,27 +1509,78 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing is made of a compound's operand but the shape its compound
+// reads, which is asked for after it (CSculptBuilder::MarkReaders).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::KeepOperandShape(Ptr<CSculptBuilt> pBuilt, bool bCurrent)
+{
+	Ptr<CShape>	pShape;
+
+	pShape = pBuilt->mpObject->mpBase->MakeShape();
+	mpBuilder->KeepOperand(pBuilt, &pShape);
+	if (bCurrent)
+	{
+		ShowShapeInStack(pShape);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pSurface repeating as pBase does, or as it is on one that doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSolidTexture> CSculptPage::MakeRepeat(Ptr<CSculptBase> pBase, Ptr<CSolidTexture> pSurface)
+{
+	SSolidPeriod	sPeriod;
+	bool			bBlended;
+
+	if (pSurface.IsNull() || !pBase->GetTilePeriod(&sPeriod, &bBlended))
+	{
+		return pSurface;
+	}
+	return OTMalloc<CSculptRepeater>(&sPeriod)->Make(pSurface);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its base's, as the modifiers pJob has move it, or none while the base
+// can't say: they're known once it's made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::FindBounds(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob, Ptr<CShape> pShape)
+{
+	SFloat32Bounds	sBase;
+	SFloat4x4		sXForms;
+
+	pBuilt->msBounds.Init();
+	if (pBuilt->mpObject->mpBase->GetBounds(&pShape, &sBase))
+	{
+		CSculptJob::GetXForms(&pJob->mapModifiers, &sXForms);
+		pBuilt->msBounds.AddTransformed(&sBase, &sXForms);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pJob is given what each of pObject's slots is baked with, shown as the
 // job's own texture is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::DescribeSlots(Ptr<CSculptJob> pJob, Ptr<CSculptObject> pObject, int32 iNumSlots, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
 {
-	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSolidTexture>		pSurface;
-	float32					fTexelsPerUnit;
-	int32					iLargestImage;
-	bool					bTwoSided;
-	int32					i;
+	Ptr<CSculptMaterialProperties>	pImage;
+	Ptr<CSolidTexture>				pSurface;
+	int32							i;
 
 	for (i = 0; i < iNumSlots; i++)
 	{
-		pMaterial = pObject->GetMaterial(i);
-		pSurface = GetJobSurface(GetGraph(pMaterial), pInside, pCopied, pCopy);
-		fTexelsPerUnit = (pMaterial.IsNull() ? SCULPT_TEXELS_PER_UNIT : pMaterial->mfTexelsPerUnit) * pJob->mfDensityShare;
-		iLargestImage = pMaterial.IsNull() ? 0 : pMaterial->miLargestImage;
-		bTwoSided = pMaterial.IsNotNull() && pMaterial->mbTwoSided;
-		pJob->mapSlots.Add(OTMalloc<CSculptJobSlot>(GetShown(pSurface), pSurface, fTexelsPerUnit, iLargestImage, bTwoSided));
+		pSurface = GetJobSurface(GetGraph(pObject->GetMaterial(i)), pInside, pCopied, pCopy);
+		pImage = OTMalloc<CSculptMaterialProperties>(pObject->GetMaterial(i));
+		pJob->mapSlots.Add(OTMalloc<CSculptJobSlot>(GetShown(pSurface), pSurface, pImage->mfTexelsPerUnit * pJob->mfDensityShare, pImage->miLargestImage, pImage->mbTwoSided));
 	}
 }
 
@@ -1607,18 +1656,19 @@ void CSculptPage::FindInView(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The view moved since the waiting jobs' priorities were found: they're
-// found again, so what is in view now is made first.
+// The view moved since the waiting jobs' priorities were found, or with
+// bShown what's shown changed: they're found again, so what is in view now
+// is made first.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::Prioritise(void)
+void CSculptPage::Prioritise(bool bShown)
 {
 	STurntable			sView;
 	Ptr<CSculptBuilt>	pBuilt;
 	size				i;
 
 	sView = GetView()->GetDraw()->GetView();
-	if (memcmp(&sView, &msPrioritised, sizeof(STurntable)) == 0)
+	if (!bShown && (memcmp(&sView, &msPrioritised, sizeof(STurntable)) == 0))
 	{
 		return;
 	}
@@ -1641,7 +1691,7 @@ void CSculptPage::PrioritiseJob(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 {
 	if (pJob.IsNotNull() && (pJob->GetState() == SJS_Waiting))
 	{
-		mpQueue->SetPriority(pJob, GetPriority(pBuilt));
+		mpQueue->SetPriority(pJob, GetPriority(pBuilt), pBuilt->mbAllHidden);
 	}
 }
 
@@ -2018,7 +2068,6 @@ bool CSculptPage::ImportMaterial(const char* szFilename, bool* pbOld)
 	CChars				szName;
 	CChars				szNew;
 	float32				fDisplacement;
-	size				i;
 
 	pSurface = ReadSolidMaterial(szFilename, pbOld, &fDisplacement);
 	if (pSurface.IsNull())
@@ -2029,15 +2078,11 @@ bool CSculptPage::ImportMaterial(const char* szFilename, bool* pbOld)
 	pGraph->GetOutput()->mfDisplacement = fDisplacement;
 	szName.Init(FindPathFileName(szFilename));
 	cFileUtil.RemoveExtension(&szName);
-	for (i = 0; i < mpScene->NumMaterials(); i++)
+	if (mpScene->GetMaterialNamed(szName.Text()).IsNotNull())
 	{
-		if (mpScene->GetMaterialAt(i)->mszName.Equals(szName))
-		{
-			mpScene->NewNameLike(szName.Text(), true, &szNew);
-			szName.Set(szNew.Text());
-			szNew.Kill();
-			break;
-		}
+		mpScene->NewNameLike(szName.Text(), true, &szNew);
+		szName.Set(szNew.Text());
+		szNew.Kill();
 	}
 	ChooseMaterial(AddMaterial(szName.Text(), pGraph, "Import Material"));
 	szName.Kill();
@@ -2095,7 +2140,7 @@ void CSculptPage::PanelChanged(void)
 // one dragged is one step.  The mesh drawn is kept until the queue's is
 // shown, as the view would otherwise make the stack's output now, bake
 // and all, seeing it changed.  Not while the tab is given another
-// object's stack (SetCurrent).  An operand has no modifiers, so one added
+// object's stack (ShowStacks).  An operand has no modifiers, so one added
 // to it is taken off again.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2146,7 +2191,7 @@ void CSculptPage::ModifiersChanged(void)
 		for (i = 0; i < mapModified.NumElements(); i++)
 		{
 			pBuilt = mapModified.Get(i);
-			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pBuilt->mpObject, pBuilt->mpObject->mpModifiers, apAfter.Get(i)));
+			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pBuilt->mpObject, apAfter.Get(i)));
 			pBuilt->mpObject->mpModifiers = apAfter.Get(i);
 		}
 		mpHistory->Add(pStep);
@@ -2201,7 +2246,7 @@ void CSculptPage::KeepBaseSettings(void)
 			pAfter = pBase->MakeLike(&pSettings);
 			bChanged = true;
 		}
-		pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pBase, pAfter));
+		pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pAfter));
 		pObject->mpBase = pAfter;
 	}
 	if (bChanged)
@@ -2216,7 +2261,7 @@ void CSculptPage::KeepBaseSettings(void)
 // The stack's bottom row is named for the current object's base, or says
 // how many objects are selected if their bases aren't all of its kind,
 // and its distances are shares of the shape's size, half the longest side
-// of its bounds.  No shape (no spheres yet) leaves the size as it was.  A
+// of its bounds.  No shape leaves the size as it was.  A
 // note says why a primitive that its material displaces has the meshing's
 // settings too, and what a plain mesh is, which has none.
 // There must be a current object.
@@ -2429,7 +2474,6 @@ Ptr<CSculptMaterial> CSculptPage::MakeMaterial(const char* szName, Ptr<CSculptGr
 Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGraph> pGraph, const char* szStep)
 {
 	Ptr<CSculptMaterial>	pMaterial;
-	Ptr<CSculptStep>		pStep;
 	CChars					szNew;
 
 	if (szName == NULL)
@@ -2442,9 +2486,7 @@ Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGra
 	{
 		pMaterial = MakeMaterial(szName, pGraph);
 	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), szStep);
-	pStep->Add(OLMalloc<CSculptMaterialListEdit>(Lifetime(), pMaterial, mpScene->NumMaterials(), true));
-	Do(pStep);
+	DoEdit(szStep, OLMalloc<CSculptMaterialListEdit>(Lifetime(), pMaterial, mpScene->NumMaterials(), true));
 	return pMaterial;
 }
 
@@ -2482,9 +2524,7 @@ Ptr<CSculptMaterial> CSculptPage::CopyMaterial(Ptr<CSculptMaterial> pMaterial)
 	mpScene->NewNameLike(pMaterial->mszName.Text(), true, &szName);
 	pCopy = AddMaterial(szName.Text(), pMaterial->mpGraph->Copy(pMaterial->Lifetime()), "Copy Material");
 	szName.Kill();
-	pCopy->mfTexelsPerUnit = pMaterial->mfTexelsPerUnit;
-	pCopy->miLargestImage = pMaterial->miLargestImage;
-	pCopy->mbTwoSided = pMaterial->mbTwoSided;
+	OTMalloc<CSculptMaterialProperties>(pMaterial)->GiveImage(pCopy);
 	ChooseMaterial(pCopy);
 	return pCopy;
 }
@@ -2498,7 +2538,6 @@ Ptr<CSculptMaterial> CSculptPage::CopyMaterial(Ptr<CSculptMaterial> pMaterial)
 void CSculptPage::RenameMaterial(Ptr<CSculptMaterial> pMaterial, const char* szName)
 {
 	Ptr<CSculptMaterialProperties>	pAfter;
-	Ptr<CSculptStep>				pStep;
 
 	if (pMaterial->mszName.Equals(szName))
 	{
@@ -2506,10 +2545,7 @@ void CSculptPage::RenameMaterial(Ptr<CSculptMaterial> pMaterial, const char* szN
 	}
 	pAfter = OLMalloc<CSculptMaterialProperties>(Lifetime(), pMaterial);
 	pAfter->mszName.Set(szName);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Rename", true);
-	pStep->Add(OLMalloc<CSculptMaterialEdit>(Lifetime(), pMaterial, pAfter));
-	Do(pStep);
-	mpHistory->SettingHandled();
+	DoEdit("Rename", OLMalloc<CSculptMaterialEdit>(Lifetime(), pMaterial, pAfter), true);
 }
 
 
@@ -2585,7 +2621,7 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i)->mpObject;
-		if ((pObject->GetMaterial(GetSlotOf(pObject)) != pMaterial) && !cSeen.HasKey(&pObject) && CSculptCompoundBase::Of(&pObjects->GetObjectAt(i)).IsNull())
+		if ((pObject->GetMaterial(GetSlotOf(pObject)) != pMaterial) && !cSeen.HasKey(&pObject) && !CSculptCompoundBase::IsOperand(&pObjects->GetObjectAt(i)))
 		{
 			*cSeen.Put(&pObject) = 1;
 			apWithout.Add(pObject);
@@ -2688,8 +2724,6 @@ bool CSculptPage::ChooseInstances(Ptr<CSculptSelection> pObjects, CArray<CSculpt
 ESculptAssign CSculptPage::AskInstances(const char* szTitle, const char* szMessage)
 {
 	Ptr<CMessageDialog>	pMessage;
-	CChars				szClicked;
-	ESculptAssign		eAssign;
 
 	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, szTitle, szMessage);
 	pMessage->GetDialog()->SetOKCaption("Make a Copy");
@@ -2698,10 +2732,7 @@ ESculptAssign CSculptPage::AskInstances(const char* szTitle, const char* szMessa
 	{
 		return SAS_Copy;
 	}
-	szClicked.Init(pMessage->GetClicked());
-	eAssign = szClicked.Equals("All Instances") ? SAS_All : SAS_Cancel;
-	szClicked.Kill();
-	return eAssign;
+	return (StringCompare(pMessage->GetClicked(), "All Instances") == 0) ? SAS_All : SAS_Cancel;
 }
 
 
@@ -2739,7 +2770,7 @@ bool CSculptPage::CanAssignMaterial(void)
 
 	for (i = 0; HasMaterial() && (i < mpSelection->NumObjects()); i++)
 	{
-		if (CSculptCompoundBase::Of(&mpSelection->GetObjectAt(i)).IsNull())
+		if (!CSculptCompoundBase::IsOperand(&mpSelection->GetObjectAt(i)))
 		{
 			return true;
 		}
@@ -2779,7 +2810,6 @@ bool CSculptPage::CanTakeMaterialOff(void)
 Ptr<CSculptInstance> CSculptPage::AddObject(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent)
 {
 	Ptr<CSculptInstance>	pInstance;
-	Ptr<CSculptStep>		pStep;
 	CChars					szNew;
 
 	if (szName == NULL)
@@ -2793,9 +2823,7 @@ Ptr<CSculptInstance> CSculptPage::AddObject(const char* szName, Ptr<CSculptObjec
 		pInstance = OPMalloc<CSculptInstance>(szName, pObject, pParent);
 	}
 	pInstance->muiColour = SculptObjectColour(mpScene->NumObjects());
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create");
-	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pInstance, mpScene->NumObjects(), true));
-	Do(pStep);
+	DoEdit("Create", OLMalloc<CSculptObjectEdit>(Lifetime(), pInstance, mpScene->NumObjects(), true));
 	return pInstance;
 }
 
@@ -2840,11 +2868,7 @@ void CSculptPage::PlaceObject(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosi
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName)
 {
-	Ptr<CSculptStep>	pStep;
-
-	pStep = OLMalloc<CSculptStep>(Lifetime(), szName);
-	pStep->Add(pEdit);
-	Do(pStep);
+	DoEdit(szName, pEdit);
 }
 
 
@@ -2857,16 +2881,13 @@ void CSculptPage::PlaceObjects(Ptr<CSculptPlaceEdit> pEdit, const char* szName)
 void CSculptPage::SetObjectFlags(Ptr<CSculptInstance> pObject, bool bHidden, bool bFrozen, bool bCastShadows, bool bReceiveShadows)
 {
 	Ptr<CSculptProperties>	pChosen;
-	Ptr<CSculptSelection>	pObjects;
 
 	pChosen = OLMalloc<CSculptProperties>(Lifetime(), pObject);
 	pChosen->mbHidden = bHidden;
 	pChosen->mbFrozen = bFrozen;
 	pChosen->mbCastShadows = bCastShadows;
 	pChosen->mbReceiveShadows = bReceiveShadows;
-	pObjects = OLMalloc<CSculptSelection>(Lifetime());
-	pObjects->AddNew(pObject);
-	SetProperties(pObjects, OLMalloc<CSculptProperties>(Lifetime(), pObject), pChosen);
+	SetProperties(OLMalloc<CSculptSelection>(Lifetime(), pObject), OLMalloc<CSculptProperties>(Lifetime(), pObject), pChosen);
 }
 
 
@@ -2880,21 +2901,16 @@ void CSculptPage::Rename(Ptr<CSculptInstance> pObject, const char* szName)
 {
 	Ptr<CSculptProperties>		pAfter;
 	Ptr<CSculptPropertiesEdit>	pEdit;
-	Ptr<CSculptStep>			pStep;
 
 	if (pObject->mszName.Equals(szName))
 	{
 		return;
 	}
 	pAfter = OLMalloc<CSculptProperties>(Lifetime(), pObject);
-	pAfter->mszName.ReInit();
-	pAfter->mszName.Append(szName);
+	pAfter->mszName.Set(szName);
 	pEdit = OLMalloc<CSculptPropertiesEdit>(Lifetime());
 	pEdit->Add(pObject, pAfter);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Rename", true);
-	pStep->Add(pEdit);
-	Do(pStep);
-	mpHistory->SettingHandled();
+	DoEdit("Rename", pEdit, true);
 }
 
 
@@ -2908,10 +2924,9 @@ void CSculptPage::SetSelectedColour(ARGB32 uiColour)
 {
 	Ptr<CSculptProperties>		pAfter;
 	Ptr<CSculptPropertiesEdit>	pEdit;
-	Ptr<CSculptStep>			pStep;
 	size						i;
 
-	if (mpSelection->NumObjects() == 0)
+	if (!HasSelection())
 	{
 		return;
 	}
@@ -2922,52 +2937,7 @@ void CSculptPage::SetSelectedColour(ARGB32 uiColour)
 		pAfter->muiColour = uiColour;
 		pEdit->Add(mpSelection->GetObjectAt(i), pAfter);
 	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Object Colour", true);
-	pStep->Add(pEdit);
-	Do(pStep);
-	mpHistory->SettingHandled();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pChild linked to pParent, NULL for the world, where it is in the
-// world, added to a step's edits: its position, rotation and scale from
-// pParent are its matrix in the world from pParent's (CSculptBuilder::
-// SetPlace), and one that can't be found, from a parent scaled to
-// nothing, is left as it is.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent, Ptr<CSculptPlaceEdit> pPlace, Ptr<CSculptPropertiesEdit> pLinks)
-{
-	Ptr<CSculptProperties>	pAfter;
-	SFloat4x4				sWorld;
-	SFloat4x4				sParent;
-	SFloat4x4				sLocal;
-	SSculptPlace			sBefore;
-	SSculptPlace			sAfter;
-	bool					bPlaced;
-
-	CSculptBuilder::WorldMatrix(&pChild, &sWorld);
-	sLocal = sWorld;
-	bPlaced = true;
-	if (pParent.IsNotNull())
-	{
-		CSculptBuilder::WorldMatrix(&pParent, &sParent);
-		bPlaced = CSculptBuilder::LocalFromWorld(&sWorld, &sParent, &sLocal);
-	}
-	if (bPlaced)
-	{
-		//Its place from its parent, which SetPlace sets in it: it's put back, as the step sets it.
-		sBefore.Get(&pChild);
-		CSculptBuilder::SetPlace(&pChild, &sLocal);
-		sAfter.Get(&pChild);
-		sBefore.Set(&pChild);
-		pPlace->Add(pChild, &sBefore, &sAfter);
-	}
-	pAfter = OLMalloc<CSculptProperties>(Lifetime(), pChild);
-	pAfter->mpParent = pParent;
-	pLinks->Add(pChild, pAfter);
+	DoEdit("Object Colour", pEdit, true);
 }
 
 
@@ -2982,15 +2952,11 @@ void CSculptPage::AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pPar
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent)
 {
-	Ptr<CSculptSelection>	pChildren;
-
 	if (pChild.IsNull())
 	{
 		return false;
 	}
-	pChildren = OTMalloc<CSculptSelection>();
-	pChildren->AddNew(pChild);
-	return Link(pChildren, pParent);
+	return Link(OTMalloc<CSculptSelection>(pChild), pParent);
 }
 
 
@@ -3003,46 +2969,29 @@ bool CSculptPage::Link(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Link(Ptr<CSculptSelection> pChildren, Ptr<CSculptInstance> pParent)
 {
-	Ptr<CSculptInstance>		pChild;
-	Ptr<CSculptInstance>		pAbove;
-	Ptr<CSculptPlaceEdit>		pPlace;
-	Ptr<CSculptPropertiesEdit>	pLinks;
-	Ptr<CSculptStep>			pStep;
-	size						i;
+	Ptr<CSculptInstance>	pChild;
+	Ptr<CSculptLinkEdit>	pLinks;
+	size					i;
 
-	if (pParent.IsNotNull() && (FindObject(pParent) == ARRAY_ELEMENT_NOT_FOUND))
+	if (pParent.IsNotNull() && (!mpScene->mpObjects->Contains(pParent) || pChildren->Has(pParent) || pChildren->HasAbove(pParent)))
 	{
 		return false;
 	}
-	for (pAbove = pParent; pAbove.IsNotNull(); pAbove = pAbove->mpParent)
-	{
-		if (pChildren->Has(pAbove))
-		{
-			return false;
-		}
-	}
 
-	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
-	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	pLinks = OLMalloc<CSculptLinkEdit>(Lifetime());
 	for (i = 0; i < pChildren->NumObjects(); i++)
 	{
 		pChild = pChildren->GetObjectAt(i);
-		for (pAbove = pChild->mpParent; pAbove.IsNotNull() && !pChildren->Has(pAbove); pAbove = pAbove->mpParent)
+		if (!pChildren->HasAbove(pChild) && (pChild->mpParent != pParent) && mpScene->mpObjects->Contains(pChild))
 		{
-		}
-		if (pAbove.IsNull() && (pChild->mpParent != pParent) && (FindObject(pChild) != ARRAY_ELEMENT_NOT_FOUND))
-		{
-			AddLink(pChild, pParent, pPlace, pLinks);
+			pLinks->Add(pChild, pParent);
 		}
 	}
-	if (pLinks->mapObjects.NumElements() == 0)
+	if (pLinks->NumObjects() == 0)
 	{
 		return false;
 	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), pParent.IsNull() ? "Unlink" : "Link");
-	pStep->Add(pPlace);
-	pStep->Add(pLinks);
-	Do(pStep);
+	DoEdit(pParent.IsNull() ? "Unlink" : "Link", pLinks);
 	return true;
 }
 
@@ -3149,15 +3098,12 @@ void CSculptPage::UnlinkCommand(void) { Link(mpSelection, Ptr<CSculptInstance>()
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::CloneCommand(void)
 {
-	SSculptTransformBy	sBy;
-
 	mpTool->Cancel(this);
 	if (!HasSelection())
 	{
 		return;
 	}
-	DescribeTransform(&sBy);
-	mpClones = OLMalloc<CSculptClones>(Lifetime(), this, WithoutInner(mpSelection), &sBy);
+	MakeClones();
 	AskForClones();
 }
 
@@ -3170,11 +3116,22 @@ void CSculptPage::CloneCommand(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSculptTransform> CSculptPage::BeginClones(void)
 {
+	MakeClones();
+	return mpClones->Drag();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Clones of what's selected, moved by the page's settings.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::MakeClones(void)
+{
 	SSculptTransformBy	sBy;
 
 	DescribeTransform(&sBy);
 	mpClones = OLMalloc<CSculptClones>(Lifetime(), this, WithoutInner(mpSelection), &sBy);
-	return mpClones->Drag();
 }
 
 
@@ -3251,15 +3208,7 @@ void CSculptPage::AskForClones(void)
 
 bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, bool bName)
 {
-	Ptr<CSculptCloneDialog>	pDialog;
-
-	pDialog = OTMalloc<CSculptCloneDialog>(mpWindow, mpsLook, psOptions, bCopies, bName);
-	if (!pDialog->Show())
-	{
-		return false;
-	}
-	pDialog->Get(psOptions);
-	return true;
+	return AskSculptDialog(OTMalloc<CSculptCloneDialog>(mpWindow, mpsLook, psOptions, bCopies, bName), psOptions);
 }
 
 
@@ -3277,7 +3226,7 @@ bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects)
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i);
-		if ((GetCompoundBase(pObject) == NULL) && pObject->mpObject->mpBase->CanBeShared() && CSculptCompoundBase::Of(&pObject).IsNull())
+		if ((CSculptCompoundBase::From(&pObject) == NULL) && pObject->mpObject->mpBase->CanBeShared() && !CSculptCompoundBase::IsOperand(&pObject))
 		{
 			return true;
 		}
@@ -3344,7 +3293,7 @@ void CSculptPage::AddCloneSet(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf,
 			szNext.Kill();
 		}
 		pAfter->AddNew(pClone);
-		if (CSculptCompoundBase::Of(&pOf->GetObjectAt(i)).IsNull())
+		if (!CSculptCompoundBase::IsOperand(&pOf->GetObjectAt(i)))
 		{
 			pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pClone, mpScene->NumObjects(), true));
 			mpScene->mpObjects->Add(pClone);
@@ -3403,7 +3352,6 @@ bool CSculptPage::MakeUnique(Ptr<CSculptSelection> pObjects)
 {
 	CHashMapSculptUses		cUses;
 	Ptr<CSculptObjectsEdit>	pEdit;
-	Ptr<CSculptStep>		pStep;
 	Ptr<CSculptInstance>	pObject;
 	int32*					piUses;
 	size					i;
@@ -3427,9 +3375,7 @@ bool CSculptPage::MakeUnique(Ptr<CSculptSelection> pObjects)
 		return false;
 	}
 	mpTool->Cancel(this);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Make Unique");
-	pStep->Add(pEdit);
-	Do(pStep);
+	DoEdit("Make Unique", pEdit);
 	return true;
 }
 
@@ -3447,7 +3393,7 @@ bool CSculptPage::IsMakeUniqueShown(void) { return mpUniqueRow->GetParent().IsNo
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowUnique(void)
 {
-	ShowModifyRow(mpUniqueRow, 2, HasInstances());
+	ShowModifyRow(mpUniqueRow, SMR_Unique, HasInstances());
 }
 
 
@@ -3487,7 +3433,7 @@ bool CSculptPage::HasLinked(void)
 
 	for (i = 0; i < mpSelection->NumObjects(); i++)
 	{
-		if (mpSelection->GetObjectAt(i)->mpParent.IsNotNull() && CSculptCompoundBase::Of(&mpSelection->GetObjectAt(i)).IsNull())
+		if (mpSelection->GetObjectAt(i)->mpParent.IsNotNull() && !CSculptCompoundBase::IsOperand(&mpSelection->GetObjectAt(i)))
 		{
 			return true;
 		}
@@ -3536,15 +3482,11 @@ bool CSculptPage::HasInstances(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 {
-	Ptr<CSculptSelection>	pObjects;
-
 	if (pObject.IsNull())
 	{
 		return false;
 	}
-	pObjects = OLMalloc<CSculptSelection>(Lifetime());
-	pObjects->AddNew(pObject);
-	return RemoveObjects(pObjects);
+	return RemoveObjects(OLMalloc<CSculptSelection>(Lifetime(), pObject));
 }
 
 
@@ -3563,30 +3505,27 @@ bool CSculptPage::RemoveObject(Ptr<CSculptInstance> pObject)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::RemoveObjects(Ptr<CSculptSelection> pObjects)
 {
-	Ptr<CSculptInstance>		pObject;
-	Ptr<CSculptPlaceEdit>		pPlace;
-	Ptr<CSculptPropertiesEdit>	pLinks;
-	Ptr<CSculptStep>			pStep;
-	size						uiRemoved;
-	size						i;
+	Ptr<CSculptInstance>	pObject;
+	Ptr<CSculptLinkEdit>	pLinks;
+	Ptr<CSculptStep>		pStep;
+	size					uiRemoved;
+	size					i;
 
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Delete");
 	AddDeselect(pStep, pObjects);
 	AddWithoutSurroundings(pStep, pObjects);
 	uiRemoved = AddWithoutOperands(pStep, pObjects);
-	pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
-	pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
+	pLinks = OLMalloc<CSculptLinkEdit>(Lifetime());
 	for (i = 0; i < mpScene->NumObjects(); i++)
 	{
 		pObject = mpScene->GetObjectAt(i);
 		if (pObject->mpParent.IsNotNull() && pObjects->Has(pObject->mpParent) && !pObjects->Has(pObject))
 		{
-			AddLink(pObject, Ptr<CSculptInstance>(), pPlace, pLinks);
+			pLinks->Add(pObject, Ptr<CSculptInstance>());
 		}
 	}
-	if (pLinks->mapObjects.NumElements() > 0)
+	if (pLinks->NumObjects() > 0)
 	{
-		pStep->Add(pPlace);
 		pStep->Add(pLinks);
 	}
 	for (i = mpScene->NumObjects(); i > 0; i--)
@@ -3701,7 +3640,6 @@ void CSculptPage::NodesEdited(void)
 void CSculptPage::OutputSet(void)
 {
 	Ptr<CSculptMaterialProperties>	pAfter;
-	Ptr<CSculptStep>				pStep;
 	const char*						szName;
 	bool							bTicked;
 
@@ -3709,16 +3647,13 @@ void CSculptPage::OutputSet(void)
 	pAfter->mbTwoSided = mpNodes->IsTwoSided();
 	pAfter->mfTexelsPerUnit = mpNodes->GetTexelsPerUnit();
 	pAfter->miLargestImage = mpNodes->GetLargestImage();
-	bTicked = (pAfter->mbTwoSided != mpMaterial->mbTwoSided);
-	if ((pAfter->mfTexelsPerUnit == mpMaterial->mfTexelsPerUnit) && (pAfter->miLargestImage == mpMaterial->miLargestImage) && !bTicked)
+	if (pAfter->IsImageAs(mpMaterial))
 	{
 		return;
 	}
+	bTicked = (pAfter->mbTwoSided != mpMaterial->mbTwoSided);
 	szName = bTicked ? "2-Sided" : ((pAfter->miLargestImage != mpMaterial->miLargestImage) ? "Largest Image" : "Texels per Unit");
-	pStep = OLMalloc<CSculptStep>(Lifetime(), szName, !bTicked);
-	pStep->Add(OLMalloc<CSculptMaterialEdit>(Lifetime(), mpMaterial, pAfter));
-	Do(pStep);
-	mpHistory->SettingHandled();
+	DoEdit(szName, OLMalloc<CSculptMaterialEdit>(Lifetime(), mpMaterial, pAfter), !bTicked);
 }
 
 
@@ -3726,15 +3661,43 @@ void CSculptPage::OutputSet(void)
 //
 // pStep done, and added to the history: its edits made, first to last,
 // through the Apply functions, and what they changed asked for together,
-// as an undo's is.
+// as an undo's is.  A setting's step is timed from now, once shown
+// (CSculptHistory::SettingHandled).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::Do(Ptr<CSculptStep> pStep)
 {
-	mbApplying = true;
+	BeginApplying();
 	pStep->Redo(this);
 	mpHistory->Add(pStep);
 	Applied(true);
+	mpHistory->SettingHandled();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A step of the one edit, done.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::DoEdit(const char* szName, Ptr<CSculptEdit> pEdit, bool bSetting)
+{
+	Ptr<CSculptStep>	pStep;
+
+	pStep = OLMalloc<CSculptStep>(Lifetime(), szName, bSetting);
+	pStep->Add(pEdit);
+	Do(pStep);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pObject's CSculptObject's base is pBase: a step.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::SetBase(Ptr<CSculptInstance> pObject, Ptr<CSculptBase> pBase, const char* szStep, bool bSetting)
+{
+	DoEdit(szStep, OLMalloc<CSculptBaseEdit>(Lifetime(), pObject->mpObject, pBase), bSetting);
 }
 
 
@@ -3747,7 +3710,7 @@ void CSculptPage::Do(Ptr<CSculptStep> pStep)
 bool CSculptPage::Undo(bool bStep)
 {
 	mpTool->Cancel(this);
-	mbApplying = true;
+	BeginApplying();
 	return Applied(mpHistory->Undo(this, bStep));
 }
 
@@ -3755,7 +3718,7 @@ bool CSculptPage::Undo(bool bStep)
 bool CSculptPage::Redo(bool bStep)
 {
 	mpTool->Cancel(this);
-	mbApplying = true;
+	BeginApplying();
 	return Applied(mpHistory->Redo(this, bStep));
 }
 
@@ -3768,17 +3731,58 @@ bool CSculptPage::Redo(bool bStep)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Applied(bool bDone)
 {
-	mbApplying = false;
+	mbBuiltApplied = mpBuilder->FindMoved() || mbBuiltApplied;
+	EndApplying(false);
+	ShowModifyRows();
+	return bDone;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Between these two the Apply functions only mark what they change, and at
+// the end it's shown and asked for all together.  One pair may be inside
+// another: bWas is what BeginApplying returned, and only the outer one's end
+// asks.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSculptPage::BeginApplying(void)
+{
+	bool	bWas;
+
+	bWas = mbApplying;
+	mbApplying = true;
+	return bWas;
+}
+
+
+void CSculptPage::EndApplying(bool bWas)
+{
+	mbApplying = bWas;
+	if (mbApplying)
+	{
+		return;
+	}
 	if (mbStacksApplied)
 	{
 		mbStacksApplied = false;
 		mpModifiers->StacksChanged();
 	}
-	if (mpBuilder->FindMoved() || mbBuiltApplied)
+	if (mbBuiltApplied)
 	{
 		mbBuiltApplied = false;
 		Rebake(true, SRB_Applied);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Modify tab's rows under the stack are those the current object has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::ShowModifyRows(void)
+{
 	ShowUnique();
 	ShowOperandForm();
 	ShowSlots();
@@ -3786,7 +3790,6 @@ bool CSculptPage::Applied(bool bDone)
 	ShowScatter();
 	ShowTile();
 	ShowPresets();
-	return bDone;
 }
 
 
@@ -3850,12 +3853,9 @@ void CSculptPage::ApplyMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptMater
 	bool	bNamed;
 
 	bNamed = !pMaterial->mszName.Equals(pProperties->mszName);
-	bAnother = (pMaterial->mfTexelsPerUnit != pProperties->mfTexelsPerUnit) || (pMaterial->miLargestImage != pProperties->miLargestImage) ||
-			(pMaterial->mbTwoSided != pProperties->mbTwoSided);
+	bAnother = !pProperties->IsImageAs(pMaterial);
 	pMaterial->mszName.Set(pProperties->mszName.Text());
-	pMaterial->mfTexelsPerUnit = pProperties->mfTexelsPerUnit;
-	pMaterial->miLargestImage = pProperties->miLargestImage;
-	pMaterial->mbTwoSided = pProperties->mbTwoSided;
+	pProperties->GiveImage(pMaterial);
 	if (pMaterial == mpMaterial)
 	{
 		mpNodes->ShowImageSize(pMaterial->mfTexelsPerUnit, pMaterial->miLargestImage);
@@ -3945,7 +3945,7 @@ void CSculptPage::RebakeMaterial(Ptr<CSculptMaterial> pMaterial)
 	Ptr<CSculptBuilt>	pBuilt;
 	size				i;
 
-	if (pMaterial == mpMaterial)
+	if ((pMaterial == mpMaterial) && !mbApplying)
 	{
 		Rebake(true, SRB_Material);
 		return;
@@ -4040,7 +4040,7 @@ void CSculptPage::ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace
 	Ptr<CSculptBuilt>	pCompound;
 
 	psPlace->Set(&pObject);
-	pCompound = CSculptCompoundBase::Of(&pObject).IsNull() ? Ptr<CSculptBuilt>() : mpBuilder->FindBuilt(pObject->mpParent->mpObject);
+	pCompound = CSculptCompoundBase::IsOperand(&pObject) ? mpBuilder->FindBuilt(pObject->mpParent->mpObject) : Ptr<CSculptBuilt>();
 	if (pCompound.IsNotNull())
 	{
 		RebakeBuilt(pCompound);
@@ -4062,18 +4062,12 @@ void CSculptPage::ApplyPlaces(CArray<CSculptInstance>* papObjects, CArraySculptP
 	bool	bApplying;
 	size	i;
 
-	bApplying = mbApplying;
-	mbApplying = true;
+	bApplying = BeginApplying();
 	for (i = 0; i < papObjects->NumElements(); i++)
 	{
 		ApplyPlace(papObjects->Get(i), pasPlaces->Get(i));
 	}
-	mbApplying = bApplying;
-	if (!mbApplying && mbBuiltApplied)
-	{
-		mbBuiltApplied = false;
-		Rebake(true, SRB_Applied);
-	}
+	EndApplying(bApplying);
 }
 
 
@@ -4180,6 +4174,25 @@ void CSculptPage::ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSc
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object of its own CSculptObject, of pBase with no modifiers, named and
+// coloured as the scene's next.  It's in no scene yet.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptPage::NewInstance(Ptr<CSculptBase> pBase, Ptr<CSculptMaterial> pMaterial, Ptr<CSculptInstance> pParent)
+{
+	Ptr<CSculptInstance>	pInstance;
+	CChars					szName;
+
+	mpScene->NewName(pBase->GetKindName(), false, &szName);
+	pInstance = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), pMaterial), pParent);
+	szName.Kill();
+	pInstance->muiColour = SculptObjectColour(mpScene->NumObjects());
+	return pInstance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An object of pBase, with no material, being made with the mouse: it's
 // drawn, and isn't the scene's until it's kept, so nothing else that's
 // done meanwhile meets it.  Its name and colour are the next.
@@ -4188,12 +4201,8 @@ void CSculptPage::ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSc
 Ptr<CSculptInstance> CSculptPage::DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation)
 {
 	Ptr<CSculptInstance>	pMaking;
-	CChars					szName;
 
-	mpScene->NewName(pBase->GetKindName(), false, &szName);
-	pMaking = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
-	szName.Kill();
-	pMaking->muiColour = SculptObjectColour(mpScene->NumObjects());
+	pMaking = NewInstance(pBase, Ptr<CSculptMaterial>(), Ptr<CSculptInstance>());
 	pMaking->msPosition = *psPosition;
 	pMaking->msRotation = *psRotation;
 	DrawObject(pMaking);
@@ -4224,27 +4233,18 @@ void CSculptPage::KeepMaking(Ptr<CSculptInstance> pObject, Ptr<CSculptInstance> 
 {
 	Ptr<CSculptSelection>	pAfter;
 	Ptr<CSculptStep>		pStep;
-	SFloat4x4				sWorld;
-	SFloat4x4				sParent;
-	SFloat4x4				sLocal;
 
 	if (pCompound.IsNotNull())
 	{
 		mpBuilder->Removed(pObject);
-		CSculptBuilder::WorldMatrix(&pObject, &sWorld);
-		CSculptBuilder::WorldMatrix(&pCompound, &sParent);
-		if (CSculptBuilder::LocalFromWorld(&sWorld, &sParent, &sLocal))
-		{
-			CSculptBuilder::SetPlace(&pObject, &sLocal);
-		}
+		CSculptBuilder::PlaceUnder(&pObject, pCompound);
 		pObject->mpParent = pCompound;
 		KeepOperand(pCompound, pObject, SOO_Union);
 		mpMade = pObject;
 		ShowMade();
 		return;
 	}
-	pAfter = OLMalloc<CSculptSelection>(Lifetime());
-	pAfter->AddNew(pObject);
+	pAfter = OLMalloc<CSculptSelection>(Lifetime(), pObject);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create");
 	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pObject, mpScene->NumObjects(), true));
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
@@ -4368,11 +4368,11 @@ void CSculptPage::SetTool(Ptr<CSculptTool> pTool)
 	mpTool->Cancel(this);
 	mpTool = pTool.IsNotNull() ? pTool : Ptr<CSculptTool>(OLMalloc<CSculptSelectTool>(Lifetime()));
 	TellHover();
-	mpOperandForm->SetAdding(IsAddingOperands());
-	mpSurroundings->SetAdding(IsAddingSurroundings());
-	mpScatterForm->SetAdding(IsScatterPicking(SCP_Copied));
-	mpScatterForm->SetPicking(IsScatterPicking(SCP_Surface));
-	mpCreate->GetScatterButton()->SetHighlighted(IsScatterPicking(SCP_Make));
+	mpOperandForm->SetAdding(IsPicking(SPK_Operand));
+	mpSurroundings->SetAdding(IsPicking(SPK_Surrounding));
+	mpScatterForm->SetAdding(IsPicking(SPK_Copied));
+	mpScatterForm->SetPicking(IsPicking(SPK_Surface));
+	mpCreate->GetScatterButton()->SetHighlighted(IsPicking(SPK_Scatter));
 	mpStatusBar->Changed();
 	pcCreate = dynamic_cast<CSculptCreateTool*>(&mpTool);
 	mpCreate->SetHighlighted((pcCreate != NULL) ? pcCreate->GetKind() : -1);
@@ -4614,7 +4614,7 @@ bool CSculptPage::GetGizmo(ETransformGizmo eKind, STransformGizmo* psGizmo)
 	SFloat32Vec3			sPivot;
 	SFloat32Vec3			asAxes[3];
 
-	if (mpSelection->NumObjects() == 0)
+	if (!HasSelection())
 	{
 		return false;
 	}
@@ -4661,11 +4661,8 @@ bool CSculptPage::KeepTransform(Ptr<CSculptTransform> pTransform, const char* sz
 	pStep = OLMalloc<CSculptStep>(Lifetime(), szName, bSetting);
 	pStep->Add(pEdit);
 	mpHistory->Add(pStep);
-	if (bSetting)
-	{
-		mpHistory->SettingHandled();
-	}
 	AskForMoved();
+	mpHistory->SettingHandled();
 	return true;
 }
 
@@ -4685,7 +4682,7 @@ bool CSculptPage::GetTransformNumbers(SFloat32Vec3* psNumbers)
 	ETransformGizmo			eKind;
 
 	psNumbers->Init(0.0f, 0.0f, 0.0f);
-	if (mpSelection->NumObjects() == 0)
+	if (!HasSelection())
 	{
 		return false;
 	}
@@ -4719,7 +4716,7 @@ void CSculptPage::SetTransformNumber(int32 iAxis, float32 fNumber)
 	SFloat32Vec3			sFurther;
 	const char*				szName;
 
-	if (mpSelection->NumObjects() == 0)
+	if (!HasSelection())
 	{
 		return;
 	}
@@ -4860,7 +4857,6 @@ void CSculptPage::CreateSettingChanged(CSculptCreatePanel* pcPanel)
 	Ptr<CSculptBase>	pBase;
 	Ptr<CSculptBase>	pAfter;
 	Ptr<CMeshModifier>	pSettings;
-	Ptr<CSculptStep>	pStep;
 
 	pBase = GetMadeBase();
 	pSettings = pcPanel->GetSettings();
@@ -4869,10 +4865,7 @@ void CSculptPage::CreateSettingChanged(CSculptCreatePanel* pcPanel)
 		return;
 	}
 	pAfter = pBase->MakeLike(&pSettings);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Parameter Change", true);
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), mpMade->mpObject, pBase, pAfter));
-	Do(pStep);
-	mpHistory->SettingHandled();
+	DoEdit("Parameter Change", OLMalloc<CSculptBaseEdit>(Lifetime(), mpMade->mpObject, pAfter), true);
 }
 
 
@@ -4984,19 +4977,41 @@ void CSculptPage::EndUnusableTool(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A command of the page's whose keys, NULL for none, are read over the
-// view alone: its context is set before it's given any, as they'd be
-// every place's otherwise.
+// One of AddCommands' table.  A view's own has its keys, NULL for none, read
+// over the view alone: its context is set before it's given any, as they'd
+// be every place's otherwise.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CCommand> CSculptPage::AddViewCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szText, const char* szKeys, void (CSculptPage::*fRun)(void), Ptr<CImageCel> pIcon)
+void CSculptPage::AddCommand(Ptr<CCommandSet> pCommands, const SSculptCommand* psCommand)
 {
 	Ptr<CCommand>	pCommand;
+	Ptr<CImageCel>	pIcon;
 
-	pCommand = pCommands->Add(szName, szText, NULL, pIcon, this, fRun);
-	pCommand->SetContext(SCENE_VIEW_CONTEXT);
-	pCommand->AddDefaultKeys(szKeys);
-	return pCommand;
+	if (psCommand->eIcon != SIC_Count)
+	{
+		pIcon = MakeIcon(psCommand->eIcon);
+	}
+	if ((psCommand->eKind == SCC_Posted) || (psCommand->eKind == SCC_PostedInView))
+	{
+		pCommand = pCommands->AddPosted(psCommand->szName, psCommand->szText, NULL, pIcon, this, psCommand->fRun);
+	}
+	else
+	{
+		pCommand = pCommands->Add(psCommand->szName, psCommand->szText, NULL, pIcon, this, psCommand->fRun);
+	}
+	if ((psCommand->eKind == SCC_View) || (psCommand->eKind == SCC_PostedInView))
+	{
+		pCommand->SetContext(SCENE_VIEW_CONTEXT);
+		pCommand->AddDefaultKeys(psCommand->szKeys);
+	}
+	if (psCommand->fIsEnabled != NULL)
+	{
+		pCommand->SetEnabledCheck(this, psCommand->fIsEnabled);
+	}
+	if (psCommand->fIsChecked != NULL)
+	{
+		pCommand->SetCheckedCheck(this, psCommand->fIsChecked);
+	}
 }
 
 
@@ -5020,8 +5035,43 @@ Ptr<CImageCel> CSculptPage::MakeIcon(ESculptIcon eIcon)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 {
+	static const SSculptCommand	asCommands[] =
+	{
+		{ SCC_View,	"Edit.Delete",	"Delete",	"Delete",	&CSculptPage::DeleteCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_PostedInView,	"Edit.Clone",	"Clone...",	"Control+V",	&CSculptPage::CloneCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.MakeUnique",	"Make Unique",	NULL,	&CSculptPage::MakeUniqueCommand,	&CSculptPage::HasInstances,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.Unlink",	"Unlink Selection",	NULL,	&CSculptPage::UnlinkCommand,	&CSculptPage::HasLinked,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Edit.MakeCompound",	"Make Compound",	NULL,	&CSculptPage::CompoundCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Edit.Scatter",	"Scatter",	NULL,	&CSculptPage::ScatterCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.ExtractOperand",	"Extract Operand",	NULL,	&CSculptPage::ExtractCommand,	&CSculptPage::HasOperand,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Edit.CollapseTo",	"Collapse To",	NULL,	&CSculptPage::CollapseToCommand,	&CSculptPage::CanCollapseTo,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Edit.CollapseAll",	"Collapse All",	NULL,	&CSculptPage::CollapseAllCommand,	&CSculptPage::CanCollapseAll,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Edit.Mirror",	"Mirror...",	NULL,	&CSculptPage::MirrorCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Edit.Array",	"Array...",	NULL,	&CSculptPage::ArrayCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.Align",	"Align",	"Alt+A",	&CSculptPage::AlignCommand,	&CSculptPage::HasSelection,	&CSculptPage::IsAligning,	SIC_Count },
+		{ SCC_Posted,	"Edit.ResetXForm",	"Reset XForm",	NULL,	&CSculptPage::ResetXFormCommand,	&CSculptPage::CanResetXForm,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.SelectAll",	"Select All",	"Control+A",	&CSculptPage::SelectAll,	&CSculptPage::HasObjects,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.SelectNone",	"Select None",	"Control+D",	&CSculptPage::SelectNone,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.SelectInvert",	"Select Invert",	"Control+I",	&CSculptPage::SelectInvert,	&CSculptPage::HasObjects,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.SelectObject",	"Select Object",	"Q",	&CSculptPage::SelectCommand,	NULL,	&CSculptPage::IsSelecting,	SIC_Select },
+		{ SCC_View,	"Edit.Move",	"Move",	"W",	&CSculptPage::MoveCommand,	NULL,	&CSculptPage::IsMoving,	SIC_Move },
+		{ SCC_View,	"Edit.Rotate",	"Rotate",	"E",	&CSculptPage::RotateCommand,	NULL,	&CSculptPage::IsRotating,	SIC_Rotate },
+		{ SCC_View,	"Edit.Scale",	"Scale",	"R",	&CSculptPage::ScaleCommand,	NULL,	&CSculptPage::IsScaling,	SIC_Scale },
+		{ SCC_View,	"Edit.SelectionLock",	"Selection Lock",	"Space",	&CSculptPage::LockCommand,	&CSculptPage::HasSelection,	&CSculptPage::IsSelectionLocked,	SIC_Count },
+		{ SCC_View,	"Edit.Isolate",	"Isolate Selection",	"Alt+Q",	&CSculptPage::IsolateCommand,	&CSculptPage::CanIsolate,	&CSculptPage::IsIsolated,	SIC_Count },
+		{ SCC_View,	"Edit.Hide",	"Hide Selection",	NULL,	&CSculptPage::HideCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.UnhideAll",	"Unhide All",	NULL,	&CSculptPage::UnhideAllCommand,	&CSculptPage::HasHidden,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.Freeze",	"Freeze Selection",	NULL,	&CSculptPage::FreezeCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_View,	"Edit.UnfreezeAll",	"Unfreeze All",	NULL,	&CSculptPage::UnfreezeAllCommand,	&CSculptPage::HasFrozen,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Edit.ObjectProperties",	"Object Properties...",	NULL,	&CSculptPage::PropertiesCommand,	&CSculptPage::HasSelection,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Material.Assign",	"Assign to Selection",	NULL,	&CSculptPage::AssignMaterialCommand,	&CSculptPage::CanAssignMaterial,	NULL,	SIC_Count },
+		{ SCC_Posted,	"Material.TakeOff",	"Take Off Selection",	NULL,	&CSculptPage::TakeMaterialOffCommand,	&CSculptPage::CanTakeMaterialOff,	NULL,	SIC_Count },
+		{ SCC_Plain,	"Material.Copy",	"Copy Material",	NULL,	&CSculptPage::CopyMaterialCommand,	&CSculptPage::HasMaterial,	NULL,	SIC_Count },
+		{ SCC_Plain,	"Material.Delete",	"Delete Material",	NULL,	&CSculptPage::DeleteMaterialCommand,	&CSculptPage::HasMaterial,	NULL,	SIC_Count },
+	};
 	Ptr<CCommand>		pCommand;
 	Ptr<CMenuContainer>	pMenu;
+	size				i;
 
 	//Undo and Redo's keys give the standard commands, which whatever has the keys takes: the page, or a field its own.
 	pCommand = pCommands->Add("Edit.Undo", "Undo", "Control+Z", MakeIcon(SIC_Undo), this, &CSculptPage::UndoCommand);
@@ -5038,75 +5088,12 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetEnabledCheck(this, &CSculptPage::CanRedoStep);
 	mpViews->AddCommands(pCommands);
 	AddShowCommands(pCommands);
-	pCommand = AddViewCommand(pCommands, "Edit.Delete", "Delete", "Delete", &CSculptPage::DeleteCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = pCommands->AddPosted("Edit.Clone", "Clone...", NULL, Ptr<CImageCel>(), this, &CSculptPage::CloneCommand);
-	pCommand->SetContext(SCENE_VIEW_CONTEXT);
-	pCommand->AddDefaultKeys("Control+V");
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = AddViewCommand(pCommands, "Edit.MakeUnique", "Make Unique", NULL, &CSculptPage::MakeUniqueCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasInstances);
-	pCommand = AddViewCommand(pCommands, "Edit.Unlink", "Unlink Selection", NULL, &CSculptPage::UnlinkCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasLinked);
-	pCommand = pCommands->AddPosted("Edit.MakeCompound", "Make Compound", NULL, Ptr<CImageCel>(), this, &CSculptPage::CompoundCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = pCommands->AddPosted("Edit.Scatter", "Scatter", NULL, Ptr<CImageCel>(), this, &CSculptPage::ScatterCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = AddViewCommand(pCommands, "Edit.ExtractOperand", "Extract Operand", NULL, &CSculptPage::ExtractCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasOperand);
-	pCommand = pCommands->AddPosted("Edit.CollapseTo", "Collapse To", NULL, Ptr<CImageCel>(), this, &CSculptPage::CollapseToCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseTo);
-	pCommand = pCommands->AddPosted("Edit.CollapseAll", "Collapse All", NULL, Ptr<CImageCel>(), this, &CSculptPage::CollapseAllCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::CanCollapseAll);
-	pCommand = pCommands->AddPosted("Edit.Mirror", "Mirror...", NULL, Ptr<CImageCel>(), this, &CSculptPage::MirrorCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = pCommands->AddPosted("Edit.Array", "Array...", NULL, Ptr<CImageCel>(), this, &CSculptPage::ArrayCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = AddViewCommand(pCommands, "Edit.Align", "Align", "Alt+A", &CSculptPage::AlignCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsAligning);
-	pCommand = pCommands->AddPosted("Edit.ResetXForm", "Reset XForm", NULL, Ptr<CImageCel>(), this, &CSculptPage::ResetXFormCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::CanResetXForm);
-	pCommand = AddViewCommand(pCommands, "Edit.SelectAll", "Select All", "Control+A", &CSculptPage::SelectAll);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasObjects);
-	pCommand = AddViewCommand(pCommands, "Edit.SelectNone", "Select None", "Control+D", &CSculptPage::SelectNone);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = AddViewCommand(pCommands, "Edit.SelectInvert", "Select Invert", "Control+I", &CSculptPage::SelectInvert);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasObjects);
-	pCommand = AddViewCommand(pCommands, "Edit.SelectObject", "Select Object", "Q", &CSculptPage::SelectCommand, MakeIcon(SIC_Select));
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsSelecting);
-	pCommand = AddViewCommand(pCommands, "Edit.Move", "Move", "W", &CSculptPage::MoveCommand, MakeIcon(SIC_Move));
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsMoving);
-	pCommand = AddViewCommand(pCommands, "Edit.Rotate", "Rotate", "E", &CSculptPage::RotateCommand, MakeIcon(SIC_Rotate));
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsRotating);
-	pCommand = AddViewCommand(pCommands, "Edit.Scale", "Scale", "R", &CSculptPage::ScaleCommand, MakeIcon(SIC_Scale));
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsScaling);
-	pCommand = AddViewCommand(pCommands, "Edit.SelectionLock", "Selection Lock", "Space", &CSculptPage::LockCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsSelectionLocked);
-	pCommand = AddViewCommand(pCommands, "Edit.Isolate", "Isolate Selection", "Alt+Q", &CSculptPage::IsolateCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::CanIsolate);
-	pCommand->SetCheckedCheck(this, &CSculptPage::IsIsolated);
-	pCommand = AddViewCommand(pCommands, "Edit.Hide", "Hide Selection", NULL, &CSculptPage::HideCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = AddViewCommand(pCommands, "Edit.UnhideAll", "Unhide All", NULL, &CSculptPage::UnhideAllCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasHidden);
-	pCommand = AddViewCommand(pCommands, "Edit.Freeze", "Freeze Selection", NULL, &CSculptPage::FreezeCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
-	pCommand = AddViewCommand(pCommands, "Edit.UnfreezeAll", "Unfreeze All", NULL, &CSculptPage::UnfreezeAllCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasFrozen);
+	for (i = 0; i < sizeof(asCommands) / sizeof(asCommands[0]); i++)
+	{
+		AddCommand(pCommands, &asCommands[i]);
+	}
 	mpLayout->AddCommands(pCommands);
-	pCommand = pCommands->AddPosted("Edit.ObjectProperties", "Object Properties...", NULL, Ptr<CImageCel>(), this, &CSculptPage::PropertiesCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasSelection);
 	mpExplorer->AddMenu(pCommands);
-	pCommand = pCommands->AddPosted("Material.Assign", "Assign to Selection", NULL, Ptr<CImageCel>(), this, &CSculptPage::AssignMaterialCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::CanAssignMaterial);
-	pCommand = pCommands->AddPosted("Material.TakeOff", "Take Off Selection", NULL, Ptr<CImageCel>(), this, &CSculptPage::TakeMaterialOffCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::CanTakeMaterialOff);
-	pCommand = pCommands->Add("Material.Copy", "Copy Material", NULL, Ptr<CImageCel>(), this, &CSculptPage::CopyMaterialCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasMaterial);
-	pCommand = pCommands->Add("Material.Delete", "Delete Material", NULL, Ptr<CImageCel>(), this, &CSculptPage::DeleteMaterialCommand);
-	pCommand->SetEnabledCheck(this, &CSculptPage::HasMaterial);
 	mpMaterialList->AddMenu(pCommands);
 	pMenu = mpModifiers->CreateListMenu();
 	pMenu->AddItem(pCommands->Find("Edit.CollapseTo"));

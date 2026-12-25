@@ -84,8 +84,8 @@ static Ptr<CMesh> TestSculptTreeMesh(STestSculptStack* ps)
 	{
 		sBounds.Add(pMesh->GetPosition(i));
 	}
-	AssertFloat(sBounds.sMinimum.x, pBuilt->msMinimum.x, 4);
-	AssertFloat(sBounds.sMaximum.y, pBuilt->msMaximum.y, 4);
+	AssertFloat(sBounds.sMinimum.x, pBuilt->msBounds.sMinimum.x, 4);
+	AssertFloat(sBounds.sMaximum.y, pBuilt->msBounds.sMaximum.y, 4);
 	return pMesh;
 }
 
@@ -322,7 +322,7 @@ static uint64 TestSculptTreeImageHash(CMesh* pcMesh, int32 iSlot)
 //
 // Collapsed, a tree is a plain mesh whose twigs and leaves share the images
 // they did, the same to the byte.  So it is saved and opened, and
-// with a modifier on it and collapsed again.
+// with a modifier on it and collapsed again, which its stack follows.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptTreeCollapsed(void)
@@ -331,8 +331,7 @@ void TestSculptTreeCollapsed(void)
 	char		szDirectory[] = "Output" _FS_ "SculptTreeCollapsed";
 	char		szFile[] = "Output" _FS_ "SculptTreeCollapsed" _FS_ "Tree.sculpt";
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack		s;
@@ -344,6 +343,7 @@ void TestSculptTreeCollapsed(void)
 		int32					iLeaves;
 		int						iFaces;
 		int32					i;
+		float32					fWas;
 
 		s.Init();
 		pTree = TestSculptTreeAdd(&s, TEST_SCULPT_TREE_AGE, TEST_SCULPT_TREE_FACES, MakeSolidStone(LT_Persistent, 1));
@@ -385,6 +385,15 @@ void TestSculptTreeCollapsed(void)
 			AssertTrue(uiLeaves == TestSculptTreeImageHash(&pMesh, TEST_SCULPT_TREE_LEAVES));
 		}
 
+		//Collapsed once more under a modifier that moves it, its stack makes the mesh it was collapsed to, moved.
+		fWas = pMesh->GetPosition(0)->x;
+		s.AddRow("XForm");
+		s.pPanel->SetParameter(0, 2.0);
+		s.Run("Edit.CollapseAll");
+		pMesh = TestSculptTreeMesh(&s);
+		AssertFloat(fWas + 2.0f, s.Mesh(pTree)->GetPosition(0)->x, 4);
+		AssertFloat(fWas + 2.0f, pMesh->GetPosition(0)->x, 4);
+
 		pMesh = NULL;
 		pTree = NULL;
 		s.Kill();
@@ -408,8 +417,7 @@ void TestSculptTreeExported(void)
 	char		szDirectory[] = "Output" _FS_ "SculptTree";
 	char		szFile[] = "Output" _FS_ "SculptTree" _FS_ "Tree.obj";
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack	s;

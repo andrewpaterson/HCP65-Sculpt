@@ -82,6 +82,7 @@ void CSculptMaterialForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculp
 	maszOpen.Init();
 	iGap = psLook->pcTheme->GetMetric(TM_DialogRowGap);
 	mpRows = OTMalloc<CSculptNodeRows>(this, psLook->pcTheme);
+	mpOutput = OTMalloc<CSculptOutputRows>(&mpNodes);
 	mpRows->GetChangeEvent()->Add(this, &CSculptMaterialForm::RowChanged);
 
 	mpName = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
@@ -133,10 +134,7 @@ void CSculptMaterialForm::Class(void)
 	M_Pointer(mpRows);
 	M_Embedded(mapSections);
 	U_Unknown(CArrayChars, maszOpen);
-	M_Pointer(mpDisplacement);
-	M_Pointer(mpTexelsPerUnit);
-	M_Pointer(mpLargestImage);
-	M_Pointer(mpTwoSided);
+	M_Pointer(mpOutput);
 }
 
 
@@ -165,14 +163,11 @@ Ptr<CSculptSlotList> CSculptMaterialForm::GetSlots(void) const { return mpSlots;
 Ptr<CSculptNodeRows> CSculptMaterialForm::GetRows(void) const { return mpRows; }
 size CSculptMaterialForm::NumSections(void) { return mapSections.NumElements(); }
 Ptr<CSculptMaterialSection> CSculptMaterialForm::GetSection(size uiIndex) { return mapSections.Get(uiIndex); }
-Ptr<CNumberField> CSculptMaterialForm::GetDisplacementField(void) const { return mpDisplacement; }
-Ptr<CNumberField> CSculptMaterialForm::GetTexelsPerUnitField(void) const { return mpTexelsPerUnit; }
-Ptr<CNumberField> CSculptMaterialForm::GetLargestImageField(void) const { return mpLargestImage; }
-Ptr<CCheckBox> CSculptMaterialForm::GetTwoSidedBox(void) const { return mpTwoSided; }
+Ptr<CNumberField> CSculptMaterialForm::GetDisplacementField(void) { return mpOutput->GetDisplacement(); }
+Ptr<CNumberField> CSculptMaterialForm::GetTexelsPerUnitField(void) { return mpOutput->GetTexelsPerUnit(); }
+Ptr<CNumberField> CSculptMaterialForm::GetLargestImageField(void) { return mpOutput->GetLargestImage(); }
+Ptr<CCheckBox> CSculptMaterialForm::GetTwoSidedBox(void) { return mpOutput->GetTwoSided(); }
 void CSculptMaterialForm::RowChanged(void) { mpNodes->FieldChanged(); }  //Which has ValuesShown called.
-void CSculptMaterialForm::DisplacementChanged(CNumberField* pcField) { mpNodes->SetDisplacement((float32)pcField->GetValue()); }
-void CSculptMaterialForm::ImageSizeChanged(CNumberField* pcField) { mpNodes->SetImageSize((float32)mpTexelsPerUnit->GetValue(), (int32)mpLargestImage->GetValue()); }
-void CSculptMaterialForm::TwoSidedTicked(CCheckBox* pcBox) { mpNodes->SetTwoSided(pcBox->IsTicked()); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -287,10 +282,7 @@ void CSculptMaterialForm::RemoveRows(void)
 	mpForm->RemoveAllRows();
 	mapSections.RemoveAll();
 	mpRows->Forget();
-	mpDisplacement = NULL;
-	mpTexelsPerUnit = NULL;
-	mpLargestImage = NULL;
-	mpTwoSided = NULL;
+	mpOutput->Forget();
 }
 
 
@@ -323,13 +315,7 @@ void CSculptMaterialForm::GraphShown(void)
 void CSculptMaterialForm::ValuesShown(void)
 {
 	mpRows->ShowValues();
-	if (mpDisplacement.IsNotNull())
-	{
-		mpDisplacement->SetValue(mpNodes->GetDisplacement());
-		mpTexelsPerUnit->SetValue(mpNodes->GetTexelsPerUnit());
-		mpLargestImage->SetValue(mpNodes->GetLargestImage());
-		mpTwoSided->SetTicked(mpNodes->IsTwoSided());
-	}
+	mpOutput->ShowValues();
 }
 
 
@@ -435,35 +421,17 @@ void CSculptMaterialForm::AddOutput(Ptr<CForm> pForm)
 {
 	Ptr<CLabel>	pNote;
 
-	mpDisplacement = AddNumber(pForm, "Displacement", mpNodes->GetDisplacement(), 0.0, SCULPT_DISPLACEMENT_MAX);
-	mpDisplacement->GetChangeEvent()->Add(this, &CSculptMaterialForm::DisplacementChanged);
+	mpOutput->Make(mpWindow, mpsLook->pcTheme);
+	pForm->AddRow(NULL, mpOutput->GetDisplacement());
 	if (mpNodes->GetNote()[0] != '\0')
 	{
 		pNote = pForm->AddText(mpNodes->GetNote(), true);
 		pNote->SetMultiLine(true);
 	}
-	mpTexelsPerUnit = AddNumber(pForm, "Texels per Unit", mpNodes->GetTexelsPerUnit(), SCULPT_DENSITY_LEAST, SCULPT_DENSITY_MOST);
-	mpTexelsPerUnit->GetChangeEvent()->Add(this, &CSculptMaterialForm::ImageSizeChanged);
-	mpLargestImage = AddNumber(pForm, "Largest Image", mpNodes->GetLargestImage(), SCULPT_IMAGE_LEAST, SCULPT_IMAGE_MOST);
-	mpLargestImage->SetWhole(true);
-	mpLargestImage->GetChangeEvent()->Add(this, &CSculptMaterialForm::ImageSizeChanged);
-	mpTwoSided = pForm->AddCheckBox("2-Sided", mpNodes->IsTwoSided());
-	mpTwoSided->GetChangeEvent()->Add(this, &CSculptMaterialForm::TwoSidedTicked);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CNumberField> CSculptMaterialForm::AddNumber(Ptr<CForm> pForm, const char* szLabel, float64 fValue, float64 fLeast, float64 fMost)
-{
-	Ptr<CNumberField>	pNumber;
-
-	pNumber = OTMalloc<CNumberField>(mpWindow, mpsLook->pcTheme, szLabel, fValue);
-	pNumber->SetRange(fLeast, fMost);
-	pForm->AddRow(NULL, pNumber);
-	return pNumber;
+	pForm->AddRow(NULL, mpOutput->GetTexelsPerUnit());
+	pForm->AddRow(NULL, mpOutput->GetLargestImage());
+	mpOutput->GetTwoSided()->SetAlignment(CSH_Left, CSV_Center);
+	pForm->AddRow("", mpOutput->GetTwoSided());
 }
 
 

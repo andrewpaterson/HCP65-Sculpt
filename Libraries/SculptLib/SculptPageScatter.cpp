@@ -66,7 +66,6 @@ const char* CSculptPage::MakeScatter(Ptr<CSculptInstance> pSurface)
 	SFloat4x4				sSurface;
 	SFloat4x4				sWorld;
 	SFloat4x4				sLocal;
-	CChars					szName;
 	const char*				szWhyNot;
 	size					i;
 
@@ -91,10 +90,7 @@ const char* CSculptPage::MakeScatter(Ptr<CSculptInstance> pSurface)
 	}
 
 	mpTool->Cancel(this);
-	mpScene->NewName(pBase->GetKindName(), false, &szName);
-	pScatter = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
-	szName.Kill();
-	pScatter->muiColour = SculptObjectColour(mpScene->NumObjects());
+	pScatter = NewInstance(pBase, Ptr<CSculptMaterial>(), Ptr<CSculptInstance>());
 	CSculptBuilder::WorldMatrix(&pSurface, &sSurface);
 	sWorld.Identity();
 	sWorld.pos = sSurface.pos;
@@ -105,8 +101,7 @@ const char* CSculptPage::MakeScatter(Ptr<CSculptInstance> pSurface)
 	}
 	CSculptBuilder::SetPlace(&pScatter, &sWorld);
 
-	pAfter = OLMalloc<CSculptSelection>(Lifetime());
-	pAfter->AddNew(pScatter);
+	pAfter = OLMalloc<CSculptSelection>(Lifetime(), pScatter);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Create Scatter");
 	pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pScatter, mpScene->NumObjects(), true));
 	pStep->Add(OLMalloc<CSculptSelectEdit>(Lifetime(), mpSelection, pAfter));
@@ -124,33 +119,28 @@ const char* CSculptPage::MakeScatter(Ptr<CSculptInstance> pSurface)
 //////////////////////////////////////////////////////////////////////////
 const char* CSculptPage::SetSurface(Ptr<CSculptInstance> pScatter, Ptr<CSculptInstance> pSurface)
 {
-	Ptr<CSculptPlaceEdit>		pPlace;
-	Ptr<CSculptPropertiesEdit>	pLinks;
+	Ptr<CSculptLinkEdit>		pLinks;
 	Ptr<CSculptScatterBase>		pBase;
-	Ptr<CSculptInstance>		pAbove;
 	Ptr<CSculptStep>			pStep;
 	CSculptScatterBase*			pcBase;
 	const char*					szWhyNot;
 
 	szWhyNot = WhyNotScattered(pSurface);
-	pcBase = static_cast<CSculptScatterBase*>(&pScatter->mpObject->mpBase);
+	pcBase = CSculptScatterBase::From(&pScatter);
 	if ((szWhyNot != NULL) || (pcBase->GetSurface() == pSurface))
 	{
 		return szWhyNot;
 	}
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Pick Surface");
-	for (pAbove = pSurface; pAbove.IsNotNull() && (pAbove != pScatter); pAbove = pAbove->mpParent) {}
-	if (pAbove.IsNull() && pScatter->mpParent.IsNotNull() && (pScatter->mpParent == pcBase->GetSurface()))
+	if (!pSurface->IsAtOrUnder(&pScatter) && pScatter->mpParent.IsNotNull() && (pScatter->mpParent == pcBase->GetSurface()))
 	{
-		pPlace = OLMalloc<CSculptPlaceEdit>(Lifetime());
-		pLinks = OLMalloc<CSculptPropertiesEdit>(Lifetime());
-		AddLink(pScatter, pSurface, pPlace, pLinks);
-		pStep->Add(pPlace);
+		pLinks = OLMalloc<CSculptLinkEdit>(Lifetime());
+		pLinks->Add(pScatter, pSurface);
 		pStep->Add(pLinks);
 	}
 	pBase = OPMalloc<CSculptScatterBase>(pcBase);
 	pBase->SetSurface(pSurface);
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pScatter->mpObject, pScatter->mpObject->mpBase, pBase));
+	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pScatter->mpObject, pBase));
 	Do(pStep);
 	return NULL;
 }
@@ -165,12 +155,11 @@ const char* CSculptPage::SetSurface(Ptr<CSculptInstance> pScatter, Ptr<CSculptIn
 const char* CSculptPage::AddCopied(Ptr<CSculptInstance> pScatter, Ptr<CSculptInstance> pObject)
 {
 	Ptr<CSculptScatterBase>	pBase;
-	Ptr<CSculptStep>		pStep;
 	CSculptScatterBase*		pcBase;
 	const char*				szWhyNot;
 
 	szWhyNot = WhyNotScattered(pObject);
-	pcBase = static_cast<CSculptScatterBase*>(&pScatter->mpObject->mpBase);
+	pcBase = CSculptScatterBase::From(&pScatter);
 	if ((szWhyNot == NULL) && pcBase->IsCopied(&pObject))
 	{
 		szWhyNot = "It's copied already.";
@@ -181,9 +170,7 @@ const char* CSculptPage::AddCopied(Ptr<CSculptInstance> pScatter, Ptr<CSculptIns
 	}
 	pBase = OPMalloc<CSculptScatterBase>(pcBase);
 	pBase->AddCopied(pObject);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Add Copied Object");
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pScatter->mpObject, pScatter->mpObject->mpBase, pBase));
-	Do(pStep);
+	SetBase(pScatter, pBase, "Add Copied Object");
 	return NULL;
 }
 
@@ -196,11 +183,10 @@ const char* CSculptPage::AddCopied(Ptr<CSculptInstance> pScatter, Ptr<CSculptIns
 bool CSculptPage::RemoveCopied(Ptr<CSculptInstance> pScatter, size uiIndex)
 {
 	Ptr<CSculptScatterBase>	pBase;
-	Ptr<CSculptStep>		pStep;
 	CSculptScatterBase*		pcBase;
 	size					i;
 
-	pcBase = dynamic_cast<CSculptScatterBase*>(&pScatter->mpObject->mpBase);
+	pcBase = CSculptScatterBase::From(&pScatter);
 	if ((pcBase == NULL) || (uiIndex >= pcBase->NumCopied()))
 	{
 		return false;
@@ -214,9 +200,7 @@ bool CSculptPage::RemoveCopied(Ptr<CSculptInstance> pScatter, size uiIndex)
 			pBase->AddCopied(pcBase->GetCopied(i));
 		}
 	}
-	pStep = OLMalloc<CSculptStep>(Lifetime(), "Remove Copied Object");
-	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pScatter->mpObject, pScatter->mpObject->mpBase, pBase));
-	Do(pStep);
+	SetBase(pScatter, pBase, "Remove Copied Object");
 	return true;
 }
 
@@ -233,7 +217,7 @@ void CSculptPage::ScatterCommand(void)
 	const char*	szWhyNot;
 	size		i;
 
-	szWhyNot = (mpSelection->NumObjects() == 0) ? "Select what's to be copied first." : NULL;
+	szWhyNot = !HasSelection() ? "Select what's to be copied first." : NULL;
 	for (i = 0; (szWhyNot == NULL) && (i < mpSelection->NumObjects()); i++)
 	{
 		szWhyNot = WhyNotScattered(mpSelection->GetObjectAt(i));
@@ -243,27 +227,7 @@ void CSculptPage::ScatterCommand(void)
 		mpOperandForm->Refuse(szWhyNot, "Scatter");
 		return;
 	}
-	PickScatter(SCP_Make);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The next object clicked is for ePick, or if that's so already, no longer.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::PickScatter(ESculptScatterPick ePick)
-{
-	SetTool(IsScatterPicking(ePick) ? Ptr<CSculptTool>() : Ptr<CSculptTool>(OLMalloc<CSculptScatterTool>(Lifetime(), ePick)));
-}
-
-
-bool CSculptPage::IsScatterPicking(ESculptScatterPick ePick)
-{
-	CSculptScatterTool*	pcTool;
-
-	pcTool = dynamic_cast<CSculptScatterTool*>(&mpTool);
-	return (pcTool != NULL) && (pcTool->GetPick() == ePick);
+	Pick(SPK_Scatter);
 }
 
 
@@ -274,49 +238,11 @@ Ptr<CSculptMaterialForm> CSculptPage::GetMaterialForm(void) const { return mpMat
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The object at the view's x, y is what the scatter tool was after, or why
-// it can't be is said.  Nothing for no object there.  A surface once picked
-// it's back to selecting; objects to copy are clicked one after another.  A
-// frozen object can be the surface, as the ground may be frozen so as not to
-// be moved by mistake.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPage::PickScatterAt(ESculptScatterPick ePick, int32 x, int32 y)
-{
-	Ptr<CSculptInstance>	pObject;
-	const char*				szWhyNot;
-
-	pObject = PickObject(x, y, ePick == SCP_Copied);
-	if (mpCurrent.IsNull() || pObject.IsNull())
-	{
-		return;
-	}
-	switch (ePick)
-	{
-	case SCP_Make:		szWhyNot = MakeScatter(pObject);			break;
-	case SCP_Surface:	szWhyNot = SetSurface(mpCurrent, pObject);	break;
-	default:			szWhyNot = AddCopied(mpCurrent, pObject);	break;
-	}
-	if (szWhyNot != NULL)
-	{
-		mpOperandForm->Refuse(szWhyNot, "Scatter");
-	}
-	else if (ePick != SCP_Copied)
-	{
-		SetTool(NULL);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The current object's rows, there while it's a scatter.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowScatter(void)
 {
-	ShowModifyRow(mpScatterForm, 7, mpScatterForm->Show(mpCurrent));
-	mpScatterForm->SetAdding(IsScatterPicking(SCP_Copied));
-	mpScatterForm->SetPicking(IsScatterPicking(SCP_Surface));
+	ShowModifyRow(mpScatterForm, SMR_Scatter, mpScatterForm->Show(mpCurrent));
 }
 

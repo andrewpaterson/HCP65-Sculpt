@@ -48,8 +48,7 @@ void TestSculptCollapseDisplaced(void)
 {
 	CFileUtil	cFileUtil;
 
-	cFileUtil.RemoveDir(TEST_SCULPT_COLLAPSE_DIRECTORY);
-	AssertTrue(cFileUtil.MakeDir(TEST_SCULPT_COLLAPSE_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_COLLAPSE_DIRECTORY, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack		s;
@@ -95,8 +94,8 @@ void TestSculptCollapseDisplaced(void)
 		//Its bounds are the mesh's, with the bricks' height in them.
 		AssertTrue(pBefore->GetBounds(&pBefore->MakeShape(), &sBall));
 		AssertTrue(pBall->mpObject->mpBase->GetBounds(NULL, &sMesh));
-		AssertFloat3(sMesh.sMinimum, &s.pPage->GetBuilder()->FindBuilt(pBall->mpObject)->msMinimum, 6);
-		AssertFloat3(sMesh.sMaximum, &s.pPage->GetBuilder()->FindBuilt(pBall->mpObject)->msMaximum, 6);
+		AssertFloat3(sMesh.sMinimum, &s.pPage->GetBuilder()->FindBuilt(pBall->mpObject)->msBounds.sMinimum, 6);
+		AssertFloat3(sMesh.sMaximum, &s.pPage->GetBuilder()->FindBuilt(pBall->mpObject)->msBounds.sMaximum, 6);
 		AssertTrue(sMesh.sMinimum.x != sBall.sMinimum.x);
 
 		s.pPage->GetNodes()->SetDisplacement(0.0f);
@@ -230,8 +229,7 @@ void TestSculptCollapseWeathered(void)
 {
 	CFileUtil	cFileUtil;
 
-	cFileUtil.RemoveDir(TEST_SCULPT_COLLAPSE_DIRECTORY);
-	AssertTrue(cFileUtil.MakeDir(TEST_SCULPT_COLLAPSE_DIRECTORY));
+	AssertTrue(cFileUtil.MakeDirs(true, TEST_SCULPT_COLLAPSE_DIRECTORY, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack		s;

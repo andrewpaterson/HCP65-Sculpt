@@ -620,6 +620,24 @@ void TestSculptTransformDrags(void)
 		AssertSize(uiSteps, pHistory->NumSteps());
 		AssertTrue(&pPage->GetTool() == pcTool);
 
+		//Something else puts it back part way, the button still down: the rest of the drag does nothing.
+		sEvent.x = sFrom.x;
+		sEvent.y = sFrom.y;
+		pPage->GetView()->PressAction(&sEvent);
+		sEvent.x = sTo.x;
+		sEvent.y = sTo.y;
+		pPage->GetView()->MovementAction(&sEvent);
+		AssertFloat(-1.0f, pFirst->msPosition.x, 1);
+		pPage->SetTransformAxes(pPage->GetTransformAxes());
+		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 0.0f), &pFirst->msPosition, 6);
+		sEvent.x += 20;
+		pPage->GetView()->MovementAction(&sEvent);
+		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 0.0f), &pFirst->msPosition, 6);
+		pPage->GetView()->ReleaseAction(&sEvent);
+		AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 0.0f), &pFirst->msPosition, 6);
+		AssertSize(uiSteps, pHistory->NumSteps());
+		AssertTrue(pPage->GetCurrent() == pFirst);
+
 		//Another object dragged is selected and goes, by the part used last: the corner between x and y.
 		uiSteps = pHistory->NumDone();
 		sFrom = TestSculptTransformWhere(pPage, 2.0f, 0.1f, 0.0f);

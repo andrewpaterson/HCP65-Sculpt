@@ -23,55 +23,40 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Array.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CommandSet.h"
-#include "WindowLib/FillContainer.h"
-#include "WindowLib/Form.h"
 #include "WindowLib/MenuContainer.h"
-#include "WindowLib/TreeTable.h"
 #include "SculptScene.h"
-
-
-class CSculptPage;
+#include "SculptTableList.h"
 
 
 //The scene's materials, in the order they were made, under the Scene Explorer.  What it does it asks its page to:
 //
 //- The row selected is the material the node editor shows, either changing the other.
 //- Enter or a double click types a name in place.
-//- The right button's menu, and the menu bar's Materials, make a new one of the six Sculpt has, copy the one shown, delete it,
+//- The right button's menu, and the menu bar's Materials, make a new one of those Sculpt starts with, copy the one shown, delete it,
 //  give it to the selected objects and take theirs off them.  Delete deletes it too.
-//
-//The page says when the materials or the one shown have changed (Changed), and the rows are made again once, before the next
-//frame.
-class CSculptMaterialList : public CFillContainer
+class CSculptMaterialList : public CSculptPaneList
 {
 CONSTRUCTABLE(CSculptMaterialList);
 DESTRUCTABLE(CSculptMaterialList);
 protected:
-	CSculptPage*			mpcPage;  //Which has it.
-	Ptr<CWindowTheme>		mpTheme;
-	Ptr<CTreeTable>			mpTable;
-	Ptr<CTreeContainer>		mpTree;  //mpTable's.
 	CArray<CMenuItem>		mapNewItems;  //New Material's, of each menu: each's tag is its starting material.
-	bool					mbListChanged;  //Since the rows were made.
-	bool					mbShowing;  //The row selected is being made the material shown's, not chosen.
 
 public:
 	void					Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage);
 	void					Class(void) override;
 	void					Free(void) override;
 
-	void					Changed(bool bList);
-	void					Refresh(void);
 	void					AddMenu(Ptr<CCommandSet> pCommands);
 	void					AddItems(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
 
-	Ptr<CTreeTable>			GetTable(void) const;
-	Ptr<CTreeContainer>		GetTree(void) const;
-
 	void					RowSelected(void);
-	void					NameTyped(void);
 	void					NewClicked(CMenuItem* pcItem);
 	void					DeletePressed(void);
+
+protected:
+	void					MakeRows(void) override;
+	void					ShowChosen(void) override;
+	void					Rename(int32 iNode, const char* szName) override;
 };
 
 

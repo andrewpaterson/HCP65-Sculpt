@@ -36,6 +36,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCULPT_PROGRAM_NAME		"HCP65 Sculpt"	//The end of the window's title, and the title of its messages.
 #define SCULPT_UNTITLED			"Untitled"	//What the title calls a scene not yet saved, as Max's does.
+#define SCULPT_OLD_FILE			"Couldn't open it: another version of Sculpt wrote it."
 #define SCULPT_UNTITLED_FILE	"untitled.DRG"	//What Save As suggests with no Sculpt file yet.
 #define SCULPT_ASK_TO_SAVE		"The scene has been modified.\nDo you want to save your changes?"	//Max's question.
 
@@ -116,6 +117,7 @@ public:
 	size				NumRecent(void) const;
 	const char*			GetRecent(size uiIndex);
 	static const char*	GetOpenMessage(ESculptOpen eResult);
+	virtual void		Report(const char* szMessage, const char* szFilename);
 
 protected:
 	virtual bool			ChooseFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
@@ -125,9 +127,9 @@ protected:
 	virtual bool			AskMaps(SSculptMapsOptions* psOptions);
 	virtual bool			AskReplace(CArrayChars* paszFiles);
 	virtual ESculptAnswer	AskToSave(const char* szQuestion);
-	virtual void			Report(const char* szMessage, const char* szFilename);
 
 	bool				ShowChooser(const char* szTitle, bool bSave, const char* szStart, SFileChooserType* asTypes, size uiNumTypes, CChars* pszChosen);
+	void				SuggestExport(CChars* pszLast, const char* szWhat, CChars* pszDest);
 	void				SuggestMaps(CChars* pszDest);
 	bool				CanLoseWork(void);
 	void				KeepRecent(const char* szFilename);

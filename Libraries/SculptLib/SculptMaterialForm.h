@@ -28,6 +28,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NumberField.h"
 #include "WindowLib/ScrollPane.h"
 #include "SculptNodeRows.h"
+#include "SculptOutputRows.h"
 #include "SculptSlotList.h"
 
 
@@ -82,10 +83,7 @@ protected:
 	Ptr<CSculptNodeRows>			mpRows;
 	CArray<CSculptMaterialSection>	mapSections;
 	CArrayChars						maszOpen;  //The paths of the sections that are open, or will be when what they're in is.
-	Ptr<CNumberField>				mpDisplacement;  //The output's settings, NULL with no material.
-	Ptr<CNumberField>				mpTexelsPerUnit;
-	Ptr<CNumberField>				mpLargestImage;
-	Ptr<CCheckBox>					mpTwoSided;
+	Ptr<CSculptOutputRows>			mpOutput;  //There are none with no material.
 
 public:
 	void							Init(Ptr<CWindow> pWindow, SDialogLook* psLook, CSculptPage* pcPage, Ptr<CSculptNodes> pNodes);
@@ -104,18 +102,15 @@ public:
 	Ptr<CSculptMaterialSection>		FindSection(const char* szPath);
 	const char*						GetSectionTitle(const char* szPath);  //NULL for none.
 	bool							IsSectionOpen(const char* szPath);
-	Ptr<CNumberField>				GetDisplacementField(void) const;
-	Ptr<CNumberField>				GetTexelsPerUnitField(void) const;
-	Ptr<CNumberField>				GetLargestImageField(void) const;
-	Ptr<CCheckBox>					GetTwoSidedBox(void) const;
+	Ptr<CNumberField>				GetDisplacementField(void);
+	Ptr<CNumberField>				GetTexelsPerUnitField(void);
+	Ptr<CNumberField>				GetLargestImageField(void);
+	Ptr<CCheckBox>					GetTwoSidedBox(void);
 
 	void							GraphShown(void);
 	void							ValuesShown(void);
 	void							RowChanged(void);
 	void							SectionClicked(CForm* pcForm);
-	void							DisplacementChanged(CNumberField* pcField);
-	void							ImageSizeChanged(CNumberField* pcField);
-	void							TwoSidedTicked(CCheckBox* pcBox);
 
 protected:
 	void							RemoveRows(void);
@@ -123,7 +118,6 @@ protected:
 	void							AddSection(Ptr<CForm> pForm, const char* szTitle, Ptr<CSculptNode> pNode, const char* szPath);
 	void							FillSection(Ptr<CSculptMaterialSection> pSection);
 	void							AddOutput(Ptr<CForm> pForm);
-	Ptr<CNumberField>				AddNumber(Ptr<CForm> pForm, const char* szLabel, float64 fValue, float64 fLeast, float64 fMost);
 };
 
 

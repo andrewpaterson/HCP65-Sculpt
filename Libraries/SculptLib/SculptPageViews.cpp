@@ -21,6 +21,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "RenderLib/CookedMesh.h"
+#include "SculptKeys.h"
 #include "SculptPage.h"
 
 //CSculptPage's functions for its views: what of the materials they show, the colours of the objects' edges, and keeping how each
@@ -158,26 +159,19 @@ void CSculptPage::AddShows(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddViewMenus(Ptr<CCommandSet> pCommands)
 {
-	Ptr<CMenuContainer>	pMenu;
-	size				i;
+	static const char* const	aszItems[] =
+	{
+		"Edit.SelectObject", "Edit.Move", "Edit.Rotate", "Edit.Scale", NULL,
+		"Edit.Isolate", "Edit.Hide", "Edit.UnhideAll", "Edit.Freeze", "Edit.UnfreezeAll", NULL,
+		"Edit.Clone", "Edit.ObjectProperties", NULL,
+	};
+	Ptr<CMenuContainer>			pMenu;
+	size						i;
 
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
 		pMenu = mpViews->GetView(i)->CreateContextMenu(mpsLook->pcTheme);
-		pMenu->AddItem(pCommands->Find("Edit.SelectObject"));
-		pMenu->AddItem(pCommands->Find("Edit.Move"));
-		pMenu->AddItem(pCommands->Find("Edit.Rotate"));
-		pMenu->AddItem(pCommands->Find("Edit.Scale"));
-		pMenu->AddSeparator();
-		pMenu->AddItem(pCommands->Find("Edit.Isolate"));
-		pMenu->AddItem(pCommands->Find("Edit.Hide"));
-		pMenu->AddItem(pCommands->Find("Edit.UnhideAll"));
-		pMenu->AddItem(pCommands->Find("Edit.Freeze"));
-		pMenu->AddItem(pCommands->Find("Edit.UnfreezeAll"));
-		pMenu->AddSeparator();
-		pMenu->AddItem(pCommands->Find("Edit.Clone"));
-		pMenu->AddItem(pCommands->Find("Edit.ObjectProperties"));
-		pMenu->AddSeparator();
+		AddSculptMenuItems(pMenu, pCommands, aszItems, sizeof(aszItems) / sizeof(const char*));
 		CSceneViews::AddShadings(pMenu, pCommands);
 	}
 }

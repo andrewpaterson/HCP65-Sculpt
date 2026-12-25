@@ -29,7 +29,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //An object's CSculptPlaced, by the object.
-typedef CHashMapPrimitiveTemplate<CSculptInstance*, CSculptPlaced*>	CHashMapSculptPlaced;
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -46,8 +45,7 @@ void CSculptBuilt::Init(Ptr<CSculptObject> pObject, Ptr<CMeshEditor> pEditor)
 	mbCoarseAsked = false;
 	mbCoarseShown = false;
 	mbMeshShown = false;
-	msMinimum.Init(1.0f, 1.0f, 1.0f);
-	msMaximum.Init(0.0f, 0.0f, 0.0f);
+	msBounds.Init();
 	mbInView = true;
 	mbAllHidden = false;
 	mpMade = NULL;
@@ -75,8 +73,7 @@ void CSculptBuilt::Class(void)
 	U_Bool(mbCoarseAsked);
 	U_Bool(mbCoarseShown);
 	U_Bool(mbMeshShown);
-	U_3Float32(msMinimum);
-	U_3Float32(msMaximum);
+	U_Unknown(SFloat32Bounds, msBounds);
 	M_Pointer(mpAsked);
 	M_Pointer(mpBefore);
 	U_Bool(mbInView);
@@ -392,7 +389,7 @@ Ptr<CSculptPlaced> CSculptBuilder::AddPlaced(Ptr<CSculptInstance> pInstance)
 		mapCopying.Add(pPlaced);
 	}
 	Dress(pPlaced);
-	pPlaced->mbOperand = CSculptCompoundBase::Of(&pInstance).IsNotNull();
+	pPlaced->mbOperand = CSculptCompoundBase::IsOperand(&pInstance);
 	if (pPlaced->mbOperand && pPlaced->mpBuilt.IsNotNull())
 	{
 		pPlaced->mpBuilt->mbOperand = true;
@@ -417,7 +414,7 @@ bool CSculptBuilder::AddOperands(Ptr<CSculptInstance> pInstance)
 	size					i;
 
 	bAdded = false;
-	pcCompound = pInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pInstance->mpObject->mpBase);
+	pcCompound = CSculptCompoundBase::From(&pInstance);
 	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
 	{
 		pOperand = pcCompound->GetOperand(i)->mpInstance;
@@ -453,7 +450,7 @@ bool CSculptBuilder::FindOperands(Ptr<CSculptObject> pObject)
 		{
 			pCompound = pPlaced->mpInstance;
 		}
-		if (pPlaced->mbOperand && (pPlaced->mpInstance->mpParent->mpObject == pObject) && CSculptCompoundBase::Of(&pPlaced->mpInstance).IsNull())
+		if (pPlaced->mbOperand && (pPlaced->mpInstance->mpParent->mpObject == pObject) && !CSculptCompoundBase::IsOperand(&pPlaced->mpInstance))
 		{
 			apGone.Add(pPlaced->mpInstance);
 		}
@@ -478,15 +475,10 @@ bool CSculptBuilder::FindOperands(Ptr<CSculptObject> pObject)
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::FindOperandBounds(Ptr<CSculptBuilt> pBuilt, CShape* pcShape)
 {
-	SFloat32Bounds	sBounds;
-
-	pBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);
-	pBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
+	pBuilt->msBounds.Init();
 	if ((pcShape != NULL) && HasSculptEnds(pcShape))
 	{
-		pcShape->GetBounds(&sBounds);
-		pBuilt->msMinimum = sBounds.sMinimum;
-		pBuilt->msMaximum = sBounds.sMaximum;
+		pcShape->GetBounds(&pBuilt->msBounds);
 	}
 }
 
@@ -575,7 +567,7 @@ void CSculptBuilder::Removed(Ptr<CSculptInstance> pInstance)
 	{
 		return;
 	}
-	pcCompound = pInstance->mpObject.IsNull() ? NULL : dynamic_cast<CSculptCompoundBase*>(&pInstance->mpObject->mpBase);
+	pcCompound = CSculptCompoundBase::From(&pInstance);
 	for (i = 0; (pcCompound != NULL) && (i < pcCompound->NumOperands()); i++)
 	{
 		Removed(pcCompound->GetOperand(i)->mpInstance);
@@ -676,8 +668,7 @@ bool CSculptBuilder::TakeMade(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pLike
 	}
 	muiRevision++;
 	pBuilt->muiAsked = muiRevision;
-	pBuilt->msMinimum = pMade->msMinimum;
-	pBuilt->msMaximum = pMade->msMaximum;
+	pBuilt->msBounds = pMade->msBounds;
 	pBuilt->masPlacings.Copy(&pMade->masPlacings);
 	pMade->mpMade->Apply(&pBuilt->mpEditor);
 	Show(pBuilt, pMade->mpMade);
@@ -1011,7 +1002,7 @@ void CSculptBuilder::Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob, Ptr<C
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pBuilt's base has no shape now (no spheres yet): its objects leave the
+// pBuilt's base has no shape now: its objects leave the
 // drawn scene, and no job asked for it earlier is shown.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1156,19 +1147,17 @@ Ptr<CSculptJob> CSculptBuilder::FindAsked(Ptr<CSculptBuilt> pBuilt)
 bool CSculptBuilder::IsInView(Ptr<CSculptBuilt> pBuilt, STurntable* psView, int32 iWidth, int32 iHeight)
 {
 	Ptr<CSculptPlaced>	pPlaced;
-	SFloat32Bounds		sLocal;
 	SSculptSeen			sSeen;
 	size				i;
 
-	if ((pBuilt->msMinimum.x > pBuilt->msMaximum.x) || !sSeen.Init(psView, iWidth, iHeight))
+	if (pBuilt->msBounds.IsEmpty() || !sSeen.Init(psView, iWidth, iHeight))
 	{
 		return true;
 	}
-	sLocal.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
 		pPlaced = mapPlaced.Get(i);
-		if ((pPlaced->mpBuilt == pBuilt) && pPlaced->IsShown() && IsPlacedInView(pPlaced, &sLocal, &sSeen))
+		if ((pPlaced->mpBuilt == pBuilt) && pPlaced->IsShown() && IsPlacedInView(pPlaced, &pBuilt->msBounds, &sSeen))
 		{
 			return true;
 		}
@@ -1187,7 +1176,6 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 {
 	Ptr<CSculptPlaced>	pPlaced;
 	Ptr<CSculptBuilt>	pBuilt;
-	SFloat32Bounds		sLocal;
 	SSculptSeen			sSeen;
 	bool				bAnyView;
 	size				i;
@@ -1196,7 +1184,7 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 	for (i = 0; i < mapBuilt.NumElements(); i++)
 	{
 		pBuilt = mapBuilt.Get(i);
-		pBuilt->mbInView = !bAnyView || (pBuilt->msMinimum.x > pBuilt->msMaximum.x);
+		pBuilt->mbInView = !bAnyView || pBuilt->msBounds.IsEmpty();
 		pBuilt->mbAllHidden = true;
 	}
 	for (i = 0; i < mapPlaced.NumElements(); i++)
@@ -1208,8 +1196,7 @@ void CSculptBuilder::FindInView(STurntable* psView, int32 iWidth, int32 iHeight)
 			pBuilt->mbAllHidden = false;
 			if (!pBuilt->mbInView)
 			{
-				sLocal.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
-				pBuilt->mbInView = IsPlacedInView(pPlaced, &sLocal, &sSeen);
+				pBuilt->mbInView = IsPlacedInView(pPlaced, &pBuilt->msBounds, &sSeen);
 			}
 		}
 	}
@@ -1303,27 +1290,21 @@ bool CSculptBuilder::IsPlacedInView(Ptr<CSculptPlaced> pPlaced, SFloat32Bounds* 
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::SetSelected(Ptr<CSculptSelection> pSelection)
 {
-	CHashMapSculptPlaced	cPlaced;
-	CSculptPlaced*			pcPlaced;
-	CSculptPlaced**			ppcFound;
-	size					i;
+	Ptr<CSculptPlaced>	pPlaced;
+	size				i;
 
-	cPlaced.Init();
 	for (i = 0; i < mapPlaced.NumElements(); i++)
 	{
-		pcPlaced = &mapPlaced.Get(i);
-		pcPlaced->mbSelected = false;
-		cPlaced.Put(&pcPlaced->mpInstance, &pcPlaced);
+		mapPlaced.Get(i)->mbSelected = false;
 	}
 	for (i = 0; i < pSelection->NumObjects(); i++)
 	{
-		ppcFound = cPlaced.Get(&pSelection->GetObjectAt(i));
-		if (ppcFound != NULL)
+		pPlaced = FindPlaced(pSelection->GetObjectAt(i));
+		if (pPlaced.IsNotNull())
 		{
-			(*ppcFound)->mbSelected = true;
+			pPlaced->mbSelected = true;
 		}
 	}
-	cPlaced.Kill();
 }
 
 
@@ -1345,22 +1326,20 @@ bool CSculptBuilder::GetCorners(Ptr<CSculptPlaced> pPlaced, SFloat32Vec3* asCorn
 	int32				i;
 
 	pBuilt = pPlaced->mpBuilt;
-	if (pBuilt.IsNull() || (pBuilt->msMinimum.x > pBuilt->msMaximum.x))
+	if (pBuilt.IsNull() || pBuilt->msBounds.IsEmpty())
 	{
 		return false;
 	}
-	sSize.Init(pBuilt->msMaximum.x - pBuilt->msMinimum.x, pBuilt->msMaximum.y - pBuilt->msMinimum.y, pBuilt->msMaximum.z - pBuilt->msMinimum.z);
+	pBuilt->msBounds.GetSize(&sSize);
 	fGap = (sSize.x > sSize.y) ? sSize.x : sSize.y;
 	fGap = ((sSize.z > fGap) ? sSize.z : fGap) * SCULPT_BRACKET_GAP;
 	WorldMatrix(&pPlaced->mpInstance, &sMatrix);
 	for (i = 0; i < 8; i++)
 	{
-		sCorner.x = (i & 1) ? pBuilt->msMaximum.x + fGap : pBuilt->msMinimum.x - fGap;
-		sCorner.y = (i & 2) ? pBuilt->msMaximum.y + fGap : pBuilt->msMinimum.y - fGap;
-		sCorner.z = (i & 4) ? pBuilt->msMaximum.z + fGap : pBuilt->msMinimum.z - fGap;
-		asCorners[i].x = sCorner.x * sMatrix.x.x + sCorner.y * sMatrix.y.x + sCorner.z * sMatrix.z.x + sMatrix.pos.x;
-		asCorners[i].y = sCorner.x * sMatrix.x.y + sCorner.y * sMatrix.y.y + sCorner.z * sMatrix.z.y + sMatrix.pos.y;
-		asCorners[i].z = sCorner.x * sMatrix.x.z + sCorner.y * sMatrix.y.z + sCorner.z * sMatrix.z.z + sMatrix.pos.z;
+		sCorner.x = (i & 1) ? pBuilt->msBounds.sMaximum.x + fGap : pBuilt->msBounds.sMinimum.x - fGap;
+		sCorner.y = (i & 2) ? pBuilt->msBounds.sMaximum.y + fGap : pBuilt->msBounds.sMinimum.y - fGap;
+		sCorner.z = (i & 4) ? pBuilt->msBounds.sMaximum.z + fGap : pBuilt->msBounds.sMinimum.z - fGap;
+		Float32Vec3TransformCoord(&asCorners[i], &sCorner, &sMatrix);
 	}
 	return true;
 }
@@ -1467,19 +1446,17 @@ bool CSculptBuilder::GetWorldBounds(Ptr<CSculptInstance> pInstance, SFloat32Boun
 {
 	Ptr<CSculptPlaced>	pPlaced;
 	Ptr<CSculptBuilt>	pBuilt;
-	SFloat32Bounds		sOwn;
 	SFloat4x4			sMatrix;
 
 	psWorld->Init();
 	pPlaced = FindPlaced(pInstance);
 	pBuilt = pPlaced.IsNull() ? Ptr<CSculptBuilt>() : pPlaced->mpBuilt;
-	if (pBuilt.IsNull() || (pBuilt->msMinimum.x > pBuilt->msMaximum.x))
+	if (pBuilt.IsNull() || pBuilt->msBounds.IsEmpty())
 	{
 		return false;
 	}
-	sOwn.Init(&pBuilt->msMinimum, &pBuilt->msMaximum);
 	WorldMatrix(&pInstance, &sMatrix);
-	psWorld->AddTransformed(&sOwn, &sMatrix);
+	psWorld->AddTransformed(&pBuilt->msBounds, &sMatrix);
 	return true;
 }
 
@@ -1621,7 +1598,7 @@ void CSculptBuilder::AddOutlines(CRenderLines* pcLines)
 			continue;
 		}
 		pCompound = mapPlaced.Get(i)->mbOperand ? mapPlaced.Get(i)->mpInstance->mpParent : mapPlaced.Get(i)->mpInstance;
-		pcBase = dynamic_cast<CSculptCompoundBase*>(&pCompound->mpObject->mpBase);
+		pcBase = CSculptCompoundBase::From(&pCompound);
 		if ((pcBase == NULL) || pDone->Has(pCompound) || !FindPlaced(CSculptCompoundBase::TopOf(pCompound))->IsShown())
 		{
 			continue;
@@ -1728,10 +1705,9 @@ void CSculptBuilder::Show(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
 		pBuilt->mpEditor->SetOutput(pJob->mpMesh);
 		mpViewed->SetCooked(pBuilt->mpEditor, pJob->mpCooked);
 		mpViewed->SetMade(pBuilt->mpEditor, pJob->mpPick);
-		if ((pBuilt->msMinimum.x > pBuilt->msMaximum.x) && pJob->mpPick.IsNotNull() && !pJob->mpPick->msBounds.IsEmpty())
+		if (pBuilt->msBounds.IsEmpty() && pJob->mpPick.IsNotNull() && !pJob->mpPick->msBounds.IsEmpty())
 		{
-			pBuilt->msMinimum = pJob->mpPick->msBounds.sMinimum;
-			pBuilt->msMaximum = pJob->mpPick->msBounds.sMaximum;
+			pBuilt->msBounds = pJob->mpPick->msBounds;
 		}
 	}
 	else if (!pBuilt->mpObject->mpBase->MakesCopies())
@@ -1979,6 +1955,30 @@ bool CSculptBuilder::LocalFromWorld(SFloat4x4* psWorld, SFloat4x4* psParent, SFl
 	sWorld.pos *= fScale;
 	sWorld.pos.w = 1.0f;
 	Float4x4Multiply(psDest, &sWorld, &sInverse);
+	return true;
+}
+
+
+bool CSculptBuilder::PlaceUnder(CSculptInstance* pcInstance, Ptr<CSculptInstance> pParent)
+{
+	SFloat4x4	sWorld;
+	SFloat4x4	sParent;
+	SFloat4x4	sLocal;
+
+	WorldMatrix(pcInstance, &sWorld);
+	if (pParent.IsNull())
+	{
+		sLocal = sWorld;
+	}
+	else
+	{
+		WorldMatrix(&pParent, &sParent);
+		if (!LocalFromWorld(&sWorld, &sParent, &sLocal))
+		{
+			return false;
+		}
+	}
+	SetPlace(pcInstance, &sLocal);
 	return true;
 }
 
@@ -2524,7 +2524,10 @@ bool CSculptBuilder::FindMoved(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptBuilder::LetGo(Ptr<CSculptJob> pJob)
 {
-	pJob->LetGoOfReads();
+	if (pJob->IsBaked() || pJob->IsDropped())
+	{
+		pJob->LetGoOfReads();
+	}
 }
 
 
@@ -2742,13 +2745,7 @@ void CSculptBuilder::PlaceCopies(Ptr<CSculptPlaced> pPlaced)
 			sBounds.AddTransformed(&pcMade->mpPick->msBounds, &sLocal);
 		}
 	}
-	pPlaced->mpBuilt->msMinimum.Init(1.0f, 1.0f, 1.0f);
-	pPlaced->mpBuilt->msMaximum.Init(0.0f, 0.0f, 0.0f);
-	if (!sBounds.IsEmpty())
-	{
-		pPlaced->mpBuilt->msMinimum = sBounds.sMinimum;
-		pPlaced->mpBuilt->msMaximum = sBounds.sMaximum;
-	}
+	pPlaced->mpBuilt->msBounds = sBounds;
 }
 
 

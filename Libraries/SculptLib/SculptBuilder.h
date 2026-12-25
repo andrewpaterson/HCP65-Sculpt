@@ -94,8 +94,7 @@ public:
 	bool				mbCoarseAsked;  //The last job asked for is coarse: the whole one is still to ask for.
 	bool				mbCoarseShown;  //The mesh shown is coarse.
 	bool				mbMeshShown;  //Its editor's output is a mesh a job made, which its objects are drawn with.
-	SFloat32Vec3		msMinimum;  //Its shape's bounds; msMinimum.x > msMaximum.x for none known, as a base that can't say.
-	SFloat32Vec3		msMaximum;
+	SFloat32Bounds		msBounds;  //Its shape's; empty for none known, as a base that can't say.
 	Ptr<CSculptJob>		mpAsked;  //The last job asked for, until it is shown, let go of or dropped.
 	Ptr<CSculptJob>		mpBefore;  //The coarse job mpAsked is the whole of, to show before it, until it's shown, let go of or dropped; NULL for none.
 	bool				mbInView;  //Some object of it was in the view at the last FindInView.
@@ -299,6 +298,7 @@ public:
 	static void				LocalMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static void				WorldMatrix(CSculptInstance* pcInstance, SFloat4x4* psDest);
 	static bool				LocalFromWorld(SFloat4x4* psWorld, SFloat4x4* psParent, SFloat4x4* psDest);
+	static bool				PlaceUnder(CSculptInstance* pcInstance, Ptr<CSculptInstance> pParent);  //Placed from pParent, or from the world for NULL, where it is in the world.  False, and as it was, for a parent that's flat.
 	static void				SetPlace(CSculptInstance* pcInstance, SFloat4x4* psLocal);
 	static void				TurnMatrix(SFloat32Vec3* psRotation, SFloat4x4* psDest);
 	static void				TurnFromMatrix(SFloat4x4* psMatrix, SFloat32Vec3* psRotation);

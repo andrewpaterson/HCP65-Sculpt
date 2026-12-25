@@ -87,66 +87,35 @@ public:
 };
 
 
-//Each object clicked is made an operand of the current compound, as Max's Add Operands does (CSculptPage::AddOperandAt), while there is
-//one.  A right click ends it.
-class CSculptOperandTool : public CSculptTool
+//What an object clicked with CSculptPickTool is for.
+enum ESculptPick
 {
-CONSTRUCTABLE(CSculptOperandTool);
-DESTRUCTABLE(CSculptOperandTool);
-public:
-	void			Init(void);
-	void			Class(void) override;
-	void			Free(void) override;
-
-	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
-	bool			CanBeUsed(CSculptPage* pcPage) override;
-	const char*		GetPrompt(void) override;
+	SPK_Operand,		//It's made an operand of the current compound, as Max's Add Operands does.
+	SPK_Surrounding,	//The current object grows by it.
+	SPK_Copied,			//The current object, a scatter, copies it too,
+	SPK_Surface,		//or is over it.
+	SPK_Scatter,		//A new scatter of the selected objects is over it.
 };
 
 
-//Each object clicked is one of the current object's surroundings (CSculptPage::AddSurroundingAt), while it's one that grows by them.  A right
-//click ends it.
-class CSculptSurroundingTool : public CSculptTool
+//An object clicked is what the page is after (CSculptPage::PickAt), while what's current is something it can be for.  The first three are
+//clicked one after another, and one of the others ends it.  A right click ends it too.
+class CSculptPickTool : public CSculptTool
 {
-CONSTRUCTABLE(CSculptSurroundingTool);
-DESTRUCTABLE(CSculptSurroundingTool);
-public:
-	void			Init(void);
-	void			Class(void) override;
-	void			Free(void) override;
-
-	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
-	bool			CanBeUsed(CSculptPage* pcPage) override;
-	const char*		GetPrompt(void) override;
-};
-
-
-//What an object clicked with CSculptScatterTool is for.
-enum ESculptScatterPick
-{
-	SCP_Make,		//A new scatter of the selected objects is over it.
-	SCP_Surface,	//The current object, a scatter, is over it,
-	SCP_Copied,		//or copies it too.
-};
-
-
-//The object clicked is what a scatter is over, or one it copies (CSculptPage::PickScatterAt).  A right click ends it.
-class CSculptScatterTool : public CSculptTool
-{
-CONSTRUCTABLE(CSculptScatterTool);
-DESTRUCTABLE(CSculptScatterTool);
+CONSTRUCTABLE(CSculptPickTool);
+DESTRUCTABLE(CSculptPickTool);
 protected:
-	ESculptScatterPick	mePick;
+	ESculptPick		mePick;
 
 public:
-	void				Init(ESculptScatterPick ePick);
-	void				Class(void) override;
-	void				Free(void) override;
+	void			Init(ESculptPick ePick);
+	void			Class(void) override;
+	void			Free(void) override;
 
-	void				Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
-	bool				CanBeUsed(CSculptPage* pcPage) override;
-	const char*			GetPrompt(void) override;
-	ESculptScatterPick	GetPick(void) const;
+	void			Left(CSculptPage* pcPage, SSceneViewLeft* psLeft) override;
+	bool			CanBeUsed(CSculptPage* pcPage) override;
+	const char*		GetPrompt(void) override;
+	ESculptPick		GetPick(void) const;
 };
 
 

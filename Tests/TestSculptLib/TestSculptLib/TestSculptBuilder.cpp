@@ -236,7 +236,7 @@ static void TestSculptBuilderByHand(Ptr<CSculptPage> pPage, Ptr<CSculptBuilt> pB
 	AssertTrue(pJob->Make(NULL));
 	AssertFalse(pBuilt->mbCoarseShown);
 	pOutput = pBuilt->mpEditor->GetOutput();
-	AssertTrue(pOutput == pBuilt->mpEditor->GetOutput());  //Given, not made by the stack.
+	AssertTrue(pOutput == pBuilt->mpMade->mpMesh);  //Given, not made by the stack.
 	AssertInt(pJob->mpMesh->NumFaces(), pOutput->NumFaces());
 	AssertTrue(TestSculptBaselineMeshHash(&pJob->mpMesh) == TestSculptBaselineMeshHash(&pOutput));
 	AssertTrue(TestSculptJobSameImage(TestSculptJobImage(pJob), pOutput->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage));
@@ -965,7 +965,7 @@ void TestSculptBuilderInView(void)
 		pBuilder = pPage->GetBuilder();
 		pInstance = pPage->GetScene()->GetObjectAt(1);
 		pBuilt = pBuilder->FindBuilt(pInstance->mpObject);
-		AssertTrue(pBuilt->msMinimum.x < pBuilt->msMaximum.x);  //Known, from the job asked for.
+		AssertTrue(pBuilt->msBounds.sMinimum.x < pBuilt->msBounds.sMaximum.x);  //Known, from the job asked for.
 
 		sView.Init();
 		sView.fDistance = 10.0f;
@@ -992,10 +992,10 @@ void TestSculptBuilderInView(void)
 		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 600, 800));  //Taller than wide.
 		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 0, 0));
 
-		sMinimum = pBuilt->msMinimum;
-		pBuilt->msMinimum.x = pBuilt->msMaximum.x + 1.0f;
+		sMinimum = pBuilt->msBounds.sMinimum;
+		pBuilt->msBounds.sMinimum.x = pBuilt->msBounds.sMaximum.x + 1.0f;
 		AssertTrue(pBuilder->IsInView(pBuilt, &sView, 800, 600));
-		pBuilt->msMinimum = sMinimum;
+		pBuilt->msBounds.sMinimum = sMinimum;
 		AssertFalse(pBuilder->IsInView(pBuilt, &sView, 800, 600));
 
 		//A flat view sees as wide everywhere, behind its eye too.

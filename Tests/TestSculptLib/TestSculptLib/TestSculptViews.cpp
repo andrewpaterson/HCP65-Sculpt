@@ -767,8 +767,7 @@ static void TestSculptViewsKept(void)
 
 	szDirectory = "Output" _FS_ "TestSculptViews";
 	szFile = "Output" _FS_ "TestSculptViews" _FS_ "Views.DRG";
-	cFileUtil.RemoveDir(szDirectory);
-	AssertTrue(cFileUtil.MakeDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	s.Init();
 	pViews = s.pPage->GetViews();

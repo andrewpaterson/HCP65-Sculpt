@@ -23,7 +23,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/MessageDialog.h"
-#include "SculptStartingMaterials.h"
 #include "SculptFiles.h"
 
 
@@ -292,8 +291,8 @@ bool CSculptFiles::SaveAs(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// File's Import Material: asks for a material's file and gives the
-// current object's material its graph, a step that is undone
+// File's Import Material: asks for a material's file and adds the scene a
+// material of its graph, named for the file, a step that is undone
 // (CSculptPage::ImportMaterial), so nothing is asked about unsaved work.
 // It starts at the material last imported or exported, or beside the
 // Sculpt file.  One that can't be read says why.  False if nothing was
@@ -307,14 +306,7 @@ bool CSculptFiles::ImportMaterial(void)
 	bool	bImported;
 	bool	bOld;
 
-	if (!mszExportFile.Empty())
-	{
-		szStart.Init(mszExportFile.Text());
-	}
-	else
-	{
-		SculptExportFilename(mszFile.Text(), &szStart);
-	}
+	SuggestExport(&mszExportFile, SCULPT_MATERIAL_FILE, &szStart);
 	szChosen.Init();
 	bImported = false;
 	if (ChooseFile("Import Material", false, szStart.Text(), &szChosen))
@@ -351,14 +343,7 @@ bool CSculptFiles::ExportMaterial(void)
 	CChars	szStart;
 	bool	bWritten;
 
-	if (!mszExportFile.Empty())
-	{
-		szStart.Init(mszExportFile.Text());
-	}
-	else
-	{
-		SculptExportFilename(mszFile.Text(), &szStart);
-	}
+	SuggestExport(&mszExportFile, SCULPT_MATERIAL_FILE, &szStart);
 	szChosen.Init();
 	bWritten = false;
 	if (ChooseFile("Export Material", true, szStart.Text(), &szChosen))
@@ -394,6 +379,7 @@ bool CSculptFiles::Export(bool bSelected)
 	SSculptExportOptions	sOptions;
 	CChars					szChosen;
 	CChars					szStart;
+	CFileUtil				cFileUtil;
 	const char*				szTitle;
 	bool					bExports;
 
@@ -402,19 +388,12 @@ bool CSculptFiles::Export(bool bSelected)
 		return false;
 	}
 	szTitle = bSelected ? "Export Selected" : "Export";
-	if (!mszSceneFile.Empty())
-	{
-		szStart.Init(mszSceneFile.Text());
-	}
-	else
-	{
-		SculptExportFilename(mszFile.Text(), &szStart, SCULPT_SCENE_FILE);
-	}
+	SuggestExport(&mszSceneFile, SCULPT_SCENE_FILE, &szStart);
 	szChosen.Init();
 	bExports = false;
 	if (ChooseExport(szTitle, szStart.Text(), &szChosen))
 	{
-		if (!mszFile.Empty() && (CompareFileNamesNTFS(szChosen.Text(), mszFile.Text()) == 0))
+		if (!mszFile.Empty() && cFileUtil.IsSameFile(szChosen.Text(), mszFile.Text()))
 		{
 			Report("That's the Sculpt file itself: export to another.", szChosen.Text());
 		}
@@ -667,7 +646,7 @@ bool CSculptFiles::ChooseFile(const char* szTitle, bool bSave, const char* szSta
 		{ "All Files", NULL },
 	};
 
-	return ShowChooser(szTitle, bSave, szStart, asTypes, sizeof(asTypes) / sizeof(SFileChooserType), pszChosen);
+	return ShowChooser(szTitle, bSave, szStart, asTypes, bSave ? 1 : 2, pszChosen);  //What is saved always has the extension.
 }
 
 
@@ -692,15 +671,7 @@ bool CSculptFiles::ChooseExport(const char* szTitle, const char* szStart, CChars
 
 bool CSculptFiles::AskExport(const char* szTitle, SSculptExportOptions* psOptions)
 {
-	Ptr<CSculptExportDialog>	pDialog;
-
-	pDialog = OTMalloc<CSculptExportDialog>(mpWindow, mpsLook, szTitle, psOptions);
-	if (!pDialog->Show())
-	{
-		return false;
-	}
-	pDialog->Get(psOptions);
-	return true;
+	return AskSculptDialog(OTMalloc<CSculptExportDialog>(mpWindow, mpsLook, szTitle, psOptions), psOptions);
 }
 
 
@@ -717,15 +688,7 @@ bool CSculptFiles::ChooseMaps(const char* szStart, CChars* pszChosen)
 
 bool CSculptFiles::AskMaps(SSculptMapsOptions* psOptions)
 {
-	Ptr<CSculptMapsDialog>	pDialog;
-
-	pDialog = OTMalloc<CSculptMapsDialog>(mpWindow, mpsLook, psOptions);
-	if (!pDialog->Show())
-	{
-		return false;
-	}
-	pDialog->Get(psOptions);
-	return true;
+	return AskSculptDialog(OTMalloc<CSculptMapsDialog>(mpWindow, mpsLook, psOptions), psOptions);
 }
 
 
@@ -774,33 +737,39 @@ bool CSculptFiles::ShowChooser(const char* szTitle, bool bSave, const char* szSt
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a chooser of an exported file starts: the file last chosen,
+// pszLast, or with none yet the Sculpt file's name ending szWhat, empty
+// if there's no Sculpt file either.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptFiles::SuggestExport(CChars* pszLast, const char* szWhat, CChars* pszDest)
+{
+	if (!pszLast->Empty())
+	{
+		pszDest->Init(pszLast->Text());
+		return;
+	}
+	SculptExportFilename(mszFile.Text(), pszDest, szWhat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Asks szQuestion with Save, Don't Save and Cancel.
 //
 //////////////////////////////////////////////////////////////////////////
 ESculptAnswer CSculptFiles::AskToSave(const char* szQuestion)
 {
 	Ptr<CMessageDialog>	pMessage;
-	CChars				szClicked;
-	ESculptAnswer		eAnswer;
 
 	pMessage = OTMalloc<CMessageDialog>(mpWindow, mpsLook, SCULPT_PROGRAM_NAME, szQuestion);
 	pMessage->GetDialog()->SetOKCaption("Save");
 	pMessage->GetDialog()->AddExtraButton("Don't Save");
-	eAnswer = SAN_Cancel;
 	if (pMessage->Show())
 	{
-		eAnswer = SAN_Save;
+		return SAN_Save;
 	}
-	else
-	{
-		szClicked.Init(pMessage->GetClicked());
-		if (szClicked.Equals("Don't Save"))
-		{
-			eAnswer = SAN_DontSave;
-		}
-		szClicked.Kill();
-	}
-	return eAnswer;
+	return (StringCompare(pMessage->GetClicked(), "Don't Save") == 0) ? SAN_DontSave : SAN_Cancel;
 }
 
 

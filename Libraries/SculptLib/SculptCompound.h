@@ -105,7 +105,10 @@ public:
 	void						Move(size uiFrom, size uiTo);
 	void						SetOperation(size uiIndex, ESculptOperation eOperation, float32 fBlend);
 
+	static CSculptCompoundBase*		From(CSculptInstance* pcInstance);  //pcInstance's own base, if it's a compound; else NULL.
 	static Ptr<CSculptCompoundBase>	Of(CSculptInstance* pcInstance);  //The compound pcInstance is an operand of; NULL for none.
+	static bool						IsOperand(CSculptInstance* pcInstance);
+	static Ptr<CSculptInstance>		HolderOf(Ptr<CSculptInstance> pInstance);  //The object of that compound; NULL for none.
 	static Ptr<CSculptInstance>		TopOf(Ptr<CSculptInstance> pInstance);  //The object of the scene it's an operand in, however deep; itself if it's no operand.
 };
 

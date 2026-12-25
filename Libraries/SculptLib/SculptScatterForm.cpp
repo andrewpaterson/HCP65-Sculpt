@@ -63,7 +63,7 @@ bool CSculptScatterForm::Show(Ptr<CSculptInstance> pObject)
 	{
 		return false;
 	}
-	pSurface = static_cast<CSculptScatterBase*>(&pObject->mpObject->mpBase)->GetSurface();
+	pSurface = CSculptScatterBase::From(&pObject)->GetSurface();
 	szCaption.Init("Pick Surface");
 	if (pSurface.IsNotNull())
 	{
@@ -84,7 +84,7 @@ Ptr<CButton> CSculptScatterForm::GetPickButton(void) const { return mpPick; }
 bool CSculptScatterForm::HasList(CSculptBase* pcBase) { return dynamic_cast<CSculptScatterBase*>(pcBase) != NULL; }
 size CSculptScatterForm::NumListed(CSculptBase* pcBase) { return pcBase->NumCopied(); }
 Ptr<CSculptInstance> CSculptScatterForm::GetListed(CSculptBase* pcBase, size uiIndex) { return pcBase->GetCopied(uiIndex); }
-void CSculptScatterForm::PickClicked(void) { mpcPage->PickScatter(SCP_Surface); }
-void CSculptScatterForm::AddClicked(void) { mpcPage->PickScatter(SCP_Copied); }
+void CSculptScatterForm::PickClicked(void) { mpcPage->Pick(SPK_Surface); }
+void CSculptScatterForm::AddClicked(void) { mpcPage->Pick(SPK_Copied); }
 void CSculptScatterForm::Remove(size uiIndex) { mpcPage->RemoveCopied(mpShown, uiIndex); }
 

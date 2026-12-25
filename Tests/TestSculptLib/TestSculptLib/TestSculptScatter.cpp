@@ -184,7 +184,7 @@ void TestSculptScatterMade(void)
 		szStatus.Kill();
 
 		pBuilt = s.pPage->GetBuilder()->FindBuilt(pScatter->mpObject);
-		AssertTrue((pBuilt->msMinimum.x < -4.0f) && (pBuilt->msMaximum.x > 4.0f) && (pBuilt->msMaximum.x < 6.0f));
+		AssertTrue((pBuilt->msBounds.sMinimum.x < -4.0f) && (pBuilt->msBounds.sMaximum.x > 4.0f) && (pBuilt->msBounds.sMaximum.x < 6.0f));
 		s.pPage->PanelChanged();
 		sNow = TestSculptScatterMeasure(&s, pScatter);
 		AssertTrue(TestSculptScatterSame(&sFirst, &sNow));
@@ -210,7 +210,7 @@ void TestSculptScatterMade(void)
 		sNow = TestSculptScatterMeasure(&s, pScatter, 3.0f);
 		AssertInt(30, sNow.iCopies);
 		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == pGround);
-		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pScatter->mpObject)->msMinimum.y > 0.5f);
+		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pScatter->mpObject)->msBounds.sMinimum.y > 0.5f);
 
 		//Undone to before there was one.
 		while (s.pPage->GetScene()->NumObjects() == 3)
@@ -445,8 +445,7 @@ void TestSculptScatterForm(void)
 	char		szDirectory[] = "Output" _FS_ "SculptScatter";
 	char		szFile[] = "Output" _FS_ "SculptScatter" _FS_ "Pebbles.sculpt";
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack			s;
@@ -478,14 +477,14 @@ void TestSculptScatterForm(void)
 		s.Select(pPebble);
 		AssertTrue(s.CanRun("Edit.Scatter"));
 		s.pPage->ScatterCommand();
-		AssertTrue(s.pPage->IsScatterPicking(SCP_Make));
+		AssertTrue(s.pPage->IsPicking(SPK_Scatter));
 		s.pPage->ScatterCommand();  //Pressed again, it's no longer wanted.
-		AssertFalse(s.pPage->IsScatterPicking(SCP_Make));
+		AssertFalse(s.pPage->IsPicking(SPK_Scatter));
 		s.pPage->ScatterCommand();
 		sPoint.Init(0.0f, 0.0f, 0.0f);
 		sWhere = SculptTestWhere(s.pPage, &sPoint);
 		SculptTestDrag(s.pPage, sWhere, sWhere, false, false);
-		AssertFalse(s.pPage->IsScatterPicking(SCP_Make));
+		AssertFalse(s.pPage->IsPicking(SPK_Scatter));
 		AssertSize(4, s.pPage->GetScene()->NumObjects());
 		pScatter = s.pPage->GetCurrent();
 		AssertTrue(TestSculptScatterBase(pScatter) != NULL);
@@ -518,11 +517,11 @@ void TestSculptScatterForm(void)
 		AssertString(pPebble->mszName.Text(), pForm->GetTable()->GetCellText(0, 0));
 
 		pForm->PickClicked();
-		AssertTrue(s.pPage->IsScatterPicking(SCP_Surface));
+		AssertTrue(s.pPage->IsPicking(SPK_Surface));
 		sPoint.Init(1.8f, 0.0f, 0.0f);
 		sWhere = SculptTestWhere(s.pPage, &sPoint);
 		SculptTestDrag(s.pPage, sWhere, sWhere, false, false);
-		AssertFalse(s.pPage->IsScatterPicking(SCP_Surface));
+		AssertFalse(s.pPage->IsPicking(SPK_Surface));
 		AssertPointer(&pScatter, &s.pPage->GetCurrent());
 		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == pOther);
 		AssertTrue(pScatter->mpParent == pOther);
@@ -531,14 +530,14 @@ void TestSculptScatterForm(void)
 		AssertTrue((sNow.fNearest > 0.47f) && (sNow.fFurthest < 0.501f));
 
 		pForm->AddClicked();
-		AssertTrue(s.pPage->IsScatterPicking(SCP_Copied));
+		AssertTrue(s.pPage->IsPicking(SPK_Copied));
 		s.pPage->GetView()->GetDraw()->Draw(s.pPage->GetView());
 		sPoint.Init(0.0f, 0.0f, 0.0f);
 		sWhere = SculptTestWhere(s.pPage, &sPoint);
 		SculptTestDrag(s.pPage, sWhere, sWhere, false, false);
-		AssertTrue(s.pPage->IsScatterPicking(SCP_Copied));
+		AssertTrue(s.pPage->IsPicking(SPK_Copied));
 		pForm->AddClicked();
-		AssertFalse(s.pPage->IsScatterPicking(SCP_Copied));
+		AssertFalse(s.pPage->IsPicking(SPK_Copied));
 		AssertInt(2, pForm->GetTree()->NumNodes());
 		AssertTrue(TestSculptScatterBase(pScatter)->GetCopied(1) == pGround);
 		sFirst = TestSculptScatterMeasure(&s, pScatter, 1.8f);
@@ -669,8 +668,7 @@ void TestSculptScatterExport(void)
 	char		szFile[] = "Output" _FS_ "SculptScatterExport" _FS_ "Wood.DRG";
 	char		szOBJ[] = "Output" _FS_ "SculptScatterExport" _FS_ "Wood.obj";
 
-	AssertTrue(cFileUtil.RemoveDir(szDirectory));
-	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack		s;

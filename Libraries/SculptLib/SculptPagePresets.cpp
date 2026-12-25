@@ -108,7 +108,7 @@ void CSculptPage::UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int3
 		pcGenerator->UsePreset(iPreset);
 		if (!pObject->mpBase->IsSame(pcGenerator))
 		{
-			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pObject->mpBase, pObject->mpBase->MakeLike(pcGenerator)));
+			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pObject, pObject->mpBase->MakeLike(pcGenerator)));
 		}
 		pBuilt = mpBuilder->FindBuilt(pObject);
 		if (pBuilt.IsNull() || !pBuilt->mbOperand)
@@ -139,6 +139,7 @@ void CSculptPage::GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> 
 	Ptr<CMeshModifier>		pSettings;
 	size					uiFirst;
 	size					i;
+	bool					bApplying;
 
 	if ((pObject->mpObject->mpBase->GetKind() != mpCreate->GetKind()) || (mpCreate->GetPreset() == -1))
 	{
@@ -150,10 +151,12 @@ void CSculptPage::GiveCreatePreset(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> 
 	apObjects.Add(pObject->mpObject);
 	AddPresetMaterials(pStep, &apObjects, static_cast<CMeshGenerator*>(&pSettings), mpCreate->GetPreset());
 	apObjects.Kill();
+	bApplying = BeginApplying();
 	for (i = uiFirst; i < pStep->mapEdits.NumElements(); i++)
 	{
 		pStep->mapEdits.Get(i)->Redo(this);
 	}
+	EndApplying(bApplying);
 }
 
 
@@ -206,7 +209,7 @@ void CSculptPage::PresetChosen(CSculptPresetForm* pcForm)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowPresets(void)
 {
-	ShowModifyRow(mpPresets, 6, mpPresets->Show(mpCurrent.IsNull() ? -1 : mpCurrent->mpObject->mpBase->GetKind()));
+	ShowModifyRow(mpPresets, SMR_Presets, mpPresets->Show(mpCurrent.IsNull() ? -1 : mpCurrent->mpObject->mpBase->GetKind()));
 }
 
 

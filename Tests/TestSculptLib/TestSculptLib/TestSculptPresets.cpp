@@ -177,7 +177,7 @@ void TestSculptPresetsModify(void)
 	const char	szDirectory[] = "Output" _FS_ "SculptPresets";
 	const char	szFile[] = "Output" _FS_ "SculptPresets" _FS_ "Species.DRG";
 
-	AssertTrue(cFileUtil.MakeDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack			s;
@@ -261,7 +261,7 @@ static void TestSculptPresetsKinds(ESculptGenerator eGenerator, const char* szPi
 	const char	szDirectory[] = "Output" _FS_ "SculptPlants";
 	const char	szFile[] = "Output" _FS_ "SculptPlants" _FS_ "Plants.DRG";
 
-	AssertTrue(cFileUtil.MakeDir(szDirectory));
+	AssertTrue(cFileUtil.MakeDirs(true, szDirectory, NULL));
 	ObjectsInit();
 	{
 		STestSculptStack			s;

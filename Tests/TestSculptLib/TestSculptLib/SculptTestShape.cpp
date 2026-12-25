@@ -209,7 +209,7 @@ void SculptTestSetShape(Ptr<CSculptPage> pPage, ESculptTestShape eShape)
 
 	pObject = pPage->GetCurrent()->mpObject;
 	pStep = OTMalloc<CSculptStep>("Shape");
-	pStep->Add(OTMalloc<CSculptBaseEdit>(pObject, pObject->mpBase, OPMalloc<CTestSculptShapeBase>(eShape)));
+	pStep->Add(OTMalloc<CSculptBaseEdit>(pObject, OPMalloc<CTestSculptShapeBase>(eShape)));
 	pPage->Do(pStep);
 }
 

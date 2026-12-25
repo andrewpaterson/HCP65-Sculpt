@@ -39,7 +39,7 @@ void CSculptTransformTool::Init(ETransformGizmo eKind)
 	miHot = TRANSFORM_GIZMO_NONE;
 	miGrabbed = TRANSFORM_GIZMO_NONE;
 	miLast = TRANSFORM_GIZMO_NONE;
-	mbSelecting = false;
+	mbGivenUp = false;
 	memset(&msDrag, 0, sizeof(STransformDrag));
 	msAmount.Init();
 	PostInit();
@@ -53,7 +53,7 @@ void CSculptTransformTool::Class(void)
 	U_Int32(miHot);
 	U_Int32(miGrabbed);
 	U_Int32(miLast);
-	U_Bool(mbSelecting);
+	U_Bool(mbGivenUp);
 	M_Pointer(mpTransform);
 	U_Unknown(STransformDrag, msDrag);
 	U_Unknown(SSculptTransformAmount, msAmount);
@@ -80,27 +80,24 @@ void CSculptTransformTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 		break;
 
 	case SVL_Pressed:
-		mbSelecting = false;
+		mbDragging = false;
+		mbGivenUp = false;
 		miGrabbed = HandleAt(pcPage, &psLeft->sPressed);
 		SetHot(pcPage, miGrabbed);
 		break;
 
 	case SVL_Moved:
-		if (!psLeft->bDragged)
+		if (!psLeft->bDragged || mbGivenUp)
 		{
 			break;
 		}
-		if (!mbSelecting && mpTransform.IsNull())
+		if (mpTransform.IsNotNull() || (!mbDragging && Begin(pcPage, psLeft)))
 		{
-			mbSelecting = !Begin(pcPage, psLeft);
-		}
-		if (mbSelecting)
-		{
-			CSculptSelectTool::Left(pcPage, psLeft);
+			Drag(pcPage, &psLeft->sPointer);
 		}
 		else
 		{
-			Drag(pcPage, &psLeft->sPointer);
+			CSculptSelectTool::Left(pcPage, psLeft);
 		}
 		break;
 
@@ -109,9 +106,8 @@ void CSculptTransformTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 		break;
 
 	case SVL_Cancelled:
-		if (mbSelecting)
+		if (mbDragging)
 		{
-			mbSelecting = false;
 			CSculptSelectTool::Left(pcPage, psLeft);
 		}
 		Cancel(pcPage);
@@ -124,7 +120,7 @@ void CSculptTransformTool::Left(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 //
 // A click on a line of the gizmo has it be what an object is dragged by.
 // One in the ball inside Rotate's rings selects, as there's no seeing it's
-// there.
+// there.  The end of a drag that was given up does nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptTransformTool::Released(CSculptPage* pcPage, SSceneViewLeft* psLeft)
@@ -148,9 +144,12 @@ void CSculptTransformTool::Released(CSculptPage* pcPage, SSceneViewLeft* psLeft)
 		}
 		SetHot(pcPage, HandleAt(pcPage, &psLeft->sPointer));
 	}
-	else if (mbSelecting || (miGrabbed == TRANSFORM_GIZMO_NONE) || (miGrabbed == TRANSFORM_GIZMO_FREE))
+	else if (mbGivenUp)
 	{
-		mbSelecting = false;
+		mbGivenUp = false;
+	}
+	else if (mbDragging || (miGrabbed == TRANSFORM_GIZMO_NONE) || (miGrabbed == TRANSFORM_GIZMO_FREE))
+	{
 		CSculptSelectTool::Left(pcPage, psLeft);
 	}
 	else
@@ -274,7 +273,8 @@ void CSculptTransformTool::Drag(CSculptPage* pcPage, SInt32Vec2* psPointer)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Clones still to be asked about are dropped too.
+// Clones still to be asked about are dropped too.  A drag is given up: the
+// button is still down, but what it does until it's up is nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptTransformTool::Cancel(CSculptPage* pcPage)
@@ -283,6 +283,7 @@ bool CSculptTransformTool::Cancel(CSculptPage* pcPage)
 
 	pTransform = mpTransform;
 	mpTransform = NULL;
+	mbGivenUp = mbGivenUp || pTransform.IsNotNull();
 	if (pcPage->DropClones())
 	{
 		return true;
