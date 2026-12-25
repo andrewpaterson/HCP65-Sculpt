@@ -76,16 +76,6 @@ struct STestSculptBuilder
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptBuilderNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // psFirst and psSecond are within fTolerance of each other in each of
 // their numbers.
 //
@@ -273,7 +263,7 @@ void TestSculptBuilderObjects(int32 iObjects)
 		size						uiBuilt;
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
@@ -373,7 +363,7 @@ void TestSculptBuilderRemove(void)
 		SFloat4x4					sAfter;
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
@@ -491,7 +481,7 @@ void TestSculptBuilderLink(void)
 		size						uiDone;
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptBuilderNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_BUILDER_TEXELS);
@@ -897,24 +887,6 @@ static void TestSculptBuilderGrid(Ptr<CSculptPage> pPage, int32 iObjects, int32 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for a queue's maker to have begun pJob: false if it hasn't in ten
-// seconds (TEST_SCULPT_WAIT_SCALE times that under ThreadSanitizer).
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptBuilderBegun(Ptr<CSculptJob> pJob)
-{
-	int32	i;
-
-	for (i = 0; (i < 10000 * TEST_SCULPT_WAIT_SCALE) && (pJob->GetState() != SJS_Baking) && !pJob->IsBaked() && !pJob->IsDropped(); i++)
-	{
-		ThreadSleep(1);
-	}
-	return pJob->GetState() == SJS_Baking;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A page with no queue thread, of iObjects spheres in a grid, one
 // CSculptObject each, made on this thread.
 //
@@ -971,7 +943,7 @@ void TestSculptBuilderInView(void)
 		SFloat32Vec3				sPosition;
 		SFloat32Vec3				sMinimum;
 
-		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptBuilderNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 800, 600);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = TestSculptBuilderGridPage(pWindow, &sLook, pFontColours, 2);
 		pBuilder = pPage->GetBuilder();
@@ -1091,7 +1063,7 @@ void TestSculptBuilderInViewFirst(void)
 		size						i;
 
 		uiThreadErrors = ObjectsNumThreadErrors();
-		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptBuilderNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 800, 600);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = TestSculptBuilderGridPage(pWindow, &sLook, pFontColours, TEST_SCULPT_BUILDER_IN_VIEW);
 		pBuilder = pPage->GetBuilder();
@@ -1121,7 +1093,7 @@ void TestSculptBuilderInViewFirst(void)
 		pBusy = TestSculptJobDisplaced(pBricks, 20.0f, 0.1f);
 		pBusy->mbCoarse = true;  //Nothing the page asks for stops it.
 		pQueue->Ask(pBusy);
-		AssertTrue(TestSculptBuilderBegun(pBusy));
+		AssertTrue(TestSculptJobBegun(pBusy));
 		pPage->GetBaker()->SetQueue(pQueue);  //Every object asked for again, whole.
 		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW, pQueue->NumWaiting());
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
@@ -1167,7 +1139,7 @@ void TestSculptBuilderInViewFirst(void)
 		pBusy = TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL);
 		pBusy->mbCoarse = true;
 		pQueue->Ask(pBusy);
-		AssertTrue(TestSculptBuilderBegun(pBusy));
+		AssertTrue(TestSculptJobBegun(pBusy));
 		pPage->PanelChanged();
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
 		{
@@ -1241,7 +1213,7 @@ void TestSculptBuilderInViewFirst(void)
 		pBusy = TestSculptJobDisplaced(pBricks, 20.0f, 0.1f);
 		pBusy->mbCoarse = true;
 		pQueue->Ask(pBusy);
-		AssertTrue(TestSculptBuilderBegun(pBusy));
+		AssertTrue(TestSculptJobBegun(pBusy));
 		pPage->PanelChanged();  //Every object asked for coarsely.
 		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW, pQueue->NumWaiting());
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)

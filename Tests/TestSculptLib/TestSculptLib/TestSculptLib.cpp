@@ -40,17 +40,9 @@ void TestSculptGenerator(void);
 void TestSculptTree(void);
 void TestSculptSurrounded(void);
 void TestSculptScatter(void);
-void TestSculptTileRepeater(void);
-void TestSculptTileSays(void);
-void TestSculptMapsNumbers(void);
-void TestSculptMapsDrawn(void);
-void TestSculptMapsSlots(void);
-void TestSculptMapsTile(void);
-void TestSculptMapsWaits(void);
-void TestSculptMaterialFormFollowed(void);
-void TestSculptMaterialFormChanged(void);
-void TestSculptMaterialFormLinked(void);
-void TestSculptMaterialFormSlots(void);
+void TestSculptTile(void);
+void TestSculptMaps(void);
+void TestSculptMaterialForm(void);
 void TestSculptGrown(void);
 void TestSculptPresets(void);
 void TestSculptSlots(void);
@@ -103,17 +95,9 @@ static STestSculpt	gasTests[] =
 	{ "TestSculptTree", TestSculptTree },
 	{ "TestSculptSurrounded", TestSculptSurrounded },
 	{ "TestSculptScatter", TestSculptScatter },
-	{ "TestSculptTileRepeater", TestSculptTileRepeater },
-	{ "TestSculptTileSays", TestSculptTileSays },
-	{ "TestSculptMapsNumbers", TestSculptMapsNumbers },
-	{ "TestSculptMapsDrawn", TestSculptMapsDrawn },
-	{ "TestSculptMapsSlots", TestSculptMapsSlots },
-	{ "TestSculptMapsTile", TestSculptMapsTile },
-	{ "TestSculptMapsWaits", TestSculptMapsWaits },
-	{ "TestSculptMaterialFormFollowed", TestSculptMaterialFormFollowed },
-	{ "TestSculptMaterialFormChanged", TestSculptMaterialFormChanged },
-	{ "TestSculptMaterialFormLinked", TestSculptMaterialFormLinked },
-	{ "TestSculptMaterialFormSlots", TestSculptMaterialFormSlots },
+	{ "TestSculptTile", TestSculptTile },
+	{ "TestSculptMaps", TestSculptMaps },
+	{ "TestSculptMaterialForm", TestSculptMaterialForm },
 	{ "TestSculptGrown", TestSculptGrown },
 	{ "TestSculptPresets", TestSculptPresets },
 	{ "TestSculptSlots", TestSculptSlots },

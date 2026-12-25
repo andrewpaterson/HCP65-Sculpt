@@ -368,17 +368,6 @@ static bool TestSculptEvolveSame(const char* szFilename1, const char* szFilename
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages' windows here aren't shown, so they don't tick.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptEvolveNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A Sculpt file of major version 9 doesn't open.  Evolved, it does, with
 // everything as it was.  The file as it was is kept beside it, and refused as it was.  The evolved file, given
 // again with the copy moved away, is refused and left as it is.
@@ -422,7 +411,7 @@ void TestSculptEvolveFile(void)
 		ESculptOpen					eOpen;
 		SLogConfig					sLogConfig;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptEvolveNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

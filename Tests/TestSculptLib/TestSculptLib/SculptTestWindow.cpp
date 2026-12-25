@@ -21,6 +21,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
+#include "BaseLib/NativeThread.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshModifierList.h"
@@ -29,6 +30,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelColours.h"
 #include "WindowLib/JewelTheme.h"
 #include "TestLib/Assert.h"
+#include "SculptTestJobs.h"
 #include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 
@@ -76,7 +78,7 @@ void CSculptTestTick::Class(void)
 void CSculptTestTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds)
 {
 	miTick++;
-	if (!mfTick(pWindow, miTick, mpvData))
+	if ((mfTick == NULL) || !mfTick(pWindow, miTick, mpvData))
 	{
 		pWindow->Stop();
 	}
@@ -187,6 +189,19 @@ void SculptTestOneView(Ptr<CSculptPage> pPage)
 	pPage->GetViews()->SetActive(SCENE_VIEWS_PERSPECTIVE);
 	pPage->GetViews()->SetOne(true);
 	pPage->GetView()->GetDraw()->SetGridShown(false);
+}
+
+
+bool SculptTestMade(Ptr<CSculptPage> pPage)
+{
+	int32	i;
+
+	for (i = 0; (i < 60000 * TEST_SCULPT_WAIT_SCALE) && pPage->GetBuilder()->IsMaking(); i++)
+	{
+		ThreadSleep(1);
+		pPage->GetBaker()->ShowBaked();
+	}
+	return !pPage->GetBuilder()->IsMaking();
 }
 
 

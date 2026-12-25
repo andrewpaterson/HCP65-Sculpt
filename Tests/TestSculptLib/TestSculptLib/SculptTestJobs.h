@@ -44,6 +44,7 @@ Ptr<CSculptJob>		TestSculptJobDisplaced(Ptr<CSolidTexture> pTexture, float32 fAm
 Ptr<CSculptJob>		TestSculptJobUnion(Ptr<CSolidTexture> pTexture);
 Ptr<CImage>			TestSculptJobImage(Ptr<CSculptJob> pBake, EMaterialImage eImage = MI_Diffuse);
 bool				TestSculptJobSameImage(Ptr<CImage> pFirst, Ptr<CImage> pSecond);
+bool				TestSculptJobBegun(Ptr<CSculptJob> pBake);  //Waits for a maker to have begun it.  False if none has in ten seconds, TEST_SCULPT_WAIT_SCALE times that.
 bool				TestSculptJobWait(Ptr<CSculptJob> pBake);
 Ptr<CMeshModifier>	TestSculptJobListed(const char* szClassName, float64 fSize);
 uint64				TestSculptBaselineMeshHash(CMesh* pcMesh);

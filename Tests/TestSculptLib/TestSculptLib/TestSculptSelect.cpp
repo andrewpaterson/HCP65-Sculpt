@@ -34,17 +34,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Never ticked: the window is laid out, not shown.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptSelectNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A grid of uiObjects spheres, iSide across, of one CSculptObject, facing
 // the view: the scene's first object is the first of them, at the bottom
 // left.  Nothing is selected.
@@ -106,7 +95,7 @@ static void TestSculptSelectIs(Ptr<CSculptPage> pPage, const char* szExpected)
 	szSelected.Init();
 	for (i = 0; i < pPage->GetSelection()->NumObjects(); i++)
 	{
-		for (j = 0; pPage->GetScene()->GetObjectAt(j) != pPage->GetSelection()->GetObjectAt(i); j++) {}
+		for (j = 0; (j < pPage->GetScene()->NumObjects()) && (pPage->GetScene()->GetObjectAt(j) != pPage->GetSelection()->GetObjectAt(i)); j++) {}
 		szSelected.Append((int)j);
 		szSelected.Append(' ');
 	}
@@ -188,7 +177,7 @@ void TestSculptSelectInView(void)
 		int32						iWhite;
 		size						uiSteps;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		SculptTestOneView(pPage);
@@ -369,7 +358,7 @@ void TestSculptSelectWorkedOn(void)
 		const char*					aszKeys[][2] = { { "Control+A", "Edit.SelectAll" }, { "Control+D", "Edit.SelectNone" }, { "Control+I", "Edit.SelectInvert" }, { "Space", "Edit.SelectionLock" }, { "Alt+Q", "Edit.Isolate" } };
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSelectNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

@@ -40,17 +40,6 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages' windows here aren't shown, so they don't tick.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptSceneNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Where pcObject is in papObjects, or -1, for a description that doesn't
 // depend on where in memory or in the file an object is.
 //
@@ -267,7 +256,7 @@ void TestSculptSceneSaveOpen(void)
 			CChars						szMadeAgain;
 			size						i;
 
-			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSceneNoTick, NULL);
+			pWindow = SculptTestWindow(pFactory, 1000, 700);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 			pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 			pPage->SetTexelsPerUnit(TEST_SCULPT_SCENE_TEXELS);
@@ -415,7 +404,7 @@ void TestSculptSceneMeasures(void)
 			float						fSave;
 			float						fOpen;
 
-			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptSceneNoTick, NULL);
+			pWindow = SculptTestWindow(pFactory, 1000, 700);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 			pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 			pPage->SetTexelsPerUnit(TEST_SCULPT_SCENE_TEXELS);

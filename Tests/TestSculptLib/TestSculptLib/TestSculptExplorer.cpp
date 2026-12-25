@@ -32,9 +32,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TestLib/Assert.h"
 
 
-static bool TestSculptExplorerNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A box of szName hung from pParent, x along.
@@ -151,7 +148,7 @@ void TestSculptExplorerTree(void)
 		Ptr<CSculptInstance>		pLamp;
 		int32						iWidth;
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptExplorerNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -279,7 +276,7 @@ void TestSculptExplorerSteps(void)
 		Ptr<CTreeTable>				pTable2;
 		size						uiSteps;
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptExplorerNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -422,7 +419,7 @@ void TestSculptExplorerMany(void)
 		float64						fLaidOut;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptExplorerNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

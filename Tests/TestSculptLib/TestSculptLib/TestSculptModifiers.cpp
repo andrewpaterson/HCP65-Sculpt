@@ -41,17 +41,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages' windows here aren't shown, so they don't tick.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptModifiersNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A stack CSculptStack::MakeEditor makes with the user's modifiers: an
 // edge collapse, and a quantise turned off.
 //
@@ -236,7 +225,7 @@ void TestSculptPageModifyUndo(void)
 		SDialogLook					sLook;
 		int32						iIndex;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -306,10 +295,8 @@ void TestSculptPageModifyUndo(void)
 		AssertTrue(pModifiers->IsModifierEnabled(0));
 
 		//Undone past the first: none, and the baked mesh as before any.
-		while (pPage->GetHistory()->CanUndo())
-		{
-			AssertTrue(pPage->Undo());
-		}
+		while (pPage->Undo()) {}
+		AssertFalse(pPage->GetHistory()->CanUndo());
 		AssertInt(0, pModifiers->NumModifiers());
 		AssertInt(-1, pModifiers->GetSelected());
 
@@ -356,7 +343,7 @@ void TestSculptPageModifyFile(void)
 		SDialogLook					sLook;
 		int32						iIndex;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -452,7 +439,7 @@ void TestSculptPageModifyMeshing(void)
 		int							iFaces;
 		int							iFiner;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -619,7 +606,7 @@ void TestSculptPageModifySeveral(void)
 		SDialogLook					sLook;
 		size						uiSteps;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -746,7 +733,7 @@ void TestSculptPageModifyMany(void)
 		float64						fUndone;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptModifiersNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

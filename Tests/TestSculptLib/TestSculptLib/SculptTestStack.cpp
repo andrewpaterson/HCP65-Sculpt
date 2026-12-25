@@ -27,16 +27,13 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 
 
 //The pages' windows here aren't shown, so they don't tick.
-static bool TestSculptStackNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 void STestSculptStack::Init(void)
 {
-	pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptStackNoTick, NULL);
+	pWindow = SculptTestWindow(pFactory, 1200, 700);
 	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 	pPage = OTMalloc<CTestSculptAnswersPage>(pWindow, &sLook, pFontColours);
 	pPanel = pPage->GetModifyPanel()->GetStack();

@@ -43,17 +43,6 @@ void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages' windows here aren't shown, so they don't tick.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptMaterialsNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The longer side of the image pInstance's CSculptObject was baked at.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -244,7 +233,7 @@ void TestSculptMaterialsImageSize(void)
 		int32						iLarge;
 		int32						iOther;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptMaterialsNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -404,7 +393,7 @@ void TestSculptMaterialsWeathered(void)
 		CChars						szMade;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptMaterialsNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -545,7 +534,7 @@ struct STestSculptMaterials
 //noinspection DuplicatedCode: STestSculptStack's window with the materials page; each test's page is its own class.
 void STestSculptMaterials::Init(void)
 {
-	pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptMaterialsNoTick, NULL);
+	pWindow = SculptTestWindow(pFactory, 1200, 700);
 	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 	pPage = OTMalloc<CTestSculptMaterialsPage>(pWindow, &sLook, pFontColours);
 	pPage->SetTexelsPerUnit(TEST_SCULPT_MATERIALS_TEXELS);

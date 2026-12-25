@@ -30,12 +30,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TestLib/Assert.h"
 
 
-static bool TestSculptPrimitiveNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // An object of a primitive with the first two of its settings given.
@@ -149,7 +143,7 @@ void TestSculptPrimitiveMade(void)
 		SFloat32Bounds				sBounds;
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPrimitiveNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -234,7 +228,7 @@ void TestSculptPrimitiveChanged(void)
 		int							iFaces;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPrimitiveNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -463,6 +457,8 @@ void TestSculptPrimitiveColours(bool bVulkan)
 		AssertTrue(sTest.auiSeen[6] != 0);
 		TestSculptPrimitiveTint(sTest.pThird->muiColour, sTest.auiSeen[6]);
 		TestSculptPrimitiveTint(pFirst->muiColour, sTest.auiSeen[7]);
+		AssertTrue((sTest.auiSeen[8] & 0xFF) > 60);
+		AssertInt(0, (sTest.auiSeen[8] >> 8) & 0xFFFF);
 		TestSculptPrimitiveTint(sTest.pThird->muiColour, sTest.auiSeen[9]);
 
 		sTest.pThird = NULL;

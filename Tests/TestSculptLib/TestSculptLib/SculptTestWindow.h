@@ -29,7 +29,8 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WinRefLib/WinRefWindowFactory.h"
 
 
-//Called at each of the window's ticks, the first numbered 1.  False stops the window.
+//Called at each of the window's ticks, the first numbered 1.  False stops the window.  NULL is for one that's laid out and never shown,
+//and so never ticks.
 typedef bool (*SculptTestTickFunc)(Ptr<CWindow> pWindow, int32 iTick, void* pvData);
 
 
@@ -55,7 +56,7 @@ public:
 //SculptTestPage is a page of one sphere of marble, as most tests start with; SculptTestNewScene a new scene of one of a starting
 //material (SculptStartingMaterials.h), Marble01 on Sphere01, selected, with no history.  SculptTestAddSphere adds that to an empty one.
 //SculptTestOneView has the view in perspective fill the room with no grid: for a test of pixels, or a time to compare.
-Ptr<CWindow>	SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth, int32 iHeight, SculptTestTickFunc fTick, void* pvData);
+Ptr<CWindow>	SculptTestWindow(Ptr<CWinRefWindowFactory>& pFactory, int32 iWidth, int32 iHeight, SculptTestTickFunc fTick = NULL, void* pvData = NULL);
 Ptr<CSculptPage>	SculptTestPage(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours> pFontColours, bool bVulkan);
 bool			SculptTestLook(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFontColours>& pFontColours, Ptr<CWindowTheme>& pTheme);
 void			SculptTestViewFront(Ptr<CSculptPage> pPage);
@@ -63,6 +64,7 @@ void			SculptTestOneView(Ptr<CSculptPage> pPage);
 void			SculptTestNewScene(Ptr<CSculptPage> pPage, size uiMaterial);
 void			SculptTestAddSphere(Ptr<CSculptPage> pPage, size uiMaterial);
 void			SculptTestSelectFirst(Ptr<CSculptPage> pPage);
+bool			SculptTestMade(Ptr<CSculptPage> pPage);  //Waits until everything asked for is made, and shows it.  False if it isn't in a minute, TEST_SCULPT_WAIT_SCALE times that.
 void			SculptTestShowScene(Ptr<CSculptPage> pPage, bool bShown);  //The Scene Explorer and the materials.
 void			SculptTestWindowDone(Ptr<CWindow>& pWindow, Ptr<CWinRefWindowFactory>& pFactory);
 

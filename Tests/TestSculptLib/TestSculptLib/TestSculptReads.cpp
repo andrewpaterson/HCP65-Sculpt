@@ -153,16 +153,6 @@ Ptr<CShape> CTestSculptReadingBase::MakeShapeFrom(CSculptJob* pcJob)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptReadsNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The window runs until its page, pvData, has nothing coarse shown and
 // nothing to make: the whole jobs the page posts are asked for, and
 // shown, at its ticks.
@@ -450,7 +440,7 @@ void TestSculptReadsSettings(void)
 		SDialogLook					sLook;
 
 		giTestSculptReadsMade = 0;
-		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptReadsNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 800, 600);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = TestSculptReadsPage(pWindow, &sLook, pFontColours);
 
@@ -506,7 +496,7 @@ void TestSculptReadsRing(void)
 		SDialogLook					sLook;
 		SLogConfig					sLogConfig;
 
-		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptReadsNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 800, 600);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = TestSculptReadsPage(pWindow, &sLook, pFontColours);
 		pBuilder = pPage->GetBuilder();
@@ -593,7 +583,7 @@ void TestSculptReadsReplaced(void)
 		giTestSculptReadsMade = 0;
 		giTestSculptReadsUnready = 0;
 		uiThreadErrors = ObjectsNumThreadErrors();
-		pWindow = SculptTestWindow(pFactory, 800, 600, TestSculptReadsNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 800, 600);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = TestSculptReadsPage(pWindow, &sLook, pFontColours);
 
@@ -667,7 +657,7 @@ void TestSculptReadsGenerator(void)
 		Ptr<CMeshModifier>			pSettings;
 		float32						fRadius;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptReadsNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = TestSculptReadsPage(pWindow, &sLook, pFontColours);
 		pSettings = GetSculptKind(SculptGeneratorKind(SG_Rock))->fMakeSource(LT_Transient);

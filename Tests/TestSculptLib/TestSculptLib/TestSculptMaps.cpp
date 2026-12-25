@@ -564,3 +564,20 @@ void TestSculptMapsWaits(void)
 	szFile.Kill();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptMaps(void)
+{
+	BeginTests();
+
+	TestSculptMapsNumbers();
+	TestSculptMapsDrawn();
+	TestSculptMapsSlots();
+	TestSculptMapsTile();
+	TestSculptMapsWaits();
+
+	TestStatistics();
+}

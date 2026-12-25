@@ -164,16 +164,6 @@ protected:
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptFilesNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // szName in the tests' folder.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -243,7 +233,7 @@ void TestSculptFilesNew(void)
 		SDialogLook					sLook;
 		SFloat32Vec3				sLight;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
@@ -339,7 +329,7 @@ void TestSculptFilesChanged(void)
 		SFloat32Vec3				sLight;
 		STurntable					sView;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
@@ -458,7 +448,7 @@ void TestSculptFilesAsk(void)
 		Ptr<CSculptInstance>		pFirst;
 		SDialogLook					sLook;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
@@ -635,7 +625,7 @@ void TestSculptFilesOpen(void)
 		Ptr<CScene>					pScene;
 		SDialogLook					sLook;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
@@ -738,7 +728,7 @@ void TestSculptFilesRecent(void)
 		Ptr<CTestSculptFiles>		pAgain;
 		SDialogLook					sLook;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
@@ -844,7 +834,7 @@ void TestSculptFilesExport(void)
 		SDialogLook					sLook;
 		filePos						uiSize;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);
@@ -949,7 +939,7 @@ void TestSculptFilesMaps(void)
 		Ptr<CTestSculptFiles>		pFiles;
 		SDialogLook					sLook;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptFilesNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_FILES_TEXELS);

@@ -43,17 +43,6 @@ void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects);
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Never ticked: the window is laid out, not shown.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptHistoryNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The scene field for field (TestSculptSceneDescribe), then what's made
 // of the current object: its mesh's and bake's hashes, at the whole
 // density.
@@ -115,7 +104,7 @@ void TestSculptHistoryGraph(void)
 		CChars						szNow;
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptHistoryNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_HISTORY_TEXELS);
@@ -216,9 +205,7 @@ void TestSculptHistoryGraph(void)
 		AssertSize(3, pHistory->NumSteps());
 
 		//Undone to the start: as it began.
-		while (pPage->Undo())
-		{
-		}
+		while (pPage->Undo()) {}
 		szNow.Kill();
 		szNow.Init();
 		TestSculptHistoryState(pPage, &szNow);
@@ -274,7 +261,7 @@ void TestSculptHistoryKinds(void)
 		int32						iKind;
 		size						uiObjects;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptHistoryNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_HISTORY_TEXELS);
@@ -461,7 +448,7 @@ void TestSculptHistoryLimit(void)
 		SFloat32Vec3				sPosition;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptHistoryNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(TEST_SCULPT_HISTORY_TEXELS);
@@ -504,18 +491,14 @@ void TestSculptHistoryLimit(void)
 			sPosition.Init((float32)i, 0, 0);
 			pPage->PlaceObject(pObject, &sPosition, NULL, NULL);
 		}
-		while (pPage->Undo())
-		{
-		}
+		while (pPage->Undo()) {}
 		AssertFloat(6.0f, pObject->msPosition.x, 6);
 		AssertTrue(pPage->IsChanged());
 		AssertTrue(pPage->Save(szScene.Text()));
 		AssertFalse(pPage->IsChanged());
 
 		//Made smaller: the oldest go at once.
-		while (pPage->Redo())
-		{
-		}
+		while (pPage->Redo()) {}
 		pHistory->SetLimit(1);
 		AssertSize(1, pHistory->NumSteps());
 		AssertSize(1, pHistory->NumDone());
@@ -646,7 +629,7 @@ void TestSculptHistoryMany(void)
 			int32						iObjects;
 			int32						i;
 
-			pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptHistoryNoTick, NULL);
+			pWindow = SculptTestWindow(pFactory, 1000, 700);
 			AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 			pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 			pPage->SetTexelsPerUnit(TEST_SCULPT_HISTORY_TEXELS);
@@ -775,7 +758,7 @@ void TestSculptHistorySelect(void)
 		size						i;
 
 		szSelected.Init();
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptHistoryNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pPage->SetTexelsPerUnit(4.0f);

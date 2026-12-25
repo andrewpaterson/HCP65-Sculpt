@@ -45,6 +45,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptStartingMaterials.h"
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptFiles.h"
+#include "SculptTestJobs.h"
 #include "SculptTestShape.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
@@ -339,17 +340,6 @@ static float32 TestSculptPageRed(Ptr<CSolidTexture> pTexture)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Never ticked: the window is laid out, not shown.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptPageNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A chunk file of objects as Sculpt wrote one before files held their
 // schema.
 //
@@ -489,7 +479,7 @@ void TestSculptPageFile(void)
 		size						i;
 		SLogConfig					sLogConfig;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -933,7 +923,7 @@ static bool TestSculptPageNormalsTick(Ptr<CWindow> pWindow, int32 iWindowTick, v
 	if (psTest->pcPage->GetBuilder()->IsMaking())
 	{
 		ThreadSleep(1);
-		return true;
+		return iWindowTick < 60000 * TEST_SCULPT_WAIT_SCALE;
 	}
 	psTest->iTick++;
 	pView = psTest->pcPage->GetView();
@@ -1260,7 +1250,7 @@ void TestSculptPageModify(void)
 		size						uiFaces;
 		size						uiChanges;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT, TestSculptPageNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_PAGE_WIDTH, TEST_SCULPT_PAGE_HEIGHT);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -1524,7 +1514,7 @@ void TestSculptPageScene(void)
 		SDialogLook					sLook;
 		size						uiRootObjects;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -1620,6 +1610,7 @@ void TestSculptPageScene(void)
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();
 	ObjectsKill();
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
 }
 
 
@@ -1696,7 +1687,7 @@ void TestSculptPageNone(void)
 		SDialogLook					sLook;
 		ESculptOpen					eOpen;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptPageNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

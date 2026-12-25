@@ -36,17 +36,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages' windows here aren't shown, so they don't tick.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptInputsNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // pTexture's sample at a point.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -200,7 +189,7 @@ void TestSculptInputsPage(void)
 		size						uiNodes;
 		size						uiHistory;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptInputsNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

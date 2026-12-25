@@ -69,24 +69,6 @@ static Ptr<CSculptJob> TestSculptQueueFor(Ptr<CSculptJob> pJob, Ptr<CSculptObjec
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for the queue's thread to have begun pJob: false if it hasn't in
-// ten seconds (TEST_SCULPT_WAIT_SCALE times that under ThreadSanitizer).
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptQueueBegun(Ptr<CSculptJob> pJob)
-{
-	int32	i;
-
-	for (i = 0; (i < 10000 * TEST_SCULPT_WAIT_SCALE) && (pJob->GetState() != SJS_Baking) && !pJob->IsBaked() && !pJob->IsDropped(); i++)
-	{
-		ThreadSleep(1);
-	}
-	return pJob->GetState() == SJS_Baking;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Not started, a queue makes each job where it is asked, at once, in the
 // main object system: no job waits.  A job stopped before is dropped
 // there and then.  Nor does it start without the objects' locking.
@@ -275,10 +257,7 @@ static void TestSculptQueueOrder(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pM
 	Ptr<CSculptObject>	pD;
 	Ptr<CSculptJob>		apJobs[4];
 	Ptr<CSculptJob>		pB1;
-	size				auiOrder[4];
-	size				uiMade;
 	size				i;
-	int32				iWait;
 
 	pA = OPMalloc<CSculptObject>();
 	pB = OPMalloc<CSculptObject>();
@@ -286,7 +265,7 @@ static void TestSculptQueueOrder(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pM
 	pD = OPMalloc<CSculptObject>();
 	apJobs[0] = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, 0.1f), pA, 1, true);
 	pQueue->Ask(apJobs[0]);
-	AssertTrue(TestSculptQueueBegun(apJobs[0]));
+	AssertTrue(TestSculptJobBegun(apJobs[0]));
 
 	pB1 = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pB, 1);
 	pQueue->Ask(pB1);
@@ -303,26 +282,15 @@ static void TestSculptQueueOrder(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pM
 	AssertSize(3, pQueue->NumWaiting());
 	AssertFalse(apJobs[0]->IsStopped());  //Coarse: finished.
 
-	//The order they're made in.
-	uiMade = 0;
-	for (iWait = 0; (iWait < 20000 * TEST_SCULPT_WAIT_SCALE) && (uiMade < 4); iWait++)
+	//The order they're made in: the coarse job being made, the coarse one waiting, then C's and B's in the order asked.
+	for (i = 0; i < 4; i++)
 	{
-		for (i = 0; i < 4; i++)
-		{
-			if (apJobs[i].IsNotNull() && (apJobs[i]->IsBaked() || apJobs[i]->IsDropped()))
-			{
-				auiOrder[uiMade] = i;
-				uiMade++;
-				AssertTrue(apJobs[i]->IsBaked());
-				apJobs[i] = NULL;
-			}
-		}
-		ThreadSleep(1);
+		AssertTrue(TestSculptJobWait(apJobs[i]));
+		AssertTrue(apJobs[i]->IsBaked());
 	}
-	AssertSize(4, uiMade);
-	for (i = 0; i < uiMade; i++)
+	for (i = 1; i < 4; i++)
 	{
-		AssertSize(i, auiOrder[i]);  //The coarse job being made, the coarse one waiting, then C's and B's in the order asked.
+		AssertTrue(apJobs[i - 1]->muiBegun < apJobs[i]->muiBegun);
 	}
 }
 
@@ -349,7 +317,7 @@ static void TestSculptQueueBefore(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> p
 	pB = OPMalloc<CSculptObject>();
 	pBusy = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1, true);
 	pQueue->Ask(pBusy);
-	AssertTrue(TestSculptQueueBegun(pBusy));
+	AssertTrue(TestSculptJobBegun(pBusy));
 
 	pOther = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pB, 1);
 	pQueue->Ask(pOther);
@@ -383,7 +351,7 @@ static void TestSculptQueueBefore(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> p
 	//A whole one that isn't told of the coarse one, as what it shows is another change.
 	pBusy = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1, true);
 	pQueue->Ask(pBusy);
-	AssertTrue(TestSculptQueueBegun(pBusy));
+	AssertTrue(TestSculptJobBegun(pBusy));
 	apCoarse[0] = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 4.0f), pA, 5, true);
 	pQueue->Ask(apCoarse[0]);
 	pLast = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pA, 6);
@@ -429,7 +397,7 @@ static void TestSculptQueueStopped(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> 
 	//Stopped for a newer job of its object's, as it meshes.
 	pSlow = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), pA, 1);
 	pQueue->Ask(pSlow);
-	AssertTrue(TestSculptQueueBegun(pSlow));
+	AssertTrue(TestSculptJobBegun(pSlow));
 	ThreadSleep(20);
 	pNewer = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pA, 2);
 	iStart = GetDebugMicroseconds();
@@ -451,7 +419,7 @@ static void TestSculptQueueStopped(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> 
 	uiRestarted = pQueue->NumRestarted();
 	pSlow = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), pA, 3);
 	pQueue->Ask(pSlow);
-	AssertTrue(TestSculptQueueBegun(pSlow));
+	AssertTrue(TestSculptJobBegun(pSlow));
 	ThreadSleep(20);
 	pCoarse = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pB, 1, true);
 	pQueue->Ask(pCoarse);
@@ -516,7 +484,7 @@ static void TestSculptQueueStop(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMa
 
 	pSlow = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1, true);
 	pQueue->Ask(pSlow);
-	AssertTrue(TestSculptQueueBegun(pSlow));
+	AssertTrue(TestSculptJobBegun(pSlow));
 	for (i = 0; i < 3; i++)
 	{
 		apJobs[i] = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), OPMalloc<CSculptObject>(), 1);
@@ -628,7 +596,7 @@ static void TestSculptQueuePriority(CJobs* pcJobs, Ptr<CSolidTexture> pMaterial,
 	//A coarse job nothing stops, being made while the rest are asked.
 	apJobs[0] = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, 0.1f), OPMalloc<CSculptObject>(), 1, true);
 	pQueue->Ask(apJobs[0]);
-	AssertTrue(TestSculptQueueBegun(apJobs[0]));
+	AssertTrue(TestSculptJobBegun(apJobs[0]));
 
 	//Hidden, though the highest priority; then priorities 0, current and in view; a hidden coarse one.
 	for (i = 1; i < 6; i++)
@@ -692,7 +660,7 @@ static void TestSculptQueueDropAll(CJobs* pcJobs, Ptr<CSolidTexture> pMaterial, 
 	}
 	for (i = 0; i < 2; i++)
 	{
-		AssertTrue(TestSculptQueueBegun(apSlow[i]));
+		AssertTrue(TestSculptJobBegun(apSlow[i]));
 	}
 	AssertSize(2, pQueue->NumMaking());
 	for (i = 0; i < 3; i++)
@@ -749,7 +717,7 @@ static void TestSculptQueueStopLatest(CJobs* pcJobs, Ptr<CSolidTexture> pMateria
 	//One whole job and a maker free: a coarse job stops nothing.
 	pFirst = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1);
 	pQueue->Ask(pFirst);
-	AssertTrue(TestSculptQueueBegun(pFirst));
+	AssertTrue(TestSculptJobBegun(pFirst));
 	pFree = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), OPMalloc<CSculptObject>(), 1, true);
 	pQueue->Ask(pFree);
 	AssertTrue(TestSculptJobWait(pFree));
@@ -760,7 +728,7 @@ static void TestSculptQueueStopLatest(CJobs* pcJobs, Ptr<CSolidTexture> pMateria
 	//Both makers busy with whole jobs: the one begun last is stopped.
 	pLatest = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1);
 	pQueue->Ask(pLatest);
-	AssertTrue(TestSculptQueueBegun(pLatest));
+	AssertTrue(TestSculptJobBegun(pLatest));
 	ThreadSleep(20);
 	pCoarse = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), OPMalloc<CSculptObject>(), 1, true);
 	pQueue->Ask(pCoarse);

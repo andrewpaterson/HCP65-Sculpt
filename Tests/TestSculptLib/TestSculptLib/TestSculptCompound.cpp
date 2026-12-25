@@ -168,7 +168,8 @@ void TestSculptCompoundOperations(void)
 			}
 		}
 
-		//A smooth union of no radius is a union, and an operation there isn't is one too.
+		//A smooth union of no radius is a union, and an operation there isn't is one too.  The last made above has the last operation, a
+		//smooth union.
 		pOther = pBase->Copy();
 		pOther->SetOperation(1, SOO_SmoothUnion, 0.0f);
 		AssertInt(0, TestSculptCompoundDifferences(&pOther->MakeShape(), &apExpected[SOO_Union]));
@@ -238,7 +239,9 @@ void TestSculptCompoundInTurn(void)
 		pShape = pBase->MakeShape();
 		pcSubtraction = dynamic_cast<CShapeSubtraction*>(&pShape);
 		AssertTrue(pcSubtraction != NULL);
-		AssertSize(3, ((CShapeUnion*)&pcSubtraction->mpShape)->NumShapes());
+		pcUnion = dynamic_cast<CShapeUnion*>(&pcSubtraction->mpShape);
+		AssertTrue(pcUnion != NULL);
+		AssertSize(3, pcUnion->NumShapes());
 
 		//Half of it, by a half space, which on its own has no ends.
 		pHalf = OPMalloc<CSculptInstance>("Half Space", OPMalloc<CSculptObject>(OPMalloc<CSculptHalfSpaceBase>(), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), pCompound);

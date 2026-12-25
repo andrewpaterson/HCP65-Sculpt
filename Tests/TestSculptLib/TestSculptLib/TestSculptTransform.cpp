@@ -36,17 +36,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Never ticked: the window is laid out, not shown.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptTransformNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // uiBoxes boxes of one CSculptObject, a half their size, two units apart
 // along x from the middle on, seen from the front with nothing selected.
 //
@@ -194,7 +183,7 @@ void TestSculptTransformPlaces(void)
 		const float32				aafParents[3][15] = { { 0, 0, 0, 0, 0, 0, 1, 1, 1 }, { 1, 2, 3, 20, 50, -70, 2, 2, 2 }, { -1, 0, 2, 40, -30, 10, -0.5f, 0.5f, 0.5f } };
 		const float32				afPlace[15] = { 0.5f, 1, -1, 30, -20, 65, 0.5f, 1.5f, 1, 0.4f, -0.3f, 0.8f, 15, 25, -35 };
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptTransformNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -374,7 +363,7 @@ void TestSculptTransformPivotOnly(void)
 		const float32				afParent[15] = { 1, 2, 3, 20, 50, -70, 2, 2, 2 };
 		const float32				afPlace[15] = { 0.5f, 1, -1, 30, -20, 65, 0.5f, 1.5f, 1 };
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptTransformNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -535,6 +524,7 @@ void TestSculptTransformDrags(void)
 		SComponentInputEvent		sEvent;
 		SInt32Vec2					sFrom;
 		SInt32Vec2					sTo;
+		SFloat32Vec3				sPivot;
 		SFloat32Vec3				sMiddle;
 		float32						fRadius;
 		float32						fArm;
@@ -542,7 +532,7 @@ void TestSculptTransformDrags(void)
 		size						i;
 		const char*					aszKeys[][2] = { { "Q", "Edit.SelectObject" }, { "W", "Edit.Move" }, { "E", "Edit.Rotate" }, { "R", "Edit.Scale" } };
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptTransformNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		SculptTestOneView(pPage);
@@ -729,7 +719,8 @@ void TestSculptTransformDrags(void)
 		pPage->SetTransformNumber(1, 3.0f);
 		AssertFloat(3.0f, pFirst->msPosition.y, 4);
 		sMiddle.y += 3.0f;
-		AssertFloat3(sMiddle, &(sMiddle = TestSculptTransformPivot(pThird)), 4);
+		sPivot = TestSculptTransformPivot(pThird);
+		AssertFloat3(sMiddle, &sPivot, 4);
 
 		//Undone part way through a drag, the drag is dropped.
 		sEvent.x = sFrom.x;
@@ -806,7 +797,7 @@ void TestSculptTransformStatusBar(void)
 		int							x;
 		int							y;
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptTransformNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -918,7 +909,7 @@ void TestSculptTransformPictures(void)
 		int32						i;
 		const float32				afPlace[15] = { 0, 0.5f, 0, 0, 30, 0, 1, 1, 1 };
 
-		pWindow = SculptTestWindow(pFactory, 1280, 720, TestSculptTransformNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1280, 720);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -980,7 +971,7 @@ void TestSculptTransformMany(void)
 		float64						fMoved;
 		float64						fGizmo;
 
-		pWindow = SculptTestWindow(pFactory, 1200, 700, TestSculptTransformNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1200, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

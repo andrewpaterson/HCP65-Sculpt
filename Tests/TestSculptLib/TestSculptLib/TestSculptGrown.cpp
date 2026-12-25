@@ -41,6 +41,7 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptPage.h"
 #include "SculptLib/SculptPrimitive.h"
 #include "SculptLib/SculptStartingMaterials.h"
+#include "SculptTestJobs.h"
 #include "SculptTestWindow.h"
 #include "TestLib/Assert.h"
 
@@ -240,14 +241,17 @@ float64 STestSculptGrown::MakeWhole(void)
 }
 
 
-//Until the makers have made what's asked for and it's shown.
+//Until the makers have made what's asked for and it's shown, or five minutes have passed: it's a forest.
 void STestSculptGrown::Wait(void)
 {
-	while (pPage->GetBuilder()->IsMaking())
+	int32	i;
+
+	for (i = 0; (i < 300000 * TEST_SCULPT_WAIT_SCALE) && pPage->GetBuilder()->IsMaking(); i++)
 	{
 		ThreadSleep(1);
 		pPage->GetBuilder()->ShowMade(true);
 	}
+	AssertFalse(pPage->GetBuilder()->IsMaking());
 }
 
 

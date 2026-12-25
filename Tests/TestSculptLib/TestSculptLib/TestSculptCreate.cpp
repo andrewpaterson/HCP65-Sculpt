@@ -40,9 +40,13 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_CREATE_WIDTH	(735 + SCULPT_PANEL_WIDTH)	//Of the window, the dock area's margins and sash 15 of it: the view is as wide as what's dragged in it was measured in.
 
 
-static bool TestSculptCreateNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
+//What the number field that's a row of the rollout shows; -1 if it's of another kind.
+static float64 TestSculptCreateNumber(Ptr<CComponent> pField)
 {
-	return false;
+	CNumberField*	pcNumber;
+
+	pcNumber = dynamic_cast<CNumberField*>(&pField);
+	return (pcNumber != NULL) ? pcNumber->GetValue() : -1.0;
 }
 
 
@@ -90,7 +94,7 @@ void TestSculptCreateEmpty(void)
 		CChars						szStatus;
 		ESculptOpen					eOpen;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -170,7 +174,7 @@ void TestSculptCreateDelete(void)
 		size						i;
 		size						k;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -375,7 +379,7 @@ void TestSculptCreateMade(void)
 		STurntable					sView;
 		size						uiObject;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		SculptTestOneView(pPage);
@@ -410,7 +414,7 @@ void TestSculptCreateMade(void)
 
 		//Its height, which the rollout follows.
 		TestSculptCreateMouse(pPage, 'M', 1, 0.75f, 1);
-		AssertTrue(fabs(((CNumberField*)&pPanel->GetRows()->GetField(2))->GetValue() - 0.75) < 0.05);
+		AssertTrue(fabs(TestSculptCreateNumber(pPanel->GetRows()->GetField(2)) - 0.75) < 0.05);
 		TestSculptCreateMouse(pPage, 'M', 1, 1.5f, 1);
 		TestSculptCreateMouse(pPage, 'P', 1, 1.5f, 1);
 		TestSculptCreateMouse(pPage, 'R', 1, 1.5f, 1);
@@ -580,7 +584,7 @@ void TestSculptCreateKinds(void)
 		size							i;
 		int32							k;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -701,7 +705,7 @@ void TestSculptCreateFlat(void)
 		STurntable					sView;
 		SFloat4x4					sWorld;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -794,7 +798,7 @@ void TestSculptCreateAutoGrid(void)
 		SFloat32Vec3				sUp;
 		SFloat4x4					sWorld;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		SculptTestOneView(pPage);
@@ -911,7 +915,7 @@ void TestSculptCreateTyped(void)
 		Ptr<CSculptCreatePanel>		pPanel;
 		Ptr<CSculptInstance>		pFirst;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 560, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 560);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -952,7 +956,7 @@ void TestSculptCreateTyped(void)
 		pPanel->GetKindButton(SP_Plane)->Click();
 		AssertSize(2, pPanel->GetTypedRows()->NumFields());
 		pPanel->GetKindButton(SP_Tube)->Click();
-		AssertDouble(2, ((CNumberField*)&pPanel->GetTypedRows()->GetField(0))->GetValue(), 6);
+		AssertDouble(2, TestSculptCreateNumber(pPanel->GetTypedRows()->GetField(0)), 6);
 
 		//Taller than the tab, it scrolls.
 		pWindow->Layout();
@@ -997,7 +1001,7 @@ void TestSculptCreateCancelled(void)
 		STurntable					sView;
 		size						i;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -1124,7 +1128,7 @@ void TestSculptCreateChanged(void)
 		size						uiSteps;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -1244,7 +1248,7 @@ void TestSculptCreateThreaded(void)
 		size						uiThreadErrors;
 		int32						i;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -1270,11 +1274,7 @@ void TestSculptCreateThreaded(void)
 			}
 		}
 		AssertSize(6, pPage->GetScene()->NumObjects());
-		while (pPage->GetBuilder()->IsMaking())
-		{
-			ThreadSleep(1);
-			pPage->GetBaker()->ShowBaked();
-		}
+		AssertTrue(SculptTestMade(pPage));
 		AssertSize(6, pPage->GetBuilder()->NumPlaced());
 		for (i = 0; i < 6; i++)
 		{
@@ -1327,7 +1327,7 @@ void TestSculptCreateGenerators(void)
 		int32						iRock;
 		int							i;
 
-		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700, TestSculptCreateNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, TEST_SCULPT_CREATE_WIDTH, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

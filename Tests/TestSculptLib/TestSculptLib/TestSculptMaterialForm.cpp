@@ -448,3 +448,19 @@ void TestSculptMaterialFormSlots(void)
 	ObjectsKill();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSculptMaterialForm(void)
+{
+	BeginTests();
+
+	TestSculptMaterialFormFollowed();
+	TestSculptMaterialFormChanged();
+	TestSculptMaterialFormLinked();
+	TestSculptMaterialFormSlots();
+
+	TestStatistics();
+}

@@ -214,10 +214,8 @@ void TestSculptScatterMade(void)
 		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pScatter->mpObject)->msBounds.sMinimum.y > 0.5f);
 
 		//Undone to before there was one.
-		while (s.pPage->GetScene()->NumObjects() == 3)
-		{
-			AssertTrue(s.pPage->Undo());
-		}
+		while ((s.pPage->GetScene()->NumObjects() == 3) && s.pPage->Undo()) {}
+		AssertSize(2, s.pPage->GetScene()->NumObjects());
 		AssertSize(uiSteps, s.pPage->GetHistory()->NumDone());
 		AssertTrue(s.pPage->Redo());
 		sNow = TestSculptScatterMeasure(&s, pScatter);

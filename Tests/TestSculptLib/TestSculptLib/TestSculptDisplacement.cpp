@@ -45,17 +45,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages' windows here aren't shown, so they don't tick.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestSculptDisplacementNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The shape the page's stack meshes.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -97,7 +86,7 @@ void TestSculptDisplacementUndo(void)
 		SFloat32Vec3				sPlainSize;
 		SFloat32Vec3				sDisplacedSize;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptDisplacementNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -216,7 +205,7 @@ void TestSculptDisplacementFile(void)
 		SDialogLook					sLook;
 		float32						fDisplacement;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptDisplacementNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = SculptTestPage(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -359,7 +348,7 @@ void TestSculptDisplacementModifier(void)
 		SDialogLook					sLook;
 		int							i;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptDisplacementNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);
@@ -464,7 +453,7 @@ void TestSculptDisplacementPrimitive(void)
 		int							iFine;
 		size						uiSteps;
 
-		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptDisplacementNoTick, NULL);
+		pWindow = SculptTestWindow(pFactory, 1000, 700);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 		pWindow->SetContainer(pPage);

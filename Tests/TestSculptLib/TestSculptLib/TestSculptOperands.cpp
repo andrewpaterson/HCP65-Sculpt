@@ -46,15 +46,9 @@ struct STestSculptOperands
 };
 
 
-static bool TestSculptOperandsNoTick(Ptr<CWindow> pWindow, int32 iTick, void* pvData)
-{
-	return false;
-}
-
-
 void STestSculptOperands::Init(void)
 {
-	pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptOperandsNoTick, NULL);
+	pWindow = SculptTestWindow(pFactory, 1000, 700);
 	AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 	pPage = OTMalloc<CSculptPage>(pWindow, &sLook, pFontColours, false);
 	pWindow->SetContainer(pPage);
