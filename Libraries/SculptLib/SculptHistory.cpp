@@ -53,6 +53,7 @@ void CSculptGraphEdit::Init(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptGraph> pB
 }
 
 
+//noinspection DuplicatedCode: a class's own list of its fields.
 void CSculptGraphEdit::Class(void)
 {
 	CSculptEdit::Class();
@@ -96,6 +97,7 @@ void CSculptStackEdit::Init(Ptr<CSculptObject> pObject, Ptr<CSculptModifiers> pB
 }
 
 
+//noinspection DuplicatedCode: a class's own list of its fields.
 void CSculptStackEdit::Class(void)
 {
 	CSculptEdit::Class();
