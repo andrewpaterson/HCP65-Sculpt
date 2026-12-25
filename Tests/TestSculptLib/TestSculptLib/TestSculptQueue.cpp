@@ -366,6 +366,69 @@ static void TestSculptQueueBefore(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A job for pObject that reads what pRead makes.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSculptJob> TestSculptQueueReader(Ptr<CSolidTexture> pMaterial, Ptr<CSculptObject> pObject, Ptr<CSculptJob> pRead)
+{
+	Ptr<CSculptJob>	pJob;
+	SFloat4x4		sPlace;
+
+	sPlace.Identity();
+	pJob = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pObject, 1);
+	pJob->mapRead.Add(OTMalloc<CSculptRead>(pRead, 0, &sPlace));
+	return pJob;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Three jobs, each reading what the one before it makes, and the first of
+// them what a job replaced while it waits would have: all three are
+// dropped once the maker looks, with nothing more asked for to wake it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptQueueReadDropped(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMaterial, Ptr<CSolidTexture> pBricks)
+{
+	Ptr<CSculptObject>	pObject;
+	Ptr<CSculptJob>		pBusy;
+	Ptr<CSculptJob>		pReplaced;
+	Ptr<CSculptJob>		pNewer;
+	Ptr<CSculptJob>		apReader[3];
+	int					i;
+
+	pBusy = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1, true);
+	pQueue->Ask(pBusy);
+	AssertTrue(TestSculptJobBegun(pBusy));
+
+	pObject = OPMalloc<CSculptObject>();
+	pReplaced = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pObject, 1);
+	pQueue->Ask(pReplaced);
+	for (i = 0; i < 3; i++)
+	{
+		apReader[i] = TestSculptQueueReader(pMaterial, OPMalloc<CSculptObject>(), (i == 0) ? pReplaced : apReader[i - 1]);
+		pQueue->Ask(apReader[i]);
+	}
+	pNewer = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pObject, 2);
+	pQueue->Ask(pNewer);
+	AssertTrue(pReplaced->IsDropped());
+	AssertSize(4, pQueue->NumWaiting());
+
+	pBusy->Stop();
+	AssertTrue(TestSculptJobWait(pNewer));
+	AssertTrue(pNewer->IsBaked());
+	for (i = 0; i < 3; i++)
+	{
+		AssertTrue(TestSculptJobWait(apReader[i]));
+		AssertTrue(apReader[i]->IsDropped());
+		apReader[i]->LetGoOfReads();
+	}
+	AssertSize(0, pQueue->NumWaiting());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A whole job being made is stopped for a newer job for its object, in
 // its meshing too: it's dropped in less than a quarter of the time it
 // takes whole.  A coarse job for another object stops it too, and is
@@ -783,6 +846,7 @@ void TestSculptQueueThread(void)
 	TestSculptQueueMade(pQueue, pMaterial, pBricks);
 	TestSculptQueueOrder(pQueue, pMaterial, pBricks);
 	TestSculptQueueBefore(pQueue, pMaterial, pBricks);
+	TestSculptQueueReadDropped(pQueue, pMaterial, pBricks);
 	TestSculptQueueStopped(pQueue, pMaterial, pBricks);
 	TestSculptQueueHundred(pQueue, pMaterial);
 	pQueue->Stop();

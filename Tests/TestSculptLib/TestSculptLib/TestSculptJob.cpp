@@ -149,11 +149,11 @@ static Ptr<CImage> TestSculptJobTimes(Ptr<CSolidTexture> pTexture, float32 fTexe
 //////////////////////////////////////////////////////////////////////////
 bool TestSculptJobSameImage(Ptr<CImage> pFirst, Ptr<CImage> pSecond)
 {
-	if ((pFirst->GetWidth() != pSecond->GetWidth()) || (pFirst->GetHeight() != pSecond->GetHeight()))
+	if ((pFirst->GetWidth() != pSecond->GetWidth()) || (pFirst->GetHeight() != pSecond->GetHeight()) || (pFirst->GetByteSize() != pSecond->GetByteSize()))
 	{
 		return false;
 	}
-	return memcmp(pFirst->GetData(), pSecond->GetData(), (size_t)pFirst->GetWidth() * (size_t)pFirst->GetHeight() * 3) == 0;
+	return memcmp(pFirst->GetData(), pSecond->GetData(), (size_t)pFirst->GetByteSize()) == 0;
 }
 
 

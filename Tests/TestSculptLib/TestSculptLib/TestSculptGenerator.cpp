@@ -355,11 +355,11 @@ void TestSculptGeneratorCompound(void)
 		SFloat32Vec3				sPoint;
 
 		s.Init();
-		pCompound = OPMalloc<CSculptInstance>("Compound", OPMalloc<CSculptObject>(OPMalloc<CSculptCompoundBase>(), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
+		pBase = OPMalloc<CSculptCompoundBase>();
+		pCompound = OPMalloc<CSculptInstance>("Compound", OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
 		pRock = OPMalloc<CSculptInstance>("Rock", OPMalloc<CSculptObject>(TestSculptGeneratorRock(2, 24), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), pCompound);
 		pSphere = OPMalloc<CSculptInstance>("Sphere", OPMalloc<CSculptObject>(MakeSculptBase(SP_Sphere), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), pCompound);
 		pSphere->msPosition.Init(1.0f, 0.5f, 0.0f);
-		pBase = OPMalloc<CSculptCompoundBase>();
 		pBase->Add(pRock, SOO_Union, 0.0f);
 		pBase->Add(pSphere, SOO_Subtraction, 0.0f);
 		pShape = pBase->MakeShape();
