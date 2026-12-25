@@ -424,6 +424,7 @@ Ptr<CSculptCompoundBase> CSculptCompoundBase::Of(CSculptInstance* pcInstance)
 
 
 bool CSculptCompoundBase::IsOperand(CSculptInstance* pcInstance) { return Of(pcInstance).IsNotNull(); }
+bool CSculptCompoundBase::IsListed(CSculptInstance* pcInstance) { return !IsOperand(pcInstance); }
 Ptr<CSculptInstance> CSculptCompoundBase::HolderOf(Ptr<CSculptInstance> pInstance) { return IsOperand(&pInstance) ? pInstance->mpParent : Ptr<CSculptInstance>(); }
 
 

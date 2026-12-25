@@ -19,7 +19,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Atomic.h"
-#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshDisplace.h"

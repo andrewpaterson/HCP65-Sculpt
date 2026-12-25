@@ -312,7 +312,7 @@ Ptr<CSculptJob> TestSculptJobUnion(Ptr<CSolidTexture> pTexture)
 // The milliseconds a unit sphere takes to mesh, with its normals, moved
 // by pTexture's height fAmount times over, and how many faces it has.
 // A texture whose height moves it nowhere leaves it the sphere, as the
-// page does (CSculptPage::DisplaceShape).
+// page does (CSculptJob::Displace).
 //
 //////////////////////////////////////////////////////////////////////////
 static int64 TestSculptJobMeshTime(Ptr<CSolidTexture> pTexture, float32 fAmount, int* piFaces)

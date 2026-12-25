@@ -70,7 +70,6 @@ public:
 	Ptr<CLabel>				GetHelp(void) const;
 	Ptr<CLabel>				GetGrid(void) const;
 	Ptr<CNumberField>		GetNumber(int32 iAxis);
-	Ptr<CButton>			GetCancel(void) const;
 	bool					IsCancelShown(void);
 
 	void					NumberChanged(CNumberField* pcField);

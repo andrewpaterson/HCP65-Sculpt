@@ -74,9 +74,6 @@ static void TestSculptScatterSet(STestSculptStack* ps, Ptr<CSculptInstance> pObj
 }
 
 
-static CSculptScatterBase* TestSculptScatterBase(Ptr<CSculptInstance> pScatter) { return dynamic_cast<CSculptScatterBase*>(&pScatter->mpObject->mpBase); }
-
-
 //What there is of a scatter's copies as they're drawn, once they're made.
 struct STestSculptScatter
 {
@@ -173,8 +170,8 @@ void TestSculptScatterMade(void)
 		AssertSize(3, s.pPage->GetScene()->NumObjects());
 		AssertString("Scatter01", pScatter->mszName.Text());
 		AssertTrue(pScatter->mpParent == pGround);
-		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == pGround);
-		AssertSize(1, TestSculptScatterBase(pScatter)->NumCopied());
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetSurface() == pGround);
+		AssertSize(1, CSculptScatterBase::From(&pScatter)->NumCopied());
 		sFirst = TestSculptScatterMeasure(&s, pScatter);
 		AssertInt(TEST_SCULPT_SCATTER_COPIES, sFirst.iCopies);
 		AssertTrue(sFirst.fNearest > TEST_SCULPT_SCATTER_GROUND * 0.95f);
@@ -210,7 +207,7 @@ void TestSculptScatterMade(void)
 		TestSculptScatterSet(&s, pScatter, MSS_Seed, 9);
 		sNow = TestSculptScatterMeasure(&s, pScatter, 3.0f);
 		AssertInt(30, sNow.iCopies);
-		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == pGround);
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetSurface() == pGround);
 		AssertTrue(s.pPage->GetBuilder()->FindBuilt(pScatter->mpObject)->msBounds.sMinimum.y > 0.5f);
 
 		//Undone to before there was one.
@@ -295,7 +292,7 @@ void TestSculptScatterCopied(void)
 		AssertTrue(s.pPage->AddCopied(pScatter, pPebble) != NULL);
 		AssertTrue(s.pPage->SetSurface(pScatter, pScatter) != NULL);
 		AssertTrue(s.pPage->AddCopied(pScatter, pOther) == NULL);
-		AssertSize(2, TestSculptScatterBase(pScatter)->NumCopied());
+		AssertSize(2, CSculptScatterBase::From(&pScatter)->NumCopied());
 		sNow = TestSculptScatterMeasure(&s, pScatter);
 		AssertTrue(TestSculptScatterSame(&sFirst, &sNow));
 		memset(aiOf, 0, sizeof(aiOf));
@@ -309,7 +306,7 @@ void TestSculptScatterCopied(void)
 		s.pPage->SetObjectFlags(pPebble, false, false, true, true);
 		s.Select(pPebble);
 		s.pPage->DeleteCommand();
-		AssertSize(1, TestSculptScatterBase(pScatter)->NumCopied());
+		AssertSize(1, CSculptScatterBase::From(&pScatter)->NumCopied());
 		sNow = TestSculptScatterMeasure(&s, pScatter);
 		AssertTrue(TestSculptScatterSame(&sFirst, &sNow));
 		s.Select(pOther);
@@ -318,7 +315,7 @@ void TestSculptScatterCopied(void)
 		AssertInt(0, sNow.iCopies);
 		AssertTrue(s.pPage->Undo());
 		AssertTrue(s.pPage->Undo());
-		AssertSize(2, TestSculptScatterBase(pScatter)->NumCopied());
+		AssertSize(2, CSculptScatterBase::From(&pScatter)->NumCopied());
 		sNow = TestSculptScatterMeasure(&s, pScatter);
 		AssertTrue(TestSculptScatterSame(&sFirst, &sNow));
 
@@ -326,8 +323,8 @@ void TestSculptScatterCopied(void)
 		s.pPage->UnlinkCommand();
 		s.Select(pGround);
 		s.pPage->DeleteCommand();
-		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface().IsNull());
-		AssertSize(2, TestSculptScatterBase(pScatter)->NumCopied());
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetSurface().IsNull());
+		AssertSize(2, CSculptScatterBase::From(&pScatter)->NumCopied());
 		sNow = TestSculptScatterMeasure(&s, pScatter);
 		AssertInt(0, sNow.iCopies);
 		AssertTrue(s.pPage->Undo());
@@ -486,8 +483,8 @@ void TestSculptScatterForm(void)
 		AssertFalse(s.pPage->IsPicking(SPK_Scatter));
 		AssertSize(4, s.pPage->GetScene()->NumObjects());
 		pScatter = s.pPage->GetCurrent();
-		AssertTrue(TestSculptScatterBase(pScatter) != NULL);
-		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == pGround);
+		AssertTrue(CSculptScatterBase::From(&pScatter) != NULL);
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetSurface() == pGround);
 		sFirst = TestSculptScatterMeasure(&s, pScatter);
 		AssertInt(TEST_SCULPT_SCATTER_COPIES, sFirst.iCopies);
 
@@ -522,7 +519,7 @@ void TestSculptScatterForm(void)
 		SculptTestDrag(s.pPage, sWhere, sWhere, false, false);
 		AssertFalse(s.pPage->IsPicking(SPK_Surface));
 		AssertPointer(&pScatter, &s.pPage->GetCurrent());
-		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == pOther);
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetSurface() == pOther);
 		AssertTrue(pScatter->mpParent == pOther);
 		AssertString("Surface: Sphere02", pForm->GetPickButton()->GetCaption());
 		sNow = TestSculptScatterMeasure(&s, pScatter, 1.8f);
@@ -538,7 +535,7 @@ void TestSculptScatterForm(void)
 		pForm->AddClicked();
 		AssertFalse(s.pPage->IsPicking(SPK_Copied));
 		AssertInt(2, pForm->GetTree()->NumNodes());
-		AssertTrue(TestSculptScatterBase(pScatter)->GetCopied(1) == pGround);
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetCopied(1) == pGround);
 		sFirst = TestSculptScatterMeasure(&s, pScatter, 1.8f);
 
 		AssertTrue(s.pPage->Save(szFile));
@@ -551,16 +548,16 @@ void TestSculptScatterForm(void)
 		AssertSize(4, s.pPage->GetScene()->NumObjects());
 		pScatter = s.pPage->GetScene()->GetObjectAt(3);
 		s.Select(pScatter);
-		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == s.pPage->GetScene()->GetObjectAt(1));
-		AssertSize(2, TestSculptScatterBase(pScatter)->NumCopied());
-		AssertTrue(TestSculptScatterBase(pScatter)->GetCopied(1) == s.pPage->GetScene()->GetObjectAt(0));
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetSurface() == s.pPage->GetScene()->GetObjectAt(1));
+		AssertSize(2, CSculptScatterBase::From(&pScatter)->NumCopied());
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetCopied(1) == s.pPage->GetScene()->GetObjectAt(0));
 		sNow = TestSculptScatterMeasure(&s, pScatter, 1.8f);
 		AssertTrue(TestSculptScatterSame(&sFirst, &sNow));
 
 		pForm->GetTree()->SelectNode(0);
 		pForm->RemoveClicked();
 		AssertInt(1, pForm->GetTree()->NumNodes());
-		AssertTrue(TestSculptScatterBase(pScatter)->GetCopied(0) == s.pPage->GetScene()->GetObjectAt(0));
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetCopied(0) == s.pPage->GetScene()->GetObjectAt(0));
 		AssertFalse(s.pPage->RemoveCopied(pScatter, 1));
 
 		pForm = NULL;
@@ -619,8 +616,8 @@ void TestSculptScatterClones(void)
 		pClone = s.pPage->GetCurrent();
 		AssertFalse(pClone == pScatter);
 		AssertFalse(pClone->mpObject == pScatter->mpObject);
-		AssertTrue(TestSculptScatterBase(pClone)->GetSurface() == pGround);
-		AssertTrue(TestSculptScatterBase(pClone)->GetCopied(0) == pPebble);
+		AssertTrue(CSculptScatterBase::From(&pClone)->GetSurface() == pGround);
+		AssertTrue(CSculptScatterBase::From(&pClone)->GetCopied(0) == pPebble);
 		sNow = TestSculptScatterMeasure(&s, pClone);
 		AssertTrue(TestSculptScatterSame(&sFirst, &sNow));
 		TestSculptScatterSet(&s, pClone, MSS_Number, 10);
@@ -634,9 +631,9 @@ void TestSculptScatterClones(void)
 		TestSculptScatterClone(&s, pSelection);
 		AssertSize(3, s.pPage->GetSelection()->NumObjects());
 		pClone = s.pPage->GetSelection()->GetObjectAt(2);
-		AssertTrue(TestSculptScatterBase(pClone)->GetSurface() == s.pPage->GetSelection()->GetObjectAt(0));
-		AssertTrue(TestSculptScatterBase(pClone)->GetCopied(0) == s.pPage->GetSelection()->GetObjectAt(1));
-		AssertTrue(TestSculptScatterBase(pScatter)->GetSurface() == pGround);
+		AssertTrue(CSculptScatterBase::From(&pClone)->GetSurface() == s.pPage->GetSelection()->GetObjectAt(0));
+		AssertTrue(CSculptScatterBase::From(&pClone)->GetCopied(0) == s.pPage->GetSelection()->GetObjectAt(1));
+		AssertTrue(CSculptScatterBase::From(&pScatter)->GetSurface() == pGround);
 		sNow = TestSculptScatterMeasure(&s, pClone);
 		AssertTrue(TestSculptScatterSame(&sFirst, &sNow));
 

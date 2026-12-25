@@ -162,18 +162,10 @@ static SSolidFieldShow	gasSolidFieldShow[] =
 //////////////////////////////////////////////////////////////////////////
 static SSolidNodeShow* FindSolidNodeShow(CSolidTexture* pcTexture)
 {
-	const char*		szClass;
-	size			i;
+	size	uiShow;
 
-	szClass = pcTexture->GetClass()->GetName();
-	for (i = 0; i < sizeof(gasSolidNodeShow) / sizeof(SSolidNodeShow); i++)
-	{
-		if (StringCompare(gasSolidNodeShow[i].szClass, szClass) == 0)
-		{
-			return &gasSolidNodeShow[i];
-		}
-	}
-	return NULL;
+	uiShow = FindStringInTable(pcTexture->GetClass()->GetName(), &gasSolidNodeShow[0].szClass, sizeof(gasSolidNodeShow[0]), NumSolidNodeShows());
+	return (uiShow != ARRAY_ELEMENT_NOT_FOUND) ? GetSolidNodeShow(uiShow) : NULL;
 }
 
 

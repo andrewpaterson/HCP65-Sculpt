@@ -377,7 +377,7 @@ void CSculptPage::MakeUniqueCommand(void) { MakeUnique(mpSelection); }
 
 
 //An operand's parent is its compound, which it isn't linked to.
-static bool IsSculptLinked(CSculptInstance* pcObject) { return pcObject->mpParent.IsNotNull() && !CSculptCompoundBase::IsOperand(pcObject); }
+static bool IsSculptLinked(CSculptInstance* pcObject) { return pcObject->mpParent.IsNotNull() && CSculptCompoundBase::IsListed(pcObject); }
 bool CSculptPage::HasLinked(void) { return mpSelection->HasAny(IsSculptLinked); }
 
 

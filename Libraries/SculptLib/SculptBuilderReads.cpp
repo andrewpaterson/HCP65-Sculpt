@@ -511,7 +511,7 @@ void CSculptBuilder::MarkMoved(void)
 	Ptr<CSculptBuilt>		pBuilt;
 	CArraySculptPlacings	asPlacings;
 	size					i;
-	int						j;
+	size					j;
 	bool					bMoved;
 
 	asPlacings.Init();

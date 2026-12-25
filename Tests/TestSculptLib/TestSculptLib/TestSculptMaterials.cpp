@@ -38,9 +38,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_MATERIALS_STONE			2	//Of the starting materials.
 
 
-void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The longer side of the image pInstance's CSculptObject was baked at.

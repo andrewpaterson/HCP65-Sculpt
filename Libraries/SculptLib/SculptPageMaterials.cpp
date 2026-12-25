@@ -452,7 +452,7 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i)->mpObject;
-		if ((pObject->GetMaterial(GetSlotOf(pObject)) != pMaterial) && !cSeen.HasKey(&pObject) && !CSculptCompoundBase::IsOperand(&pObjects->GetObjectAt(i)))
+		if ((pObject->GetMaterial(GetSlotOf(pObject)) != pMaterial) && !cSeen.HasKey(&pObject) && CSculptCompoundBase::IsListed(&pObjects->GetObjectAt(i)))
 		{
 			*cSeen.Put(&pObject) = 1;
 			apWithout.Add(pObject);
@@ -570,19 +570,7 @@ void CSculptPage::TakeMaterialOffCommand(void) { AssignMaterial(Ptr<CSculptMater
 bool CSculptPage::HasMaterial(void) { return mpMaterial.IsNotNull(); }
 
 
-bool CSculptPage::CanAssignMaterial(void)
-{
-	size	i;
-
-	for (i = 0; HasMaterial() && (i < mpSelection->NumObjects()); i++)
-	{
-		if (!CSculptCompoundBase::IsOperand(&mpSelection->GetObjectAt(i)))
-		{
-			return true;
-		}
-	}
-	return false;
-}
+bool CSculptPage::CanAssignMaterial(void) { return HasMaterial() && mpSelection->HasAny(CSculptCompoundBase::IsListed); }
 
 
 bool CSculptPage::CanTakeMaterialOff(void)

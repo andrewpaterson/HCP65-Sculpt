@@ -129,7 +129,7 @@ static STestSculptSurrounded TestSculptSurroundedMeasure(STestSculptStack* ps, P
 	CArrayFloat32Vec3		asWorld;
 	SFloat32Vec3*			psAt;
 	float32					fIn;
-	int						i;
+	size					i;
 
 	memset(&sMeasure, 0, sizeof(sMeasure));
 	ps->pPage->GetBaker()->BakeFine();
@@ -538,7 +538,7 @@ static int32 TestSculptSurroundedOnWall(STestSculptStack* ps, Ptr<CSculptInstanc
 	float32				fHalf;
 	float32				fOut;
 	int32				iOn;
-	int					i;
+	size				i;
 
 	asWorld.Init();
 	ps->pPage->GetBaker()->BakeFine();

@@ -115,7 +115,6 @@ Ptr<CLabel> CSculptStatusBar::GetStatus(void) const { return mpStatus; }
 Ptr<CLabel> CSculptStatusBar::GetHelp(void) const { return mpHelp; }
 Ptr<CLabel> CSculptStatusBar::GetGrid(void) const { return mpGrid; }
 Ptr<CNumberField> CSculptStatusBar::GetNumber(int32 iAxis) { return mapNumbers.Get(iAxis); }
-Ptr<CButton> CSculptStatusBar::GetCancel(void) const { return mpCancel; }
 bool CSculptStatusBar::IsCancelShown(void) { return mpCancel->GetParent().IsNotNull(); }
 void CSculptStatusBar::CancelClicked(void) { mpcPage->CancelExport(); }
 

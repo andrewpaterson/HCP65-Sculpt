@@ -20,7 +20,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
-#include "StandardLib/ClassDefines.h"
 #include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/Objects.h"
 #include "BaseLib/TransientSequence.h"

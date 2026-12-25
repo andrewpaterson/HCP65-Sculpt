@@ -36,11 +36,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_HISTORY_TEXELS	8.0f	//A unit: every object is made, quickly.
 
 
-void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
-void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz);
-void TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects);
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The scene field for field (TestSculptSceneDescribe), then what's made

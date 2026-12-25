@@ -155,7 +155,7 @@ bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, 
 //////////////////////////////////////////////////////////////////////////
 static bool CanSculptInstance(CSculptInstance* pcObject)
 {
-	return (CSculptCompoundBase::From(pcObject) == NULL) && pcObject->mpObject->mpBase->CanBeShared() && !CSculptCompoundBase::IsOperand(pcObject);
+	return (CSculptCompoundBase::From(pcObject) == NULL) && pcObject->mpObject->mpBase->CanBeShared() && CSculptCompoundBase::IsListed(pcObject);
 }
 
 
@@ -220,7 +220,7 @@ void CSculptPage::AddCloneSet(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf,
 			szNext.Kill();
 		}
 		pAfter->AddNew(pClone);
-		if (!CSculptCompoundBase::IsOperand(&pOf->GetObjectAt(i)))
+		if (CSculptCompoundBase::IsListed(&pOf->GetObjectAt(i)))
 		{
 			pStep->Add(OLMalloc<CSculptObjectEdit>(Lifetime(), pClone, mpScene->NumObjects(), true));
 			mpScene->mpObjects->Add(pClone);

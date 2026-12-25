@@ -35,9 +35,6 @@ along with Codaphela TestSculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_SCULPT_SCENE_TEXELS		8.0f	//A unit, at the whole density: every object is made, and a thousand at Sculpt's 128 would be gigabytes.
 
 
-void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // Where pcObject is in papObjects, or -1, for a description that doesn't

@@ -55,7 +55,7 @@ static size NumAbove(CSculptInstance* pcObject)
 
 
 //Turned or scaled, and of what has modifiers: not an operand or a scatter.
-static bool CanHaveXForm(CSculptInstance* pcObject) { return IsPlaceTurned(pcObject) && !CSculptCompoundBase::IsOperand(pcObject) && !pcObject->mpObject->mpBase->MakesCopies(); }
+static bool CanHaveXForm(CSculptInstance* pcObject) { return IsPlaceTurned(pcObject) && CSculptCompoundBase::IsListed(pcObject) && !pcObject->mpObject->mpBase->MakesCopies(); }
 
 
 //////////////////////////////////////////////////////////////////////////

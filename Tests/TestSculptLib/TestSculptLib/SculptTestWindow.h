@@ -78,6 +78,12 @@ uint32			SculptTestViewPixel(Ptr<CImage> pImage, int32 x, int32 y);
 //The index of a modifier in SupportLib's Modifier list, by its name there; -1 if it isn't listed.
 int32			SculptTestListed(const char* szName);
 
+//What the page shows as a line of text, of its mesh's and image's hashes, for a test that it's made the same (TestSculptBaseline.cpp's);
+//and every field of a scene as text, and a scene of many objects of every kind of link and flag (TestSculptScene.cpp's).
+void			TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
+void			TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz);
+void			TestSculptSceneFill(Ptr<CSculptPage> pPage, int32 iObjects);
+
 
 #endif // __SCULPT_TEST_WINDOW_H__
 

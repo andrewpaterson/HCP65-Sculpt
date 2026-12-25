@@ -23,10 +23,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptTestStack.h"
 
 
-void TestSculptBaselineLine(Ptr<CSculptPage> pPage, const char* szName, CChars* pszDest);
-
-
-//The pages' windows here aren't shown, so they don't tick.
 //////////////////////////////////////////////////////////////////////////
 //
 //

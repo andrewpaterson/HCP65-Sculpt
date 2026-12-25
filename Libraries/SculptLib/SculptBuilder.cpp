@@ -267,7 +267,7 @@ bool CSculptBuilder::FindOperands(Ptr<CSculptObject> pObject)
 		{
 			pCompound = pPlaced->mpInstance;
 		}
-		if (pPlaced->mbOperand && (pPlaced->mpInstance->mpParent->mpObject == pObject) && !CSculptCompoundBase::IsOperand(&pPlaced->mpInstance))
+		if (pPlaced->mbOperand && (pPlaced->mpInstance->mpParent->mpObject == pObject) && CSculptCompoundBase::IsListed(&pPlaced->mpInstance))
 		{
 			apGone.Add(pPlaced->mpInstance);
 		}

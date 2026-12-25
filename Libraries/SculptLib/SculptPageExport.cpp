@@ -92,7 +92,7 @@ bool CSculptPage::CanExportMaps(void)
 	Ptr<CSculptObject>	pObject;
 
 	pObject = GetCurrentObject();
-	return !IsExporting() && pObject.IsNotNull() && pObject->HasAnyMaterial() && !pObject->mpBase->MakesCopies() && !CSculptCompoundBase::IsOperand(&mpCurrent);
+	return !IsExporting() && pObject.IsNotNull() && pObject->HasAnyMaterial() && !pObject->mpBase->MakesCopies() && CSculptCompoundBase::IsListed(&mpCurrent);
 }
 
 
@@ -102,8 +102,7 @@ bool CSculptPage::CanExportMaps(void)
 // selected there's nothing to write.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsSculptListed(CSculptInstance* pcObject) { return !CSculptCompoundBase::IsOperand(pcObject); }
-bool CSculptPage::CanExport(bool bSelected) { return !IsExporting() && (bSelected ? mpSelection->HasAny(IsSculptListed) : HasObjects()); }
+bool CSculptPage::CanExport(bool bSelected) { return !IsExporting() && (bSelected ? mpSelection->HasAny(CSculptCompoundBase::IsListed) : HasObjects()); }
 
 
 bool CSculptPage::IsExporting(void) const { return mpExport.IsNotNull(); }
