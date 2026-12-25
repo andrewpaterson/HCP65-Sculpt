@@ -617,7 +617,7 @@ protected:
 	void						AddLink(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pParent, Ptr<CSculptPlaceEdit> pPlace, Ptr<CSculptPropertiesEdit> pLinks);
 	void						Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly = Ptr<CSculptBuilt>());
 	bool						IsRebaked(Ptr<CSculptBuilt> pBuilt, ESculptRebake eWhich, Ptr<CSculptBuilt> pOnly);
-	void						AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
+	void						AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
 	Ptr<CSculptGraph>			GetGraph(Ptr<CSculptMaterial> pMaterial);
 	Ptr<CSolidTexture>			GetJobSurface(Ptr<CSculptGraph> pGraph, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
 	void						DescribeSlots(Ptr<CSculptJob> pJob, Ptr<CSculptObject> pObject, int32 iNumSlots, Ptr<CShape> pInside, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy);
@@ -634,6 +634,7 @@ protected:
 	int32						GetPriority(Ptr<CSculptBuilt> pBuilt);
 	void						FindInView(void);
 	void						Prioritise(void);
+	void						PrioritiseJob(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
 	void						ShowModifiers(Ptr<CSculptBuilt> pBuilt);
 };
 

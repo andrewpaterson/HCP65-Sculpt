@@ -80,6 +80,7 @@ public:
 	SFloat32Vec3		msMinimum;  //Its shape's bounds; msMinimum.x > msMaximum.x for none known, as a base that can't say.
 	SFloat32Vec3		msMaximum;
 	Ptr<CSculptJob>		mpAsked;  //The last job asked for, until it is shown, let go of or dropped.
+	Ptr<CSculptJob>		mpBefore;  //The coarse job mpAsked is the whole of, to show before it, until it's shown, let go of or dropped; NULL for none.
 	bool				mbInView;  //Some object of it was in the view at the last FindInView.
 	bool				mbAllHidden;  //Every object of it was hidden at the last FindInView.
 	Ptr<CSculptJob>		mpMade;  //The job whose mesh is shown, for what reads it; NULL for none.
@@ -246,7 +247,7 @@ public:
 	bool					FindFacing(SScenePickHit* psHit, SFloat32Vec3* psWay, SFloat32Vec3* psNormal);
 
 	void					Sync(Ptr<CSculptBuilt> pBuilt);
-	void					Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob);
+	void					Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob, Ptr<CSculptJob> pBefore);
 	void					NothingToMake(Ptr<CSculptBuilt> pBuilt);
 	bool					ShowMade(bool bAll);
 	bool					IsMaking(void);

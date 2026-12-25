@@ -329,6 +329,75 @@ static void TestSculptQueueOrder(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pM
 
 //////////////////////////////////////////////////////////////////////////
 //
+// While a coarse job of seconds is made, stopped at the end: a whole job
+// given the coarse one of the same change leaves that waiting, to be made
+// before it.  Another change, coarse or whole, drops what waited, and what
+// waits for another object is left.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSculptQueueBefore(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> pMaterial, Ptr<CSolidTexture> pBricks)
+{
+	Ptr<CSculptObject>	pA;
+	Ptr<CSculptObject>	pB;
+	Ptr<CSculptJob>		pBusy;
+	Ptr<CSculptJob>		apCoarse[2];
+	Ptr<CSculptJob>		apWhole[2];
+	Ptr<CSculptJob>		pOther;
+	Ptr<CSculptJob>		pLast;
+
+	pA = OPMalloc<CSculptObject>();
+	pB = OPMalloc<CSculptObject>();
+	pBusy = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1, true);
+	pQueue->Ask(pBusy);
+	AssertTrue(TestSculptQueueBegun(pBusy));
+
+	pOther = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pB, 1);
+	pQueue->Ask(pOther);
+	apCoarse[0] = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 4.0f), pA, 1, true);
+	pQueue->Ask(apCoarse[0]);
+	apWhole[0] = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pA, 2);
+	pQueue->Ask(apWhole[0], apCoarse[0]);
+	AssertInt(SJS_Waiting, apCoarse[0]->GetState());
+	AssertInt(SJS_Waiting, apWhole[0]->GetState());
+	AssertSize(3, pQueue->NumWaiting());
+
+	//Changed again.
+	apCoarse[1] = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 4.0f), pA, 3, true);
+	pQueue->Ask(apCoarse[1]);
+	AssertTrue(apCoarse[0]->IsDropped());
+	AssertTrue(apWhole[0]->IsDropped());
+	AssertInt(SJS_Waiting, pOther->GetState());
+	AssertSize(2, pQueue->NumWaiting());
+	apWhole[1] = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pA, 4);
+	pQueue->Ask(apWhole[1], apCoarse[1]);
+	AssertSize(3, pQueue->NumWaiting());
+
+	pBusy->Stop();
+	AssertTrue(TestSculptJobWait(apWhole[1]));
+	AssertTrue(apWhole[1]->IsBaked());
+	AssertTrue(apCoarse[1]->IsBaked());
+	AssertTrue(apCoarse[1]->muiBegun < apWhole[1]->muiBegun);
+	AssertTrue(apCoarse[1]->muiBegun < pOther->muiBegun);
+	AssertTrue(TestSculptJobWait(pOther));
+
+	//A whole one that isn't told of the coarse one, as what it shows is another change.
+	pBusy = TestSculptQueueFor(TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL), OPMalloc<CSculptObject>(), 1, true);
+	pQueue->Ask(pBusy);
+	AssertTrue(TestSculptQueueBegun(pBusy));
+	apCoarse[0] = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 4.0f), pA, 5, true);
+	pQueue->Ask(apCoarse[0]);
+	pLast = TestSculptQueueFor(TestSculptJobDescribed(pMaterial, 8.0f), pA, 6);
+	pQueue->Ask(pLast);
+	AssertTrue(apCoarse[0]->IsDropped());
+	AssertSize(1, pQueue->NumWaiting());
+	pBusy->Stop();
+	AssertTrue(TestSculptJobWait(pLast));
+	AssertTrue(pLast->IsBaked());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A whole job being made is stopped for a newer job for its object, in
 // its meshing too: it's dropped in less than a quarter of the time it
 // takes whole.  A coarse job for another object stops it too, and is
@@ -745,6 +814,7 @@ void TestSculptQueueThread(void)
 
 	TestSculptQueueMade(pQueue, pMaterial, pBricks);
 	TestSculptQueueOrder(pQueue, pMaterial, pBricks);
+	TestSculptQueueBefore(pQueue, pMaterial, pBricks);
 	TestSculptQueueStopped(pQueue, pMaterial, pBricks);
 	TestSculptQueueHundred(pQueue, pMaterial);
 	pQueue->Stop();

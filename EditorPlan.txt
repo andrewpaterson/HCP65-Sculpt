@@ -1948,8 +1948,8 @@ The steps, in the order they are built:
       s by it, and ten trees nothing.
     - The plan had previews keep to their own threads if dragging got slower. That was measured, and shows them later.
     - With Vulkan a frame while ten trees are made is 46 ms on average, from 38, for half as long.
-    - Found, and not mended: a preview still waiting when the pause ends is dropped for the whole job (design.md, Not
-      done). It was so before.
+    - Found, and mended 2026-12-25 on the user's word: a preview still waiting when the pause ended was dropped for the
+      whole job, so that change showed only once whole. It's left waiting now, and made first (CSculptQueue::Ask).
     - Checked: TestSculptLib whole, 0 failed; the baseline the same byte for byte; the queue's, the builder's and the
       reads' tests under the thread sanitizer with no reports.
     - More makers were tried and dropped (8 or 10 gain at most 1 s), and so was threading the growing.

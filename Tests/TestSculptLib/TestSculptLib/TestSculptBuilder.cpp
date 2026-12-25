@@ -1025,8 +1025,9 @@ void TestSculptBuilderInView(void)
 // With one maker, busy with a coarse job of its own while the page asks
 // for every object at once (SetQueue): those in view are begun before any
 // out of it,
-// and the status says how many are still to make, of how many.  New drops
-// the jobs still waiting.
+// and the status says how many are still to make, of how many.  Coarse
+// jobs still waiting when the pause ends are shown before the whole ones,
+// in the order the view has by then.  New drops the jobs still waiting.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSculptBuilderInViewFirst(void)
@@ -1042,14 +1043,18 @@ void TestSculptBuilderInViewFirst(void)
 		Ptr<CSculptBuilder>			pBuilder;
 		Ptr<CSculptBuilt>			pBuilt;
 		Ptr<CSculptJob>				apJobs[TEST_SCULPT_BUILDER_IN_VIEW];
+		Ptr<CSculptJob>				apCoarse[TEST_SCULPT_BUILDER_IN_VIEW];
 		Ptr<CSculptJob>				pBusy;
 		Ptr<CSolidTexture>			pBricks;
 		bool						abInView[TEST_SCULPT_BUILDER_IN_VIEW];
 		SDialogLook					sLook;
 		STurntable					sView;
+		STurntable					sWalked;
 		SFloat4x4					sCamera;
 		SFloat32Vec3				sPosition;
 		CChars						szStatus;
+		size						uiLastCoarse;
+		size						uiFirstWhole;
 		size						uiLastInView;
 		size						uiFirstOut;
 		size						uiThreadErrors;
@@ -1126,6 +1131,76 @@ void TestSculptBuilderInViewFirst(void)
 		pPage->MakeStatus(&szStatus, false);
 		AssertFalse(szStatus.Contains(", making "));
 		szStatus.Kill();
+
+		//Changed, and the pause ends while every coarse job still waits: each is left waiting, before its whole one.
+		AssertTrue(TestSculptJobWait(pBusy));
+		pBusy = TestSculptJobDisplaced(pBricks, 20.0f, SCULPT_SMALLEST_CELL);
+		pBusy->mbCoarse = true;
+		pQueue->Ask(pBusy);
+		AssertTrue(TestSculptBuilderBegun(pBusy));
+		pPage->PanelChanged();
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			apCoarse[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+		}
+		pPage->BakeFine();
+		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW * 2, pQueue->NumWaiting());
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			AssertTrue(apCoarse[i]->mbCoarse);
+			AssertInt(SJS_Waiting, apCoarse[i]->GetState());
+			AssertFalse(apJobs[i]->mbCoarse);
+			AssertInt(SJS_Waiting, apJobs[i]->GetState());
+		}
+
+		//Changed again: both are out of date.
+		pPage->PanelChanged();
+		AssertSize(TEST_SCULPT_BUILDER_IN_VIEW, pQueue->NumWaiting());
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			AssertTrue(apCoarse[i]->IsDropped());
+			AssertTrue(apJobs[i]->IsDropped());
+			apCoarse[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+		}
+		pPage->BakeFine();
+
+		//The view moves: the priorities of both follow it.
+		sWalked = sView;
+		sWalked.Walk(1000.0f, 0.0f, 0.0f);
+		pPage->GetView()->GetDraw()->SetView(&sWalked);
+		pPage->ShowBaked();
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			apJobs[i] = pBuilder->FindAsked(pBuilder->FindBuilt(pPage->GetScene()->GetObjectAt(i)->mpObject));
+			AssertInt((i == 0) ? SCULPT_JOB_CURRENT : 0, apCoarse[i]->miPriority);
+			AssertInt((i == 0) ? SCULPT_JOB_CURRENT : 0, apJobs[i]->miPriority);
+		}
+		pPage->GetView()->GetDraw()->SetView(&sView);
+		pPage->ShowBaked();
+
+		//Every change is shown coarsely, then whole.
+		pBusy->Stop();
+		uiLastCoarse = 0;
+		uiFirstWhole = (size)-1;
+		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)
+		{
+			AssertInt((abInView[i] ? SCULPT_JOB_IN_VIEW : 0) + ((i == 0) ? SCULPT_JOB_CURRENT : 0), apCoarse[i]->miPriority);
+			AssertTrue(TestSculptJobWait(apJobs[i]));
+			AssertTrue(apCoarse[i]->IsBaked());
+			AssertTrue(apJobs[i]->IsBaked());
+			uiLastCoarse = (apCoarse[i]->muiBegun > uiLastCoarse) ? apCoarse[i]->muiBegun : uiLastCoarse;
+			uiFirstWhole = (apJobs[i]->muiBegun < uiFirstWhole) ? apJobs[i]->muiBegun : uiFirstWhole;
+			apCoarse[i] = NULL;
+		}
+		AssertTrue(uiLastCoarse < uiFirstWhole);
+		AssertTrue(pBuilder->ShowMade(true));
+		AssertFalse(pPage->IsBaking());
+		for (i = 0; i < pBuilder->NumBuilt(); i++)
+		{
+			AssertFalse(pBuilder->GetBuilt(i)->mbCoarseShown);
+			AssertTrue(pBuilder->GetBuilt(i)->mpBefore.IsNull());
+		}
 
 		//New drops what waits.
 		for (i = 0; i < TEST_SCULPT_BUILDER_IN_VIEW; i++)

@@ -66,6 +66,9 @@ public:
 //long one; a coarse one is finished, so that something is shown while changes keep coming.  A job for one
 //CSculptObject never drops or stops another's.
 //
+//A whole job asked for once changes have stopped shows the same change as the coarse one asked for before it.  Given that
+//one (Ask's pBefore), it leaves it waiting, so that a change which has had to wait for a maker is still shown coarsely first.
+//
 //Which waiting job is made next: every job of a CSculptObject some object of which is shown
 //before any whose objects are all hidden (those are made too, as an object may read one); then every coarse job before
 //any whole one; then the higher priority (SCULPT_JOB_IN_VIEW, SCULPT_JOB_CURRENT), which SetPriority changes while it
@@ -91,7 +94,7 @@ class CSculptQueue : public CObject
 CONSTRUCTABLE(CSculptQueue);
 DESTRUCTABLE(CSculptQueue);
 protected:
-	CArray<CSculptJob>		mapWaiting;  //In the order asked; at most one for each CSculptObject.
+	CArray<CSculptJob>		mapWaiting;  //In the order asked.  For each CSculptObject at most one, and the coarse one to show before it.
 	CArray<CSculptMaker>	mapMakers;  //While started.
 	size					muiRestarted;  //How many jobs were stopped for another's and waited again.
 	size					muiBegun;  //How many jobs were begun.
@@ -112,7 +115,7 @@ public:
 	void	SetJobs(CJobs* pcJobs);  //Not while it's started.
 	CJobs*	GetJobs(void);
 
-	void	Ask(Ptr<CSculptJob> pJob);
+	void	Ask(Ptr<CSculptJob> pJob, Ptr<CSculptJob> pBefore = NULL);  //pBefore isn't dropped for pJob, if it waits.
 	void	SetPriority(Ptr<CSculptJob> pJob, int32 iPriority);
 	void	DropAll(void);
 	size	NumWaiting(void);
@@ -124,7 +127,7 @@ public:
 protected:
 	Ptr<CSculptJob>	Take(CSculptMaker* pcMaker);
 	void			Made(CSculptMaker* pcMaker, bool bMade);
-	size			FindWaiting(Ptr<CSculptObject> pObject);
+	void			DropWaiting(Ptr<CSculptObject> pObject, Ptr<CSculptJob> pBut);
 	size			FindReady(void);
 	bool			IsBefore(CSculptJob* pcJob, CSculptJob* pcOther);
 	void			StopMaking(bool bMakeAgain);

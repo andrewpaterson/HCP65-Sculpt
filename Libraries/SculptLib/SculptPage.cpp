@@ -1213,7 +1213,7 @@ void CSculptPage::Rebake(bool bCoarse, ESculptRebake eWhich, Ptr<CSculptBuilt> p
 			if (pBuilt->mbToAsk && (pBuilt->miDepth == iDepth))
 			{
 				pBuilt->mbToAsk = false;
-				AskFor(pBuilt, bCoarse, pCopied, pCopy);
+				AskFor(pBuilt, bCoarse, eWhich == SRB_Coarse, pCopied, pCopy);
 			}
 		}
 	}
@@ -1334,7 +1334,9 @@ static void MoveBounds(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
 // bottom row is named for its base.  With no shape and no mesh of its own
 // there's nothing to make, and nothing asked for earlier is shown.  The
 // job's priority is its CSculptObject's now, and the shape's bounds are
-// kept for finding it again.
+// kept for finding it again.  bUnchanged, nothing has changed
+// since the last job was asked for: if that was a coarse one and still
+// waits, it's left to be shown before the whole one.
 //
 // A base that reads what is made of others (CSculptBase::ReadsMade) has
 // its shape made by the maker, from the jobs the builder gives the job
@@ -1350,7 +1352,7 @@ static void MoveBounds(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
 // reads, which is asked for after it (CSculptBuilder::MarkReaders).
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
+void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, bool bUnchanged, Ptr<CSculptGraph>& pCopied, Ptr<CSculptGraph>& pCopy)
 {
 	Ptr<CSculptObject>	pObject;
 	Ptr<CShape>			pShape;
@@ -1359,6 +1361,7 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	Ptr<CSculptGraph>	pGraph;
 	Ptr<CSolidTexture>	pSurface;
 	Ptr<CSculptJob>		pJob;
+	Ptr<CSculptJob>		pBefore;
 	SFloat32Bounds		sBounds;
 	SFloat4x4			sXForms;
 	float32				fDisplacement;
@@ -1473,8 +1476,12 @@ void CSculptPage::AskFor(Ptr<CSculptBuilt> pBuilt, bool bCoarse, Ptr<CSculptGrap
 	}
 	pJob->miPriority = GetPriority(pBuilt);
 	pJob->mbHidden = pBuilt->mbAllHidden;
-	mpBuilder->Asked(pBuilt, pJob);
-	mpQueue->Ask(pJob);
+	if (bUnchanged && !bCoarse && pBuilt->mpAsked.IsNotNull() && pBuilt->mpAsked->mbCoarse)
+	{
+		pBefore = pBuilt->mpAsked;
+	}
+	mpBuilder->Asked(pBuilt, pJob, pBefore);
+	mpQueue->Ask(pJob, pBefore);
 }
 
 
@@ -1584,7 +1591,6 @@ void CSculptPage::Prioritise(void)
 {
 	STurntable			sView;
 	Ptr<CSculptBuilt>	pBuilt;
-	Ptr<CSculptJob>		pJob;
 	size				i;
 
 	sView = mpView->GetDraw()->GetView();
@@ -1596,11 +1602,22 @@ void CSculptPage::Prioritise(void)
 	for (i = 0; i < mpBuilder->NumBuilt(); i++)
 	{
 		pBuilt = mpBuilder->GetBuilt(i);
-		pJob = pBuilt->mpAsked;
-		if (pJob.IsNotNull() && (pJob->GetState() == SJS_Waiting))
-		{
-			mpQueue->SetPriority(pJob, GetPriority(pBuilt));
-		}
+		PrioritiseJob(pBuilt, pBuilt->mpAsked);
+		PrioritiseJob(pBuilt, pBuilt->mpBefore);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pJob, one of pBuilt's or NULL, has pBuilt's priority if it still waits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::PrioritiseJob(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
+{
+	if (pJob.IsNotNull() && (pJob->GetState() == SJS_Waiting))
+	{
+		mpQueue->SetPriority(pJob, GetPriority(pBuilt));
 	}
 }
 

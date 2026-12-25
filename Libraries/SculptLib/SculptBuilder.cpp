@@ -78,6 +78,7 @@ void CSculptBuilt::Class(void)
 	U_3Float32(msMinimum);
 	U_3Float32(msMaximum);
 	M_Pointer(mpAsked);
+	M_Pointer(mpBefore);
 	U_Bool(mbInView);
 	U_Bool(mbAllHidden);
 	M_Pointer(mpMade);
@@ -979,16 +980,18 @@ void CSculptBuilder::Sync(Ptr<CSculptBuilt> pBuilt)
 //////////////////////////////////////////////////////////////////////////
 //
 // pJob, described from pBuilt's editor, is about to be given to the
-// queue: it is pBuilt's newest.
+// queue: it is pBuilt's newest.  pBefore is the coarse job it's the whole
+// of, if that isn't shown yet, NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptBuilder::Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob)
+void CSculptBuilder::Asked(Ptr<CSculptBuilt> pBuilt, Ptr<CSculptJob> pJob, Ptr<CSculptJob> pBefore)
 {
 	muiRevision++;
 	pJob->SetFor(pBuilt->mpObject, muiRevision);
 	pBuilt->muiAsked = muiRevision;
 	pBuilt->mbCoarseAsked = pJob->mbCoarse;
 	pBuilt->mpAsked = pJob;
+	pBuilt->mpBefore = pBefore;
 	mapJobs.Add(pJob);
 }
 
@@ -1007,6 +1010,7 @@ void CSculptBuilder::NothingToMake(Ptr<CSculptBuilt> pBuilt)
 	pBuilt->muiAsked = muiRevision;
 	pBuilt->muiShown = muiRevision;
 	pBuilt->mpAsked = NULL;
+	pBuilt->mpBefore = NULL;
 	pBuilt->mpMade = NULL;
 	mpDraw->SetMade(pBuilt->mpEditor, NULL);
 	pBuilt->mbCoarseAsked = false;
@@ -1065,6 +1069,10 @@ bool CSculptBuilder::ShowMade(bool bAll)
 			if (pBuilt.IsNotNull() && (pBuilt->mpAsked == pJob))
 			{
 				pBuilt->mpAsked = NULL;
+			}
+			if (pBuilt.IsNotNull() && (pBuilt->mpBefore == pJob))
+			{
+				pBuilt->mpBefore = NULL;
 			}
 			LetGo(pJob);
 			mapJobs.RemoveAt(i - 1);

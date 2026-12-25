@@ -91,7 +91,7 @@ enum ESculptBakeNormals
 //for the bake and a Displace alike (CSculptPlacedTexture).
 //
 //mpObject is the CSculptObject it is for, and muiRevision which of the jobs asked for that object it is, counted by
-//whoever asks: the queue keeps one job waiting for each object, and the asker shows the newest made.
+//whoever asks: the queue keeps one job waiting for each object, or a coarse one and its whole one, and the asker shows the newest made.
 //
 //Make makes its mesh on the thread that calls it, in that thread's object system: a worker's (StandardLib's
 //ObjectsWorker.h), whose mesh the main object system then adopts, is how a CSculptQueue makes one without the page's

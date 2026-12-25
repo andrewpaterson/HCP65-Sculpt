@@ -1430,11 +1430,16 @@ Two kinds of threads make a bake, and both are the app's:
   quarter of the time since it last looked, from 4 to 50 ms, and the rest wait for the next look, so a thousand made
   at once don't hold one frame ([Makers](#makers)).
 
-The queue keeps one job waiting for each [`CSculptObject`] ([`CSculptQueue::Ask`]):
+The queue keeps one job waiting for each [`CSculptObject`], or a coarse one and its whole one
+([`CSculptQueue::Ask`]):
 
-- A newer job for an object takes the waiting one's place, and that one is dropped, as it is already out of date.
-- That object's whole job being made is stopped for it ([`CSculptJob::Stop`]); a coarse one is finished, so something
-  shows while changes keep coming. A job for one object never drops or stops another's.
+- A newer job for an object takes the place of what waits for it, which is dropped, as it is already out of date.
+- The whole job asked for when the 330 ms pause ends is of the same change as the coarse one before it. If that still
+  waits for a maker it is left waiting, and is made and shown first ([`CSculptBuilt`]'s `mpBefore`). So a change that
+  has had to wait is still seen coarsely, and an opened scene has everything in it coarse, but what is hidden,
+  before any is made whole.
+- An object's whole job being made is stopped for a newer one of its own ([`CSculptJob::Stop`]); a coarse one is
+  finished, so something shows while changes keep coming. A job for one object never drops or stops another's.
 - The jobs of objects shown are made before any of a CSculptObject whose objects are all hidden, which are still
   made, as an object may be exported or read by another though hidden.
 - Then every coarse job before any whole one.
@@ -1796,10 +1801,8 @@ the files of the time brought over to both.
 
 ## Not done
 
-- A coarse job still waiting when the pause before the whole bakes ends (330 ms) is dropped for its object's whole one
-  ([`CSculptPage::BakeFine`]), so that change is shown only once it's whole. It was seen once in 24 changes while ten
-  trees were made. A whole job stopped for a coarse one gives up its maker only once it has finished its unwrap, which
-  isn't stopped part way.
+- A whole job stopped for a coarse one gives up its maker only once it has finished its unwrap, which isn't stopped part
+  way, so a change made while trees are being made whole may wait for that before it's shown.
 - A compound of one box that has been moved, or two that don't meet, is meshed as an isosurface, thousands of faces
   where a box's own mesh has twelve: [`CMeshShapeEditor`] knows a box alone by its own mesh and not one placed by a
   [`CShapeTransform`]. The surface is right, only denser.

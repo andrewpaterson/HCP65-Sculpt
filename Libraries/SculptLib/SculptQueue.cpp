@@ -287,17 +287,17 @@ void CSculptQueue::SetJobs(CJobs* pcJobs)
 //////////////////////////////////////////////////////////////////////////
 //
 // pJob waits to be made, in place of any that was waiting for its
-// CSculptObject; that object's job being made is stopped for it if it is
+// CSculptObject but pBefore, the coarse one of the same change (NULL for
+// none); that object's job being made is stopped for it if it is
 // whole.  If pJob is coarse and every maker is making a whole job, the
 // one begun last is stopped, to wait again.  Without threads it is made
 // here and now.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptQueue::Ask(Ptr<CSculptJob> pJob)
+void CSculptQueue::Ask(Ptr<CSculptJob> pJob, Ptr<CSculptJob> pBefore)
 {
 	Ptr<CSculptMaker>	pMaker;
 	Ptr<CSculptMaker>	pLatest;
-	size				uiIndex;
 	size				i;
 	bool				bFree;
 
@@ -312,12 +312,7 @@ void CSculptQueue::Ask(Ptr<CSculptJob> pJob)
 	}
 
 	mcMutex.Lock();
-	uiIndex = FindWaiting(pJob->mpObject);
-	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
-	{
-		mapWaiting.Get(uiIndex)->SetState(SJS_Dropped);
-		mapWaiting.RemoveAt(uiIndex);
-	}
+	DropWaiting(pJob->mpObject, pBefore);
 
 	bFree = false;
 	for (i = 0; i < mapMakers.NumElements(); i++)
@@ -375,26 +370,28 @@ void CSculptQueue::SetPriority(Ptr<CSculptJob> pJob, int32 iPriority)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The waiting job for pObject, or ARRAY_ELEMENT_NOT_FOUND.  A job for no
+// The jobs waiting for pObject are dropped, all but pBut.  A job for no
 // object is no other's.  The mutex is held.
 //
 //////////////////////////////////////////////////////////////////////////
-size CSculptQueue::FindWaiting(Ptr<CSculptObject> pObject)
+void CSculptQueue::DropWaiting(Ptr<CSculptObject> pObject, Ptr<CSculptJob> pBut)
 {
-	size	i;
+	Ptr<CSculptJob>	pWaiting;
+	size			i;
 
 	if (pObject.IsNull())
 	{
-		return ARRAY_ELEMENT_NOT_FOUND;
+		return;
 	}
-	for (i = 0; i < mapWaiting.NumElements(); i++)
+	for (i = mapWaiting.NumElements(); i > 0; i--)
 	{
-		if (mapWaiting.Get(i)->mpObject == pObject)
+		pWaiting = mapWaiting.Get(i - 1);
+		if ((pWaiting->mpObject == pObject) && (pWaiting != pBut))
 		{
-			return i;
+			pWaiting->SetState(SJS_Dropped);
+			mapWaiting.RemoveAt(i - 1);
 		}
 	}
-	return ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
