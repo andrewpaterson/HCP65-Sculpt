@@ -53,7 +53,7 @@ protected:
 	bool					mbPressed;  //The first step's drag has begun, on the plane.
 	SFloat4x4				msPlane;  //The plane's space in the world,
 	SFloat4x4				msFromWorld;  //and back.
-	SFloat32Vec3			msStart;  //Where on the plane it did.
+	SFloat32Vec3			msStart;  //Where on the plane the drag began.
 	SFloat32Vec3			msAt;  //Where what's being made is.
 	Ptr<CSculptInstance>	mpMaking;  //NULL until it has moved.
 	Ptr<CSculptInstance>	mpCompound;  //What it's to be an operand of: the drag began on it, with AutoGrid, while it was selected.  NULL for none.

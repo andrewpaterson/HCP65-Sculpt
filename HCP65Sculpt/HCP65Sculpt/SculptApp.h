@@ -41,6 +41,9 @@ along with Codaphela HCP65Sculpt.  If not, see <http://www.gnu.org/licenses/>.
 #include "SculptLib/SculptToolbar.h"
 
 
+#define SCULPT_INPUT_DIRECTORY	"../../../CommonLibraries/Libraries/WinInputLib/xml"	//WinInputLib's XML device descriptions, from the folder Sculpt runs in.
+
+
 //HCP65 Sculpt: its window (a menu bar over its page, SculptLib's CSculptPage), its commands and the input that drives it.
 //main makes it, adds it to the root, runs it and removes it from the root.
 //
@@ -102,7 +105,7 @@ protected:
 
 public:
 	void	Init(void);
-	bool	Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory);
+	bool	Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput);
 	void	LoadLayout(void);
 	bool	OpenFile(const char* szFilename);
 	void	Class(void) override;
@@ -121,7 +124,7 @@ protected:
 	void	MakePage(void);
 	void	StartQueue(void);
 	void	MakeContent(void);
-	bool	MakeInput(CNativeInput* pcNativeInput, const char* szInputDirectory);
+	bool	MakeInput(CNativeInput* pcNativeInput);
 	void	MakeIcons(void);
 	void	MakeCommands(void);
 	void	BindKeys(void);
@@ -140,7 +143,7 @@ protected:
 
 void	InitSculptGlobals(void);
 void	KillSculptGlobals(void);
-bool	RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory, const char* szFilename);
+bool	RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szFilename);
 
 
 #endif // __SCULPT_APP_H__

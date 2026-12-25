@@ -61,7 +61,7 @@ int __cdecl main(int argc, char* argv[])
 		pNativeFactory->SetScreenArea(&cScreen);
 
 		cRefInput.Init();
-		bResult = RunSculptApp(&pNativeFactory, &cRefInput, "../../../CommonLibraries/Libraries/WinInputLib/xml", (argc > 1) ? argv[1] : NULL);
+		bResult = RunSculptApp(&pNativeFactory, &cRefInput, (argc > 1) ? argv[1] : NULL);
 		cRefInput.Kill();
 
 		ORoot()->Remove(pNativeFactory);

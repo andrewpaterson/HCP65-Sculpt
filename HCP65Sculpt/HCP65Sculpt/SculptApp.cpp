@@ -92,13 +92,13 @@ void CSculptApp::Init(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The window, its menu and its input.  The devices are described by the
-// XML in szInputDirectory; pcNativeInput (the platform's keyboard and
+// XML in SCULPT_INPUT_DIRECTORY; pcNativeInput (the platform's keyboard and
 // mouse) is added to them.  Run fails if anything here did.  Call it
 // once the app is in the root, so that what is made here is built under
 // the root rather than as an unrooted graph.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory)
+bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput)
 {
 	Ptr<CClearCanvasDraw>	pBackground;
 
@@ -112,7 +112,7 @@ bool CSculptApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNa
 		MakePage();
 		StartQueue();
 		MakeContent();
-		mbValid = MakeInput(pcNativeInput, szInputDirectory);
+		mbValid = MakeInput(pcNativeInput);
 		mpWindow->SetWindowSize(1280, 800);
 		LoadLayout();
 		mpPage->GetView()->FocusView();
@@ -203,12 +203,12 @@ void CSculptApp::MakeContent(void)
 }
 
 
-bool CSculptApp::MakeInput(CNativeInput* pcNativeInput, const char* szInputDirectory)
+bool CSculptApp::MakeInput(CNativeInput* pcNativeInput)
 {
 	bool	bRead;
 
 	mpInput = OTMalloc<CInput>((CNativeInput*)NULL);
-	bRead = mpInput->Read((char*)szInputDirectory);
+	bRead = mpInput->Read((char*)SCULPT_INPUT_DIRECTORY);
 	mpInput->AddNativeInput(pcNativeInput);
 	mpInputSource = OTMalloc<CWindowInputSource>(mpInput);
 	mcComponentInput.Init(&mpInputSource, &mpWindow);
@@ -837,13 +837,12 @@ void KillSculptGlobals(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The app (its window and input) is held by the root while it runs on
-// the host's window factory and input.  szInputDirectory has
-// WinInputLib's XML device descriptions.  szFilename, if it isn't NULL,
-// is a file to open to start with: one that can't be is logged, and
-// Sculpt starts as it would with none.
+// the host's window factory and input.  szFilename, if it isn't NULL, is
+// a file to open to start with: one that can't be is logged, and Sculpt
+// starts as it would with none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory, const char* szFilename)
+bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szFilename)
 {
 	Ptr<CSculptApp>	pApp;
 	bool			bResult;
@@ -852,7 +851,7 @@ bool RunSculptApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeI
 	gcObjects.DisableValidation();
 
 	pApp = OTMallocHeldByRoot<CSculptApp>();
-	bResult = pApp->Setup(pcNativeFactory, pcNativeInput, szInputDirectory);
+	bResult = pApp->Setup(pcNativeFactory, pcNativeInput);
 	if (bResult && (szFilename != NULL))
 	{
 		pApp->OpenFile(szFilename);

@@ -53,7 +53,7 @@ int main(int argc, char* argv[])
 			cX11Input.Init();
 			pNativeFactory->SetInput(&cX11Input);
 
-			bResult = RunSculptApp(&pNativeFactory, &cX11Input, "../../../CommonLibraries/Libraries/WinInputLib/xml", (argc > 1) ? argv[1] : NULL);
+			bResult = RunSculptApp(&pNativeFactory, &cX11Input, (argc > 1) ? argv[1] : NULL);
 
 			pNativeFactory->SetInput(NULL);
 			cX11Input.Kill();
