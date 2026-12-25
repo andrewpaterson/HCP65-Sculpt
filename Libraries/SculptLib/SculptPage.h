@@ -62,6 +62,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CMeshXForm;
+class CSculptSurroundedBase;
 
 
 #define SCULPT_MATERIAL_SEED	1		//New Material's and Weather's.
@@ -528,7 +529,7 @@ public:
 	bool						HasSelection(void);
 	bool						HasLinked(void);
 	bool						HasInstances(void);
-	bool						HasOperand(void);
+	bool						CanExtract(void);  //An operand is selected that Extract Operand can take out.
 	bool						HasHidden(void);
 	bool						HasFrozen(void);
 	bool						CanIsolate(void);
@@ -545,7 +546,7 @@ protected:
 	virtual bool				AskArrayOptions(SSculptArrayOptions* psOptions);
 	virtual bool				AskAlignOptions(SSculptAlignOptions* psOptions);
 	virtual bool				AskProperties(Ptr<CSculptProperties> pProperties, bool bOne);
-	Ptr<CSculptClones>			BeginTool(SSculptTransformBy* psBy, bool* pbCanInstance);
+	Ptr<CSculptClones>			DescribeClones(SSculptTransformBy* psBy, bool* pbCanInstance);
 	static bool					CanInstance(Ptr<CSculptSelection> pObjects);
 	void						AddCloneSet(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf, Ptr<CSculptSelection> pSet, const char* szName, int32 iTimes, Ptr<CSculptSelection> pAfter);
 	void						AddedClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pAfter);
@@ -553,6 +554,8 @@ protected:
 	void						FindXForms(CArray<CSculptInstance>* papObjects, CArray<CMeshModifier>* papXForms, Ptr<CSculptPlaceEdit> pEdit);
 	void						ResetPlace(Ptr<CSculptInstance> pObject, CMeshXForm* pcXForm);
 	int32						NumToCollapse(size uiModified, bool bAll);
+	void						AddCollapsed(Ptr<CSculptStep> pStep, Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pGiven, int32 iModifiers);
+	Ptr<CSculptSelection>		FindOperandsOf(CArray<CSculptObject>* papObjects);
 	bool						CanCollapse(bool bAll);
 	bool						CanCollapseTo(void);
 	bool						CanCollapseAll(void);
@@ -577,6 +580,7 @@ protected:
 	void						DescribeTransform(SSculptTransformBy* psBy);
 	bool						IsTransforming(ETransformGizmo eKind);
 	void						TransformSettingsChanged(void);
+	void						Redraw(void);
 	void						ShowScene(bool bView);
 	void						ShowViews(bool bPlace);
 	void						KeepViews(void);
@@ -593,7 +597,7 @@ protected:
 	void						AddToCompound(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects, Ptr<CSculptInstance> pCompound);
 	void						AddBase(Ptr<CSculptStep> pStep, Ptr<CSculptInstance> pCompound, Ptr<CSculptCompoundBase> pBase);
 	size						AddWithoutOperands(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
-	const char*					WhyNotSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculptInstance> pObject);
+	const char*					WhyNotSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculptInstance> pObject, Ptr<CSculptSurroundedBase>& pBase);
 	void						AddWithoutSurroundings(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects);
 	void						AskForMoved(void);
 	void						KeepOperand(Ptr<CSculptInstance> pCompound, Ptr<CSculptInstance> pOperand, ESculptOperation eOperation);

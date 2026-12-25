@@ -153,21 +153,13 @@ bool CSculptPage::AskCloneOptions(SSculptCloneOptions* psOptions, bool bCopies, 
 // operand is ever one, nor what depends on where it stands from others.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects)
+static bool CanSculptInstance(CSculptInstance* pcObject)
 {
-	Ptr<CSculptInstance>	pObject;
-	size					i;
-
-	for (i = 0; i < pObjects->NumObjects(); i++)
-	{
-		pObject = pObjects->GetObjectAt(i);
-		if ((CSculptCompoundBase::From(&pObject) == NULL) && pObject->mpObject->mpBase->CanBeShared() && !CSculptCompoundBase::IsOperand(&pObject))
-		{
-			return true;
-		}
-	}
-	return false;
+	return (CSculptCompoundBase::From(pcObject) == NULL) && pcObject->mpObject->mpBase->CanBeShared() && !CSculptCompoundBase::IsOperand(pcObject);
 }
+
+
+bool CSculptPage::CanInstance(Ptr<CSculptSelection> pObjects) { return pObjects->HasAny(CanSculptInstance); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -250,6 +242,6 @@ void CSculptPage::AddedClones(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pAft
 	mpHistory->Add(pStep);
 	ApplySelection(pAfter);
 	AskForMoved();  //They were drawn as their originals are.
-	mpViews->GetViewed()->SceneChanged(NULL);
+	Redraw();
 }
 

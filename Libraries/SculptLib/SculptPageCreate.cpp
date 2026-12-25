@@ -70,7 +70,7 @@ Ptr<CSculptInstance> CSculptPage::DrawMaking(Ptr<CSculptBase> pBase, SFloat32Vec
 void CSculptPage::DropMaking(Ptr<CSculptInstance> pObject)
 {
 	mpBuilder->Removed(pObject);
-	mpViews->GetViewed()->SceneChanged(NULL);
+	Redraw();
 }
 
 

@@ -465,7 +465,7 @@ bool CSculptPage::AssignMaterial(Ptr<CSculptMaterial> pMaterial, Ptr<CSculptSele
 	{
 		mpTool->Cancel(this);
 		pStep = OLMalloc<CSculptStep>(Lifetime(), pMaterial.IsNull() ? "Take Material Off" : "Assign Material");
-		if (pCopies->mapInstances.NumElements() > 0)
+		if (pCopies->NumObjects() > 0)
 		{
 			pStep->Add(pCopies);
 		}

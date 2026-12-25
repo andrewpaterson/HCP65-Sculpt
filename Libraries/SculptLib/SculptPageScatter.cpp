@@ -126,8 +126,8 @@ const char* CSculptPage::SetSurface(Ptr<CSculptInstance> pScatter, Ptr<CSculptIn
 	CSculptScatterBase*			pcBase;
 	const char*					szWhyNot;
 
-	szWhyNot = WhyNotScattered(pSurface);
 	pcBase = CSculptScatterBase::From(&pScatter);
+	szWhyNot = (pcBase == NULL) ? "What's selected isn't a scatter." : WhyNotScattered(pSurface);
 	if ((szWhyNot != NULL) || (pcBase->GetSurface() == pSurface))
 	{
 		return szWhyNot;
@@ -159,8 +159,8 @@ const char* CSculptPage::AddCopied(Ptr<CSculptInstance> pScatter, Ptr<CSculptIns
 	CSculptScatterBase*		pcBase;
 	const char*				szWhyNot;
 
-	szWhyNot = WhyNotScattered(pObject);
 	pcBase = CSculptScatterBase::From(&pScatter);
+	szWhyNot = (pcBase == NULL) ? "What's selected isn't a scatter." : WhyNotScattered(pObject);
 	if ((szWhyNot == NULL) && pcBase->IsCopied(&pObject))
 	{
 		szWhyNot = "It's copied already.";
@@ -185,22 +185,14 @@ bool CSculptPage::RemoveCopied(Ptr<CSculptInstance> pScatter, size uiIndex)
 {
 	Ptr<CSculptScatterBase>	pBase;
 	CSculptScatterBase*		pcBase;
-	size					i;
 
 	pcBase = CSculptScatterBase::From(&pScatter);
 	if ((pcBase == NULL) || (uiIndex >= pcBase->NumCopied()))
 	{
 		return false;
 	}
-	pBase = OPMalloc<CSculptScatterBase>(&pcBase->MakeSource(LT_Transient));
-	pBase->SetSurface(pcBase->GetSurface());
-	for (i = 0; i < pcBase->NumCopied(); i++)
-	{
-		if (i != uiIndex)
-		{
-			pBase->AddCopied(pcBase->GetCopied(i));
-		}
-	}
+	pBase = OPMalloc<CSculptScatterBase>(pcBase);
+	pBase->RemoveCopied(uiIndex);
 	SetBase(pScatter, pBase, "Remove Copied Object");
 	return true;
 }

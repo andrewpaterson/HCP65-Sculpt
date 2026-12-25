@@ -1059,7 +1059,7 @@ Ptr<CSculptPlaceEdit> CSculptTransform::MakeEdit(void)
 			pEdit->Add(mapObjects.Get(i), &psMoved->sWas, &psMoved->sNow);
 		}
 	}
-	if (pEdit->mapObjects.NumElements() == 0)
+	if (pEdit->NumObjects() == 0)
 	{
 		return NULL;
 	}

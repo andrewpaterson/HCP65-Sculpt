@@ -256,7 +256,7 @@ void CSculptPage::ResetPivot(void)
 			pEdit->Add(mpSelection->GetObjectAt(i), &sBefore, &sAfter);
 		}
 	}
-	if (pEdit->mapObjects.NumElements() > 0)
+	if (pEdit->NumObjects() > 0)
 	{
 		PlaceObjects(pEdit, "Reset Pivot");
 	}

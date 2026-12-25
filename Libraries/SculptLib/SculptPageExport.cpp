@@ -92,7 +92,7 @@ bool CSculptPage::CanExportMaps(void)
 	Ptr<CSculptObject>	pObject;
 
 	pObject = GetCurrentObject();
-	return !IsExporting() && pObject.IsNotNull() && pObject->HasAnyMaterial() && !pObject->mpBase->MakesCopies() && !mpBuilder->FindPlaced(mpCurrent)->mbOperand;
+	return !IsExporting() && pObject.IsNotNull() && pObject->HasAnyMaterial() && !pObject->mpBase->MakesCopies() && !CSculptCompoundBase::IsOperand(&mpCurrent);
 }
 
 
@@ -102,27 +102,8 @@ bool CSculptPage::CanExportMaps(void)
 // selected there's nothing to write.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::CanExport(bool bSelected)
-{
-	size	i;
-
-	if (IsExporting())
-	{
-		return false;
-	}
-	if (!bSelected)
-	{
-		return HasObjects();
-	}
-	for (i = 0; i < mpSelection->NumObjects(); i++)
-	{
-		if (!mpBuilder->FindPlaced(mpSelection->GetObjectAt(i))->mbOperand)
-		{
-			return true;
-		}
-	}
-	return false;
-}
+static bool IsSculptListed(CSculptInstance* pcObject) { return !CSculptCompoundBase::IsOperand(pcObject); }
+bool CSculptPage::CanExport(bool bSelected) { return !IsExporting() && (bSelected ? mpSelection->HasAny(IsSculptListed) : HasObjects()); }
 
 
 bool CSculptPage::IsExporting(void) const { return mpExport.IsNotNull(); }
@@ -136,8 +117,9 @@ ESculptShow CSculptPage::GetBakedShow(void) { return IsExporting() ? mpExport->G
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Nothing has been written yet, so nothing is.  What's being made is
-// made all the same: the view shows it.
+// Nothing waits to be exported, and everything is made with the images Show
+// has: what waited isn't written.  What's being made is made all the same,
+// as the views show it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::CancelExport(void)
@@ -196,7 +178,7 @@ void CSculptPage::FinishExport(void)
 	}
 	pExport = mpExport;
 	mbExportWritten = pExport->Write(&mpBuilder, &mpScene);
-	CancelExport();
+	CancelExport();  //It no longer waits.
 	mcExported.Call(this);
 }
 

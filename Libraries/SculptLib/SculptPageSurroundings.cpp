@@ -30,12 +30,12 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Why pObject can't be one of pPlant's surroundings, NULL if it can.
+// Why pObject can't be one of pPlant's surroundings, NULL if it can, with
+// pBase the base that has it too.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CSculptPage::WhyNotSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculptInstance> pObject)
+const char* CSculptPage::WhyNotSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculptInstance> pObject, Ptr<CSculptSurroundedBase>& pBase)
 {
-	Ptr<CSculptSurroundedBase>	pBase;
 	CSculptSurroundedBase*		pcBase;
 	CSculptGeneratorBase*		pcPlant;
 	size						uiUses;
@@ -85,15 +85,12 @@ const char* CSculptPage::AddSurrounding(Ptr<CSculptInstance> pPlant, Ptr<CSculpt
 	Ptr<CSculptSurroundedBase>	pBase;
 	const char*					szWhyNot;
 
-	szWhyNot = WhyNotSurrounding(pPlant, pObject);
-	if (szWhyNot != NULL)
+	szWhyNot = WhyNotSurrounding(pPlant, pObject, pBase);
+	if (szWhyNot == NULL)
 	{
-		return szWhyNot;
+		SetBase(pPlant, pBase, "Add Surrounding");
 	}
-	pBase = OPMalloc<CSculptSurroundedBase>(static_cast<CSculptGeneratorBase*>(&pPlant->mpObject->mpBase));
-	pBase->Add(pObject);
-	SetBase(pPlant, pBase, "Add Surrounding");
-	return NULL;
+	return szWhyNot;
 }
 
 
@@ -121,7 +118,8 @@ bool CSculptPage::RemoveSurrounding(Ptr<CSculptInstance> pPlant, size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 //
 // Added to pStep: what grows by any of pObjects, which are leaving the
-// scene, or copies them or is scattered over them, does so no more.  Those leaving too are left as they are.
+// scene, or copies them or is scattered over them, does so no more.  Those
+// leaving too are left as they are.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::AddWithoutSurroundings(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pObjects)

@@ -266,7 +266,7 @@ bool CSculptPage::DoProperties(const char* szStep, Ptr<CSculptPropertiesEdit> pE
 {
 	Ptr<CSculptStep>	pStep;
 
-	if (pEdit->mapObjects.NumElements() == 0)
+	if (pEdit->NumObjects() == 0)
 	{
 		return false;
 	}
@@ -363,7 +363,7 @@ bool CSculptPage::MakeUnique(Ptr<CSculptSelection> pObjects)
 		}
 	}
 	cUses.Kill();
-	if (pEdit->mapInstances.NumElements() == 0)
+	if (pEdit->NumObjects() == 0)
 	{
 		return false;
 	}
@@ -376,19 +376,9 @@ bool CSculptPage::MakeUnique(Ptr<CSculptSelection> pObjects)
 void CSculptPage::MakeUniqueCommand(void) { MakeUnique(mpSelection); }
 
 
-bool CSculptPage::HasLinked(void)
-{
-	size	i;
-
-	for (i = 0; i < mpSelection->NumObjects(); i++)
-	{
-		if (mpSelection->GetObjectAt(i)->mpParent.IsNotNull() && !CSculptCompoundBase::IsOperand(&mpSelection->GetObjectAt(i)))
-		{
-			return true;
-		}
-	}
-	return false;
-}
+//An operand's parent is its compound, which it isn't linked to.
+static bool IsSculptLinked(CSculptInstance* pcObject) { return pcObject->mpParent.IsNotNull() && !CSculptCompoundBase::IsOperand(pcObject); }
+bool CSculptPage::HasLinked(void) { return mpSelection->HasAny(IsSculptLinked); }
 
 
 bool CSculptPage::HasInstances(void)

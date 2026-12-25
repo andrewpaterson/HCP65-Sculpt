@@ -39,21 +39,21 @@ struct SSculptShowCommand
 {
 	const char*	szName;
 	const char*	szCaption;
-	ESculptShow	eShow;
 	bool		(CSculptPage::*fIsShown)(void);
 };
 
 
-static SSculptShowCommand	gasSculptShowCommands[] =
+//One for each ESculptShow, in its order.
+static const SSculptShowCommand	gasSculptShowCommands[SSH_NumShows] =
 {
-	{ "Show.Baked",		"Baked",		SSH_Baked,		&CSculptPage::IsShow<SSH_Baked> },
-	{ "Show.Colour",	"Colour",		SSH_Colour,		&CSculptPage::IsShow<SSH_Colour> },
-	{ "Show.Height",	"Height",		SSH_Height,		&CSculptPage::IsShow<SSH_Height> },
-	{ "Show.Shine",		"Shine",		SSH_Shine,		&CSculptPage::IsShow<SSH_Shine> },
-	{ "Show.Gloss",		"Gloss",		SSH_Gloss,		&CSculptPage::IsShow<SSH_Gloss> },
-	{ "Show.Glow",		"Glow",			SSH_Glow,		&CSculptPage::IsShow<SSH_Glow> },
-	{ "Show.LitBumps",	"Lit Bumps",	SSH_LitBumps,	&CSculptPage::IsShow<SSH_LitBumps> },
-	{ "Show.Normals",	"Normals",		SSH_Normals,	&CSculptPage::IsShow<SSH_Normals> },
+	{ "Show.Baked",		"Baked",		&CSculptPage::IsShow<SSH_Baked> },
+	{ "Show.Colour",	"Colour",		&CSculptPage::IsShow<SSH_Colour> },
+	{ "Show.Height",	"Height",		&CSculptPage::IsShow<SSH_Height> },
+	{ "Show.Shine",		"Shine",		&CSculptPage::IsShow<SSH_Shine> },
+	{ "Show.Gloss",		"Gloss",		&CSculptPage::IsShow<SSH_Gloss> },
+	{ "Show.Glow",		"Glow",			&CSculptPage::IsShow<SSH_Glow> },
+	{ "Show.LitBumps",	"Lit Bumps",	&CSculptPage::IsShow<SSH_LitBumps> },
+	{ "Show.Normals",	"Normals",		&CSculptPage::IsShow<SSH_Normals> },
 };
 
 
@@ -65,18 +65,20 @@ static SSculptShowCommand	gasSculptShowCommands[] =
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowViews(bool bPlace)
 {
-	Ptr<CSculptView>	pView;
-	size				i;
+	Ptr<CSculptView>		pView;
+	Ptr<CSceneCanvasDraw>	pDraw;
+	size					i;
 
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
 		pView = mpScene->mpViews->Get(i);
-		mpViews->GetView(i)->GetDraw()->SetGridShown(pView->mbGrid);
-		mpViews->GetView(i)->GetDraw()->SetShading((ERenderShading)pView->miShading);
-		mpViews->GetView(i)->GetDraw()->SetEdgesShown(pView->mbEdges);
+		pDraw = mpViews->GetView(i)->GetDraw();
+		pDraw->SetGridShown(pView->mbGrid);
+		pDraw->SetShading((ERenderShading)pView->miShading);
+		pDraw->SetEdgesShown(pView->mbEdges);
 		if (bPlace)
 		{
-			mpViews->GetView(i)->GetDraw()->SetView(&pView->msView);
+			pDraw->SetView(&pView->msView);
 		}
 	}
 	mpViews->SetActive((size)mpScene->miActiveView);
@@ -91,16 +93,18 @@ void CSculptPage::ShowViews(bool bPlace)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::KeepViews(void)
 {
-	Ptr<CSculptView>	pView;
-	size				i;
+	Ptr<CSculptView>		pView;
+	Ptr<CSceneCanvasDraw>	pDraw;
+	size					i;
 
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
 		pView = mpScene->mpViews->Get(i);
-		pView->msView = mpViews->GetView(i)->GetDraw()->GetView();
-		pView->mbGrid = mpViews->GetView(i)->GetDraw()->IsGridShown();
-		pView->miShading = mpViews->GetView(i)->GetDraw()->GetShading();
-		pView->mbEdges = mpViews->GetView(i)->GetDraw()->AreEdgesShown();
+		pDraw = mpViews->GetView(i)->GetDraw();
+		pView->msView = pDraw->GetView();
+		pView->mbGrid = pDraw->IsGridShown();
+		pView->miShading = pDraw->GetShading();
+		pView->mbEdges = pDraw->AreEdgesShown();
 	}
 	mpScene->miActiveView = (int32)mpViews->GetActiveIndex();
 	mpScene->mbOneView = mpViews->IsOne();
@@ -192,13 +196,15 @@ void CSculptPage::ShowCommand(CCommand* pcCommand)
 	{
 		if (StringCompare(pcCommand->GetName(), gasSculptShowCommands[i].szName) == 0)
 		{
-			SetShow(gasSculptShowCommands[i].eShow);
+			SetShow((ESculptShow)i);
+			return;
 		}
 	}
 }
 
 
 ESculptShow CSculptPage::GetShow(void) const { return meShow; }
+void CSculptPage::Redraw(void) { mpViews->GetViewed()->SceneChanged(NULL); }  //The scene, in every view.
 
 
 //////////////////////////////////////////////////////////////////////////

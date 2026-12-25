@@ -525,10 +525,10 @@ void TestSculptOperandsExtract(void)
 		s.pPage->PlaceObject(pCompound, &sPosition, &sRotation, NULL);
 		TestSculptOperandsAt(pSmall, 1.0f, 3.5f);  //0.5, 1 from it, turned a quarter.
 		TestSculptOperandsSelect(s.pPage, pCompound);
-		AssertFalse(s.pPage->HasOperand());
+		AssertFalse(s.pPage->CanExtract());
 		AssertFalse(s.pPage->ExtractOperands(s.pPage->GetSelection()));
 		TestSculptOperandsSelect(s.pPage, pSmall);
-		AssertTrue(s.pPage->HasOperand());
+		AssertTrue(s.pPage->CanExtract());
 		s.pPage->ExtractCommand();
 		AssertString("Extract Operand", s.pPage->GetHistory()->GetUndoName());
 		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01");
@@ -572,7 +572,7 @@ void TestSculptOperandsExtract(void)
 		AssertPointer(&pHalf, &s.pPage->GetCurrent());
 		TestSculptOperandsNames(pCompound, "Sphere03 Sphere01 Sphere02 Half Space01");
 		AssertTrue(fabsf(TestSculptOperandsTop(s.pPage, pCompound)) < 0.01f);
-		AssertFalse(s.pPage->HasOperand());
+		AssertFalse(s.pPage->CanExtract());
 		AssertFalse(s.pPage->ExtractOperands(s.pPage->GetSelection()));
 		sPosition.Init(0.0f, 0.5f, 0.0f);
 		s.pPage->PlaceObject(pHalf, &sPosition, NULL, NULL);

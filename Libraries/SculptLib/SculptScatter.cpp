@@ -90,6 +90,7 @@ CSculptScatterBase* CSculptScatterBase::From(CSculptInstance* pcInstance) { retu
 Ptr<CSculptInstance> CSculptScatterBase::GetSurface(void) const { return mpSurface; }
 void CSculptScatterBase::SetSurface(Ptr<CSculptInstance> pSurface) { mpSurface = pSurface; }
 void CSculptScatterBase::AddCopied(Ptr<CSculptInstance> pInstance) { mapCopied.Add(pInstance); }
+void CSculptScatterBase::RemoveCopied(size uiIndex) { mapCopied.RemoveAt(uiIndex); }
 
 
 Ptr<CSculptBase> CSculptScatterBase::MakeLike(CMeshModifier* pcSettings)

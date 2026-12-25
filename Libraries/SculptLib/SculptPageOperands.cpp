@@ -307,6 +307,10 @@ void CSculptPage::KeepOperand(Ptr<CSculptInstance> pCompound, Ptr<CSculptInstanc
 }
 
 
+//Half a space can only be an operand: it has no mesh to be an object of.
+static bool CanSculptExtract(CSculptInstance* pcObject) { return CSculptCompoundBase::IsOperand(pcObject) && pcObject->mpObject->mpBase->MakesMesh(); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Max's Extract Operand: those of pObjects that are operands are objects
@@ -327,7 +331,7 @@ bool CSculptPage::ExtractOperands(Ptr<CSculptSelection> pObjects)
 	for (i = 0; i < pObjects->NumObjects(); i++)
 	{
 		pObject = pObjects->GetObjectAt(i);
-		if (CSculptCompoundBase::IsOperand(&pObject) && pObject->mpObject->mpBase->MakesMesh())
+		if (CanSculptExtract(&pObject))
 		{
 			pOperands->AddNew(pObject);
 		}
@@ -421,28 +425,7 @@ bool CSculptPage::MoveOperand(Ptr<CSculptInstance> pOperand, size uiTo)
 
 
 void CSculptPage::ExtractCommand(void) { ExtractOperands(mpSelection); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An operand is selected that Extract Operand can take out.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CSculptPage::HasOperand(void)
-{
-	Ptr<CSculptInstance>	pObject;
-	size					i;
-
-	for (i = 0; i < mpSelection->NumObjects(); i++)
-	{
-		pObject = mpSelection->GetObjectAt(i);
-		if (CSculptCompoundBase::IsOperand(&pObject) && pObject->mpObject->mpBase->MakesMesh())
-		{
-			return true;
-		}
-	}
-	return false;
-}
+bool CSculptPage::CanExtract(void) { return mpSelection->HasAny(CanSculptExtract); }
 
 
 //////////////////////////////////////////////////////////////////////////

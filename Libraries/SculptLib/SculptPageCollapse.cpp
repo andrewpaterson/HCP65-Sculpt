@@ -92,15 +92,74 @@ void CSculptPage::CollapseAllCommand(void) { Collapse(true); }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Added to pStep: pGiven, pBuilt's object or a copy of it, has for its base
+// the mesh pBuilt's stack makes up to its iModifiers'th of the user's, which
+// go.  The mesh is made here, by what was last asked of the queue for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPage::AddCollapsed(Ptr<CSculptStep> pStep, Ptr<CSculptBuilt> pBuilt, Ptr<CSculptObject> pGiven, int32 iModifiers)
+{
+	Ptr<CSculptJob>			pJob;
+	Ptr<CMesh>				pMesh;
+	Ptr<CShape>				pShape;
+	Ptr<CShapeTransform>	pMoved;
+	SFloat4x4				sXForms;
+	SFloat4x4				sIdentity;
+
+	pJob = pBuilt->mpAsked.IsNotNull() ? pBuilt->mpAsked : pBuilt->mpMade;
+	pJob->LetGoOfReads();
+	mpBuilder->GiveReads(pBuilt, pJob);  //It let go of them when it was made.
+	pMesh = pJob->MakeMesh(LT_Persistent, &pBuilt->mpEditor, iModifiers, &sXForms);
+	pJob->LetGoOfReads();
+
+	pShape = pGiven->mpBase->HasInside() ? pGiven->mpBase->MakeShape() : Ptr<CShape>();
+	sIdentity.Identity();
+	if (pShape.IsNotNull() && !Float4x4Equals(&sXForms, &sIdentity))
+	{
+		pMoved = OPMalloc<CShapeTransform>(pShape, &sXForms);
+		pShape = (pMoved->mfScale > 0.0f) ? Ptr<CShape>(pMoved) : Ptr<CShape>();  //None for a mesh made flat.
+	}
+	pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, MakeSculptMeshBase(pMesh, pShape, &pGiven->mpBase)));
+	pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pGiven, pGiven->mpModifiers->CopyAbove(iModifiers)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected operands of compounds of papObjects, which go with them once
+// they're collapsed.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptSelection> CSculptPage::FindOperandsOf(CArray<CSculptObject>* papObjects)
+{
+	Ptr<CSculptSelection>	pOperands;
+	Ptr<CSculptInstance>	pObject;
+	Ptr<CSculptInstance>	pTop;
+	size					i;
+
+	pOperands = OLMalloc<CSculptSelection>(Lifetime());
+	for (i = 0; i < mpSelection->NumObjects(); i++)
+	{
+		pObject = mpSelection->GetObjectAt(i);
+		pTop = CSculptCompoundBase::TopOf(pObject);
+		if ((pTop != pObject) && papObjects->Contains(pTop->mpObject))
+		{
+			pOperands->AddNew(pObject);
+		}
+	}
+	return pOperands;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Max's Collapse All, or its Collapse To: the base of each object the
 // Modify tab shows is the mesh its stack makes, up to the selected
 // modifier, with its material's displacement and none of its image, and
 // those modifiers go.  One that's off does nothing and goes too.  Faces that
-// share an image still do (MakeSculptMeshBase).  The mesh
-// is made here, by what was last asked of the queue for it.  If some of an
-// object's instances aren't selected it's asked whether those that are
-// become a copy.  One step; false if there's nothing to do, or that's
-// cancelled.
+// share an image still do (MakeSculptMeshBase).  If some of an object's
+// instances aren't selected it's asked whether those that are become a
+// copy.  One step; false if there's nothing to do, or that's cancelled.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSculptPage::Collapse(bool bAll)
@@ -110,17 +169,7 @@ bool CSculptPage::Collapse(bool bAll)
 	CArray<CSculptObject>	apGiven;
 	CArrayInt				aiModifiers;
 	Ptr<CSculptObjectsEdit>	pCopies;
-	Ptr<CSculptSelection>	pOperands;
 	Ptr<CSculptStep>		pStep;
-	Ptr<CSculptObject>		pGiven;
-	Ptr<CSculptBase>		pBase;
-	Ptr<CSculptInstance>	pAbove;
-	Ptr<CSculptJob>			pJob;
-	Ptr<CMesh>				pMesh;
-	Ptr<CShape>				pShape;
-	Ptr<CShapeTransform>	pMoved;
-	SFloat4x4				sXForms;
-	SFloat4x4				sIdentity;
 	int32					iModifiers;
 	size					i;
 	bool					bCollapsed;
@@ -140,46 +189,20 @@ bool CSculptPage::Collapse(bool bAll)
 		}
 	}
 	pCopies = OLMalloc<CSculptObjectsEdit>(Lifetime());
-	sIdentity.Identity();
 	bCollapsed = (apBuilt.NumElements() > 0) &&
 				 ChooseInstances(mpSelection, &apObjects, &apGiven, pCopies, "Collapse", "What's selected has instances that aren't, which share its modifiers.");
 	if (bCollapsed)
 	{
 		mpTool->Cancel(this);
 		pStep = OLMalloc<CSculptStep>(Lifetime(), bAll ? "Collapse All" : "Collapse To");
-		pOperands = OLMalloc<CSculptSelection>(Lifetime());
-		for (i = 0; i < mpSelection->NumObjects(); i++)
-		{
-			pAbove = CSculptCompoundBase::TopOf(mpSelection->GetObjectAt(i));
-			if ((pAbove != mpSelection->GetObjectAt(i)) && (apObjects.Contains(pAbove->mpObject)))
-			{
-				pOperands->AddNew(mpSelection->GetObjectAt(i));  //It goes with its compound.
-			}
-		}
-		AddDeselect(pStep, pOperands);
-		if (pCopies->mapInstances.NumElements() > 0)
+		AddDeselect(pStep, FindOperandsOf(&apObjects));
+		if (pCopies->NumObjects() > 0)
 		{
 			pStep->Add(pCopies);
 		}
 		for (i = 0; i < apBuilt.NumElements(); i++)
 		{
-			iModifiers = aiModifiers.GetValue(i);
-			pJob = apBuilt.Get(i)->mpAsked.IsNotNull() ? apBuilt.Get(i)->mpAsked : apBuilt.Get(i)->mpMade;
-			pJob->LetGoOfReads();
-			mpBuilder->GiveReads(apBuilt.Get(i), pJob);  //It let go of them when it was made.
-			pMesh = pJob->MakeMesh(LT_Persistent, &apBuilt.Get(i)->mpEditor, iModifiers, &sXForms);
-			pJob->LetGoOfReads();
-			pGiven = apGiven.Get(i);
-			pBase = pGiven->mpBase;
-
-			pShape = pBase->HasInside() ? pBase->MakeShape() : Ptr<CShape>();
-			if (pShape.IsNotNull() && !Float4x4Equals(&sXForms, &sIdentity))
-			{
-				pMoved = OPMalloc<CShapeTransform>(pShape, &sXForms);
-				pShape = (pMoved->mfScale > 0.0f) ? Ptr<CShape>(pMoved) : Ptr<CShape>();  //None for a mesh made flat.
-			}
-			pStep->Add(OLMalloc<CSculptBaseEdit>(Lifetime(), pGiven, MakeSculptMeshBase(pMesh, pShape, &pBase)));
-			pStep->Add(OLMalloc<CSculptStackEdit>(Lifetime(), pGiven, pGiven->mpModifiers->CopyAbove(iModifiers)));
+			AddCollapsed(pStep, apBuilt.Get(i), apGiven.Get(i), aiModifiers.GetValue(i));
 		}
 		Do(pStep);
 	}

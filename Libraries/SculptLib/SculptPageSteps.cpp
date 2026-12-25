@@ -367,7 +367,7 @@ void CSculptPage::ApplyPlace(Ptr<CSculptInstance> pObject, SSculptPlace* psPlace
 		RebakeBuilt(pCompound);
 	}
 	mpBuilder->Placed(pObject);
-	mpViews->GetViewed()->SceneChanged(NULL);
+	Redraw();
 	mpStatusBar->Changed();
 }
 
@@ -414,7 +414,7 @@ void CSculptPage::ApplyProperties(Ptr<CSculptInstance> pObject, Ptr<CSculptPrope
 		ShowNames();
 	}
 	mpExplorer->Changed(true);
-	mpViews->GetViewed()->SceneChanged(NULL);
+	Redraw();
 }
 
 
@@ -484,7 +484,7 @@ void CSculptPage::ApplyObjects(CArray<CSculptInstance>* papInstances, CArray<CSc
 		}
 	}
 	ShowCurrent(mpCurrent);
-	mpViews->GetViewed()->SceneChanged(NULL);
+	Redraw();
 }
 
 

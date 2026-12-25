@@ -157,7 +157,7 @@ void CSculptPage::IsolateCommand(void)
 	{
 		return;
 	}
-	mpViews->GetViewed()->SceneChanged(NULL);
+	Redraw();
 	mpBaker->Prioritise(true);
 }
 

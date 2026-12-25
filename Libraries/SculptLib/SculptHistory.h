@@ -135,6 +135,7 @@ public:
 
 	void	Add(Ptr<CSculptInstance> pObject, SFloat32Vec3* psPosition, SFloat32Vec3* psRotation, SFloat32Vec3* psScale);
 	void	Add(Ptr<CSculptInstance> pObject, SSculptPlace* psBefore, SSculptPlace* psAfter);
+	size	NumObjects(void);
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
 	bool	CanMerge(CSculptEdit* pcLater) override;
@@ -162,6 +163,7 @@ public:
 
 	bool	IsSame(Ptr<CSculptProperties> pOther);
 	void	Give(Ptr<CSculptInstance> pObject);
+	void	TakeChanged(Ptr<CSculptProperties> pWas, Ptr<CSculptProperties> pNow);  //What pNow has otherwise than pWas is this one's too, but for a parent.
 };
 
 
@@ -180,6 +182,7 @@ public:
 	void	Free(void) override;
 
 	void	Add(Ptr<CSculptInstance> pObject, Ptr<CSculptProperties> pAfter);
+	size	NumObjects(void);
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
 	bool	CanMerge(CSculptEdit* pcLater) override;
@@ -255,6 +258,7 @@ public:
 	void	Free(void) override;
 
 	void	Add(Ptr<CSculptInstance> pInstance, Ptr<CSculptObject> pAfter);
+	size	NumObjects(void);
 	void	Undo(CSculptPage* pcPage) override;
 	void	Redo(CSculptPage* pcPage) override;
 };

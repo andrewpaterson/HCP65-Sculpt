@@ -88,13 +88,16 @@ void CSculptPage::UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int3
 	CArray<CSculptObject>	apGiven;
 	Ptr<CSculptObject>		pObject;
 	Ptr<CSculptBuilt>		pBuilt;
-	Ptr<CMeshModifier>		pSettings;
+	Ptr<CMeshModifier>		pKind;  //The kind's own, for what its presets are.
+	Ptr<CMeshModifier>		pSettings;  //An object's.
 	Ptr<CSculptStep>		pStep;
+	CMeshGenerator*			pcKind;
 	CMeshGenerator*			pcGenerator;
 	size					i;
 
-	pSettings = GetSculptKind(iKind)->fMakeSource(LT_Transient);
-	pStep = OLMalloc<CSculptStep>(Lifetime(), static_cast<CMeshGenerator*>(&pSettings)->GetPresetsName());
+	pKind = GetSculptKind(iKind)->fMakeSource(LT_Transient);
+	pcKind = static_cast<CMeshGenerator*>(&pKind);
+	pStep = OLMalloc<CSculptStep>(Lifetime(), pcKind->GetPresetsName());
 	apGiven.Init();
 	for (i = 0; i < papObjects->NumElements(); i++)
 	{
@@ -116,7 +119,7 @@ void CSculptPage::UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int3
 			apGiven.Add(pObject);
 		}
 	}
-	AddPresetMaterials(pStep, &apGiven, static_cast<CMeshGenerator*>(&pSettings), iPreset);
+	AddPresetMaterials(pStep, &apGiven, pcKind, iPreset);
 	apGiven.Kill();
 	if (pStep->mapEdits.NumElements() > 0)
 	{

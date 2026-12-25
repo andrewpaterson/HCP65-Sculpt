@@ -119,6 +119,7 @@ void CSculptPlaceEdit::Add(Ptr<CSculptInstance> pObject, SSculptPlace* psBefore,
 }
 
 
+size CSculptPlaceEdit::NumObjects(void) { return mapObjects.NumElements(); }
 void CSculptPlaceEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyPlaces(&mapObjects, &masBefore); }
 void CSculptPlaceEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyPlaces(&mapObjects, &masAfter); }
 
@@ -183,6 +184,20 @@ bool CSculptProperties::IsSame(Ptr<CSculptProperties> pOther)
 }
 
 
+void CSculptProperties::TakeChanged(Ptr<CSculptProperties> pWas, Ptr<CSculptProperties> pNow)
+{
+	if (!pNow->mszName.Equals(pWas->mszName.Text()))
+	{
+		mszName.Set(pNow->mszName.Text());
+	}
+	muiColour = (pNow->muiColour != pWas->muiColour) ? pNow->muiColour : muiColour;
+	mbHidden = (pNow->mbHidden != pWas->mbHidden) ? pNow->mbHidden : mbHidden;
+	mbFrozen = (pNow->mbFrozen != pWas->mbFrozen) ? pNow->mbFrozen : mbFrozen;
+	mbCastShadows = (pNow->mbCastShadows != pWas->mbCastShadows) ? pNow->mbCastShadows : mbCastShadows;
+	mbReceiveShadows = (pNow->mbReceiveShadows != pWas->mbReceiveShadows) ? pNow->mbReceiveShadows : mbReceiveShadows;
+}
+
+
 //pObject has them.
 void CSculptProperties::Give(Ptr<CSculptInstance> pObject)
 {
@@ -234,6 +249,9 @@ void CSculptPropertiesEdit::Add(Ptr<CSculptInstance> pObject, Ptr<CSculptPropert
 	mapBefore.Add(OTMalloc<CSculptProperties>(pObject));
 	mapAfter.Add(pAfter);
 }
+
+
+size CSculptPropertiesEdit::NumObjects(void) { return mapObjects.NumElements(); }
 
 
 void CSculptPropertiesEdit::Undo(CSculptPage* pcPage)
@@ -335,7 +353,7 @@ void CSculptLinkEdit::Add(Ptr<CSculptInstance> pChild, Ptr<CSculptInstance> pPar
 }
 
 
-size CSculptLinkEdit::NumObjects(void) { return mpParents->mapObjects.NumElements(); }
+size CSculptLinkEdit::NumObjects(void) { return mpParents->NumObjects(); }
 
 
 void CSculptLinkEdit::Undo(CSculptPage* pcPage)
@@ -435,6 +453,7 @@ void CSculptObjectsEdit::Class(void)
 
 
 void CSculptObjectsEdit::Free(void) { CSculptEdit::Free(); }
+size CSculptObjectsEdit::NumObjects(void) { return mapInstances.NumElements(); }
 void CSculptObjectsEdit::Undo(CSculptPage* pcPage) { pcPage->ApplyObjects(&mapInstances, &mapBefore); }
 void CSculptObjectsEdit::Redo(CSculptPage* pcPage) { pcPage->ApplyObjects(&mapInstances, &mapAfter); }
 

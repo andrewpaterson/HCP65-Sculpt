@@ -156,6 +156,21 @@ bool CSculptSelection::HasAbove(Ptr<CSculptInstance> pObject)
 }
 
 
+bool CSculptSelection::HasAny(bool (*fIs)(CSculptInstance* pcObject))
+{
+	size	i;
+
+	for (i = 0; i < mapObjects.NumElements(); i++)
+	{
+		if (fIs(&mapObjects.Get(i)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
 Ptr<CSculptInstance> CSculptSelection::FindMatch(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pOthers, bool* pbFound)
 {
 	size	i;

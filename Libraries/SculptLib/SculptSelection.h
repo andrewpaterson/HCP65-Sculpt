@@ -56,6 +56,7 @@ public:
 
 	bool					Has(Ptr<CSculptInstance> pObject);
 	bool					HasAbove(Ptr<CSculptInstance> pObject);
+	bool					HasAny(bool (*fIs)(CSculptInstance* pcObject));  //One that fIs is true of.
 	Ptr<CSculptInstance>	FindMatch(Ptr<CSculptInstance> pObject, Ptr<CSculptSelection> pOthers, bool* pbFound);  //The one of pOthers' that's where pObject is in this, and *pbFound set; pObject itself if it isn't.
 	bool					RemoveFrom(CArray<CSculptInstance>* papObjects);  //Takes those it has out of papObjects.  False if it had none.
 	void					MatchAll(CArray<CSculptInstance>* papObjects, Ptr<CSculptSelection> pOthers, bool* pbFound);  //Puts pOthers' in place of those it has, as FindMatch.

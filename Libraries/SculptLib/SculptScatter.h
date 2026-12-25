@@ -62,8 +62,9 @@ public:
 	static CSculptScatterBase*	From(CSculptInstance* pcInstance);  //pcInstance's own base, if it's a scatter's; else NULL.
 	Ptr<CSculptInstance>		GetSurface(void) const;
 	bool						IsCopied(CSculptInstance* pcInstance);
-	void						SetSurface(Ptr<CSculptInstance> pSurface);  //These two while it's being made, before it's any object's.
+	void						SetSurface(Ptr<CSculptInstance> pSurface);  //These three while it's being made, before it's any object's.
 	void						AddCopied(Ptr<CSculptInstance> pInstance);
+	void						RemoveCopied(size uiIndex);
 };
 
 

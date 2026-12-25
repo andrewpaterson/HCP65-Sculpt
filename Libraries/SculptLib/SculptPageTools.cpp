@@ -64,21 +64,7 @@ static bool CanHaveXForm(CSculptInstance* pcObject) { return IsPlaceTurned(pcObj
 // be put in one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptPage::CanResetXForm(void)
-{
-	size	i;
-
-	for (i = 0; i < mpSelection->NumObjects(); i++)
-	{
-		if (CanHaveXForm(&mpSelection->GetObjectAt(i)))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
+bool CSculptPage::CanResetXForm(void) { return mpSelection->HasAny(CanHaveXForm); }
 void CSculptPage::ResetXFormCommand(void) { ResetXForm(); }
 
 
@@ -271,11 +257,11 @@ bool CSculptPage::AskResetCopies(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a tool that may clone the selected objects starts from.  It's the
-// objects it transforms, never their pivots alone.
+// What Mirror and Array clone, and in *psBy what they do it by.  It's the
+// objects they transform, never their pivots alone.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSculptClones> CSculptPage::BeginTool(SSculptTransformBy* psBy, bool* pbCanInstance)
+Ptr<CSculptClones> CSculptPage::DescribeClones(SSculptTransformBy* psBy, bool* pbCanInstance)
 {
 	Ptr<CSculptClones>	pClones;
 
@@ -337,7 +323,7 @@ bool CSculptPage::Mirror(SSculptMirrorOptions* psOptions)
 	{
 		return false;
 	}
-	pClones = BeginTool(&sBy, &bCanInstance);
+	pClones = DescribeClones(&sBy, &bCanInstance);
 	if (psOptions->eClone == SMC_None)
 	{
 		pTransform = OLMalloc<CSculptTransform>(Lifetime(), mpSelection, &sBy);
@@ -410,7 +396,7 @@ bool CSculptPage::Array(SSculptArrayOptions* psOptions)
 	{
 		return false;
 	}
-	pClones = BeginTool(&sBy, &bCanInstance);
+	pClones = DescribeClones(&sBy, &bCanInstance);
 	pAfter = OLMalloc<CSculptSelection>(Lifetime());
 	pStep = OLMalloc<CSculptStep>(Lifetime(), "Array");
 	for (i = 1; i <= iClones; i++)
@@ -546,15 +532,7 @@ bool CSculptPage::SetProperties(Ptr<CSculptSelection> pObjects, Ptr<CSculptPrope
 	{
 		pBefore = OLMalloc<CSculptProperties>(Lifetime(), pObjects->GetObjectAt(i));
 		pAfter = OLMalloc<CSculptProperties>(Lifetime(), pObjects->GetObjectAt(i));
-		if (!pChosen->mszName.Equals(pShown->mszName.Text()))
-		{
-			pAfter->mszName.Set(pChosen->mszName.Text());
-		}
-		pAfter->muiColour = (pChosen->muiColour != pShown->muiColour) ? pChosen->muiColour : pAfter->muiColour;
-		pAfter->mbHidden = (pChosen->mbHidden != pShown->mbHidden) ? pChosen->mbHidden : pAfter->mbHidden;
-		pAfter->mbFrozen = (pChosen->mbFrozen != pShown->mbFrozen) ? pChosen->mbFrozen : pAfter->mbFrozen;
-		pAfter->mbCastShadows = (pChosen->mbCastShadows != pShown->mbCastShadows) ? pChosen->mbCastShadows : pAfter->mbCastShadows;
-		pAfter->mbReceiveShadows = (pChosen->mbReceiveShadows != pShown->mbReceiveShadows) ? pChosen->mbReceiveShadows : pAfter->mbReceiveShadows;
+		pAfter->TakeChanged(pShown, pChosen);
 		if (!pAfter->IsSame(pBefore))
 		{
 			pEdit->Add(pObjects->GetObjectAt(i), pAfter);

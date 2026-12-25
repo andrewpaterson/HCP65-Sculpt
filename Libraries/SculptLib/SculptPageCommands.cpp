@@ -86,7 +86,7 @@ void CSculptPage::AddCommands(Ptr<CCommandSet> pCommands)
 		{ SCC_View,         "Edit.Unlink",           "Unlink Selection",     NULL,        &CSculptPage::UnlinkCommand,          &CSculptPage::HasLinked,          NULL },
 		{ SCC_Posted,       "Edit.MakeCompound",     "Make Compound",        NULL,        &CSculptPage::CompoundCommand,        &CSculptPage::HasSelection,       NULL },
 		{ SCC_Posted,       "Edit.Scatter",          "Scatter",              NULL,        &CSculptPage::ScatterCommand,         &CSculptPage::HasSelection,       NULL },
-		{ SCC_View,         "Edit.ExtractOperand",   "Extract Operand",      NULL,        &CSculptPage::ExtractCommand,         &CSculptPage::HasOperand,         NULL },
+		{ SCC_View,         "Edit.ExtractOperand",   "Extract Operand",      NULL,        &CSculptPage::ExtractCommand,         &CSculptPage::CanExtract,         NULL },
 		{ SCC_Posted,       "Edit.CollapseTo",       "Collapse To",          NULL,        &CSculptPage::CollapseToCommand,      &CSculptPage::CanCollapseTo,      NULL },
 		{ SCC_Posted,       "Edit.CollapseAll",      "Collapse All",         NULL,        &CSculptPage::CollapseAllCommand,     &CSculptPage::CanCollapseAll,     NULL },
 		{ SCC_Posted,       "Edit.Mirror",           "Mirror...",            NULL,        &CSculptPage::MirrorCommand,          &CSculptPage::HasSelection,       NULL },
