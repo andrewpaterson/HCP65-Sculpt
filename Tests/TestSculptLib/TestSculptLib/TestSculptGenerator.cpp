@@ -114,12 +114,13 @@ void TestSculptGeneratorKinds(void)
 		{
 			pBase = MakeSculptBase(i);
 			AssertInt(i, pBase->GetKind());
-			AssertString(GetSculptKind(i).szName, pBase->GetKindName());
-			AssertTrue(pBase->IsSame(&GetSculptKind(i).fMakeSource(LT_Transient)));
-			AssertTrue((GetSculptKind(i).iNumSteps > 0) || (i == SculptGeneratorKind(SG_Scatter)));
+			AssertString(GetSculptKind(i)->szName, pBase->GetKindName());
+			AssertTrue(GetSculptKind(i)->fMakeSource(LT_Transient)->NumParameters() <= ((i < SP_NumPrimitives) ? SCULPT_PRIMITIVE_VALUES : SCULPT_GENERATOR_VALUES));
+			AssertTrue(pBase->IsSame(&GetSculptKind(i)->fMakeSource(LT_Transient)));
+			AssertTrue((GetSculptKind(i)->iNumSteps > 0) || (i == SculptGeneratorKind(SG_Scatter)));
 		}
 		AssertInt(SP_NumPrimitives, SculptGeneratorKind(SG_Rock));
-		AssertString("Rock", GetSculptKind(SculptGeneratorKind(SG_Rock)).szName);
+		AssertString("Rock", GetSculptKind(SculptGeneratorKind(SG_Rock))->szName);
 		AssertInt(-1, OPMalloc<CSculptCompoundBase>()->GetKind());
 
 		pSettings = OTMalloc<CMeshRock>();

@@ -277,7 +277,7 @@ static void TestSculptPresetsKinds(ESculptGenerator eGenerator, const char* szPi
 		bool						bFlowers;
 
 		s.Init();
-		pSame = GetSculptKind(SculptGeneratorKind(eGenerator)).fMakeSource(LT_Transient);
+		pSame = GetSculptKind(SculptGeneratorKind(eGenerator))->fMakeSource(LT_Transient);
 		iNumKinds = pSame->NumPresets();
 		AssertTrue(iNumKinds <= 16);
 		uiFirst = s.pPage->GetScene()->NumObjects();

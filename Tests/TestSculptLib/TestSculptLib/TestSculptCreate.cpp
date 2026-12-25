@@ -591,12 +591,12 @@ void TestSculptCreateKinds(void)
 		{
 			psKind = &asKinds[i];
 			psPrimitive = GetSculptPrimitive(psKind->eKind);
-			AssertInt(psKind->iClicks + 1, psPrimitive->iNumSteps);
+			AssertInt(psKind->iClicks + 1, psPrimitive->sKind.iNumSteps);
 			pPage->NewScene();
 			pPanel->GetKindButton(psKind->eKind)->Click();
 			AssertTrue(pPanel->GetKindButton(psKind->eKind)->IsHighlighted());
 
-			TestSculptCreatePrompt(pPage, GetSculptKind(psKind->eKind).szHelp);
+			TestSculptCreatePrompt(pPage, GetSculptKind(psKind->eKind)->szHelp);
 			TestSculptCreateMouse(pPage, 'P', 0, 0, 0);
 			TestSculptCreateMouse(pPage, 'M', psKind->afDrag[0], 0, psKind->afDrag[1]);
 			TestSculptCreatePrompt(pPage, "Let go at the size it's to be;");
@@ -605,22 +605,22 @@ void TestSculptCreateKinds(void)
 			{
 				AssertSize(0, pPage->GetScene()->NumObjects());
 				AssertTrue(TestSculptCreateMaking(pPage).IsNotNull());
-				for (k = 1; k < psPrimitive->iNumSteps; k++)
+				for (k = 1; k < psPrimitive->sKind.iNumSteps; k++)
 				{
-					AssertTrue(fabs(pPanel->GetSettings()->GetParameterValue(psPrimitive->pasSteps[k].iSetting) -
-						psPrimitive->pasSteps[k].fBefore * pPanel->GetSettings()->GetParameterValue(0)) < 0.001);
+					AssertTrue(fabs(pPanel->GetSettings()->GetParameterValue(psPrimitive->sKind.pasSteps[k].iSetting) -
+						psPrimitive->sKind.pasSteps[k].fBefore * pPanel->GetSettings()->GetParameterValue(0)) < 0.001);
 				}
 				TestSculptCreateMouse(pPage, 'X', 0, 0, 0);
 				AssertTrue(TestSculptCreateMaking(pPage).IsNull());
 				AssertSize(0, pPage->GetBuilder()->NumPlaced());
 				pPage->GetStatusBar()->Refresh();
-				TestSculptCreatePrompt(pPage, GetSculptKind(psKind->eKind).szHelp);
+				TestSculptCreatePrompt(pPage, GetSculptKind(psKind->eKind)->szHelp);
 				TestSculptCreateDrag(pPage, 0, 0, psKind->afDrag[0], psKind->afDrag[1]);
 			}
 			for (k = 0; k < psKind->iClicks; k++)
 			{
 				AssertSize(0, pPage->GetScene()->NumObjects());
-				TestSculptCreatePrompt(pPage, aszAlong[psPrimitive->pasSteps[k + 1].eAlong]);
+				TestSculptCreatePrompt(pPage, aszAlong[psPrimitive->sKind.pasSteps[k + 1].eAlong]);
 				TestSculptCreateClick(pPage, psKind->afClicks[k][0], psKind->afClicks[k][1], psKind->afClicks[k][2]);
 			}
 			AssertSize(1, pPage->GetScene()->NumObjects());

@@ -108,27 +108,18 @@ int32 SculptGeneratorKind(ESculptGenerator eGenerator) { return (int32)SP_NumPri
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SSculptKind GetSculptKind(int32 iKind)
+const SSculptKind* GetSculptKind(int32 iKind)
 {
-	const SSculptPrimitive*	psPrimitive;
-	SSculptKind				sKind;
-
-	if (iKind >= SP_NumPrimitives)
-	{
-		return GetSculptGenerator(iKind - SP_NumPrimitives)->sKind;
-	}
-	psPrimitive = GetSculptPrimitive(iKind);
-	sKind.szName = psPrimitive->szName;
-	sKind.fMakeSource = psPrimitive->fMakeSource;
-	sKind.pasSteps = psPrimitive->pasSteps;
-	sKind.iNumSteps = psPrimitive->iNumSteps;
-	sKind.szHelp = psPrimitive->szHelp;
-	return sKind;
+	return (iKind >= SP_NumPrimitives) ? &GetSculptGenerator(iKind - SP_NumPrimitives)->sKind : &GetSculptPrimitive(iKind)->sKind;
 }
 
 
 Ptr<CSculptBase> MakeSculptBase(int32 iKind, CMeshModifier* pcSettings)
 {
+	if (iKind == SCULPT_NO_KIND)
+	{
+		return NULL;
+	}
 	if (iKind == SculptGeneratorKind(SG_Scatter))
 	{
 		return OPMalloc<CSculptScatterBase>(pcSettings);
@@ -145,30 +136,12 @@ Ptr<CSculptBase> MakeSculptBase(int32 iKind, CMeshModifier* pcSettings)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptGeneratorBase::Init(void)
-{
-	Init(SG_Rock);
-}
-
-
 void CSculptGeneratorBase::Init(ESculptGenerator eGenerator, CMeshModifier* pcSettings)
 {
-	Ptr<CMeshModifier>	pDefaults;
-	int32				i;
-
 	PreInit();
 	CSculptBase::Init();
 	miGenerator = eGenerator;
-	if (pcSettings == NULL)
-	{
-		pDefaults = GetSculptGenerator(eGenerator)->sKind.fMakeSource(LT_Transient);
-		pcSettings = &pDefaults;
-	}
-	miValues = pcSettings->NumParameters();
-	for (i = 0; i < SCULPT_GENERATOR_VALUES; i++)
-	{
-		mafValues[i] = (i < miValues) ? pcSettings->GetParameterValue(i) : 0.0;
-	}
+	miValues = ReadSculptSettings(&GetSculptGenerator(eGenerator)->sKind, pcSettings, mafValues, SCULPT_GENERATOR_VALUES);
 	PostInit();
 }
 
@@ -186,7 +159,6 @@ void CSculptGeneratorBase::Class(void)
 }
 
 
-void CSculptGeneratorBase::Free(void) {}
 bool CSculptGeneratorBase::MakesMesh(void) { return true; }
 bool CSculptGeneratorBase::HasInside(void) { return GetSculptGenerator(miGenerator)->bInside; }
 const char* CSculptGeneratorBase::GetKindName(void) { return GetSculptGenerator(miGenerator)->sKind.szName; }
@@ -221,15 +193,14 @@ void CSculptGeneratorBase::ForgetValues(int32 iFrom)
 Ptr<CMeshModifier> CSculptGeneratorBase::MakeSource(ELifetime eLifetime)
 {
 	Ptr<CMeshModifier>	pSource;
-	int32				i;
 
 	pSource = GetSculptGenerator(miGenerator)->sKind.fMakeSource(eLifetime);
-	for (i = 0; (i < pSource->NumParameters()) && (i < miValues) && (i < SCULPT_GENERATOR_VALUES); i++)
-	{
-		pSource->SetParameterValue(i, mafValues[i]);
-	}
+	GiveSculptSettings(&pSource, mafValues, (miValues < SCULPT_GENERATOR_VALUES) ? miValues : SCULPT_GENERATOR_VALUES);
 	return pSource;
 }
+
+
+Ptr<CMeshGenerator> CSculptGeneratorBase::MakeGenerator(void) { return MakeSource(LT_Transient); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -237,12 +208,12 @@ Ptr<CMeshModifier> CSculptGeneratorBase::MakeSource(ELifetime eLifetime)
 // The generator's.  Its names are constants, there after it's gone.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CSculptGeneratorBase::NumSlots(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSlots(); }
-const char* CSculptGeneratorBase::GetSlotName(int32 iSlot) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSlotName(iSlot); }
-int32 CSculptGeneratorBase::NumSheets(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->NumSheets(); }
-int32 CSculptGeneratorBase::GetSheetSlot(int32 iSheet) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->GetSheetSlot(iSheet); }
-bool CSculptGeneratorBase::IsSheetTwoSided(int32 iSheet) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->IsSheetTwoSided(iSheet); }
-bool CSculptGeneratorBase::UsesSurroundings(void) { return static_cast<CMeshGenerator*>(&MakeSource(LT_Transient))->UsesSurroundings(); }
+int32 CSculptGeneratorBase::NumSlots(void) { return MakeGenerator()->NumSlots(); }
+const char* CSculptGeneratorBase::GetSlotName(int32 iSlot) { return MakeGenerator()->GetSlotName(iSlot); }
+int32 CSculptGeneratorBase::NumSheets(void) { return MakeGenerator()->NumSheets(); }
+int32 CSculptGeneratorBase::GetSheetSlot(int32 iSheet) { return MakeGenerator()->GetSheetSlot(iSheet); }
+bool CSculptGeneratorBase::IsSheetTwoSided(int32 iSheet) { return MakeGenerator()->IsSheetTwoSided(iSheet); }
+bool CSculptGeneratorBase::UsesSurroundings(void) { return MakeGenerator()->UsesSurroundings(); }
 
 
 bool CSculptGeneratorBase::GetTilePeriod(SSolidPeriod* psDest, bool* pbBlended)
@@ -262,10 +233,7 @@ bool CSculptGeneratorBase::GetTilePeriod(SSolidPeriod* psDest, bool* pbBlended)
 
 Ptr<CShape> CSculptGeneratorBase::MakeShape(void)
 {
-	Ptr<CMeshModifier>	pSource;
-
-	pSource = MakeSource(LT_Transient);
-	return static_cast<CMeshGenerator*>(&pSource)->MakeShape(LT_Persistent);
+	return MakeGenerator()->MakeShape(LT_Persistent);
 }
 
 
@@ -278,9 +246,6 @@ void CSculptGeneratorBase::AddOutline(CArrayFloat32Vec3* pasEnds)
 {
 	Ptr<CShape>		pShape;
 	SFloat32Bounds	sBounds;
-	SFloat32Vec3	sFrom;
-	SFloat32Vec3	sTo;
-	int32			i;
 
 	pShape = MakeShape();
 	if (pShape.IsNull())
@@ -288,27 +253,5 @@ void CSculptGeneratorBase::AddOutline(CArrayFloat32Vec3* pasEnds)
 		return;
 	}
 	pShape->GetBounds(&sBounds);
-	for (i = 0; i < 8; i++)
-	{
-		sFrom.Init((i & 1) ? sBounds.sMaximum.x : sBounds.sMinimum.x, (i & 2) ? sBounds.sMaximum.y : sBounds.sMinimum.y, (i & 4) ? sBounds.sMaximum.z : sBounds.sMinimum.z);
-		if ((i & 1) == 0)
-		{
-			sTo.Init(sBounds.sMaximum.x, sFrom.y, sFrom.z);
-			pasEnds->Add(&sFrom);
-			pasEnds->Add(&sTo);
-		}
-		if ((i & 2) == 0)
-		{
-			sTo.Init(sFrom.x, sBounds.sMaximum.y, sFrom.z);
-			pasEnds->Add(&sFrom);
-			pasEnds->Add(&sTo);
-		}
-		if ((i & 4) == 0)
-		{
-			sTo.Init(sFrom.x, sFrom.y, sBounds.sMaximum.z);
-			pasEnds->Add(&sFrom);
-			pasEnds->Add(&sTo);
-		}
-	}
+	AddSculptBoundsOutline(pasEnds, &sBounds);
 }
-

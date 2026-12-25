@@ -176,6 +176,34 @@ Ptr<CSculptInstance> CSculptSelection::FindMatch(Ptr<CSculptInstance> pObject, P
 }
 
 
+bool CSculptSelection::RemoveFrom(CArray<CSculptInstance>* papObjects)
+{
+	size	uiBefore;
+	size	i;
+
+	uiBefore = papObjects->NumElements();
+	for (i = uiBefore; i > 0; i--)
+	{
+		if (Has(papObjects->Get(i - 1)))
+		{
+			papObjects->RemoveAt(i - 1);
+		}
+	}
+	return papObjects->NumElements() < uiBefore;
+}
+
+
+void CSculptSelection::MatchAll(CArray<CSculptInstance>* papObjects, Ptr<CSculptSelection> pOthers, bool* pbFound)
+{
+	size	i;
+
+	for (i = 0; i < papObjects->NumElements(); i++)
+	{
+		papObjects->Set(i, FindMatch(papObjects->Get(i), pOthers, pbFound));
+	}
+}
+
+
 bool CSculptSelection::IsSame(Ptr<CSculptSelection> pOther) { return IsSameSculptObjects(&mapObjects, &pOther->mapObjects); }
 
 

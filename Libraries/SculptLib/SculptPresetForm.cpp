@@ -93,7 +93,7 @@ bool CSculptPresetForm::Show(int32 iKind)
 	{
 		return false;
 	}
-	pSource = GetSculptKind(iKind).fMakeSource(LT_Transient);
+	pSource = GetSculptKind(iKind)->fMakeSource(LT_Transient);
 	pcGenerator = dynamic_cast<CMeshGenerator*>(&pSource);
 	if ((pcGenerator == NULL) || (pcGenerator->GetPresetsName() == NULL))
 	{

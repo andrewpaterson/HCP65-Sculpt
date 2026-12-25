@@ -89,6 +89,7 @@ int32 CSculptBase::GetMeshSlot(int32 iMeshSlot)
 bool CSculptBase::IsMeshSlotTwoSided(int32 iMeshSlot)
 {
 	int32	iNumSlots;
+	int32	iNumSheets;
 	int32	i;
 
 	iNumSlots = NumSlots();
@@ -96,7 +97,8 @@ bool CSculptBase::IsMeshSlotTwoSided(int32 iMeshSlot)
 	{
 		return IsSheetTwoSided(iMeshSlot - iNumSlots);
 	}
-	for (i = 0; i < NumSheets(); i++)
+	iNumSheets = NumSheets();
+	for (i = 0; i < iNumSheets; i++)
 	{
 		if ((GetSheetSlot(i) == iMeshSlot) && IsSheetTwoSided(i))
 		{
@@ -118,14 +120,14 @@ bool CSculptBase::IsSame(CMeshModifier* pcSettings)
 	int32				i;
 
 	pMine = MakeSource(LT_Transient);  //Asked of it and not of the values, which it may have kept to what it allows.
-	for (i = 0; i < pMine->NumParameters(); i++)
+	for (i = 0; pMine.IsNotNull() && (i < pMine->NumParameters()); i++)
 	{
 		if (pMine->GetParameterValue(i) != pcSettings->GetParameterValue(i))
 		{
 			return false;
 		}
 	}
-	return true;
+	return pMine.IsNotNull();
 }
 
 
@@ -210,4 +212,63 @@ bool CSculptBase::GetBounds(CShape* pcShape, SFloat32Bounds* psDest)
 	}
 	pcShape->GetBounds(psDest);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool HasSculptEnds(CShape* pcShape)
+{
+	SFloat32Bounds	sBounds;
+
+	pcShape->GetBounds(&sBounds);
+	return (sBounds.sMinimum.x > -FLOAT32_BOUNDS_LARGEST) && (sBounds.sMinimum.y > -FLOAT32_BOUNDS_LARGEST) && (sBounds.sMinimum.z > -FLOAT32_BOUNDS_LARGEST) &&
+		(sBounds.sMaximum.x < FLOAT32_BOUNDS_LARGEST) && (sBounds.sMaximum.y < FLOAT32_BOUNDS_LARGEST) && (sBounds.sMaximum.z < FLOAT32_BOUNDS_LARGEST);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The corner i is at the most of x, y and z that its bits 1, 2 and 4 are set
+// for, and the least of the others.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetSculptCorners(SFloat32Bounds* psBounds, float32 fGap, SFloat32Vec3* asCorners)
+{
+	int32	i;
+
+	for (i = 0; i < 8; i++)
+	{
+		asCorners[i].x = (i & 1) ? psBounds->sMaximum.x + fGap : psBounds->sMinimum.x - fGap;
+		asCorners[i].y = (i & 2) ? psBounds->sMaximum.y + fGap : psBounds->sMinimum.y - fGap;
+		asCorners[i].z = (i & 4) ? psBounds->sMaximum.z + fGap : psBounds->sMinimum.z - fGap;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its twelve edges.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddSculptBoundsOutline(CArrayFloat32Vec3* pasEnds, SFloat32Bounds* psBounds)
+{
+	SFloat32Vec3	asCorners[8];
+	int32			i;
+	int32			j;
+
+	GetSculptCorners(psBounds, 0.0f, asCorners);
+	for (i = 0; i < 8; i++)
+	{
+		for (j = 1; j < 8; j <<= 1)
+		{
+			if ((i & j) == 0)
+			{
+				pasEnds->Add(&asCorners[i]);
+				pasEnds->Add(&asCorners[i | j]);
+			}
+		}
+	}
 }

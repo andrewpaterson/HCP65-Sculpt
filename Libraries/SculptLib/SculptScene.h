@@ -39,7 +39,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_IMAGE_MOST		8192		//At most 716 MB, with its bump image and smaller sizes.
 #define SCULPT_OBJECT_COLOURS	12			//How many colours new objects are given in turn (SculptObjectColour).
 #define SCULPT_VIEWS			4			//A scene's views: Max's Top, Front, Left and Perspective, from the top left, across.
-#define SCULPT_VIEW_FIRST		3			//The one that's active to begin with, the Perspective.
+#define SCULPT_VIEW_FIRST		3			//The one that's active to begin with, the Perspective.  Both are as the page's CSceneViews have them (SculptPageViews.cpp).
 #define SCULPT_MATERIAL_FILE	" Material.DRG"	//What Export Material suggests, after the Sculpt file's name.
 
 //The schema Sculpt's files, and the materials' files it exports, are of (StandardLib's objects.md, "Files hold their
@@ -66,7 +66,6 @@ public:
 	int32				miLargestImage;
 	bool				mbTwoSided;
 
-	void	Init(void);
 	void	Init(const char* szName, Ptr<CSculptGraph> pGraph);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -144,11 +143,11 @@ public:
 	SFloat32Vec3			msPivotPosition;
 	SFloat32Vec3			msPivotRotation;
 
-	void	Init(void);
 	void	Init(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
 	void	Class(void) override;
 	void	Free(void) override;
 
+	Ptr<CSculptInstance>	CopyAs(Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);  //One like it, its name with it, of pObject and under pParent.
 	bool	IsAtOrUnder(CSculptInstance* pcOther);  //It is pcOther, or hangs from it, however far down.
 	void	GetLocalMatrix(SFloat4x4* psDest);
 	void	GetWorldMatrix(SFloat4x4* psDest);
@@ -224,9 +223,10 @@ public:
 	void					GetShown(SSculptShown* psDest);
 	void					SetShown(SSculptShown* psShown);
 	void					MakeViews(STurntable* psView);
-	Ptr<CSculptView>		GetActiveView(void);
-	void					NewName(const char* szKind, bool bMaterial, CChars* pszDest);
-	void					NewNameLike(const char* szName, bool bMaterial, CChars* pszDest);
+	void					NewObjectName(const char* szKind, CChars* pszDest);
+	void					NewObjectNameLike(const char* szName, CChars* pszDest);
+	void					NewMaterialName(const char* szKind, CChars* pszDest);
+	void					NewMaterialNameLike(const char* szName, CChars* pszDest);
 };
 
 

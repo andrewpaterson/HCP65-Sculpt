@@ -27,7 +27,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/MeshEditor.h"
 
 
-#define SCULPT_MODIFIERS_SAME	1e-6	//Parameters closer than this share of the larger are the same (Same).
+#define SCULPT_MODIFIERS_SAME	1e-6	//Parameters closer than this share of the larger are the same (IsSame).
 
 
 //The Modify tab's stack (CSculptStack::MakeEditor's) as values: the parameters of Sculpt's own at the bottom, the base row
@@ -37,7 +37,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //Give puts the base row's parameters in a stack's own modifiers at the bottom, MakeEditor's if it has none (it was
 //written before they were kept), and modifiers of those classes, made from SupportLib's Modifier list and given those
 //parameters, in place of a stack's own user's, as every listed modifier's settings are its parameters; a class that isn't listed (a newer Sculpt's) is
-//passed over.  Same says whether a stack's are these, and if not whether only their parameters differ (a
+//passed over.  IsSame says whether a stack's are these, and if not whether only their parameters differ (a
 //setting changed, which the page's history keeps as one step while it's dragged).  Parameters are the same within
 //SCULPT_MODIFIERS_SAME of each other, as an angle kept in radians and given in degrees comes back a little different.
 //"Show end result" isn't kept: it says what's looked at, not what's made, as which tab is shown.
@@ -55,7 +55,7 @@ protected:
 	CArrayInt		maiFlags;  //its flags (MESH_MODIFIER_ENABLED and MESH_MODIFIER_ALWAYS_SHOWN),
 	CArrayInt		maiNumParameters;  //how many parameters it has,
 	CArrayFloat64	mafParameters;  //and their values, all the modifiers' one after another.
-	CArrayFloat64	mafBaseParameters;  //How the shape is meshed (CSculptStack::GetMeshing); none in an older file.
+	CArrayFloat64	mafBaseParameters;  //How the shape is meshed (CSculptStack::GetMeshing); none in an older file.  A base's own modifier's settings are the base's.
 
 public:
 	void	Init(void);  //None.
@@ -74,7 +74,7 @@ public:
 	void		Give(CMeshEditor* pcEditor);
 	Ptr<CSculptModifiers>	CopyAbove(int32 iModifiers);  //Without the first iModifiers.
 	Ptr<CSculptModifiers>	CopyWith(CMeshModifier* pcModifier);  //With pcModifier on top, turned on.
-	bool		Same(CMeshEditor* pcEditor, bool* pbSameKinds = NULL);
+	bool		IsSame(CMeshEditor* pcEditor, bool* pbSameKinds = NULL);
 
 protected:
 	void		InitArrays(void);
@@ -83,9 +83,6 @@ protected:
 	int32		ListedIndex(int32 iModifier);
 	bool		SameBase(CMeshEditor* pcEditor);
 	static bool	SameValue(float64 fMine, float64 fTheirs);
-	static int32	NumStackBaseParameters(CMeshEditor* pcEditor);
-	static float64	GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter);
-	static void		SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue);
 	static int	StackFlags(CMeshEditor* pcEditor, int32 iModifier);
 };
 

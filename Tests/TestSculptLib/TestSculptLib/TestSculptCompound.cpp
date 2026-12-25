@@ -45,10 +45,10 @@ static Ptr<CSculptInstance> TestSculptCompoundObject(ESculptPrimitive ePrimitive
 	Ptr<CMeshModifier>		pSettings;
 	Ptr<CSculptInstance>	pInstance;
 
-	pSettings = GetSculptPrimitive(ePrimitive)->fMakeSource(LT_Transient);
+	pSettings = GetSculptPrimitive(ePrimitive)->sKind.fMakeSource(LT_Transient);
 	pSettings->SetParameterValue(0, fFirst);
 	pSettings->SetParameterValue(1, fSecond);
-	pInstance = OPMalloc<CSculptInstance>(GetSculptPrimitive(ePrimitive)->szName,
+	pInstance = OPMalloc<CSculptInstance>(GetSculptPrimitive(ePrimitive)->sKind.szName,
 		OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(ePrimitive, &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), pParent);
 	pInstance->msPosition.x = fX;
 	return pInstance;

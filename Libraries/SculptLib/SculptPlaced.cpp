@@ -327,11 +327,10 @@ bool CSculptPlaced::GetCorners(SFloat32Vec3* asCorners)
 	fGap = (sSize.x > sSize.y) ? sSize.x : sSize.y;
 	fGap = ((sSize.z > fGap) ? sSize.z : fGap) * SCULPT_BRACKET_GAP;
 	mpInstance->GetWorldMatrix(&sMatrix);
+	GetSculptCorners(psBounds, fGap, asCorners);
 	for (i = 0; i < 8; i++)
 	{
-		sCorner.x = (i & 1) ? psBounds->sMaximum.x + fGap : psBounds->sMinimum.x - fGap;
-		sCorner.y = (i & 2) ? psBounds->sMaximum.y + fGap : psBounds->sMinimum.y - fGap;
-		sCorner.z = (i & 4) ? psBounds->sMaximum.z + fGap : psBounds->sMinimum.z - fGap;
+		sCorner = asCorners[i];
 		Float32Vec3TransformCoord(&asCorners[i], &sCorner, &sMatrix);
 	}
 	return true;

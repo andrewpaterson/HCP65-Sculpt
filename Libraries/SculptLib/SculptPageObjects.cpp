@@ -42,7 +42,7 @@ Ptr<CSculptInstance> CSculptPage::AddObject(const char* szName, Ptr<CSculptObjec
 
 	if (szName == NULL)
 	{
-		mpScene->NewName(pObject->mpBase.IsNotNull() ? pObject->mpBase->GetKindName() : "Object", false, &szNew);
+		mpScene->NewObjectName(pObject->mpBase.IsNotNull() ? pObject->mpBase->GetKindName() : "Object", &szNew);
 		pInstance = OPMalloc<CSculptInstance>(szNew.Text(), pObject, pParent);
 		szNew.Kill();
 	}

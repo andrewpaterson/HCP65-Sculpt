@@ -85,7 +85,7 @@ static Ptr<CSculptInstance> TestSculptOperandsSphere(Ptr<CSculptPage> pPage, flo
 	Ptr<CSculptInstance>	pSphere;
 	SFloat32Vec3			sPosition;
 
-	pSettings = GetSculptPrimitive(SP_Sphere)->fMakeSource(LT_Transient);
+	pSettings = GetSculptPrimitive(SP_Sphere)->sKind.fMakeSource(LT_Transient);
 	pSettings->SetParameterValue(0, fRadius);
 	pSphere = pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(SP_Sphere, &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), NULL);
 	sPosition.Init(x, y, 0);
@@ -898,7 +898,7 @@ void TestSculptOperandsOutlines(void)
 
 		for (iPrimitive = 0; iPrimitive < SP_NumPrimitives; iPrimitive++)
 		{
-			pSettings = GetSculptPrimitive(iPrimitive)->fMakeSource(LT_Transient);
+			pSettings = GetSculptPrimitive(iPrimitive)->sKind.fMakeSource(LT_Transient);
 			pSettings->SetParameterValue(0, 0.75);
 			pSettings->SetParameterValue(1, (iPrimitive == SP_Torus) ? 0.25 : 1.75);
 			pBase = OPMalloc<CSculptPrimitiveBase>((ESculptPrimitive)iPrimitive, &pSettings);

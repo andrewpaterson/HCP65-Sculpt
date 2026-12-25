@@ -319,7 +319,7 @@ static void TestSculptEvolveViews(Ptr<CSculptScene> pScene)
 		AssertFalse(pView->mbEdges);
 		AssertTrue(pView->mbGrid);
 	}
-	pView = pScene->GetActiveView();
+	pView = pScene->mpViews->Get((size)pScene->miActiveView);
 	AssertFloat(0.7f, pView->msView.fYaw, 6);
 	AssertFloat(0.3f, pView->msView.fPitch, 6);
 	AssertFloat(0.1f, pView->msView.fRoll, 6);

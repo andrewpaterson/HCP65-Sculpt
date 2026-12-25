@@ -54,7 +54,6 @@ public:
 	int32					miOperation;  //An ESculptOperation.
 	float32					mfBlend;  //A smooth union's radius.
 
-	void				Init(void);
 	void				Init(Ptr<CSculptInstance> pInstance, ESculptOperation eOperation, float32 fBlend);
 	void				Class(void) override;
 	void				Free(void) override;
@@ -83,7 +82,6 @@ protected:
 public:
 	void						Init(void);
 	void						Class(void) override;
-	void						Free(void) override;
 
 	bool						MakesMesh(void) override;
 	Ptr<CShape>					MakeShape(void) override;
@@ -121,20 +119,12 @@ DESTRUCTABLE(CSculptHalfSpaceBase);
 public:
 	void			Init(void);
 	void			Class(void) override;
-	void			Free(void) override;
 
 	Ptr<CShape>		MakeShape(void) override;
 	const char*		GetKindName(void) override;
 	void			AddOutline(CArrayFloat32Vec3* pasEnds) override;
 	bool			CanBeOperand(void) override;
 };
-
-
-bool	HasSculptEnds(CShape* pcShape);  //False for one with no end some way, a half space's, which can't be meshed.
-
-
-//An object like pcOriginal, its name with it, of pObject and under pParent.
-Ptr<CSculptInstance>	CopySculptInstance(CSculptInstance* pcOriginal, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent);
 
 
 #endif // __SCULPT_COMPOUND_H__

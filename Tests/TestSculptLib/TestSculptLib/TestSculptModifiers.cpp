@@ -114,7 +114,7 @@ void TestSculptModifiersValues(void)
 		AssertString("CMeshQuantise", pModifiers->GetModifierClass(1));
 		AssertDouble(0.05, pModifiers->GetParameter(0, 0), 6);
 		AssertDouble(1.0, pModifiers->GetParameter(1, 2), 6);
-		AssertTrue(pModifiers->Same(&pEditor, &bSameKinds));
+		AssertTrue(pModifiers->IsSame(&pEditor, &bSameKinds));
 		AssertTrue(bSameKinds);
 		AssertInt(4, pModifiers->NumBaseParameters());
 		AssertDouble(SCULPT_SMALLEST_CELL, pModifiers->GetBaseParameter(0), 6);
@@ -124,30 +124,30 @@ void TestSculptModifiersValues(void)
 
 		pNone = OPMalloc<CSculptModifiers>();
 		AssertInt(0, pNone->NumModifiers());
-		AssertFalse(pNone->Same(&pEditor, &bSameKinds));
+		AssertFalse(pNone->IsSame(&pEditor, &bSameKinds));
 		AssertFalse(bSameKinds);
 
 		//A parameter changed is the same kinds; one turned on, or one taken away, isn't.
 		pEditor->mcModifiers.GetModifier(iIndex)->SetParameterValue(0, 0.06);
-		AssertFalse(pModifiers->Same(&pEditor, &bSameKinds));
+		AssertFalse(pModifiers->IsSame(&pEditor, &bSameKinds));
 		AssertTrue(bSameKinds);
 		pEditor->mcModifiers.GetModifier(iIndex)->SetParameterValue(0, 0.05);
-		AssertTrue(pModifiers->Same(&pEditor));
+		AssertTrue(pModifiers->IsSame(&pEditor));
 		pEditor->mcModifiers.SetEnabled(iIndex + 1, true);
-		AssertFalse(pModifiers->Same(&pEditor, &bSameKinds));
+		AssertFalse(pModifiers->IsSame(&pEditor, &bSameKinds));
 		AssertFalse(bSameKinds);
 		pEditor->mcModifiers.SetEnabled(iIndex + 1, false);
 		pModifier = pEditor->mcModifiers.GetModifier(iIndex + 1);
 		AssertTrue(pEditor->mcModifiers.RemoveModifier(iIndex + 1));
-		AssertFalse(pModifiers->Same(&pEditor, &bSameKinds));
+		AssertFalse(pModifiers->IsSame(&pEditor, &bSameKinds));
 		AssertFalse(bSameKinds);
 		AssertTrue(pEditor->mcModifiers.InsertModifier(iIndex + 1, pModifier));
 		pEditor->mcModifiers.SetEnabled(iIndex + 1, false);
-		AssertTrue(pModifiers->Same(&pEditor));
+		AssertTrue(pModifiers->IsSame(&pEditor));
 
 		//So is the base row's meshing changed.
 		pEditor->mcModifiers.GetModifier(0)->SetParameterValue(0, 0.03);
-		AssertFalse(pModifiers->Same(&pEditor, &bSameKinds));
+		AssertFalse(pModifiers->IsSame(&pEditor, &bSameKinds));
 		AssertTrue(bSameKinds);
 		pModifiers = OPMalloc<CSculptModifiers>(&pEditor);
 		AssertDouble(0.03, pModifiers->GetBaseParameter(0), 6);
@@ -157,7 +157,7 @@ void TestSculptModifiersValues(void)
 		pOther->mcModifiers.InsertModifier(iIndex, MakeListedMeshModifier(LT_Persistent, SculptTestListed("Smooth faces"), 1));
 		pModifiers->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 2, pOther->mcModifiers.NumModifiers());
-		AssertTrue(pModifiers->Same(&pOther));
+		AssertTrue(pModifiers->IsSame(&pOther));
 		AssertTrue(&pOther->mcModifiers.GetModifier(iIndex) != &pEditor->mcModifiers.GetModifier(iIndex));
 		AssertTrue(pOther->mcModifiers.IsEnabled(iIndex));
 		AssertFalse(pOther->mcModifiers.IsEnabled(iIndex + 1));
@@ -170,8 +170,8 @@ void TestSculptModifiersValues(void)
 		pNone->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS, pOther->mcModifiers.NumModifiers());
 		AssertTrue(CSculptStack::IsDefaultMeshing(&pOther));
-		AssertTrue(pNone->Same(&pOther));
-		AssertFalse(pNone->Same(&pEditor));
+		AssertTrue(pNone->IsSame(&pOther));
+		AssertFalse(pNone->IsSame(&pEditor));
 
 		//Read back from a file.
 		pModifiers = gcObjects.Malloc<CSculptModifiers>(LT_Persistent, "Modifiers");
@@ -183,9 +183,9 @@ void TestSculptModifiersValues(void)
 		AssertInt(2, pRead->NumModifiers());
 		AssertInt(4, pRead->NumBaseParameters());
 		AssertDouble(0.03, pRead->GetBaseParameter(0), 6);
-		AssertTrue(pRead->Same(&pEditor));
+		AssertTrue(pRead->IsSame(&pEditor));
 		pRead->Give(&pOther);
-		AssertTrue(pRead->Same(&pOther));
+		AssertTrue(pRead->IsSame(&pOther));
 
 		//A class that isn't in the Modifier list is kept, but not given.
 		pEditor->mcModifiers.InsertModifier(iIndex, OPMalloc<CMeshShapeNormals>(Ptr<CShape>()));
@@ -195,7 +195,7 @@ void TestSculptModifiersValues(void)
 		pModifiers->Give(&pOther);
 		AssertInt(SCULPT_SHAPE_MODIFIERS + SCULPT_BAKE_MODIFIERS + 2, pOther->mcModifiers.NumModifiers());
 		AssertString("CMeshEdgeCollapse", pOther->mcModifiers.GetModifier(iIndex)->ClassName());
-		AssertFalse(pModifiers->Same(&pOther));
+		AssertFalse(pModifiers->IsSame(&pOther));
 
 		pEditor = NULL;
 		pOther = NULL;
@@ -532,7 +532,7 @@ static Ptr<CSculptInstance> TestSculptModifySeveralAdd(Ptr<CSculptPage> pPage, E
 {
 	Ptr<CMeshModifier>	pSettings;
 
-	pSettings = GetSculptPrimitive(ePrimitive)->fMakeSource(LT_Transient);
+	pSettings = GetSculptPrimitive(ePrimitive)->sKind.fMakeSource(LT_Transient);
 	pSettings->SetParameterValue(0, fFirst);
 	return pPage->AddObject(NULL, OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(ePrimitive, &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>()), Ptr<CSculptInstance>());
 }

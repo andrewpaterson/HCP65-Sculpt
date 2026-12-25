@@ -28,15 +28,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptSurroundedBase::Init(void)
-{
-	PreInit();
-	CSculptGeneratorBase::Init();
-	mapSurroundings.Init();
-	PostInit();
-}
-
-
 void CSculptSurroundedBase::Init(CSculptGeneratorBase* pcLike, CMeshModifier* pcSettings)
 {
 	Ptr<CMeshModifier>		pSettings;
@@ -71,7 +62,6 @@ void CSculptSurroundedBase::Class(void)
 }
 
 
-void CSculptSurroundedBase::Free(void) { CSculptGeneratorBase::Free(); }
 size CSculptSurroundedBase::NumReads(void) { return mapSurroundings.NumElements(); }
 Ptr<CSculptObject> CSculptSurroundedBase::GetRead(size uiRead) { return mapSurroundings.Get(uiRead)->mpObject; }
 ESculptRead CSculptSurroundedBase::GetReadKind(size uiRead) { return SR_Placed; }
@@ -109,17 +99,9 @@ Ptr<CSculptBase> CSculptSurroundedBase::MakeWithout(Ptr<CSculptSelection> pObjec
 {
 	Ptr<CSculptSurroundedBase>	pWithout;
 	Ptr<CMeshModifier>			pSettings;
-	size						i;
 
 	pWithout = OPMalloc<CSculptSurroundedBase>(this);
-	for (i = pWithout->NumReads(); i > 0; i--)
-	{
-		if (pObjects->Has(pWithout->GetReadInstance(i - 1)))
-		{
-			pWithout->mapSurroundings.RemoveAt(i - 1);
-		}
-	}
-	if (pWithout->NumReads() == NumReads())
+	if (!pObjects->RemoveFrom(&pWithout->mapSurroundings))
 	{
 		return NULL;
 	}
@@ -136,15 +118,10 @@ Ptr<CSculptBase> CSculptSurroundedBase::MakeWith(Ptr<CSculptSelection> pObjects,
 {
 	Ptr<CSculptSurroundedBase>	pWith;
 	bool						bChanged;
-	size						i;
 
 	pWith = OPMalloc<CSculptSurroundedBase>(this);
-	pWith->mapSurroundings.RemoveAll();
 	bChanged = false;
-	for (i = 0; i < mapSurroundings.NumElements(); i++)
-	{
-		pWith->mapSurroundings.Add(pObjects->FindMatch(mapSurroundings.Get(i), pOthers, &bChanged));
-	}
+	pObjects->MatchAll(&pWith->mapSurroundings, pOthers, &bChanged);
 	return bChanged ? Ptr<CSculptBase>(pWith) : Ptr<CSculptBase>();
 }
 

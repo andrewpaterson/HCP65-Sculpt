@@ -320,7 +320,7 @@ bool CSculptPage::ImportMaterial(const char* szFilename, bool* pbOld)
 	cFileUtil.RemoveExtension(&szName);
 	if (mpScene->GetMaterialNamed(szName.Text()).IsNotNull())
 	{
-		mpScene->NewNameLike(szName.Text(), true, &szNew);
+		mpScene->NewMaterialNameLike(szName.Text(), &szNew);
 		szName.Set(szNew.Text());
 		szNew.Kill();
 	}

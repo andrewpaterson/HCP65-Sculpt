@@ -118,7 +118,7 @@ void TestSculptSceneDescribe(Ptr<CSculptScene> pScene, CChars* psz)
 	psz->Append(" Samples "); psz->Append(pScene->miSamples);
 	psz->Append(" Relief "); TestSculptSceneAppend(psz, pScene->mfRelief);
 	psz->Append(" Light "); TestSculptSceneAppend(psz, pScene->msLight.x); psz->Append(','); TestSculptSceneAppend(psz, pScene->msLight.y); psz->Append(','); TestSculptSceneAppend(psz, pScene->msLight.z);
-	psz->Append(" Yaw "); TestSculptSceneAppend(psz, pScene->GetActiveView()->msView.fYaw);
+	psz->Append(" Yaw "); TestSculptSceneAppend(psz, pScene->mpViews->Get((size)pScene->miActiveView)->msView.fYaw);
 	psz->AppendNewLine();
 
 	for (i = 0; i < pScene->NumMaterials(); i++)
@@ -349,24 +349,24 @@ void TestSculptSceneNames(void)
 
 		pScene = OPNMalloc<CSculptScene>(SCULPT_SCENE_NAME);
 		ORoot()->Add(pScene);
-		pScene->NewName("Box", false, &szName);
+		pScene->NewObjectName("Box", &szName);
 		AssertString("Box01", szName.Text());
 		szName.Kill();
 		pScene->mpObjects->Add(OPMalloc<CSculptInstance>("Box07", Ptr<CSculptObject>(), Ptr<CSculptInstance>()));
 		pScene->mpObjects->Add(OPMalloc<CSculptInstance>("Box12x", Ptr<CSculptObject>(), Ptr<CSculptInstance>()));
 		pScene->mpObjects->Add(OPMalloc<CSculptInstance>("Box", Ptr<CSculptObject>(), Ptr<CSculptInstance>()));
 		pScene->mpObjects->Add(OPMalloc<CSculptInstance>("Sphere and Box03", Ptr<CSculptObject>(), Ptr<CSculptInstance>()));
-		pScene->NewName("Box", false, &szName);
+		pScene->NewObjectName("Box", &szName);
 		AssertString("Box08", szName.Text());
 		szName.Kill();
-		pScene->NewName("Sphere", false, &szName);
+		pScene->NewObjectName("Sphere", &szName);
 		AssertString("Sphere01", szName.Text());
 		szName.Kill();
 		pScene->mpObjects->Add(OPMalloc<CSculptInstance>("Box99", Ptr<CSculptObject>(), Ptr<CSculptInstance>()));
-		pScene->NewName("Box", false, &szName);
+		pScene->NewObjectName("Box", &szName);
 		AssertString("Box100", szName.Text());
 		szName.Kill();
-		pScene->NewName("Material", true, &szName);
+		pScene->NewMaterialName("Material", &szName);
 		AssertString("Material01", szName.Text());
 		szName.Kill();
 	}

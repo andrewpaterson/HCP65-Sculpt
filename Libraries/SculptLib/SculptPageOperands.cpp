@@ -529,7 +529,7 @@ void CSculptPage::NameOperands(Ptr<CSculptInstance> pCompound)
 	for (i = 0; (pcBase != NULL) && (i < pcBase->NumOperands()); i++)
 	{
 		pOperand = pcBase->GetOperand(i)->mpInstance;
-		mpScene->NewNameLike(pOperand->mszName.Text(), false, &szName);
+		mpScene->NewObjectNameLike(pOperand->mszName.Text(), &szName);
 		pOperand->mszName.Set(szName.Text());
 		szName.Kill();
 		NameOperands(pOperand);

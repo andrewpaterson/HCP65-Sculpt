@@ -1554,7 +1554,7 @@ void TestSculptPageScene(void)
 		AssertInt(STS_Sphere, SculptTestShape(pPage));
 		AssertTrue(pObject->mpModifiers.IsNotNull());
 		AssertFalse(pObject->mpModifiers->IsTransient());
-		AssertTrue(pObject->mpModifiers->Same(&pPage->GetMeshEditor()));
+		AssertTrue(pObject->mpModifiers->IsSame(&pPage->GetMeshEditor()));
 
 		//Another graph, and back: it holds the one shown, persistent as the graph it replaced.
 		pGraph = pNodes->GetGraph();
@@ -1714,7 +1714,7 @@ void TestSculptPageNone(void)
 		AssertTrue(pPage->GetNodes()->GetGraph() == pGraph);
 		AssertInt(1, pPage->GetModifyPanel()->GetStack()->NumModifiers());
 		AssertTrue(pPage->GetMeshEditor().IsNotNull());
-		AssertTrue(pFirst->mpObject->mpModifiers->Same(&pPage->GetMeshEditor()));
+		AssertTrue(pFirst->mpObject->mpModifiers->IsSame(&pPage->GetMeshEditor()));
 		AssertTrue(pPage->Undo());  //The modifier, of the editor there is now.
 		AssertInt(0, pPage->GetModifyPanel()->GetStack()->NumModifiers());
 		AssertTrue(pPage->Redo());

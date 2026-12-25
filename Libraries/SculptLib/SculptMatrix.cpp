@@ -85,53 +85,17 @@ void SculptTurnFromMatrix(SFloat4x4* psMatrix, SFloat32Vec3* psRotation)
 //////////////////////////////////////////////////////////////////////////
 //
 // What a matrix in the world, psWorld, is from a parent's, psParent.
-// The parent's is made about a unit in size before it's inverted, and
-// the other with it, as SFloat4x4::Inverse refuses a determinant under
-// SMALL_NUMBER, which a parent a fiftieth its size has.  False for a
-// parent that flattens its children.
+// False for a parent that flattens its children.
 //
 //////////////////////////////////////////////////////////////////////////
 bool SculptLocalFromWorld(SFloat4x4* psWorld, SFloat4x4* psParent, SFloat4x4* psDest)
 {
-	SFloat4x4	sParent;
 	SFloat4x4	sInverse;
-	SFloat4x4	sWorld;
-	float32		fLargest;
-	float32		fScale;
-	float32*	pfRow;
-	int			i;
-	int			j;
 
-	fLargest = 0.0f;
-	for (i = 0; i < 3; i++)
-	{
-		pfRow = (float32*)(&psParent->x + i);
-		for (j = 0; j < 3; j++)
-		{
-			fLargest = fmaxf(fLargest, fabsf(pfRow[j]));
-		}
-	}
-	if (fLargest == 0.0f)
+	if (!psParent->Inverse(&sInverse, NULL))
 	{
 		return false;
 	}
-	fScale = 1.0f / fLargest;
-	sParent = *psParent;
-	sParent.x *= fScale;
-	sParent.y *= fScale;
-	sParent.z *= fScale;
-	sParent.pos *= fScale;
-	sParent.pos.w = 1.0f;
-	if (!sParent.Inverse(&sInverse, NULL))
-	{
-		return false;
-	}
-	sWorld = *psWorld;
-	sWorld.x *= fScale;
-	sWorld.y *= fScale;
-	sWorld.z *= fScale;
-	sWorld.pos *= fScale;
-	sWorld.pos.w = 1.0f;
-	Float4x4Multiply(psDest, &sWorld, &sInverse);
+	Float4x4Multiply(psDest, psWorld, &sInverse);
 	return true;
 }

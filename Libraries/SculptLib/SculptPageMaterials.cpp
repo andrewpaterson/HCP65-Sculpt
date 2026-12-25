@@ -309,7 +309,7 @@ Ptr<CSculptMaterial> CSculptPage::AddMaterial(const char* szName, Ptr<CSculptGra
 
 	if (szName == NULL)
 	{
-		mpScene->NewName("Material", true, &szNew);
+		mpScene->NewMaterialName("Material", &szNew);
 		pMaterial = MakeMaterial(szNew.Text(), pGraph);
 		szNew.Kill();
 	}
@@ -333,7 +333,7 @@ Ptr<CSculptMaterial> CSculptPage::NewMaterial(size uiStarting)
 	Ptr<CSculptMaterial>	pMaterial;
 	CChars					szName;
 
-	mpScene->NewName(GetStartingMaterialName(uiStarting), true, &szName);
+	mpScene->NewMaterialName(GetStartingMaterialName(uiStarting), &szName);
 	pMaterial = AddMaterial(szName.Text(), OPMalloc<CSculptGraph>(MakeStartingMaterial(LT_Persistent, uiStarting, SCULPT_MATERIAL_SEED)));
 	szName.Kill();
 	ChooseMaterial(pMaterial);
@@ -352,7 +352,7 @@ Ptr<CSculptMaterial> CSculptPage::CopyMaterial(Ptr<CSculptMaterial> pMaterial)
 	Ptr<CSculptMaterial>	pCopy;
 	CChars					szName;
 
-	mpScene->NewNameLike(pMaterial->mszName.Text(), true, &szName);
+	mpScene->NewMaterialNameLike(pMaterial->mszName.Text(), &szName);
 	pCopy = AddMaterial(szName.Text(), pMaterial->mpGraph->Copy(pMaterial->Lifetime()), "Copy Material");
 	szName.Kill();
 	OTMalloc<CSculptMaterialProperties>(pMaterial)->GiveImage(pCopy);

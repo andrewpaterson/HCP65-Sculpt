@@ -28,6 +28,9 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //of them is in the scene.
 
 
+static_assert((SCULPT_VIEWS == SCENE_VIEWS_NUM) && (SCULPT_VIEW_FIRST == SCENE_VIEWS_PERSPECTIVE), "A scene has the views CSceneViews shows.");
+
+
 #define SCULPT_SELECTED_EDGES	0xFFFFFFFF	//0xAARRGGBB.
 
 

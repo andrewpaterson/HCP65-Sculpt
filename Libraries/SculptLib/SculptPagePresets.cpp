@@ -93,7 +93,7 @@ void CSculptPage::UsePreset(CArray<CSculptObject>* papObjects, int32 iKind, int3
 	CMeshGenerator*			pcGenerator;
 	size					i;
 
-	pSettings = GetSculptKind(iKind).fMakeSource(LT_Transient);
+	pSettings = GetSculptKind(iKind)->fMakeSource(LT_Transient);
 	pStep = OLMalloc<CSculptStep>(Lifetime(), static_cast<CMeshGenerator*>(&pSettings)->GetPresetsName());
 	apGiven.Init();
 	for (i = 0; i < papObjects->NumElements(); i++)

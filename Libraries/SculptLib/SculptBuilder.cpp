@@ -776,7 +776,7 @@ void CSculptBuilder::Sync(Ptr<CSculptBuilt> pBuilt)
 	Ptr<CSculptModifiers>	pModifiers;
 
 	pModifiers = pBuilt->mpObject->mpModifiers;
-	if (pModifiers.IsNull() || pModifiers->Same(&pBuilt->mpEditor))
+	if (pModifiers.IsNull() || pModifiers->IsSame(&pBuilt->mpEditor))
 	{
 		return;
 	}

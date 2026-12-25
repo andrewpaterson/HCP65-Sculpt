@@ -58,6 +58,16 @@ void SculptEvolvedCopyName(const char* szFilename, CChars* pszDest)
 }
 
 
+//Why not, in up to three parts.
+static void SculptNotEvolved(CChars* pszMessage, const char* szWhy, const char* szName = "", const char* szAfter = "")
+{
+	pszMessage->Append("Not evolved: ");
+	pszMessage->Append(szWhy);
+	pszMessage->Append(szName);
+	pszMessage->Append(szAfter);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The file checked, copied, and evolved by the rows, with an object
@@ -83,9 +93,7 @@ bool EvolveSculptFile(const char* szFilename, CChars* pszMessage)
 	SculptEvolvedCopyName(szFilename, &szCopy);
 	if (cFileUtil.Exists(szCopy.Text()))
 	{
-		pszMessage->Append("Not evolved: ");
-		pszMessage->Append(szCopy.Text());
-		pszMessage->Append(", a copy of it as it was, is there already.  Move it away and evolve the file again.");
+		SculptNotEvolved(pszMessage, "", szCopy.Text(), ", a copy of it as it was, is there already.  Move it away and evolve the file again.");
 		szCopy.Kill();
 		return false;
 	}
@@ -94,7 +102,7 @@ bool EvolveSculptFile(const char* szFilename, CChars* pszMessage)
 	if (!cFile.Init(szFilename))
 	{
 		gcLogger.SetConfig(&sLogConfig);
-		pszMessage->Append("Not evolved: it isn't a file of objects.");
+		SculptNotEvolved(pszMessage, "it isn't a file of objects.");
 		cFile.Kill();
 		szCopy.Kill();
 		return false;
@@ -109,20 +117,16 @@ bool EvolveSculptFile(const char* szFilename, CChars* pszMessage)
 	szFailures.Init();
 	if (!cEvolver.Check(&szFailures))
 	{
-		pszMessage->Append("Not evolved: ");
-		pszMessage->Append(szFailures.Text());
-		pszMessage->Append('.');
+		SculptNotEvolved(pszMessage, "", szFailures.Text(), ".");
 	}
 	else if (!cFileUtil.Copy(szFilename, szCopy.Text()))
 	{
-		pszMessage->Append("Not evolved: it couldn't be copied to ");
-		pszMessage->Append(szCopy.Text());
-		pszMessage->Append(" first.");
+		SculptNotEvolved(pszMessage, "it couldn't be copied to ", szCopy.Text(), " first.");
 	}
 	else if (!cEvolver.Evolve())
 	{
 		cFileUtil.Delete(szCopy.Text());
-		pszMessage->Append("Not evolved: the evolver stopped, and the file is as it was.");
+		SculptNotEvolved(pszMessage, "the evolver stopped, and the file is as it was.");
 	}
 	else
 	{

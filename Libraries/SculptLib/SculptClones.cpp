@@ -178,7 +178,7 @@ Ptr<CSculptInstance> CSculptClones::MakeClone(Ptr<CSculptInstance> pOriginal, bo
 	{
 		pObject = pObject->Copy();
 	}
-	pClone = CopySculptInstance(&pOriginal, pObject, pOriginal->mpParent);
+	pClone = pOriginal->CopyAs(pObject, pOriginal->mpParent);
 	if (pcCompound != NULL)
 	{
 		pObject->mpBase = pcCompound->CopyFor(pClone);

@@ -69,20 +69,13 @@ void CSculptRepeater::GetUnfitNames(CChars* pszDest)
 	CArrayChars	aszNames;
 	CChars		szName;
 	size		i;
-	size		j;
-	bool		bNamed;
 
 	aszNames.Init();
 	for (i = 0; i < mapUnfit.NumElements(); i++)
 	{
 		szName.Init();
 		SolidNodeTitle(&szName, &mapUnfit.Get(i));
-		bNamed = false;
-		for (j = 0; j < aszNames.NumElements(); j++)
-		{
-			bNamed = bNamed || aszNames.Get(j)->Equals(szName.Text());
-		}
-		if (!bNamed)
+		if (!aszNames.Contains(szName.Text()))
 		{
 			pszDest->Append((aszNames.NumElements() > 0) ? ", " : "");
 			pszDest->Append(szName.Text());

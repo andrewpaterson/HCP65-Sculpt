@@ -529,7 +529,7 @@ An object may have no material ([Objects with no material](#objects-with-no-mate
 it's current.
 
 A page starts with an empty scene ([`CSculptPage::NewScene`]), as Max does. A new object is named for its kind with two
-digits, one more than the most of its kind, as Max names them ([`CSculptScene::NewName`]).
+digits, one more than the most of its kind, as Max names them ([`CSculptScene::NewObjectName`]).
 
 The page's editing functions ([`CSculptPage::AddObject`], [`CSculptPage::AddMaterial`], [`CSculptPage::PlaceObject`],
 [`CSculptPage::SetObjectFlags`], [`CSculptPage::Rename`], [`CSculptPage::SetSelectedColour`], [`CSculptPage::Link`],
@@ -601,7 +601,7 @@ Of several copies each is as much further along as the first was: twice as far, 
 A right click part way through the drag, or the dialog's Cancel, leaves nothing. Moving pivots alone, Shift does
 nothing.
 
-The clones are all selected, and each has the next name of its original's kind ([`CSculptScene::NewNameLike`]). The
+The clones are all selected, and each has the next name of its original's kind ([`CSculptScene::NewObjectNameLike`]). The
 clone of an object that hangs from another being cloned hangs from that one's clone, and any other from its original's
 parent.
 
@@ -1103,7 +1103,7 @@ A plain mesh differs from other bases:
 - It keeps the shape it was collapsed from, if that has an inside, for a weathered material: dirt and wear stay where
   they were.
 - It can't be a compound's operand, which gives its shape alone. A compound can be collapsed, and its operands go.
-- It has the slots its base had, by the same names ([`CSculptMeshBase::NameSlots`]). They are the mesh's own materials,
+- It has the slots its base had, by the same names ([`MakeSculptMeshBase`]). They are the mesh's own materials,
   which are white and only named.
 
 An XForm among what's collapsed moves the shape kept with it ([`CShapeTransform`]).
@@ -1753,7 +1753,7 @@ Making is about 18 ms a CSculptObject at this density, a sphere being a mesh of 
 
 A thousand objects of one CSculptObject take about 130 ms to add (2026-12-24, on a busy machine), each added and placed
 by two undo steps of its own, which no command does to so many. Each add walks every object, to find the number in the
-new one's name ([`CSculptScene::NewName`]), whether what's selected is an instance ([`CSculptPage::HasInstances`]) and
+new one's name ([`CSculptScene::NewObjectName`]), whether what's selected is an instance ([`CSculptPage::HasInstances`]) and
 whether any object hangs from it ([`CSculptBuilder::Added`]). The walks look at the objects through plain pointers
 ([`CSculptScene::GetPlainAt`]), as holding each one with a Ptr made the thousand take 450 ms.
 

@@ -49,6 +49,7 @@ void CSculptModifiers::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptModifiers::Init(CMeshEditor* pcEditor)
 {
+	Ptr<CMeshModifier>	pMeshing;
 	Ptr<CMeshModifier>	pModifier;
 	int32				i;
 	int32				iNumModifiers;
@@ -56,9 +57,10 @@ void CSculptModifiers::Init(CMeshEditor* pcEditor)
 	PreInit();
 	InitArrays();
 
-	for (i = 0; i < NumStackBaseParameters(pcEditor); i++)
+	pMeshing = CSculptStack::GetMeshing(pcEditor);
+	for (i = 0; i < pMeshing->NumParameters(); i++)
 	{
-		mafBaseParameters.Add(GetStackBaseParameter(pcEditor, i));
+		mafBaseParameters.Add(pMeshing->GetParameterValue(i));
 	}
 
 	iNumModifiers = CSculptStack::NumUserModifiers(pcEditor);
@@ -134,6 +136,36 @@ void CSculptModifiers::Free(void)
 }
 
 
+//iNum of pafValues from iFirst: how many, then each.
+static bool WriteSculptValues(CObjectWriter* pcFile, CArrayFloat64* pafValues, int32 iFirst, int32 iNum)
+{
+	int32	i;
+
+	ReturnOnFalse(pcFile->WriteInt32(iNum));
+	for (i = 0; i < iNum; i++)
+	{
+		ReturnOnFalse(pcFile->WriteFloat(pafValues->GetValue(iFirst + i)));
+	}
+	return true;
+}
+
+
+//What WriteSculptValues wrote, added to pafValues.
+static bool ReadSculptValues(CObjectReader* pcFile, CArrayFloat64* pafValues, int32* piNum)
+{
+	float64	fValue;
+	int32	i;
+
+	ReturnOnFalse(pcFile->ReadInt32(piNum));
+	for (i = 0; i < *piNum; i++)
+	{
+		ReturnOnFalse(pcFile->ReadFloat(&fValue));
+		pafValues->Add(fValue);
+	}
+	return *piNum >= 0;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // How many modifiers, then each one's class, flags, and its parameters'
@@ -143,37 +175,16 @@ void CSculptModifiers::Free(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptModifiers::Save(CObjectWriter* pcFile)
 {
-	CChars	szClass;
 	int32	i;
-	int32	j;
-	int32	iFirst;
-	int32	iNumParameters;
-	bool	bResult;
 
 	ReturnOnFalse(pcFile->WriteInt32(NumModifiers()));
 	for (i = 0; i < NumModifiers(); i++)
 	{
-		szClass.Init(GetModifierClass(i));
-		bResult = szClass.WriteString(pcFile);
-		szClass.Kill();
-		ReturnOnFalse(bResult);
-
-		iNumParameters = maiNumParameters.GetValue(i);
+		ReturnOnFalse(maszClasses.Get(i)->WriteString(pcFile));
 		ReturnOnFalse(pcFile->WriteInt32((int32)maiFlags.GetValue(i)));
-		ReturnOnFalse(pcFile->WriteInt32(iNumParameters));
-		iFirst = FirstParameter(i);
-		for (j = 0; j < iNumParameters; j++)
-		{
-			ReturnOnFalse(pcFile->WriteFloat(mafParameters.GetValue(iFirst + j)));
-		}
+		ReturnOnFalse(WriteSculptValues(pcFile, &mafParameters, FirstParameter(i), maiNumParameters.GetValue(i)));
 	}
-
-	ReturnOnFalse(pcFile->WriteInt32((int32)mafBaseParameters.NumElements()));
-	for (i = 0; i < (int32)mafBaseParameters.NumElements(); i++)
-	{
-		ReturnOnFalse(pcFile->WriteFloat(mafBaseParameters.GetValue(i)));
-	}
-	return true;
+	return WriteSculptValues(pcFile, &mafBaseParameters, 0, NumBaseParameters());
 }
 
 
@@ -198,11 +209,9 @@ bool CSculptModifiers::Load(CObjectReader* pcFile)
 {
 	CChars	szClass;
 	int32	i;
-	int32	j;
 	int32	iNumModifiers;
 	int32	iFlags;
 	int32	iNumParameters;
-	float64	fValue;
 
 	InitArrays();
 	ReturnOnFalse(pcFile->ReadInt32(&iNumModifiers));
@@ -213,31 +222,11 @@ bool CSculptModifiers::Load(CObjectReader* pcFile)
 		szClass.Kill();
 
 		ReturnOnFalse(pcFile->ReadInt32(&iFlags));
-		ReturnOnFalse(pcFile->ReadInt32(&iNumParameters));
-		if (iNumParameters < 0)
-		{
-			return false;
-		}
+		ReturnOnFalse(ReadSculptValues(pcFile, &mafParameters, &iNumParameters));
 		maiFlags.Add(iFlags);
 		maiNumParameters.Add(iNumParameters);
-		for (j = 0; j < iNumParameters; j++)
-		{
-			ReturnOnFalse(pcFile->ReadFloat(&fValue));
-			mafParameters.Add(fValue);
-		}
 	}
-
-	ReturnOnFalse(pcFile->ReadInt32(&iNumParameters));
-	if (iNumParameters < 0)
-	{
-		return false;
-	}
-	for (j = 0; j < iNumParameters; j++)
-	{
-		ReturnOnFalse(pcFile->ReadFloat(&fValue));
-		mafBaseParameters.Add(fValue);
-	}
-	return true;
+	return ReadSculptValues(pcFile, &mafBaseParameters, &iNumParameters);
 }
 
 
@@ -289,19 +278,6 @@ float64 CSculptModifiers::GetBaseParameter(int32 iParameter)
 {
 	return mafBaseParameters.GetValue(iParameter);
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How pcEditor's stack (one MakeEditor made) meshes the shape, as the
-// Modify tab's base row shows it.  A base's own modifier there has
-// settings that are the base's (CSculptPrimitiveBase), and aren't here:
-// these are kept for when its material displaces it.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CSculptModifiers::NumStackBaseParameters(CMeshEditor* pcEditor) { return CSculptStack::GetMeshing(pcEditor)->NumParameters(); }
-float64 CSculptModifiers::GetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter) { return CSculptStack::GetMeshing(pcEditor)->GetParameterValue(iParameter); }
-void CSculptModifiers::SetStackBaseParameter(CMeshEditor* pcEditor, int32 iParameter, float64 fValue) { CSculptStack::GetMeshing(pcEditor)->SetParameterValue(iParameter, fValue); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -374,21 +350,24 @@ int32 CSculptModifiers::ListedIndex(int32 iModifier)
 void CSculptModifiers::Give(CMeshEditor* pcEditor)
 {
 	CMeshModifierStack*	pcStack;
+	Ptr<CMeshModifier>	pMeshing;
 	Ptr<CMeshModifier>	pModifier;
 	int32				i;
 	int32				j;
 	int32				iListed;
 	int32				iIndex;
-	int					iFlags;
+	int32				iFirst;
+	int32				iFlags;
 	int32				iNumParameters;
 
 	if (NumBaseParameters() == 0)
 	{
 		CSculptStack::DefaultMeshing(pcEditor);
 	}
-	for (i = 0; (i < NumBaseParameters()) && (i < NumStackBaseParameters(pcEditor)); i++)
+	pMeshing = CSculptStack::GetMeshing(pcEditor);
+	for (i = 0; (i < NumBaseParameters()) && (i < pMeshing->NumParameters()); i++)
 	{
-		SetStackBaseParameter(pcEditor, i, GetBaseParameter(i));
+		pMeshing->SetParameterValue(i, GetBaseParameter(i));
 	}
 
 	pcStack = &pcEditor->mcModifiers;
@@ -408,9 +387,10 @@ void CSculptModifiers::Give(CMeshEditor* pcEditor)
 
 		pModifier = MakeListedMeshModifier(pcEditor->Lifetime(), iListed, 1);  //One of pcEditor's stack.
 		iNumParameters = maiNumParameters.GetValue(i);
+		iFirst = FirstParameter(i);
 		for (j = 0; (j < iNumParameters) && (j < pModifier->NumParameters()); j++)
 		{
-			pModifier->SetParameterValue(j, GetParameter(i, j));
+			pModifier->SetParameterValue(j, mafParameters.GetValue(iFirst + j));
 		}
 		iFlags = maiFlags.GetValue(i);
 		pcStack->InsertModifier(iIndex, pModifier);
@@ -469,11 +449,12 @@ Ptr<CSculptModifiers> CSculptModifiers::CopyWith(CMeshModifier* pcModifier)
 // whether only parameters differ.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
+bool CSculptModifiers::IsSame(CMeshEditor* pcEditor, bool* pbSameKinds)
 {
 	Ptr<CMeshModifier>	pModifier;
 	int32				i;
 	int32				j;
+	int32				iFirst;
 	bool				bSameValues;
 
 	SafeAssign(pbSameKinds, false);
@@ -490,9 +471,10 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 		{
 			return false;
 		}
+		iFirst = FirstParameter(i);
 		for (j = 0; j < pModifier->NumParameters(); j++)
 		{
-			if (!SameValue(GetParameter(i, j), pModifier->GetParameterValue(j)))
+			if (!SameValue(mafParameters.GetValue(iFirst + j), pModifier->GetParameterValue(j)))
 			{
 				bSameValues = false;
 			}
@@ -511,19 +493,21 @@ bool CSculptModifiers::Same(CMeshEditor* pcEditor, bool* pbSameKinds)
 //////////////////////////////////////////////////////////////////////////
 bool CSculptModifiers::SameBase(CMeshEditor* pcEditor)
 {
-	int32	i;
+	Ptr<CMeshModifier>	pMeshing;
+	int32				i;
 
 	if (NumBaseParameters() == 0)
 	{
 		return CSculptStack::IsDefaultMeshing(pcEditor);
 	}
-	if (NumBaseParameters() != NumStackBaseParameters(pcEditor))
+	pMeshing = CSculptStack::GetMeshing(pcEditor);
+	if (NumBaseParameters() != pMeshing->NumParameters())
 	{
 		return false;
 	}
 	for (i = 0; i < NumBaseParameters(); i++)
 	{
-		if (!SameValue(GetBaseParameter(i), GetStackBaseParameter(pcEditor, i)))
+		if (!SameValue(GetBaseParameter(i), pMeshing->GetParameterValue(i)))
 		{
 			return false;
 		}

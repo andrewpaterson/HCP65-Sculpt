@@ -47,6 +47,10 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCULPT_PRIMITIVE_THICKNESS	0.0001f	//Of the shapes an open, flat mesh's normals are from.
 
 
+static SFloat32Vec3 gsSculptUp(0.0f, 1.0f, 0.0f);
+static SFloat32Vec3 gsSculptOrigin(0.0f, 0.0f, 0.0f);
+
+
 static float32 SculptLength(float64 fValue) { return (float32)((fValue < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : fValue); }
 
 
@@ -101,32 +105,15 @@ static Ptr<CShape> MakeBoxShape(const float64* pafValues) { return MakeBoxOn(paf
 // A sphere about its pivot, its poles up and down.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMeshModifier> MakeSphereSource(ELifetime eLifetime)
-{
-	Ptr<CMeshSphereEditor>	pSphere;
-	SFloat32Vec3			sUp;
-	SFloat32Vec3			sCentre;
-
-	sUp.Init(0.0f, 1.0f, 0.0f);
-	sCentre.Init(0.0f, 0.0f, 0.0f);
-	pSphere = OLMalloc<CMeshSphereEditor>(eLifetime, &sUp, &sCentre, 1.0f, 4, 2);
-	pSphere->SetParameterDefaults(1.0);
-	return pSphere;
-}
-
-
 static Ptr<CShape> MakeSphereShape(const float64* pafValues)
 {
-	SFloat32Vec3	sCentre;
-
-	sCentre.Init(0.0f, 0.0f, 0.0f);
-	return OPMalloc<CSphere>(&sCentre, SculptLength(pafValues[0]));
+	return OPMalloc<CSphere>(&gsSculptOrigin, SculptLength(pafValues[0]));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The rest stand on their pivots, y up, but for the geosphere, the torus
+// The rest stand on their pivots, y up, but for the spheres, the torus
 // and the plane, which are about them.  Each source starts as anything
 // it can be, and is given its class's defaults.
 //
@@ -138,10 +125,7 @@ static Ptr<CMeshModifier> WithDefaults(Ptr<CMeshModifier> pSource)
 }
 
 
-static SFloat32Vec3 gsSculptUp(0.0f, 1.0f, 0.0f);
-static SFloat32Vec3 gsSculptOrigin(0.0f, 0.0f, 0.0f);
-
-
+static Ptr<CMeshModifier> MakeSphereSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshSphereEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 4, 2)); }
 static Ptr<CMeshModifier> MakeGeoSphereSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshGeosphereEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 1)); }
 static Ptr<CMeshModifier> MakeCylinderSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshCylinderEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 1.0f, 3, 1, 2)); }
 static Ptr<CMeshModifier> MakeConeSource(ELifetime eLifetime) { return WithDefaults(OLMalloc<CMeshConeEditor>(eLifetime, &gsSculptUp, &gsSculptOrigin, 1.0f, 1.0f, 1.0f, 3, 1, 1, 2)); }
@@ -256,17 +240,17 @@ static const SSculptCreateStep gasSculptTorusSteps[] =
 
 static const SSculptPrimitive gasSculptPrimitives[SP_NumPrimitives] =
 {
-	{ "Box",		MakeBoxSource,			MakeBoxShape,		true,	gasSculptBoxSteps,		2,	"Drag a box's base, with Control a square, then move to its height and click; right click ends." },
-	{ "Sphere",		MakeSphereSource,		MakeSphereShape,	true,	gasSculptRadiusSteps,	1,	"Drag a sphere from its middle; right click ends." },
-	{ "GeoSphere",	MakeGeoSphereSource,	MakeSphereShape,	true,	gasSculptRadiusSteps,	1,	"Drag a geosphere from its middle; right click ends." },
-	{ "Cylinder",	MakeCylinderSource,		MakeCylinderShape,	true,	gasSculptRadiusSteps,	2,	"Drag a cylinder's base from its middle, then move to its height and click; right click ends." },
-	{ "Cone",		MakeConeSource,			MakeConeShape,		true,	gasSculptConeSteps,		3,	"Drag a cone's base from its middle, move to its height and click, then to its top's radius and click; right click ends." },
-	{ "Tube",		MakeTubeSource,			MakeTubeShape,		true,	gasSculptTubeSteps,		3,	"Drag a tube from its middle, move to its other radius and click, then to its height and click; right click ends." },
-	{ "Torus",		MakeTorusSource,		MakeTorusShape,		true,	gasSculptTorusSteps,	2,	"Drag a torus from its middle, then move to its thickness and click; right click ends." },
-	{ "Capsule",	MakeCapsuleSource,		MakeCapsuleShape,	true,	gasSculptRadiusSteps,	2,	"Drag a capsule's radius from its middle, then move to its height and click; right click ends." },
-	{ "Plane",		MakePlaneSource,		MakePlaneShape,		false,	gasSculptBoxSteps,		1,	"Drag a plane from corner to corner, with Control a square; right click ends." },
-	{ "Disc",		MakeDiscSource,			MakeDiscShape,		false,	gasSculptRadiusSteps,	1,	"Drag a disc from its middle; right click ends." },
-	{ "Ring",		MakeRingSource,			MakeConeShape,		false,	gasSculptConeSteps,		3,	"Drag a ring from its middle, move to its height and click, then to its top's radius and click; right click ends." },
+	{ { "Box",		MakeBoxSource,			gasSculptBoxSteps,		2,	"Drag a box's base, with Control a square, then move to its height and click; right click ends." },	MakeBoxShape,	true },
+	{ { "Sphere",	MakeSphereSource,		gasSculptRadiusSteps,	1,	"Drag a sphere from its middle; right click ends." },	MakeSphereShape,	true },
+	{ { "GeoSphere",	MakeGeoSphereSource,	gasSculptRadiusSteps,	1,	"Drag a geosphere from its middle; right click ends." },	MakeSphereShape,	true },
+	{ { "Cylinder",	MakeCylinderSource,		gasSculptRadiusSteps,	2,	"Drag a cylinder's base from its middle, then move to its height and click; right click ends." },	MakeCylinderShape,	true },
+	{ { "Cone",		MakeConeSource,			gasSculptConeSteps,		3,	"Drag a cone's base from its middle, move to its height and click, then to its top's radius and click; right click ends." },	MakeConeShape,	true },
+	{ { "Tube",		MakeTubeSource,			gasSculptTubeSteps,		3,	"Drag a tube from its middle, move to its other radius and click, then to its height and click; right click ends." },	MakeTubeShape,	true },
+	{ { "Torus",	MakeTorusSource,		gasSculptTorusSteps,	2,	"Drag a torus from its middle, then move to its thickness and click; right click ends." },	MakeTorusShape,	true },
+	{ { "Capsule",	MakeCapsuleSource,		gasSculptRadiusSteps,	2,	"Drag a capsule's radius from its middle, then move to its height and click; right click ends." },	MakeCapsuleShape,	true },
+	{ { "Plane",	MakePlaneSource,		gasSculptBoxSteps,		1,	"Drag a plane from corner to corner, with Control a square; right click ends." },	MakePlaneShape,	false },
+	{ { "Disc",		MakeDiscSource,			gasSculptRadiusSteps,	1,	"Drag a disc from its middle; right click ends." },	MakeDiscShape,	false },
+	{ { "Ring",		MakeRingSource,			gasSculptConeSteps,		3,	"Drag a ring from its middle, move to its height and click, then to its top's radius and click; right click ends." },	MakeConeShape,	false },
 };
 
 
@@ -280,33 +264,45 @@ const SSculptPrimitive* GetSculptPrimitive(int32 iPrimitive)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptPrimitiveBase::Init(void)
-{
-	Init(SP_Box);
-}
-
-
-void CSculptPrimitiveBase::Init(ESculptPrimitive ePrimitive, CMeshModifier* pcSettings)
+int32 ReadSculptSettings(const SSculptKind* psKind, CMeshModifier* pcSettings, float64* pafValues, int32 iMost)
 {
 	Ptr<CMeshModifier>	pDefaults;
 	int32				i;
 
+	if (pcSettings == NULL)
+	{
+		pDefaults = psKind->fMakeSource(LT_Transient);
+		pcSettings = &pDefaults;
+	}
+	for (i = 0; i < iMost; i++)
+	{
+		pafValues[i] = (i < pcSettings->NumParameters()) ? pcSettings->GetParameterValue(i) : 0.0;
+	}
+	return pcSettings->NumParameters();
+}
+
+
+void GiveSculptSettings(CMeshModifier* pcSource, const float64* pafValues, int32 iNumValues)
+{
+	int32	i;
+
+	for (i = 0; (i < pcSource->NumParameters()) && (i < iNumValues); i++)
+	{
+		pcSource->SetParameterValue(i, pafValues[i]);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptPrimitiveBase::Init(ESculptPrimitive ePrimitive, CMeshModifier* pcSettings)
+{
 	PreInit();
 	CSculptBase::Init();
 	miPrimitive = ePrimitive;
-	if (pcSettings == NULL)
-	{
-		pDefaults = GetSculptPrimitive(ePrimitive)->fMakeSource(LT_Transient);
-		pcSettings = &pDefaults;
-	}
-	for (i = 0; i < SCULPT_PRIMITIVE_VALUES; i++)
-	{
-		mafValues[i] = (i < pcSettings->NumParameters()) ? pcSettings->GetParameterValue(i) : 0.0;
-	}
+	ReadSculptSettings(&GetSculptPrimitive(ePrimitive)->sKind, pcSettings, mafValues, SCULPT_PRIMITIVE_VALUES);
 	PostInit();
 }
 
@@ -323,11 +319,10 @@ void CSculptPrimitiveBase::Class(void)
 }
 
 
-void CSculptPrimitiveBase::Free(void) {}
 bool CSculptPrimitiveBase::MakesMesh(void) { return true; }
 Ptr<CShape> CSculptPrimitiveBase::MakeShape(void) { return GetSculptPrimitive(miPrimitive)->fMakeShape(mafValues); }
 bool CSculptPrimitiveBase::HasInside(void) { return GetSculptPrimitive(miPrimitive)->bInside; }
-const char* CSculptPrimitiveBase::GetKindName(void) { return GetSculptPrimitive(miPrimitive)->szName; }
+const char* CSculptPrimitiveBase::GetKindName(void) { return GetSculptPrimitive(miPrimitive)->sKind.szName; }
 int32 CSculptPrimitiveBase::GetKind(void) { return GetPrimitive(); }
 float64 CSculptPrimitiveBase::GetValue(int32 iValue) { return mafValues[iValue]; }
 
@@ -345,13 +340,9 @@ ESculptPrimitive CSculptPrimitiveBase::GetPrimitive(void)
 Ptr<CMeshModifier> CSculptPrimitiveBase::MakeSource(ELifetime eLifetime)
 {
 	Ptr<CMeshModifier>	pSource;
-	int32				i;
 
-	pSource = GetSculptPrimitive(miPrimitive)->fMakeSource(eLifetime);
-	for (i = 0; (i < pSource->NumParameters()) && (i < SCULPT_PRIMITIVE_VALUES); i++)
-	{
-		pSource->SetParameterValue(i, mafValues[i]);
-	}
+	pSource = GetSculptPrimitive(miPrimitive)->sKind.fMakeSource(eLifetime);
+	GiveSculptSettings(&pSource, mafValues, SCULPT_PRIMITIVE_VALUES);
 	return pSource;
 }
 
@@ -389,6 +380,9 @@ static void AddOutlineRing(CArrayFloat32Vec3* pasEnds, float32 fRadius, float32 
 }
 
 
+static const float32 gaafSculptSides[4][2] = { { 1.0f, 0.0f }, { -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f } };  //Ways out from the middle, along x and z.
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A wall between two rings: they, and a line down each of four sides.
@@ -406,35 +400,12 @@ static void AddOutlineWall(CArrayFloat32Vec3* pasEnds, float32 fBottomRadius, fl
 	AddOutlineRing(pasEnds, fTopRadius, fTop);
 	for (i = 0; i < 4; i++)
 	{
-		x = (i == 0) ? 1.0f : ((i == 1) ? -1.0f : 0.0f);
-		z = (i == 2) ? 1.0f : ((i == 3) ? -1.0f : 0.0f);
+		x = gaafSculptSides[i][0];
+		z = gaafSculptSides[i][1];
 		sFrom.Init(x * fBottomRadius, fBottom, z * fBottomRadius);
 		sTo.Init(x * fTopRadius, fTop, z * fTopRadius);
 		pasEnds->Add(&sFrom);
 		pasEnds->Add(&sTo);
-	}
-}
-
-
-static void AddOutlineBox(CArrayFloat32Vec3* pasEnds, float32 fLength, float32 fWidth, float32 fHeight)
-{
-	SFloat32Vec3	sFrom;
-	SFloat32Vec3	sTo;
-	int32			i;
-	int32			j;
-
-	for (i = 0; i < 8; i++)
-	{
-		sFrom.Init(((i & 1) ? 0.5f : -0.5f) * fWidth, (i & 2) ? fHeight : 0.0f, ((i & 4) ? 0.5f : -0.5f) * fLength);
-		for (j = 1; j < 8; j <<= 1)
-		{
-			if ((i & j) == 0)
-			{
-				sTo.Init((((i | j) & 1) ? 0.5f : -0.5f) * fWidth, ((i | j) & 2) ? fHeight : 0.0f, (((i | j) & 4) ? 0.5f : -0.5f) * fLength);
-				pasEnds->Add(&sFrom);
-				pasEnds->Add(&sTo);
-			}
-		}
 	}
 }
 
@@ -447,6 +418,7 @@ static void AddOutlineBox(CArrayFloat32Vec3* pasEnds, float32 fLength, float32 f
 //////////////////////////////////////////////////////////////////////////
 void CSculptPrimitiveBase::AddOutline(CArrayFloat32Vec3* pasEnds)
 {
+	SFloat32Bounds	sBounds;
 	SFloat32Vec3	sMiddle;
 	float32			afValues[3];
 	float32			x;
@@ -460,7 +432,9 @@ void CSculptPrimitiveBase::AddOutline(CArrayFloat32Vec3* pasEnds)
 	switch (GetPrimitive())
 	{
 	case SP_Box:
-		AddOutlineBox(pasEnds, afValues[0], afValues[1], afValues[2]);
+		sBounds.sMinimum.Init(-0.5f * afValues[1], 0.0f, -0.5f * afValues[0]);
+		sBounds.sMaximum.Init(0.5f * afValues[1], afValues[2], 0.5f * afValues[0]);
+		AddSculptBoundsOutline(pasEnds, &sBounds);
 		break;
 
 	case SP_Sphere:
@@ -488,8 +462,8 @@ void CSculptPrimitiveBase::AddOutline(CArrayFloat32Vec3* pasEnds)
 		AddOutlineRing(pasEnds, fabsf(afValues[0] - afValues[1]), 0.0f);
 		for (i = 0; i < 4; i++)
 		{
-			x = (i == 0) ? 1.0f : ((i == 1) ? -1.0f : 0.0f);
-			z = (i == 2) ? 1.0f : ((i == 3) ? -1.0f : 0.0f);
+			x = gaafSculptSides[i][0];
+			z = gaafSculptSides[i][1];
 			sMiddle.Init(x * afValues[0], 0.0f, z * afValues[0]);
 			AddOutlineArc(pasEnds, sMiddle, SFloat32Vec3(x * afValues[1], 0, z * afValues[1]), SFloat32Vec3(0, afValues[1], 0), 2.0f * N_PI);
 		}

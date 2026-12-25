@@ -168,11 +168,11 @@ void CSculptPage::ModifiersChanged(void)
 		{
 			if (pBuilt->mpEditor->mcModifiers.GetShown() == MESH_MODIFIER_STACK_ALL)
 			{
-				bPutBack |= !pAfter->Same(&pBuilt->mpEditor);
+				bPutBack |= !pAfter->IsSame(&pBuilt->mpEditor);
 				mpBuilder->Sync(pBuilt);
 			}
 		}
-		else if (!pAfter->Same(&pBuilt->mpEditor, &bSameKinds))
+		else if (!pAfter->IsSame(&pBuilt->mpEditor, &bSameKinds))
 		{
 			pAfter = OPMalloc<CSculptModifiers>(&pBuilt->mpEditor);
 			bChanged = true;
@@ -366,7 +366,7 @@ void CSculptPage::ShowStacksApplied(void)
 //////////////////////////////////////////////////////////////////////////
 void CSculptPage::ShowModifiers(Ptr<CSculptBuilt> pBuilt)
 {
-	if (!pBuilt->mbModified || pBuilt->mpObject->mpModifiers->Same(&pBuilt->mpEditor))
+	if (!pBuilt->mbModified || pBuilt->mpObject->mpModifiers->IsSame(&pBuilt->mpEditor))
 	{
 		return;
 	}

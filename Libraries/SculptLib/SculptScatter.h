@@ -46,7 +46,6 @@ public:
 	void						Init(CMeshModifier* pcSettings);  //NULL for the defaults.  It has no surface and nothing to copy.
 	void						Init(CSculptScatterBase* pcLike, CMeshModifier* pcSettings = NULL);  //pcLike's surface and what it copies, with its settings or pcSettings'.
 	void						Class(void) override;
-	void						Free(void) override;
 
 	size						NumReads(void) override;
 	Ptr<CSculptObject>			GetRead(size uiRead) override;

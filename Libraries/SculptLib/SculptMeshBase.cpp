@@ -78,12 +78,6 @@ Ptr<CMesh> CSculptMeshSource::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptSheetsSource::Init(void)
-{
-	Init(OLMalloc<CMesh>(Lifetime()), OLMalloc<CArray<CMeshSheet>>(Lifetime()), 1);
-}
-
-
 void CSculptSheetsSource::Init(Ptr<CMesh> pMesh, Ptr<CArray<CMeshSheet>> pSheets, int32 iNumSlots)
 {
 	PreInit();
@@ -179,12 +173,6 @@ const SMeshModifierParameter* CSculptSheetsSource::GetParameters(int32* piNumPar
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptMeshBase::Init(void)
-{
-	Init(OPMalloc<CMesh>(), Ptr<CShape>());
-}
-
-
 void CSculptMeshBase::Init(Ptr<CMesh> pMesh, Ptr<CShape> pShape)
 {
 	PreInit();
@@ -207,7 +195,6 @@ void CSculptMeshBase::Class(void)
 }
 
 
-void CSculptMeshBase::Free(void) {}
 bool CSculptMeshBase::MakesMesh(void) { return true; }
 Ptr<CShape> CSculptMeshBase::MakeShape(void) { return mpShape; }
 bool CSculptMeshBase::HasInside(void) { return mpShape.IsNotNull(); }
@@ -244,10 +231,37 @@ const char* CSculptMeshBase::GetSlotName(int32 iSlot)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptSheetsBase::Init(Ptr<CMesh> pMesh, Ptr<CShape> pShape, Ptr<CArray<CMeshSheet>> pSheets)
+{
+	PreInit();
+	CSculptMeshBase::Init(pMesh, pShape);
+	mpSheets = pSheets;
+	PostInit();
+}
+
+
+void CSculptSheetsBase::Class(void)
+{
+	CSculptMeshBase::Class();
+	M_Pointer(mpSheets);
+}
+
+
+Ptr<CMeshModifier> CSculptSheetsBase::MakeSource(ELifetime eLifetime) { return OLMalloc<CSculptSheetsSource>(eLifetime, mpMesh, mpSheets, NumSlots()); }
+int32 CSculptSheetsBase::NumSheets(void) { return (int32)mpSheets->NumElements(); }
+int32 CSculptSheetsBase::GetSheetSlot(int32 iSheet) { return mpSheets->GetPlain(iSheet)->miSlot; }
+bool CSculptSheetsBase::IsSheetTwoSided(int32 iSheet) { return mpSheets->GetPlain(iSheet)->mbTwoSided; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcMesh's slots, as pcFrom's are, whose mesh it was, if it has several.
 // White, as a bake tints a face by its own material's colour.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptMeshBase::NameSlots(CMesh* pcMesh, CSculptBase* pcFrom)
+static void NameSculptSlots(CMesh* pcMesh, CSculptBase* pcFrom)
 {
 	Ptr<CMaterial>	pMaterial;
 	int32			i;
@@ -269,39 +283,6 @@ void CSculptMeshBase::NameSlots(CMesh* pcMesh, CSculptBase* pcFrom)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptSheetsBase::Init(void)
-{
-	Init(OPMalloc<CMesh>(), Ptr<CShape>(), OPMalloc<CArray<CMeshSheet>>());
-}
-
-
-void CSculptSheetsBase::Init(Ptr<CMesh> pMesh, Ptr<CShape> pShape, Ptr<CArray<CMeshSheet>> pSheets)
-{
-	PreInit();
-	CSculptMeshBase::Init(pMesh, pShape);
-	mpSheets = pSheets;
-	PostInit();
-}
-
-
-void CSculptSheetsBase::Class(void)
-{
-	CSculptMeshBase::Class();
-	M_Pointer(mpSheets);
-}
-
-
-void CSculptSheetsBase::Free(void) { CSculptMeshBase::Free(); }
-Ptr<CMeshModifier> CSculptSheetsBase::MakeSource(ELifetime eLifetime) { return OLMalloc<CSculptSheetsSource>(eLifetime, mpMesh, mpSheets, NumSlots()); }
-int32 CSculptSheetsBase::NumSheets(void) { return (int32)mpSheets->NumElements(); }
-int32 CSculptSheetsBase::GetSheetSlot(int32 iSheet) { return mpSheets->GetPlain(iSheet)->miSlot; }
-bool CSculptSheetsBase::IsSheetTwoSided(int32 iSheet) { return mpSheets->GetPlain(iSheet)->mbTwoSided; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // It has no polygons, which of its triangles were one face, as a mesh with
 // some can't be written to a file.
 //
@@ -312,11 +293,12 @@ Ptr<CSculptBase> MakeSculptMeshBase(Ptr<CMesh> pMesh, Ptr<CShape> pShape, CSculp
 	Ptr<CMeshModifier>		pSource;
 	Ptr<CMeshSheet>			pSheet;
 	int32					iNumSheets;
+	int32					iNumSlots;
 	int32					i;
 	int						iFace;
 	bool					bSheets;
 
-	CSculptMeshBase::NameSlots(&pMesh, pcFrom);
+	NameSculptSlots(&pMesh, pcFrom);
 	pMesh->mcPolygons.Clear();
 	pMesh->mcPolygons.mbInUse = false;
 	iNumSheets = pcFrom->NumSheets();
@@ -325,9 +307,10 @@ Ptr<CSculptBase> MakeSculptMeshBase(Ptr<CMesh> pMesh, Ptr<CShape> pShape, CSculp
 	{
 		bSheets = bSheets || pcFrom->IsSheetTwoSided(i);  //With no faces of its own now it still says its slot's are.
 	}
+	iNumSlots = pcFrom->NumSlots();
 	for (iFace = 0; (iNumSheets > 0) && !bSheets && (iFace < pMesh->NumFaces()); iFace++)
 	{
-		bSheets = pMesh->mcMaterials.mcFaces.GetValue(iFace) >= pcFrom->NumSlots();
+		bSheets = pMesh->mcMaterials.mcFaces.GetValue(iFace) >= iNumSlots;
 	}
 	if (!bSheets)
 	{

@@ -127,7 +127,7 @@ void CSculptPage::AskForClones(void)
 	if (bOne)
 	{
 		sOptions.szName.Kill();
-		mpScene->NewNameLike(mpClones->GetOf()->GetLast()->mszName.Text(), false, &sOptions.szName);
+		mpScene->NewObjectNameLike(mpClones->GetOf()->GetLast()->mszName.Text(), &sOptions.szName);
 	}
 	if (AskCloneOptions(&sOptions, mpClones->IsDragged(), bOne))
 	{
@@ -223,7 +223,7 @@ void CSculptPage::AddCloneSet(Ptr<CSculptStep> pStep, Ptr<CSculptSelection> pOf,
 		}
 		else
 		{
-			mpScene->NewNameLike((szName == NULL) ? pClone->mszName.Text() : szName, false, &szNext);
+			mpScene->NewObjectNameLike((szName == NULL) ? pClone->mszName.Text() : szName, &szNext);
 			pClone->mszName.Set(szNext.Text());
 			szNext.Kill();
 		}

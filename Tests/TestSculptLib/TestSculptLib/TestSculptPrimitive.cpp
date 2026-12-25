@@ -45,7 +45,7 @@ static Ptr<CSculptObject> TestSculptPrimitiveObject(ESculptPrimitive ePrimitive,
 {
 	Ptr<CMeshModifier>	pSettings;
 
-	pSettings = GetSculptPrimitive(ePrimitive)->fMakeSource(LT_Transient);
+	pSettings = GetSculptPrimitive(ePrimitive)->sKind.fMakeSource(LT_Transient);
 	pSettings->SetParameterValue(0, fFirst);
 	pSettings->SetParameterValue(1, fSecond);
 	return OPMalloc<CSculptObject>(OPMalloc<CSculptPrimitiveBase>(ePrimitive, &pSettings), OPMalloc<CSculptModifiers>(), Ptr<CSculptMaterial>());
@@ -158,7 +158,7 @@ void TestSculptPrimitiveMade(void)
 		for (i = 0; i < SP_NumPrimitives; i++)
 		{
 			pObject = TestSculptPrimitiveObject((ESculptPrimitive)i, 3, ((i == SP_Torus) || (i == SP_Tube)) ? 2 : 5);
-			AssertString(GetSculptPrimitive((int32)i)->szName, pObject->mpBase->GetKindName());
+			AssertString(GetSculptPrimitive((int32)i)->sKind.szName, pObject->mpBase->GetKindName());
 			pInstance = pPage->AddObject(NULL, pObject, Ptr<CSculptInstance>());
 			AssertFalse(pPage->GetBuilder()->FindBuilt(pObject)->mbCoarseAsked);  //Whole at once.
 			pMesh = pPage->GetBuilder()->FindBuilt(pObject)->mpEditor->GetOutput();

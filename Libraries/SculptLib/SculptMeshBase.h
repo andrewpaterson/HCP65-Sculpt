@@ -53,7 +53,6 @@ protected:
 	int32						miNumSlots;
 
 public:
-	void				Init(void);
 	void				Init(Ptr<CMesh> pMesh, Ptr<CArray<CMeshSheet>> pSheets, int32 iNumSlots);
 	void				Class(void) override;
 	void				Free(void) override;
@@ -80,7 +79,7 @@ protected:
 //were.  A shape is never changed once made, so the makers' threads share it.
 //
 //Its slots are the mesh's own materials (CMeshMaterials' mapMaterials), of which only the names are used: Collapse gives it one for
-//each slot the base had, if it had several (NameSlots).
+//each slot the base had, if it had several (MakeSculptMeshBase).
 //Design page: Docs/sculpt/design.md
 class CSculptMeshBase : public CSculptBase
 {
@@ -91,10 +90,8 @@ protected:
 	Ptr<CShape>	mpShape;  //NULL for none.
 
 public:
-	void				Init(void);
 	void				Init(Ptr<CMesh> pMesh, Ptr<CShape> pShape);  //Both persistent, and the base's from now.
 	void				Class(void) override;
-	void				Free(void) override;
 
 	bool				MakesMesh(void) override;
 	Ptr<CShape>			MakeShape(void) override;
@@ -105,8 +102,6 @@ public:
 	const char*			GetKindName(void) override;
 	int32				NumSlots(void) override;
 	const char*			GetSlotName(int32 iSlot) override;
-
-	static void			NameSlots(CMesh* pcMesh, CSculptBase* pcFrom);  //As pcFrom's are, whose mesh it was, if it has several.
 };
 
 
@@ -123,10 +118,8 @@ protected:
 	Ptr<CArray<CMeshSheet>>	mpSheets;
 
 public:
-	void				Init(void);
 	void				Init(Ptr<CMesh> pMesh, Ptr<CShape> pShape, Ptr<CArray<CMeshSheet>> pSheets);
 	void				Class(void) override;
-	void				Free(void) override;
 
 	Ptr<CMeshModifier>	MakeSource(ELifetime eLifetime) override;
 	int32				NumSheets(void) override;

@@ -670,7 +670,7 @@ void TestSculptReadsGenerator(void)
 		pWindow = SculptTestWindow(pFactory, 1000, 700, TestSculptReadsNoTick, NULL);
 		AssertTrue(SculptTestLook(pWindow, &sLook, pFontColours, pTheme));
 		pPage = TestSculptReadsPage(pWindow, &sLook, pFontColours);
-		pSettings = GetSculptKind(SculptGeneratorKind(SG_Rock)).fMakeSource(LT_Transient);
+		pSettings = GetSculptKind(SculptGeneratorKind(SG_Rock))->fMakeSource(LT_Transient);
 		pRock = TestSculptReadsAdd(pPage, MakeSculptBase(SculptGeneratorKind(SG_Rock)), 3.0f);
 		pReader = TestSculptReadsAdd(pPage, OPMalloc<CTestSculptReadingBase>(pRock, SR_Made), 6.0f);
 		pPage->GetBaker()->BakeFine();

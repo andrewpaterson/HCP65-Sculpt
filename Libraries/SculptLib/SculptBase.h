@@ -36,7 +36,7 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 enum ESculptRead
 {
 	SR_Settings,	//Its settings, its shape, where it is: small, and copied when the job is described (a compound's operands).
-	SR_Made,		//What is made of it, its mesh: made first, and read by the job while it's made (a scatter's surface).
+	SR_Made,		//What is made of it, its mesh: made first, and read by the job while it's made (no base of Sculpt's own does yet).
 	SR_Placed,		//The same, where it stands from the reader (a tree's surroundings): read again when either moves, and passed over if there's none.
 };
 
@@ -49,7 +49,7 @@ class CSculptSelection;
 
 //What a CSculptObject's stack starts from: Max's base object, at the bottom of its modifier stack.  A base is never
 //changed once made: a change makes another, so a step of the history and a bake hold one without copying it.  This
-//class is the kind no file holds, of no mesh: a light, a camera or a dummy will be one of its kinds.
+//class is of no mesh, and Sculpt gives it to no object: a light, a camera or a dummy will be one of its kinds.
 //
 //A base may read other CSculptObjects (NumReads, GetRead, GetReadKind): a change to one makes this base's objects
 //again, and a read that would close a ring is refused (CSculptBuilder::WouldRing).  A base that reads what is made
@@ -120,6 +120,11 @@ public:
 	bool							CanBeDisplaced(void);  //By its material's Displacement, which moves a shape before it's meshed.
 	bool							GetBounds(CShape* pcShape, SFloat32Bounds* psDest);
 };
+
+
+bool	HasSculptEnds(CShape* pcShape);  //False for one with no end some way, a half space's, which can't be meshed.
+void	GetSculptCorners(SFloat32Bounds* psBounds, float32 fGap, SFloat32Vec3* asCorners);  //Its eight, fGap further out.
+void	AddSculptBoundsOutline(CArrayFloat32Vec3* pasEnds, SFloat32Bounds* psBounds);  //Adds both ends of each line, as AddOutline does.
 
 
 #endif // __SCULPT_BASE_H__

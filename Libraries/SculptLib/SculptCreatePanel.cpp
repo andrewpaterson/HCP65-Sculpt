@@ -54,8 +54,8 @@ void CSculptCreatePanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	iGap = psLook->pcTheme->GetMetric(TM_DialogRowGap);
 	for (i = 0; i < SCULPT_NUM_KINDS; i++)
 	{
-		mapSettings.Add(GetSculptKind(i).fMakeSource(LT_Transient));
-		mapTyped.Add(GetSculptKind(i).fMakeSource(LT_Transient));
+		mapSettings.Add(GetSculptKind(i)->fMakeSource(LT_Transient));
+		mapTyped.Add(GetSculptKind(i)->fMakeSource(LT_Transient));
 		maiPresets[i] = -1;
 	}
 
@@ -148,7 +148,7 @@ Ptr<CGridContainer> CSculptCreatePanel::AddKinds(SDialogLook* psLook, int32 iFir
 	iButton = 0;
 	for (i = 0; i < iNumKinds; i++)
 	{
-		if (GetSculptKind(iFirst + i).iNumSteps == 0)
+		if (GetSculptKind(iFirst + i)->iNumSteps == 0)
 		{
 			mapKinds.Add(Ptr<CButton>());
 			continue;
@@ -156,7 +156,7 @@ Ptr<CGridContainer> CSculptCreatePanel::AddKinds(SDialogLook* psLook, int32 iFir
 		iColumn = iButton % SCULPT_CREATE_COLUMNS;
 		iRow = iButton / SCULPT_CREATE_COLUMNS;
 		iButton++;
-		pButton = CreateSculptButton(mpWindow, psLook, GetSculptKind(iFirst + i).szName);
+		pButton = CreateSculptButton(mpWindow, psLook, GetSculptKind(iFirst + i)->szName);
 		pButton->SetDesiredSize(0, -1);  //So the columns are as wide as each other.
 		pButton->GetClickEvent()->Add(this, &CSculptCreatePanel::KindClicked);
 		pButtons->AddComponent(pButton, 2 * iColumn, 2 * iRow, 1, 1, 1, 0);
@@ -254,7 +254,7 @@ void CSculptCreatePanel::ShowKind(int32 iKind)
 	miKind = iKind;
 	mpRollout->RemoveAllRows();
 	mpRows->Forget();
-	mpRollout->AddDivider(GetSculptKind(iKind).szName);
+	mpRollout->AddDivider(GetSculptKind(iKind)->szName);
 	if (mpPresets->Show(iKind))
 	{
 		mpRollout->AddRow(NULL, mpPresets);

@@ -256,7 +256,7 @@ static void TestSculptBaselineAdd(Ptr<CSculptCompoundBase> pBase, Ptr<CSculptIns
 	Ptr<CSculptInstance>	pOperand;
 
 	ePrimitive = (fHeight == 0.0) ? SP_Sphere : SP_Box;
-	pSettings = GetSculptPrimitive(ePrimitive)->fMakeSource(LT_Transient);
+	pSettings = GetSculptPrimitive(ePrimitive)->sKind.fMakeSource(LT_Transient);
 	pSettings->SetParameterValue(0, fSize);
 	if (ePrimitive == SP_Box)
 	{

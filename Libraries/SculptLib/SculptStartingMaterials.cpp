@@ -32,7 +32,7 @@ struct SSculptMaterial
 };
 
 
-SSculptMaterial gasSculptMaterials[] =
+static const SSculptMaterial gasSculptMaterials[] =
 {
 	{ "Marble",	MakeSolidMarble },
 	{ "Wood",	MakeSolidWood },

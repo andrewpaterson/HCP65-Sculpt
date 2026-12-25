@@ -36,7 +36,7 @@ Ptr<CSculptInstance> CSculptPage::NewInstance(Ptr<CSculptBase> pBase, Ptr<CSculp
 	Ptr<CSculptInstance>	pInstance;
 	CChars					szName;
 
-	mpScene->NewName(pBase->GetKindName(), false, &szName);
+	mpScene->NewObjectName(pBase->GetKindName(), &szName);
 	pInstance = OPMalloc<CSculptInstance>(szName.Text(), OPMalloc<CSculptObject>(pBase, OPMalloc<CSculptModifiers>(), pMaterial), pParent);
 	szName.Kill();
 	pInstance->muiColour = SculptObjectColour(mpScene->NumObjects());

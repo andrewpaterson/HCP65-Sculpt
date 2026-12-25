@@ -79,18 +79,18 @@ bool CSculptCreateTool::WantsHover(void) { return miStep > 0; }  //The steps aft
 //////////////////////////////////////////////////////////////////////////
 const char* CSculptCreateTool::GetPrompt(CSculptPage* pcPage)
 {
-	SSculptKind	sKind;
+	const SSculptKind*	psKind;
 
-	sKind = GetSculptKind(miKind);
+	psKind = GetSculptKind(miKind);
 	if (mpMaking.IsNull())
 	{
-		return sKind.szHelp;
+		return psKind->szHelp;
 	}
 	if (miStep == 0)
 	{
 		return "Let go at the size it's to be; right click drops it.";
 	}
-	switch (sKind.pasSteps[miStep].eAlong)
+	switch (psKind->pasSteps[miStep].eAlong)
 	{
 	case SCA_Height:
 		return "Move to its height and click; right click drops it.";
@@ -196,7 +196,7 @@ void CSculptCreateTool::Set(CSculptPage* pcPage, SInt32Vec2* psPointer, bool bCo
 	float32						fWidth;
 	float32						fHeight;
 
-	psStep = &GetSculptKind(miKind).pasSteps[miStep];
+	psStep = &GetSculptKind(miKind)->pasSteps[miStep];
 	pPanel = pcPage->GetCreatePanel();
 	fOther = (psStep->iOther == -1) ? 0.0 : pPanel->GetSettings()->GetParameterValue(psStep->iOther);
 	if (psStep->eAlong == SCA_Height)
@@ -252,7 +252,7 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 	SFloat32Ray				sRay;
 
 	miStep++;
-	if (miStep < GetSculptKind(miKind).iNumSteps)
+	if (miStep < GetSculptKind(miKind)->iNumSteps)
 	{
 		msFrom = *psPointer;
 		msFoot = msStart;
@@ -277,7 +277,7 @@ void CSculptCreateTool::Next(CSculptPage* pcPage, SInt32Vec2* psPointer)
 //////////////////////////////////////////////////////////////////////////
 void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
 {
-	SSculptKind					sKind;
+	const SSculptKind*			psKind;
 	Ptr<CSculptCreatePanel>		pPanel;
 	Ptr<CSculptBase>			pBase;
 	Ptr<CMeshModifier>			pSettings;
@@ -286,12 +286,12 @@ void CSculptCreateTool::Show(CSculptPage* pcPage, SFloat32Vec3* psPosition)
 	SFloat32Vec3				sRotation;
 	int32						i;
 
-	sKind = GetSculptKind(miKind);
+	psKind = GetSculptKind(miKind);
 	pPanel = pcPage->GetCreatePanel();
 	pSettings = pPanel->GetSettings();
-	for (i = miStep + 1; i < sKind.iNumSteps; i++)
+	for (i = miStep + 1; i < psKind->iNumSteps; i++)
 	{
-		pPanel->SetSetting(sKind.pasSteps[i].iSetting, sKind.pasSteps[i].fBefore * pSettings->GetParameterValue(sKind.pasSteps[0].iSetting));
+		pPanel->SetSetting(psKind->pasSteps[i].iSetting, psKind->pasSteps[i].fBefore * pSettings->GetParameterValue(psKind->pasSteps[0].iSetting));
 	}
 	pBase = MakeSculptBase(miKind, &pSettings);
 	msAt = *psPosition;
@@ -321,7 +321,7 @@ bool CSculptCreateTool::HasSize(CSculptPage* pcPage)
 	const SSculptCreateStep*	psStep;
 	Ptr<CMeshModifier>			pSettings;
 
-	psStep = &GetSculptKind(miKind).pasSteps[0];
+	psStep = &GetSculptKind(miKind)->pasSteps[0];
 	pSettings = pcPage->GetCreatePanel()->GetSettings();
 	return (pSettings->GetParameterValue(psStep->iSetting) >= SCULPT_CREATE_SMALLEST) &&
 		((psStep->iOther == -1) || (pSettings->GetParameterValue(psStep->iOther) >= SCULPT_CREATE_SMALLEST));

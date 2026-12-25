@@ -48,12 +48,6 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptMaterial::Init(void)
-{
-	Init("", NULL);
-}
-
-
 void CSculptMaterial::Init(const char* szName, Ptr<CSculptGraph> pGraph)
 {
 	PreInit();
@@ -164,11 +158,11 @@ bool CSculptObject::HasMaterial(CSculptMaterial* pcMaterial)
 {
 	size	i;
 
-	for (i = 0; i < mpMaterials->NumElements(); i++)
+	for (i = 0; (pcMaterial != NULL) && (i < mpMaterials->NumElements()); i++)
 	{
 		if (mpMaterials->GetPlain(i) == pcMaterial)
 		{
-			return pcMaterial != NULL;
+			return true;
 		}
 	}
 	return false;
@@ -213,12 +207,6 @@ bool SSculptPlace::IsSame(SSculptPlace* psOther)
 // which whoever adds it to a scene sets, and its pivot at its origin.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptInstance::Init(void)
-{
-	Init("", NULL, NULL);
-}
-
-
 void CSculptInstance::Init(const char* szName, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent)
 {
 	PreInit();
@@ -269,6 +257,23 @@ bool CSculptInstance::IsAtOrUnder(CSculptInstance* pcOther)
 
 	for (pcAt = this; (pcAt != NULL) && (pcAt != pcOther); pcAt = &pcAt->mpParent) {}
 	return pcAt != NULL;
+}
+
+
+Ptr<CSculptInstance> CSculptInstance::CopyAs(Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent)
+{
+	Ptr<CSculptInstance>	pCopy;
+	SSculptPlace			sPlace;
+
+	pCopy = OPMalloc<CSculptInstance>(mszName.Text(), pObject, pParent);
+	sPlace.Get(this);
+	sPlace.Set(&pCopy);
+	pCopy->mbHidden = mbHidden;
+	pCopy->mbFrozen = mbFrozen;
+	pCopy->mbCastShadows = mbCastShadows;
+	pCopy->mbReceiveShadows = mbReceiveShadows;
+	pCopy->muiColour = muiColour;
+	return pCopy;
 }
 
 
@@ -435,7 +440,7 @@ void CSculptScene::SetShown(SSculptShown* psShown)
 bool SSculptShown::IsSame(SSculptShown* psOther)
 {
 	return (iShow == psOther->iShow) && (iSamples == psOther->iSamples) && (fRelief == psOther->fRelief) &&
-		   (sLight.x == psOther->sLight.x) && (sLight.y == psOther->sLight.y) && (sLight.z == psOther->sLight.z);
+		(sLight == psOther->sLight);
 }
 
 
@@ -488,7 +493,6 @@ void CSculptScene::MakeViews(STurntable* psView)
 }
 
 
-Ptr<CSculptView> CSculptScene::GetActiveView(void) { return mpViews->Get((size)miActiveView); }
 size CSculptScene::NumObjects(void) { return mpObjects.IsNull() ? 0 : mpObjects->NumElements(); }
 size CSculptScene::NumMaterials(void) { return mpMaterials.IsNull() ? 0 : mpMaterials->NumElements(); }
 
@@ -575,12 +579,14 @@ static void AddSculptOperands(CArray<CSculptInstance>* papAll, CSculptInstance* 
 //////////////////////////////////////////////////////////////////////////
 void CSculptScene::GetAll(CArray<CSculptInstance>* papAll)
 {
-	size	i;
+	Ptr<CSculptInstance>	pObject;
+	size					i;
 
 	for (i = 0; i < NumObjects(); i++)
 	{
-		papAll->Add(GetObjectAt(i));
-		AddSculptOperands(papAll, &GetObjectAt(i));
+		pObject = GetObjectAt(i);
+		papAll->Add(pObject);
+		AddSculptOperands(papAll, &pObject);
 	}
 }
 
@@ -652,35 +658,12 @@ Ptr<CSculptMaterial> CSculptScene::GetMaterialNamed(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A new object's name, or a material's: szKind and two digits, one more
-// than the most any object, operand or material of the scene named szKind
-// and digits has, Sphere01 for the first, as Max names them.  Two objects
-// may still have the same name, if the user gives it.
+// szKind and the number after iMost, in at least two digits: Sphere01 for
+// the first, as Max names them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
+static void SculptNumberedName(const char* szKind, int32 iMost, CChars* pszDest)
 {
-	size	i;
-	size	uiLength;
-	int32	iMost;
-
-	iMost = 0;
-	uiLength = StrLen(szKind);
-	if (bMaterial)
-	{
-		for (i = 0; i < NumMaterials(); i++)
-		{
-			SculptNameNumber(GetMaterialAt(i)->mszName.Text(), szKind, uiLength, &iMost);
-		}
-	}
-	else
-	{
-		for (i = 0; i < NumObjects(); i++)
-		{
-			SculptNameNumbers(GetPlainAt(i), szKind, uiLength, &iMost);
-		}
-	}
-
 	pszDest->Init(szKind);
 	if (iMost + 1 < 10)
 	{
@@ -692,13 +675,47 @@ void CSculptScene::NewName(const char* szKind, bool bMaterial, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A clone's name, or a copied material's: the next of its original's,
-// without its digits.
+// A new object's name: szKind and one more than the most any object or
+// operand of the scene named szKind and digits has.  Two may still have the
+// same name, if the user gives it.  A material's, below, is of the scene's
+// materials alone.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSculptScene::NewNameLike(const char* szName, bool bMaterial, CChars* pszDest)
+void CSculptScene::NewObjectName(const char* szKind, CChars* pszDest)
 {
-	CChars	szKind;
+	size	i;
+	int32	iMost;
+
+	iMost = 0;
+	for (i = 0; i < NumObjects(); i++)
+	{
+		SculptNameNumbers(GetPlainAt(i), szKind, StrLen(szKind), &iMost);
+	}
+	SculptNumberedName(szKind, iMost, pszDest);
+}
+
+
+void CSculptScene::NewMaterialName(const char* szKind, CChars* pszDest)
+{
+	size	i;
+	int32	iMost;
+
+	iMost = 0;
+	for (i = 0; i < NumMaterials(); i++)
+	{
+		SculptNameNumber(GetMaterialAt(i)->mszName.Text(), szKind, StrLen(szKind), &iMost);
+	}
+	SculptNumberedName(szKind, iMost, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szName without its digits.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SculptNameKind(const char* szName, CChars* pszDest)
+{
 	size	uiLength;
 
 	uiLength = StrLen(szName);
@@ -706,9 +723,32 @@ void CSculptScene::NewNameLike(const char* szName, bool bMaterial, CChars* pszDe
 	{
 		uiLength--;
 	}
-	szKind.Init(szName);
-	szKind.SetLength(uiLength);
-	NewName(szKind.Text(), bMaterial, pszDest);
+	pszDest->Init(szName);
+	pszDest->SetLength(uiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A clone's name, or a copied material's: the next of its original's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptScene::NewObjectNameLike(const char* szName, CChars* pszDest)
+{
+	CChars	szKind;
+
+	SculptNameKind(szName, &szKind);
+	NewObjectName(szKind.Text(), pszDest);
+	szKind.Kill();
+}
+
+
+void CSculptScene::NewMaterialNameLike(const char* szName, CChars* pszDest)
+{
+	CChars	szKind;
+
+	SculptNameKind(szName, &szKind);
+	NewMaterialName(szKind.Text(), pszDest);
 	szKind.Kill();
 }
 

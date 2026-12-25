@@ -78,7 +78,6 @@ void CSculptScatterBase::Class(void)
 }
 
 
-void CSculptScatterBase::Free(void) { CSculptGeneratorBase::Free(); }
 size CSculptScatterBase::NumReads(void) { return mpSurface.IsNull() ? 0 : 1; }
 Ptr<CSculptObject> CSculptScatterBase::GetRead(size uiRead) { return mpSurface->mpObject; }
 ESculptRead CSculptScatterBase::GetReadKind(size uiRead) { return SR_Placed; }
@@ -118,7 +117,6 @@ Ptr<CSculptBase> CSculptScatterBase::MakeWithout(Ptr<CSculptSelection> pObjects)
 {
 	Ptr<CSculptScatterBase>	pWithout;
 	bool					bChanged;
-	size					i;
 
 	pWithout = OPMalloc<CSculptScatterBase>(this);
 	bChanged = mpSurface.IsNotNull() && pObjects->Has(mpSurface);
@@ -126,14 +124,7 @@ Ptr<CSculptBase> CSculptScatterBase::MakeWithout(Ptr<CSculptSelection> pObjects)
 	{
 		pWithout->mpSurface = NULL;
 	}
-	for (i = mapCopied.NumElements(); i > 0; i--)
-	{
-		if (pObjects->Has(mapCopied.Get(i - 1)))
-		{
-			pWithout->mapCopied.RemoveAt(i - 1);
-			bChanged = true;
-		}
-	}
+	bChanged |= pObjects->RemoveFrom(&pWithout->mapCopied);
 	return bChanged ? Ptr<CSculptBase>(pWithout) : Ptr<CSculptBase>();
 }
 
@@ -142,16 +133,11 @@ Ptr<CSculptBase> CSculptScatterBase::MakeWith(Ptr<CSculptSelection> pObjects, Pt
 {
 	Ptr<CSculptScatterBase>	pWith;
 	bool					bChanged;
-	size					i;
 
 	pWith = OPMalloc<CSculptScatterBase>(this);
 	bChanged = false;
 	pWith->mpSurface = pObjects->FindMatch(mpSurface, pOthers, &bChanged);
-	pWith->mapCopied.RemoveAll();
-	for (i = 0; i < mapCopied.NumElements(); i++)
-	{
-		pWith->mapCopied.Add(pObjects->FindMatch(mapCopied.Get(i), pOthers, &bChanged));
-	}
+	pObjects->MatchAll(&pWith->mapCopied, pOthers, &bChanged);
 	return bChanged ? Ptr<CSculptBase>(pWith) : Ptr<CSculptBase>();
 }
 

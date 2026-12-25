@@ -39,10 +39,8 @@ protected:
 	CArray<CSculptInstance>	mapSurroundings;
 
 public:
-	void						Init(void);
 	void						Init(CSculptGeneratorBase* pcLike, CMeshModifier* pcSettings = NULL);  //pcLike's generator and surroundings, with its settings or pcSettings'.
 	void						Class(void) override;
-	void						Free(void) override;
 
 	size						NumReads(void) override;
 	Ptr<CSculptObject>			GetRead(size uiRead) override;

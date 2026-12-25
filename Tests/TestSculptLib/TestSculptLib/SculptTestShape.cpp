@@ -138,7 +138,7 @@ Ptr<CMesh> CTestSculptSlotsSource::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 	int					iFirst;
 	int					i;
 
-	pBox = GetSculptPrimitive(SP_Box)->fMakeSource(eLifetime);
+	pBox = GetSculptPrimitive(SP_Box)->sKind.fMakeSource(eLifetime);
 	for (i = 0; i < 3; i++)
 	{
 		pBox->SetParameterValue(i, 1.0);

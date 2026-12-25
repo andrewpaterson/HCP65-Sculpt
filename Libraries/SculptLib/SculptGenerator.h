@@ -41,27 +41,15 @@ enum ESculptGenerator
 };
 
 
-//What Create needs of each kind of object it makes: its name, a modifier that makes its mesh, whose parameters are its settings
-//at their defaults, and the steps that make it with the mouse (CSculptCreateTool) and how the page's help says them.
-struct SSculptKind
-{
-	const char*					szName;
-	Ptr<CMeshModifier>			(*fMakeSource)(ELifetime eLifetime);
-	const SSculptCreateStep*	pasSteps;
-	int32						iNumSteps;  //0 for one that isn't made with the mouse alone: a scatter, of objects there are.
-	const char*					szHelp;
-};
-
-
 //The kinds are the primitives, by ESculptPrimitive, and then the generators.  The number is never saved, as a primitive added moves
 //the generators' (CSculptBase::GetKind).
 #define SCULPT_NUM_KINDS	((int32)SP_NumPrimitives + (int32)SG_NumGenerators)
 
 
-SSculptKind			GetSculptKind(int32 iKind);
+const SSculptKind*	GetSculptKind(int32 iKind);
 int32				SculptGeneratorKind(ESculptGenerator eGenerator);
 
-//A base of the kind, with the settings of pcSettings, a source of it; NULL for the defaults.
+//A base of the kind, with the settings of pcSettings, a source of it; NULL for the defaults.  NULL for SCULPT_NO_KIND.
 Ptr<CSculptBase>	MakeSculptBase(int32 iKind, CMeshModifier* pcSettings = NULL);
 
 
@@ -81,10 +69,8 @@ protected:
 	float64		mafValues[SCULPT_GENERATOR_VALUES];
 
 public:
-	void				Init(void);
 	void				Init(ESculptGenerator eGenerator, CMeshModifier* pcSettings = NULL);  //pcSettings is a source of it, whose settings it has; NULL for the defaults.
 	void				Class(void) override;
-	void				Free(void) override;
 
 	bool				MakesMesh(void) override;
 	Ptr<CShape>			MakeShape(void) override;
@@ -103,6 +89,9 @@ public:
 	ESculptGenerator	GetGenerator(void);
 	float64				GetValue(int32 iValue);
 	void				ForgetValues(int32 iFrom);  //As one kept before the generator had those settings.
+
+protected:
+	Ptr<CMeshGenerator>	MakeGenerator(void);  //Its source, for what the generator itself answers.
 };
 
 

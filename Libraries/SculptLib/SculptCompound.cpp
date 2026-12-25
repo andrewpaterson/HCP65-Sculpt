@@ -28,22 +28,11 @@ along with Codaphela SculptLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ShapeSubtraction.h"
 #include "SupportLib/ShapeTransform.h"
 #include "SupportLib/ShapeUnion.h"
-#include "SculptBuilder.h"
+#include "SculptScene.h"
 #include "SculptCompound.h"
 
 
 const char* gaszSculptOperations[SOO_NumOperations] = { "Union", "Subtraction", "Intersection", "Smooth Union" };
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A union of nothing, for reading one from a file.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptOperand::Init(void)
-{
-	Init(Ptr<CSculptInstance>(), SOO_Union, SCULPT_OPERAND_BLEND);
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -114,7 +103,6 @@ void CSculptCompoundBase::Class(void)
 }
 
 
-void CSculptCompoundBase::Free(void) {}
 bool CSculptCompoundBase::MakesMesh(void) { return true; }
 const char* CSculptCompoundBase::GetKindName(void) { return "Compound"; }
 size CSculptCompoundBase::NumReads(void) { return mapOperands.NumElements(); }
@@ -125,29 +113,26 @@ Ptr<CSculptOperand> CSculptCompoundBase::GetOperand(size uiIndex) { return mapOp
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An operand's shape where it's placed in its compound; as it is, if it's
-// unturned at the compound's middle.  NULL for none: a compound of
-// nothing, or one scaled flat.
+// An operand's shape where psMatrix puts it; as it is, if that's nowhere.
+// NULL for none: a compound of nothing, or one made flat.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CShape> PlaceSculptOperand(CSculptInstance* pcInstance)
+static Ptr<CShape> PlaceSculptShape(CSculptInstance* pcInstance, SFloat4x4* psMatrix)
 {
 	Ptr<CShape>	pShape;
-	SFloat4x4	sLocal;
 	SFloat4x4	sIdentity;
 
 	pShape = pcInstance->mpObject->mpBase->MakeShape();
-	if (pShape.IsNull() || (pcInstance->msScale.x == 0.0f) || (pcInstance->msScale.y == 0.0f) || (pcInstance->msScale.z == 0.0f))
+	if (pShape.IsNull() || (psMatrix->Determinant() == 0.0f))
 	{
 		return NULL;
 	}
-	pcInstance->GetLocalMatrix(&sLocal);
 	Float4x4Identity(&sIdentity);
-	if (Float4x4Equals(&sLocal, &sIdentity))
+	if (Float4x4Equals(psMatrix, &sIdentity))
 	{
 		return pShape;
 	}
-	return OPMalloc<CShapeTransform>(pShape, &sLocal);
+	return OPMalloc<CShapeTransform>(pShape, psMatrix);
 }
 
 
@@ -188,6 +173,7 @@ Ptr<CShape> CSculptCompoundBase::MakeShape(void)
 	Ptr<CShape>			pMade;
 	Ptr<CShape>			pShape;
 	CShapeGroup*		pcGroup;  //pMade, if it's a union or an intersection made here.
+	SFloat4x4			sLocal;
 	ESculptOperation	eOperation;
 	size				i;
 
@@ -195,7 +181,8 @@ Ptr<CShape> CSculptCompoundBase::MakeShape(void)
 	for (i = 0; i < mapOperands.NumElements(); i++)
 	{
 		pOperand = mapOperands.Get(i);
-		pShape = PlaceSculptOperand(&pOperand->mpInstance);
+		pOperand->mpInstance->GetLocalMatrix(&sLocal);
+		pShape = PlaceSculptShape(&pOperand->mpInstance, &sLocal);
 		if (pShape.IsNull())
 		{
 			continue;
@@ -226,6 +213,75 @@ Ptr<CShape> CSculptCompoundBase::MakeShape(void)
 		}
 	}
 	return pMade;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its operands' outlines, where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSculptCompoundBase::AddOutline(CArrayFloat32Vec3* pasEnds)
+{
+	CSculptInstance*	pcInstance;
+	SFloat4x4			sLocal;
+	SFloat32Vec3		sEnd;
+	size				i;
+	size				j;
+
+	for (i = 0; i < mapOperands.NumElements(); i++)
+	{
+		pcInstance = &mapOperands.Get(i)->mpInstance;
+		j = pasEnds->NumElements();
+		pcInstance->mpObject->mpBase->AddOutline(pasEnds);
+		pcInstance->GetLocalMatrix(&sLocal);
+		for (; j < pasEnds->NumElements(); j++)
+		{
+			sEnd = *pasEnds->Get(j);
+			Float32Vec3TransformCoord(pasEnds->Get(j), &sEnd, &sLocal);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The operand whose surface is nearest a point of the world, of those
+// fMayBe allows; NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSculptInstance> CSculptCompoundBase::FindNearest(SFloat32Vec3* psPoint, bool (*fMayBe)(CSculptInstance* pcOperand, void* pvData), void* pvData)
+{
+	Ptr<CSculptInstance>	pInstance;
+	Ptr<CSculptInstance>	pNearest;
+	Ptr<CShape>				pShape;
+	SFloat4x4				sWorld;
+	float32					fDistance;
+	float32					fNearest;
+	size					i;
+
+	fNearest = 0.0f;
+	for (i = 0; i < mapOperands.NumElements(); i++)
+	{
+		pInstance = mapOperands.Get(i)->mpInstance;
+		if (!fMayBe(&pInstance, pvData))
+		{
+			continue;
+		}
+		pInstance->GetWorldMatrix(&sWorld);
+		pShape = PlaceSculptShape(&pInstance, &sWorld);
+		if (pShape.IsNull())
+		{
+			continue;
+		}
+		fDistance = fabsf(pShape->Distance(psPoint));
+		if (pNearest.IsNull() || (fDistance < fNearest))
+		{
+			pNearest = pInstance;
+			fNearest = fDistance;
+		}
+	}
+	return pNearest;
 }
 
 
@@ -288,7 +344,7 @@ Ptr<CSculptCompoundBase> CSculptCompoundBase::CopyFor(Ptr<CSculptInstance> pComp
 	{
 		pOperand = mapOperands.Get(i);
 		pObject = pOperand->mpInstance->mpObject->Copy();
-		pInstance = CopySculptInstance(&pOperand->mpInstance, pObject, pCompound);
+		pInstance = pOperand->mpInstance->CopyAs(pObject, pCompound);
 		pcInner = From(&pInstance);
 		if (pcInner != NULL)
 		{
@@ -394,7 +450,6 @@ void CSculptHalfSpaceBase::Init(void)
 
 
 void CSculptHalfSpaceBase::Class(void) { CSculptBase::Class(); }
-void CSculptHalfSpaceBase::Free(void) {}
 const char* CSculptHalfSpaceBase::GetKindName(void) { return "Half Space"; }
 bool CSculptHalfSpaceBase::CanBeOperand(void) { return true; }
 
@@ -410,113 +465,6 @@ Ptr<CShape> CSculptHalfSpaceBase::MakeShape(void)
 	sPlane.sNormal.Init(0.0f, 1.0f, 0.0f);
 	sPlane.fDistance = 0.0f;
 	return OPMalloc<CHalfSpace>(&sPlane);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptInstance> CopySculptInstance(CSculptInstance* pcOriginal, Ptr<CSculptObject> pObject, Ptr<CSculptInstance> pParent)
-{
-	Ptr<CSculptInstance>	pCopy;
-	SSculptPlace			sPlace;
-
-	pCopy = OPMalloc<CSculptInstance>(pcOriginal->mszName.Text(), pObject, pParent);
-	sPlace.Get(pcOriginal);
-	sPlace.Set(&pCopy);
-	pCopy->mbHidden = pcOriginal->mbHidden;
-	pCopy->mbFrozen = pcOriginal->mbFrozen;
-	pCopy->mbCastShadows = pcOriginal->mbCastShadows;
-	pCopy->mbReceiveShadows = pcOriginal->mbReceiveShadows;
-	pCopy->muiColour = pcOriginal->muiColour;
-	return pCopy;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool HasSculptEnds(CShape* pcShape)
-{
-	SFloat32Bounds	sBounds;
-
-	pcShape->GetBounds(&sBounds);
-	return (sBounds.sMinimum.x > -FLOAT32_BOUNDS_LARGEST) && (sBounds.sMinimum.y > -FLOAT32_BOUNDS_LARGEST) && (sBounds.sMinimum.z > -FLOAT32_BOUNDS_LARGEST) &&
-		(sBounds.sMaximum.x < FLOAT32_BOUNDS_LARGEST) && (sBounds.sMaximum.y < FLOAT32_BOUNDS_LARGEST) && (sBounds.sMaximum.z < FLOAT32_BOUNDS_LARGEST);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Its operands' outlines, where they are.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSculptCompoundBase::AddOutline(CArrayFloat32Vec3* pasEnds)
-{
-	CArrayFloat32Vec3	asEnds;
-	CSculptInstance*	pcInstance;
-	SFloat4x4			sLocal;
-	SFloat32Vec3		sEnd;
-	size				i;
-	size				j;
-
-	for (i = 0; i < mapOperands.NumElements(); i++)
-	{
-		pcInstance = &mapOperands.Get(i)->mpInstance;
-		asEnds.Init();
-		pcInstance->mpObject->mpBase->AddOutline(&asEnds);
-		pcInstance->GetLocalMatrix(&sLocal);
-		for (j = 0; j < asEnds.NumElements(); j++)
-		{
-			Float32Vec3TransformCoord(&sEnd, asEnds.Get(j), &sLocal);
-			pasEnds->Add(&sEnd);
-		}
-		asEnds.Kill();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The operand whose surface is nearest a point of the world, of those
-// fMayBe allows; NULL for none.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CSculptInstance> CSculptCompoundBase::FindNearest(SFloat32Vec3* psPoint, bool (*fMayBe)(CSculptInstance* pcOperand, void* pvData), void* pvData)
-{
-	Ptr<CSculptInstance>	pInstance;
-	Ptr<CSculptInstance>	pNearest;
-	Ptr<CShape>				pShape;
-	SFloat4x4				sWorld;
-	float32					fDistance;
-	float32					fNearest;
-	size					i;
-
-	fNearest = 0.0f;
-	for (i = 0; i < mapOperands.NumElements(); i++)
-	{
-		pInstance = mapOperands.Get(i)->mpInstance;
-		pShape = fMayBe(&pInstance, pvData) ? pInstance->mpObject->mpBase->MakeShape() : Ptr<CShape>();
-		if (pShape.IsNull())
-		{
-			continue;
-		}
-		pInstance->GetWorldMatrix(&sWorld);
-		if (sWorld.Determinant() == 0.0f)
-		{
-			continue;
-		}
-		pShape = OPMalloc<CShapeTransform>(pShape, &sWorld);
-		fDistance = fabsf(pShape->Distance(psPoint));
-		if (pNearest.IsNull() || (fDistance < fNearest))
-		{
-			pNearest = pInstance;
-			fNearest = fDistance;
-		}
-	}
-	return pNearest;
 }
 
 

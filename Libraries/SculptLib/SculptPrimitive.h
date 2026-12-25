@@ -67,22 +67,35 @@ struct SSculptCreateStep
 };
 
 
-//What there is to know of each: its name, a modifier of its class that makes its mesh, y up, its settings its parameters (CMeshModifier::
-//GetParameter) at their defaults; its shape of such settings; whether that has an inside, or is only for the normals of a mesh
-//that's open; and the steps that make it with the mouse (CSculptCreateTool), and how the page's help says them.
+//What Create needs of each kind of object it makes: its name, a modifier that makes its mesh, y up, whose parameters are its settings
+//(CMeshModifier::GetParameter) at their defaults, and the steps that make it with the mouse (CSculptCreateTool) and how the page's help
+//says them.
+struct SSculptKind
+{
+	const char*					szName;
+	Ptr<CMeshModifier>			(*fMakeSource)(ELifetime eLifetime);
+	const SSculptCreateStep*	pasSteps;
+	int32						iNumSteps;  //0 for one that isn't made with the mouse alone: a scatter, of objects there are.
+	const char*					szHelp;
+};
+
+
+//A primitive's kind, its shape of such settings, and whether that has an inside, or is only for the normals of a mesh that's open.
 struct SSculptPrimitive
 {
-	const char*			szName;
-	Ptr<CMeshModifier>	(*fMakeSource)(ELifetime eLifetime);
-	Ptr<CShape>			(*fMakeShape)(const float64* pafValues);
-	bool				bInside;
-	const SSculptCreateStep*	pasSteps;
-	int32				iNumSteps;
-	const char*			szHelp;
+	SSculptKind		sKind;
+	Ptr<CShape>		(*fMakeShape)(const float64* pafValues);
+	bool			bInside;
 };
 
 
 const SSculptPrimitive*	GetSculptPrimitive(int32 iPrimitive);
+
+
+//A base's settings, as it keeps them, are its source's parameters.  Read gives pafValues pcSettings' own, or fMakeSource's defaults for NULL,
+//0 past the last of them up to iMost, and returns how many there are.  Give sets as many of pcSource's as there are.
+int32	ReadSculptSettings(const SSculptKind* psKind, CMeshModifier* pcSettings, float64* pafValues, int32 iMost);
+void	GiveSculptSettings(CMeshModifier* pcSource, const float64* pafValues, int32 iNumValues);
 
 
 //A primitive: which, and its settings, its dimensions and segments.  Its mesh is exactly the one SupportLib's modifier makes of them
@@ -97,10 +110,8 @@ protected:
 	float64		mafValues[SCULPT_PRIMITIVE_VALUES];  //The source's parameters, in its order, 0 past the last.
 
 public:
-	void				Init(void);
 	void				Init(ESculptPrimitive ePrimitive, CMeshModifier* pcSettings = NULL);  //pcSettings is a source of it, whose settings it has; NULL for the defaults.
 	void				Class(void) override;
-	void				Free(void) override;
 
 	bool				MakesMesh(void) override;
 	Ptr<CShape>			MakeShape(void) override;
