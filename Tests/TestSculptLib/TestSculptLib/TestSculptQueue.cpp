@@ -492,6 +492,10 @@ static void TestSculptQueueStopped(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> 
 	AssertFalse(pSlow->IsDropped());
 	AssertTrue(TestSculptJobWait(pSlow));
 	AssertTrue(pSlow->IsBaked());
+	if (!pSlow->IsBaked())
+	{
+		return;  //The wait ran out: it has no mesh to compare.
+	}
 	AssertSize(uiRestarted + 1, pQueue->NumRestarted());
 	AssertTrue(TestSculptBaselineMeshHash(&pAlone->mpMesh) == TestSculptBaselineMeshHash(&pSlow->mpMesh));
 	AssertTrue(TestSculptJobSameImage(TestSculptJobImage(pAlone), TestSculptJobImage(pSlow)));
@@ -520,7 +524,10 @@ static void TestSculptQueueHundred(Ptr<CSculptQueue> pQueue, Ptr<CSolidTexture> 
 	{
 		AssertTrue(TestSculptJobWait(apJobs[i]));
 		AssertTrue(apJobs[i]->IsBaked());
-		AssertInt(apJobs[0]->mpMesh->NumFaces(), apJobs[i]->mpMesh->NumFaces());
+		if (apJobs[0]->IsBaked() && apJobs[i]->IsBaked())
+		{
+			AssertInt(apJobs[0]->mpMesh->NumFaces(), apJobs[i]->mpMesh->NumFaces());
+		}
 	}
 	for (i = 0; i < TEST_SCULPT_QUEUE_JOBS; i++)
 	{
@@ -620,9 +627,12 @@ static void TestSculptQueueMakers(CJobs* pcJobs, Ptr<CSolidTexture> pMaterial, P
 			uiKind = i % 3;
 			AssertTrue(TestSculptJobWait(apJobs[i]));
 			AssertTrue(apJobs[i]->IsBaked());
-			AssertTrue(apJobs[i]->mpMesh->GetObjectsThisIn() == &gcObjects);
-			AssertTrue(TestSculptBaselineMeshHash(&apAlone[uiKind]->mpMesh) == TestSculptBaselineMeshHash(&apJobs[i]->mpMesh));
-			AssertTrue(TestSculptJobSameImage(TestSculptJobImage(apAlone[uiKind]), TestSculptJobImage(apJobs[i])));
+			if (apJobs[i]->IsBaked())
+			{
+				AssertTrue(apJobs[i]->mpMesh->GetObjectsThisIn() == &gcObjects);
+				AssertTrue(TestSculptBaselineMeshHash(&apAlone[uiKind]->mpMesh) == TestSculptBaselineMeshHash(&apJobs[i]->mpMesh));
+				AssertTrue(TestSculptJobSameImage(TestSculptJobImage(apAlone[uiKind]), TestSculptJobImage(apJobs[i])));
+			}
 			apJobs[i] = NULL;
 		}
 		AssertSize(0, pQueue->NumWaiting());

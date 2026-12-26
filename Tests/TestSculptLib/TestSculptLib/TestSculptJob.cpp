@@ -368,15 +368,16 @@ bool TestSculptJobBegun(Ptr<CSculptJob> pBake)
 //////////////////////////////////////////////////////////////////////////
 //
 // Waits for a queue to have made pBake, or dropped it: false if it does
-// neither in ten seconds (TEST_SCULPT_WAIT_SCALE times that under
-// ThreadSanitizer).
+// neither in five minutes (TEST_SCULPT_WAIT_SCALE times that under
+// ThreadSanitizer).  A displaced job at the smallest cell outlasted a
+// wait of ten seconds in a Debug build on a busy machine.
 //
 //////////////////////////////////////////////////////////////////////////
 bool TestSculptJobWait(Ptr<CSculptJob> pBake)
 {
 	int32	i;
 
-	for (i = 0; (i < 10000 * TEST_SCULPT_WAIT_SCALE) && !pBake->IsBaked() && !pBake->IsDropped(); i++)
+	for (i = 0; (i < 300000 * TEST_SCULPT_WAIT_SCALE) && !pBake->IsBaked() && !pBake->IsDropped(); i++)
 	{
 		ThreadSleep(1);
 	}
